@@ -36,9 +36,14 @@ Usamos **Domain-Driven Design táctico** donde agrega valor real, no como ceremo
 El inventario es un dominio complejo con invariantes de negocio críticas (stock consistente,
 trazabilidad, concurrencia), y DDD nos da herramientas concretas para protegerlas.
 
-**Arquitectura: Microservicios.** Cada bounded context del ERP Exodia es un microservicio
-independiente desplegado como su propio Spring Boot application con su propia base de datos
-(database-per-service). Este repositorio ES el microservicio de inventario.
+**Arquitectura: Microservicios con schema-per-service.** Cada bounded context del ERP Exodia es un
+microservicio independiente desplegado como su propio Spring Boot application, que vive en su **propio
+schema** de una base PostgreSQL compartida (`inventario`, `facturacion`, …). Cada servicio accede SOLO
+a su schema —con un usuario de BD que solo tiene permisos sobre él—, sin foreign keys ni joins entre
+schemas; la comunicación entre servicios es por API REST / eventos. Esto da el mismo aislamiento lógico
+que database-per-service con mucha menos operación, y permite separar a bases físicas en el futuro sin
+tocar el código (solo el datasource). Este repositorio ES el microservicio de inventario.
+_Nota: hoy las tablas viven en el schema `public`; se migrarán a un schema `inventario` dedicado._
 
 **Lo que SÍ adoptamos de DDD:**
 
@@ -99,7 +104,7 @@ conversaciones. No hay sinónimos.
 │  Transferencias · Ajustes · Picking · Conteos           │
 │  Reservas · Merma · Códigos de barras · Valorización    │
 │                                                         │
-│  BD propia: PostgreSQL (database-per-service)           │
+│  Schema propio (BD PostgreSQL compartida por el ERP)    │
 │                                                         │
 │  Entrada: producto_id, proveedor_id, cliente_id,        │
 │           orden_compra_id (IDs opacos — no entities)    │
@@ -692,7 +697,7 @@ Cualquier transición inválida lanza `EstadoTransferenciaException` (`INV-005`)
 
 ### 15.1. Idioma, prefijo y esquema
 
-Todo en español. Tablas prefijadas con `inv_`. Esquema: `public` (default PostgreSQL).
+Todo en español. Tablas prefijadas con `inv_`. **Schema-per-service**: cada servicio del ERP opera en su propio schema de una BD PostgreSQL compartida y nunca referencia tablas de otro schema (FK o join). _Estado actual: inventario usa `public`; pendiente migrar a un schema `inventario` dedicado (Hibernate `default_schema` + Flyway `schemas`)._
 
 ### 15.2. Soft delete + Partial unique indexes
 

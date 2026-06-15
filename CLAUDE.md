@@ -8,7 +8,7 @@
 
 ## Qué es esto
 
-**Microservicio de inventario** del ERP **Exodia**. Servicio independiente con BD propia (database-per-service).
+**Microservicio de inventario** del ERP **Exodia**. Servicio independiente con su propio **schema** en una base PostgreSQL compartida por el ERP (**schema-per-service**): solo accede a su schema, nunca a los de otros servicios (`facturacion`, etc.). _Nota: actualmente sus tablas viven en `public`; se migrarán a un schema `inventario` dedicado._
 Trazabilidad basada en **contenedores** (código de barras) y **kardex de operaciones**.
 El stock NUNCA se persiste; siempre se calcula como
 `SUM(cantidad) FROM inv_operaciones WHERE activo = true`.
