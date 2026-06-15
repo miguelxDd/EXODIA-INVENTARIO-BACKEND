@@ -1,0 +1,23 @@
+package com.exodia.inventario.aplicacion.consulta;
+
+import com.exodia.inventario.interfaz.dto.respuesta.LoteResponse;
+
+import java.util.List;
+
+/**
+ * Servicio de consultas de lotes. Solo lectura.
+ */
+public interface LoteQueryService {
+
+    List<LoteResponse> listarPorEmpresa(Long empresaId);
+
+    LoteResponse obtenerPorId(Long id);
+
+    List<LoteResponse> listarPorProducto(Long empresaId, Long productoId);
+
+    /**
+     * Devuelve lotes cuya fecha de vencimiento ocurre dentro de los proximos {@code dias} dias.
+     * Excluye lotes ya vencidos o consumidos.
+     */
+    List<LoteResponse> listarPorVencer(Long empresaId, int dias);
+}

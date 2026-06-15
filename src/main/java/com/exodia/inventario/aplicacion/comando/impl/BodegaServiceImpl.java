@@ -1,6 +1,7 @@
 package com.exodia.inventario.aplicacion.comando.impl;
 
 import com.exodia.inventario.aplicacion.comando.BodegaService;
+import com.exodia.inventario.domain.enums.RegimenTemperatura;
 import com.exodia.inventario.domain.modelo.catalogo.Bodega;
 import com.exodia.inventario.domain.modelo.catalogo.Empresa;
 import com.exodia.inventario.excepcion.EntidadNoEncontradaException;
@@ -32,6 +33,10 @@ public class BodegaServiceImpl implements BodegaService {
         Empresa empresa = empresaRepository.findById(empresaId)
                 .orElseThrow(() -> new EntidadNoEncontradaException("Empresa", empresaId));
 
+        RegimenTemperatura regimen = request.regimenTemperatura() != null
+                ? RegimenTemperatura.valueOf(request.regimenTemperatura())
+                : null;
+
         Bodega bodega = Bodega.builder()
                 .empresa(empresa)
                 .codigo(request.codigo())
@@ -41,6 +46,20 @@ public class BodegaServiceImpl implements BodegaService {
                 .pais(request.pais())
                 .esProductoTerminado(request.esProductoTerminado() != null ? request.esProductoTerminado() : false)
                 .esConsignacion(request.esConsignacion() != null ? request.esConsignacion() : false)
+                .latitud(request.latitud())
+                .longitud(request.longitud())
+                .mapProvider(request.mapProvider())
+                .mapPlaceId(request.mapPlaceId())
+                .capacidadAreaM2(request.capacidadAreaM2())
+                .capacidadVolumenM3(request.capacidadVolumenM3())
+                .capacidadPesoKg(request.capacidadPesoKg())
+                .muellesCarga(request.muellesCarga())
+                .telefono(request.telefono())
+                .email(request.email())
+                .contactoResponsable(request.contactoResponsable())
+                .horarioOperacion(request.horarioOperacion())
+                .regimenTemperatura(regimen)
+                .tipoOperacion(request.tipoOperacion())
                 .build();
 
         bodega = bodegaRepository.save(bodega);
@@ -73,6 +92,20 @@ public class BodegaServiceImpl implements BodegaService {
         if (request.pais() != null) bodega.setPais(request.pais());
         if (request.esProductoTerminado() != null) bodega.setEsProductoTerminado(request.esProductoTerminado());
         if (request.esConsignacion() != null) bodega.setEsConsignacion(request.esConsignacion());
+        if (request.latitud() != null) bodega.setLatitud(request.latitud());
+        if (request.longitud() != null) bodega.setLongitud(request.longitud());
+        if (request.mapProvider() != null) bodega.setMapProvider(request.mapProvider());
+        if (request.mapPlaceId() != null) bodega.setMapPlaceId(request.mapPlaceId());
+        if (request.capacidadAreaM2() != null) bodega.setCapacidadAreaM2(request.capacidadAreaM2());
+        if (request.capacidadVolumenM3() != null) bodega.setCapacidadVolumenM3(request.capacidadVolumenM3());
+        if (request.capacidadPesoKg() != null) bodega.setCapacidadPesoKg(request.capacidadPesoKg());
+        if (request.muellesCarga() != null) bodega.setMuellesCarga(request.muellesCarga());
+        if (request.telefono() != null) bodega.setTelefono(request.telefono());
+        if (request.email() != null) bodega.setEmail(request.email());
+        if (request.contactoResponsable() != null) bodega.setContactoResponsable(request.contactoResponsable());
+        if (request.horarioOperacion() != null) bodega.setHorarioOperacion(request.horarioOperacion());
+        if (request.regimenTemperatura() != null) bodega.setRegimenTemperatura(RegimenTemperatura.valueOf(request.regimenTemperatura()));
+        if (request.tipoOperacion() != null) bodega.setTipoOperacion(request.tipoOperacion());
 
         bodega = bodegaRepository.save(bodega);
         log.info("Bodega {} actualizada", bodegaId);

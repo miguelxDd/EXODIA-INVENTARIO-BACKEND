@@ -1,0 +1,103 @@
+package com.exodia.inventario.interfaz.rest.inventario;
+
+import com.exodia.inventario.aplicacion.comando.LoteService;
+import com.exodia.inventario.aplicacion.consulta.LoteQueryService;
+import com.exodia.inventario.interfaz.dto.peticion.ActualizarLoteRequest;
+import com.exodia.inventario.interfaz.dto.respuesta.ApiResponse;
+import com.exodia.inventario.interfaz.dto.respuesta.LoteResponse;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.responses.ApiResponses;
+import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.Min;
+import lombok.RequiredArgsConstructor;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PatchMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestHeader;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
+
+import java.util.List;
+
+@RestController
+@RequestMapping("/api/v1/lotes")
+@RequiredArgsConstructor
+@Tag(name = "Lotes", description = "Consulta y gestion de estado de lotes de inventario")
+public class LoteController {
+
+    private final LoteQueryService loteQueryService;
+    private final LoteService loteService;
+
+    @GetMapping
+    @Operation(summary = "Listar lotes por empresa")
+    @ApiResponses({
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Lista de lotes")
+    })
+    public ResponseEntity<ApiResponse<List<LoteResponse>>> listarPorEmpresa(
+            @RequestHeader("X-Empresa-Id") Long empresaId) {
+        List<LoteResponse> response = loteQueryService.listarPorEmpresa(empresaId);
+        return ResponseEntity.ok(ApiResponse.exitoso(response));
+    }
+
+    @GetMapping("/{id}")
+    @Operation(summary = "Obtener lote por ID")
+    @ApiResponses({
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Lote encontrado"),
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "404", description = "Lote no encontrado")
+    })
+    public ResponseEntity<ApiResponse<LoteResponse>> obtenerPorId(
+            @RequestHeader("X-Empresa-Id") Long empresaId,
+            @PathVariable Long id) {
+        LoteResponse response = loteQueryService.obtenerPorId(id);
+        return ResponseEntity.ok(ApiResponse.exitoso(response));
+    }
+
+    @GetMapping("/por-producto/{productoId}")
+    @Operation(summary = "Listar lotes por producto")
+    @ApiResponses({
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Lista de lotes del producto")
+    })
+    public ResponseEntity<ApiResponse<List<LoteResponse>>> listarPorProducto(
+            @RequestHeader("X-Empresa-Id") Long empresaId,
+            @PathVariable Long productoId) {
+        List<LoteResponse> response = loteQueryService.listarPorProducto(empresaId, productoId);
+        return ResponseEntity.ok(ApiResponse.exitoso(response));
+    }
+
+    @GetMapping("/por-vencer")
+    @Operation(
+            summary = "Listar lotes proximos a vencer",
+            description = "Devuelve los lotes cuya fecha de vencimiento ocurre dentro de los proximos N dias"
+    )
+    @ApiResponses({
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Lista de lotes proximos a vencer")
+    })
+    public ResponseEntity<ApiResponse<List<LoteResponse>>> listarPorVencer(
+            @RequestHeader("X-Empresa-Id") Long empresaId,
+            @RequestParam(defaultValue = "30") @Min(1) int dias) {
+        List<LoteResponse> response = loteQueryService.listarPorVencer(empresaId, dias);
+        return ResponseEntity.ok(ApiResponse.exitoso(response));
+    }
+
+    @PatchMapping("/{id}")
+    @Operation(
+            summary = "Actualizar estado y/o notas de un lote",
+            description = "Permite cambiar el estado a ACTIVO, CUARENTENA o BLOQUEADO, y actualizar las notas"
+    )
+    @ApiResponses({
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Lote actualizado"),
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "400", description = "Estado no valido"),
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "404", description = "Lote no encontrado")
+    })
+    public ResponseEntity<ApiResponse<LoteResponse>> actualizarEstado(
+            @RequestHeader("X-Empresa-Id") Long empresaId,
+            @PathVariable Long id,
+            @Valid @RequestBody ActualizarLoteRequest request) {
+        LoteResponse response = loteService.actualizarEstado(id, request);
+        return ResponseEntity.ok(ApiResponse.exitoso(response, "Lote actualizado exitosamente"));
+    }
+}

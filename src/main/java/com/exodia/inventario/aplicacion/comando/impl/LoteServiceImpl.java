@@ -1,9 +1,13 @@
 package com.exodia.inventario.aplicacion.comando.impl;
 
 import com.exodia.inventario.aplicacion.comando.LoteService;
+import com.exodia.inventario.domain.enums.EstadoLote;
 import com.exodia.inventario.domain.modelo.catalogo.Empresa;
 import com.exodia.inventario.domain.modelo.contenedor.Lote;
 import com.exodia.inventario.excepcion.EntidadNoEncontradaException;
+import com.exodia.inventario.interfaz.dto.peticion.ActualizarLoteRequest;
+import com.exodia.inventario.interfaz.dto.respuesta.LoteResponse;
+import com.exodia.inventario.interfaz.mapeador.LoteMapeador;
 import com.exodia.inventario.repositorio.catalogo.EmpresaRepository;
 import com.exodia.inventario.repositorio.contenedor.LoteRepository;
 import lombok.RequiredArgsConstructor;
@@ -20,6 +24,7 @@ public class LoteServiceImpl implements LoteService {
 
     private final LoteRepository loteRepository;
     private final EmpresaRepository empresaRepository;
+    private final LoteMapeador loteMapeador;
 
     @Override
     @Transactional
@@ -42,5 +47,23 @@ public class LoteServiceImpl implements LoteService {
                     log.info("Lote {} creado para producto {} empresa {}", numeroLote, productoId, empresaId);
                     return nuevo;
                 });
+    }
+
+    @Override
+    @Transactional
+    public LoteResponse actualizarEstado(Long id, ActualizarLoteRequest request) {
+        Lote lote = loteRepository.findById(id)
+                .orElseThrow(() -> new EntidadNoEncontradaException("Lote", id));
+
+        if (request.estado() != null) {
+            lote.setEstado(EstadoLote.valueOf(request.estado()));
+        }
+        if (request.notas() != null) {
+            lote.setNotas(request.notas());
+        }
+
+        lote = loteRepository.save(lote);
+        log.info("Lote {} actualizado: estado={}, notas={}", id, request.estado(), request.notas() != null);
+        return loteMapeador.toResponse(lote);
     }
 }

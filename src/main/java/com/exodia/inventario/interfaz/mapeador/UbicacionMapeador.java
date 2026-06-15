@@ -12,6 +12,7 @@ public interface UbicacionMapeador {
 
     @Mapping(source = "bodega.id", target = "bodegaId")
     @Mapping(source = "tipoUbicacion", target = "tipoUbicacion")
+    @Mapping(source = "tipoZona", target = "tipoZona")
     UbicacionResponse toResponse(Ubicacion ubicacion);
 
     List<UbicacionResponse> toResponseList(List<Ubicacion> ubicaciones);

@@ -2,6 +2,7 @@ package com.exodia.inventario.aplicacion.comando.impl;
 
 import com.exodia.inventario.aplicacion.comando.UbicacionService;
 import com.exodia.inventario.domain.enums.TipoUbicacion;
+import com.exodia.inventario.domain.enums.TipoZona;
 import com.exodia.inventario.domain.modelo.catalogo.Bodega;
 import com.exodia.inventario.domain.modelo.catalogo.Ubicacion;
 import com.exodia.inventario.excepcion.EntidadNoEncontradaException;
@@ -39,12 +40,32 @@ public class UbicacionServiceImpl implements UbicacionService {
                 ? TipoUbicacion.valueOf(request.tipoUbicacion())
                 : TipoUbicacion.GENERAL;
 
+        TipoZona tipoZona = request.tipoZona() != null
+                ? TipoZona.valueOf(request.tipoZona())
+                : null;
+
         Ubicacion ubicacion = Ubicacion.builder()
                 .bodega(bodega)
                 .codigo(request.codigo())
                 .nombre(request.nombre())
                 .codigoBarras(request.codigoBarras())
                 .tipoUbicacion(tipo)
+                .zona(request.zona())
+                .subzona(request.subzona())
+                .pasillo(request.pasillo())
+                .estante(request.estante())
+                .nivel(request.nivel())
+                .posicion(request.posicion())
+                .tipoZona(tipoZona)
+                .ambiente(request.ambiente())
+                .anchoCm(request.anchoCm())
+                .altoCm(request.altoCm())
+                .profundidadCm(request.profundidadCm())
+                .volumenMaximoM3(request.volumenMaximoM3())
+                .pesoMaximoKg(request.pesoMaximoKg())
+                .permitePicking(request.permitePicking() != null ? request.permitePicking() : true)
+                .permiteReserva(request.permiteReserva() != null ? request.permiteReserva() : true)
+                .permiteCuarentena(request.permiteCuarentena() != null ? request.permiteCuarentena() : false)
                 .build();
 
         ubicacion = ubicacionRepository.save(ubicacion);
@@ -80,6 +101,22 @@ public class UbicacionServiceImpl implements UbicacionService {
         if (request.nombre() != null) ubicacion.setNombre(request.nombre());
         if (request.codigoBarras() != null) ubicacion.setCodigoBarras(request.codigoBarras());
         if (request.tipoUbicacion() != null) ubicacion.setTipoUbicacion(TipoUbicacion.valueOf(request.tipoUbicacion()));
+        if (request.zona() != null) ubicacion.setZona(request.zona());
+        if (request.subzona() != null) ubicacion.setSubzona(request.subzona());
+        if (request.pasillo() != null) ubicacion.setPasillo(request.pasillo());
+        if (request.estante() != null) ubicacion.setEstante(request.estante());
+        if (request.nivel() != null) ubicacion.setNivel(request.nivel());
+        if (request.posicion() != null) ubicacion.setPosicion(request.posicion());
+        if (request.tipoZona() != null) ubicacion.setTipoZona(TipoZona.valueOf(request.tipoZona()));
+        if (request.ambiente() != null) ubicacion.setAmbiente(request.ambiente());
+        if (request.anchoCm() != null) ubicacion.setAnchoCm(request.anchoCm());
+        if (request.altoCm() != null) ubicacion.setAltoCm(request.altoCm());
+        if (request.profundidadCm() != null) ubicacion.setProfundidadCm(request.profundidadCm());
+        if (request.volumenMaximoM3() != null) ubicacion.setVolumenMaximoM3(request.volumenMaximoM3());
+        if (request.pesoMaximoKg() != null) ubicacion.setPesoMaximoKg(request.pesoMaximoKg());
+        if (request.permitePicking() != null) ubicacion.setPermitePicking(request.permitePicking());
+        if (request.permiteReserva() != null) ubicacion.setPermiteReserva(request.permiteReserva());
+        if (request.permiteCuarentena() != null) ubicacion.setPermiteCuarentena(request.permiteCuarentena());
 
         ubicacion = ubicacionRepository.save(ubicacion);
         log.info("Ubicacion {} actualizada", ubicacionId);

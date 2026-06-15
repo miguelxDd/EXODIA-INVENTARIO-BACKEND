@@ -2,6 +2,7 @@ package com.exodia.inventario.domain.modelo.catalogo;
 
 import com.exodia.inventario.domain.base.EntidadAuditable;
 import com.exodia.inventario.domain.enums.TipoUbicacion;
+import com.exodia.inventario.domain.enums.TipoZona;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -17,6 +18,8 @@ import lombok.Builder;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
+
+import java.math.BigDecimal;
 
 @Getter
 @Setter
@@ -48,4 +51,62 @@ public class Ubicacion extends EntidadAuditable {
     @Column(name = "tipo_ubicacion", nullable = false, length = 30)
     @Builder.Default
     private TipoUbicacion tipoUbicacion = TipoUbicacion.GENERAL;
+
+    // --- Layout físico ---
+
+    @Column(name = "zona", length = 30)
+    private String zona;
+
+    @Column(name = "subzona", length = 30)
+    private String subzona;
+
+    @Column(name = "pasillo", length = 20)
+    private String pasillo;
+
+    @Column(name = "estante", length = 20)
+    private String estante;
+
+    @Column(name = "nivel", length = 20)
+    private String nivel;
+
+    @Column(name = "posicion", length = 20)
+    private String posicion;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "tipo_zona", length = 30)
+    private TipoZona tipoZona;
+
+    @Column(name = "ambiente", length = 20)
+    private String ambiente;
+
+    // --- Dimensiones ---
+
+    @Column(name = "ancho_cm", precision = 10, scale = 2)
+    private BigDecimal anchoCm;
+
+    @Column(name = "alto_cm", precision = 10, scale = 2)
+    private BigDecimal altoCm;
+
+    @Column(name = "profundidad_cm", precision = 10, scale = 2)
+    private BigDecimal profundidadCm;
+
+    @Column(name = "volumen_maximo_m3", precision = 12, scale = 2)
+    private BigDecimal volumenMaximoM3;
+
+    @Column(name = "peso_maximo_kg", precision = 12, scale = 2)
+    private BigDecimal pesoMaximoKg;
+
+    // --- Permisos operativos ---
+
+    @Column(name = "permite_picking", nullable = false)
+    @Builder.Default
+    private Boolean permitePicking = true;
+
+    @Column(name = "permite_reserva", nullable = false)
+    @Builder.Default
+    private Boolean permiteReserva = true;
+
+    @Column(name = "permite_cuarentena", nullable = false)
+    @Builder.Default
+    private Boolean permiteCuarentena = false;
 }
