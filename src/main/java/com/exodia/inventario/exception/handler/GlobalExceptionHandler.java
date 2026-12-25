@@ -79,8 +79,23 @@ public class GlobalExceptionHandler {
         return ResponseEntity.status(ex.estado()).body(ApiResponse.error("ERP-" + ex.estado(), ex.getMessage()));
     }
 
+    @ExceptionHandler({org.springframework.http.converter.HttpMessageNotReadableException.class,
+            org.springframework.web.method.annotation.MethodArgumentTypeMismatchException.class})
+    public ResponseEntity<ApiResponse<Void>> peticionIlegible() {
+        return ResponseEntity.badRequest().body(ApiResponse.error("INV-400", "La petición no tiene un formato válido"));
+    }
+
     @ExceptionHandler(Exception.class)
     public ResponseEntity<ApiResponse<Void>> manejarExcepcionGeneral(Exception ex) {
+        if (ex instanceof org.springframework.web.ErrorResponse error && error.getStatusCode().is4xxClientError()) {
+            var estado = error.getStatusCode().value();
+            var mensaje = switch (estado) {
+                case 404 -> "Recurso no encontrado";
+                case 405 -> "Método no permitido en este recurso";
+                default -> "Petición inválida";
+            };
+            return ResponseEntity.status(estado).headers(error.getHeaders()).body(ApiResponse.error("INV-" + estado, mensaje));
+        }
         log.error("Error interno no controlado", ex);
         return ResponseEntity
             .status(HttpStatus.INTERNAL_SERVER_ERROR)
