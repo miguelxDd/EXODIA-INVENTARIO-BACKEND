@@ -23,10 +23,18 @@ public abstract class BaseIntegrationTest {
     protected com.exodia.inventario.infraestructura.integracion.ProductoAdapter productoAdapter;
 
     @MockitoBean
+    protected com.exodia.inventario.infraestructura.integracion.ComprasAdapter comprasAdapter;
+
+    @MockitoBean
     private ClienteAccesos accesos;
 
     @org.springframework.beans.factory.annotation.Autowired
     private com.exodia.inventario.repository.catalogo.EmpresaRepository empresasReales;
+
+    protected void autenticarComo(String token, long empresaId, String... modulos) {
+        when(accesos.consultar(token)).thenReturn(Optional.of(
+                new Sesion(2L, empresaId, List.of(modulos), Instant.now().plusSeconds(600), null, null, false)));
+    }
 
     protected void autenticarEmpresa(long empresaId) {
         var empresa = empresasReales.findById(empresaId).orElse(null);

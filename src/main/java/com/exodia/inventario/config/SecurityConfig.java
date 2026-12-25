@@ -2,7 +2,10 @@ package com.exodia.inventario.config;
 
 import com.exodia.sesion.SeguridadApi;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.http.HttpMethod;
 import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
+import org.springframework.security.config.annotation.web.builders.HttpSecurity;
+import org.springframework.security.config.annotation.web.configurers.AuthorizeHttpRequestsConfigurer;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
 
 @Configuration
@@ -11,5 +14,11 @@ import org.springframework.security.config.annotation.web.configuration.EnableWe
 public class SecurityConfig extends SeguridadApi {
     public SecurityConfig() {
         super("inventario");
+    }
+
+    @Override
+    protected void autorizarConsultas(AuthorizeHttpRequestsConfigurer<HttpSecurity>.AuthorizationManagerRequestMatcherRegistry rutas) {
+        rutas.requestMatchers(HttpMethod.POST, "/api/v1/ventas-ajustes")
+                .hasAnyAuthority("ROLE_inventario", "ROLE_ventas");
     }
 }

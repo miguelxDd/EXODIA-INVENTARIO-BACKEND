@@ -43,6 +43,7 @@ public class VentaAjusteController {
     }
 
     @PostMapping
+    @PreAuthorize("hasAnyAuthority('ROLE_inventario', 'ROLE_ventas')")
     @Operation(summary = "Ajustar inventario por venta facturada",
             description = "Descuenta inventario siguiendo la politica FEFO/FIFO/MANUAL configurada")
     @ApiResponses({

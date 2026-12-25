@@ -75,7 +75,7 @@ util/            → constantes, helpers
 | **Domain** | `PoliticaFEFO` | Selección de contenedores por FEFO. |
 | **Domain** | `PoliticaDeduccionStock` | Specification: valida si se puede deducir stock. |
 | **Comando** | `OperacionService` | Crea TODA operación en el kardex. Punto único obligatorio. |
-| **Comando** | `RecepcionService` | Recepción de inventario. |
+| **Comando** | `RecepcionService` | Recepción de inventario. El documento de origen (`OrigenRecepcion`: `OrigenOrdenCompra`, `OrigenProduccion`) valida antes de crear stock y confirma al final; `ORDEN_COMPRA` registra la recepción en Compras con `ComprasAdapterRest`. |
 | **Comando** | `AjusteInventarioService` | Ajustes +/- de cantidad y precio. |
 | **Comando** | `TransferenciaService` | Traslado por producto (FIFO). |
 | **Comando** | `PickingService` | Picking por requisición, venta o general. |

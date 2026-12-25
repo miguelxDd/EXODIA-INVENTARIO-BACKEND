@@ -2,6 +2,8 @@
 
 [Catálogo](../catalogo/README.md) administra productos y proveedores. Configura `CATALOGO_BASE_URL` para validar referencias por empresa en recepción, picking, transferencia, salida de venta y configuración de productos. El adaptador REST envía los IDs de cada operación en una sola consulta. El permiso `inventario` permite esta comprobación. El alta de unidades sigue en Inventario.
 
+Las recepciones `ORDEN_COMPRA` se registran contra [Compras](../compras/README.md#recepción-e-inventario) con `COMPRAS_BASE_URL` (en desarrollo `http://localhost:8085`; HTTPS obligatorio en producción). Inventario consulta la orden con la sesión del usuario, crea el stock y registra la recepción en Compras al final de la misma transacción con una `Idempotency-Key` derivada de la clave del comando; si Compras rechaza, no se crea stock. El permiso `inventario` basta para recibir contra una orden aprobada.
+
 Las operaciones de recepción, picking y despacho tienen condiciones de idempotencia. Consulta [los contratos vigentes y las comprobaciones antes de migrar](../operaciones/P0.md). El publicador HTTP necesita un receptor que confirme la entrega de cada evento.
 
 Microservicio de inventario del ERP Exodia construido con Java 21 y Spring Boot. El diseño del dominio está centrado en contenedores trazables por código de barras y en un kardex de operaciones donde el stock siempre se calcula; no se persiste como una columna acumulada.

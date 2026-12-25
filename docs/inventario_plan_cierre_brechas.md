@@ -30,7 +30,7 @@ Se cerraron o avanzaron estas brechas:
 
 Brechas que siguen abiertas pero ya con base tecnica para integrarse:
 
-- implementaciones reales de `ComprasAdapter`, `VentasAdapter`, `ProduccionAdapter`, `ContabilidadAdapter`
+- implementaciones reales de `VentasAdapter`, `ProduccionAdapter`, `ContabilidadAdapter`
 - idempotencia completa con replay seguro de comandos
 - cierre comercial final por despacho, dejando `ventas-ajustes` como excepcion o conciliacion
 - inventario documental como bounded context aparte
@@ -46,8 +46,7 @@ Brechas que siguen abiertas pero ya con base tecnica para integrarse:
 
 ## Fase 2. Integracion de recepciones
 
-- implementar `ComprasAdapter` real
-- recepcion contra orden de compra con validacion de pendientes
+- hecho: `ComprasAdapterRest` y recepcion contra orden de compra (ver `compras/README.md`, seccion Recepcion e Inventario)
 - integracion con produccion para ingresos de fabricacion
 - confirmacion asincrona via outbox
 

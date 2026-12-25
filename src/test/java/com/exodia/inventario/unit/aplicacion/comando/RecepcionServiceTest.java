@@ -23,8 +23,7 @@ import com.exodia.inventario.repository.catalogo.EstadoContenedorRepository;
 import com.exodia.inventario.repository.catalogo.UnidadRepository;
 import com.exodia.inventario.repository.catalogo.UbicacionRepository;
 import com.exodia.inventario.repository.contenedor.ContenedorRepository;
-import com.exodia.inventario.infraestructura.integracion.ComprasAdapter;
-import com.exodia.inventario.infraestructura.integracion.ProduccionAdapter;
+import com.exodia.inventario.aplicacion.comando.origen.OrigenRecepcion;
 import com.exodia.inventario.infraestructura.integracion.ProductoAdapter;
 import com.exodia.inventario.repository.extension.ConfiguracionProductoRepository;
 import com.exodia.inventario.repository.recepcion.RecepcionRepository;
@@ -34,10 +33,12 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
+import org.mockito.Spy;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.context.ApplicationEventPublisher;
 
 import java.math.BigDecimal;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 
@@ -64,8 +65,7 @@ class RecepcionServiceTest {
     @Mock private MermaService mermaService;
     @Mock private ConfiguracionProductoRepository configuracionProductoRepository;
     @Mock private ProductoAdapter productoAdapter;
-    @Mock private ComprasAdapter comprasAdapter;
-    @Mock private ProduccionAdapter produccionAdapter;
+    @Spy private List<OrigenRecepcion> origenes = new ArrayList<>();
     @Mock private RecepcionMapper recepcionMapper;
     @Mock private ApplicationEventPublisher eventPublisher;
 
@@ -133,7 +133,7 @@ class RecepcionServiceTest {
                 .thenReturn(new RecepcionResponse(1L, "REC00000001", 1L, "MANUAL",
                         null, null, "CONFIRMADO", null, List.of(), null));
 
-        RecepcionResponse response = recepcionService.crear(1L, request);
+        RecepcionResponse response = recepcionService.crear(1L, "clave-0001", request);
 
         assertNotNull(response);
         assertEquals("REC00000001", response.numeroRecepcion());
@@ -182,7 +182,7 @@ class RecepcionServiceTest {
                 .thenReturn(new RecepcionResponse(1L, "REC00000001", 1L, "MANUAL",
                         null, null, "CONFIRMADO", null, List.of(), null));
 
-        RecepcionResponse response = recepcionService.crear(1L, request);
+        RecepcionResponse response = recepcionService.crear(1L, "clave-0001", request);
 
         assertNotNull(response);
         verify(mermaService).registrarAutomaticaEnRecepcion(
@@ -196,7 +196,7 @@ class RecepcionServiceTest {
         CrearRecepcionRequest request = new CrearRecepcionRequest(1L, "MANUAL", null, null, null, List.of());
 
         assertThrows(EntidadNoEncontradaException.class,
-                () -> recepcionService.crear(999L, request));
+                () -> recepcionService.crear(999L, "clave-0001", request));
     }
 
     @Test
@@ -207,6 +207,73 @@ class RecepcionServiceTest {
         CrearRecepcionRequest request = new CrearRecepcionRequest(999L, "MANUAL", null, null, null, List.of());
 
         assertThrows(EntidadNoEncontradaException.class,
-                () -> recepcionService.crear(1L, request));
+                () -> recepcionService.crear(1L, "clave-0001", request));
+    }
+
+    @Test
+    void deberiaPrepararElOrigenAntesDeCrearStockYConfirmarloAlFinalConElProveedorResuelto() {
+        OrigenRecepcion origen = mock(OrigenRecepcion.class);
+        when(origen.tipo()).thenReturn(com.exodia.inventario.domain.enums.TipoRecepcion.ORDEN_COMPRA);
+        when(origen.preparar(eq(1L), any())).thenReturn(9L);
+        origenes.add(origen);
+
+        RecepcionLineaRequest lineaReq = new RecepcionLineaRequest(
+                100L, 1L, 1L, new BigDecimal("10"), null, new BigDecimal("50.00"), null, null, null, null);
+        CrearRecepcionRequest request = new CrearRecepcionRequest(
+                1L, "ORDEN_COMPRA", 55L, null, null, List.of(lineaReq));
+
+        EstadoContenedor estadoDisponible = EstadoContenedor.builder()
+                .codigo(EstadoContenedorCodigo.DISPONIBLE.getCodigo()).nombre("Disponible").build();
+        estadoDisponible.setId(1L);
+        when(empresaRepository.findById(1L)).thenReturn(Optional.of(empresa));
+        when(bodegaRepository.findById(1L)).thenReturn(Optional.of(bodega));
+        when(estadoContenedorRepository.findByCodigo(EstadoContenedorCodigo.DISPONIBLE.getCodigo()))
+                .thenReturn(Optional.of(estadoDisponible));
+        when(unidadRepository.findById(1L)).thenReturn(Optional.of(unidad));
+        when(ubicacionRepository.findById(1L)).thenReturn(Optional.of(ubicacion));
+        when(barcodeService.generarBarcode(eq(1L), eq("REC"))).thenReturn("REC00000001");
+        when(barcodeService.generarBarcode(eq(1L))).thenReturn("INV00000001");
+        when(contenedorRepository.save(any(Contenedor.class))).thenAnswer(inv -> {
+            Contenedor c = inv.getArgument(0);
+            c.setId(1L);
+            return c;
+        });
+        when(operacionService.crearOperacion(any(), eq(TipoOperacionCodigo.RECEPCION),
+                any(), any(), eq(TipoReferencia.RECEPCION), any(), any()))
+                .thenReturn(Operacion.builder().build());
+        when(recepcionRepository.save(any(Recepcion.class))).thenAnswer(inv -> {
+            Recepcion r = inv.getArgument(0);
+            r.setId(1L);
+            return r;
+        });
+        when(recepcionMapper.toResponse(any(Recepcion.class)))
+                .thenReturn(new RecepcionResponse(1L, "REC00000001", 1L, "ORDEN_COMPRA",
+                        null, null, "CONFIRMADO", null, List.of(), null));
+
+        recepcionService.crear(1L, "clave-0001", request);
+
+        var orden = inOrder(origen, productoAdapter, operacionService, eventPublisher);
+        orden.verify(origen).preparar(1L, request);
+        orden.verify(productoAdapter).verificar(eq(1L), any(), eq(java.util.Set.of(9L)));
+        orden.verify(operacionService).crearOperacion(any(), any(), any(), any(), any(), any(), any());
+        orden.verify(origen).confirmar(1L, "clave-0001", request, 9L);
+        orden.verify(eventPublisher).publishEvent(any(Object.class));
+    }
+
+    @Test
+    void noCreaStockSiElOrigenRechazaLaRecepcion() {
+        OrigenRecepcion origen = mock(OrigenRecepcion.class);
+        when(origen.tipo()).thenReturn(com.exodia.inventario.domain.enums.TipoRecepcion.ORDEN_COMPRA);
+        when(origen.preparar(eq(1L), any())).thenThrow(new com.exodia.inventario.exception.OperacionInvalidaException("no"));
+        origenes.add(origen);
+        when(empresaRepository.findById(1L)).thenReturn(Optional.of(empresa));
+        when(bodegaRepository.findById(1L)).thenReturn(Optional.of(bodega));
+
+        CrearRecepcionRequest request = new CrearRecepcionRequest(1L, "ORDEN_COMPRA", 55L, null, null, List.of());
+
+        assertThrows(com.exodia.inventario.exception.OperacionInvalidaException.class,
+                () -> recepcionService.crear(1L, "clave-0001", request));
+        verifyNoInteractions(operacionService, contenedorRepository);
+        verify(origen, never()).confirmar(any(), any(), any(), any());
     }
 }

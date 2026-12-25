@@ -5,9 +5,8 @@ import com.exodia.inventario.aplicacion.comando.LoteService;
 import com.exodia.inventario.aplicacion.comando.MermaService;
 import com.exodia.inventario.aplicacion.comando.OperacionService;
 import com.exodia.inventario.aplicacion.comando.RecepcionService;
+import com.exodia.inventario.aplicacion.comando.origen.OrigenRecepcion;
 import com.exodia.inventario.infraestructura.integracion.ProductoAdapter;
-import com.exodia.inventario.infraestructura.integracion.ComprasAdapter;
-import com.exodia.inventario.infraestructura.integracion.ProduccionAdapter;
 import com.exodia.inventario.repository.extension.ConfiguracionProductoRepository;
 import com.exodia.inventario.domain.enums.EstadoContenedorCodigo;
 import com.exodia.inventario.domain.enums.TipoOperacionCodigo;
@@ -55,6 +54,8 @@ import java.util.concurrent.atomic.AtomicInteger;
 @Slf4j
 public class RecepcionServiceImpl implements RecepcionService {
 
+    private static final OrigenRecepcion SIN_ORIGEN = () -> null;
+
     private final RecepcionRepository recepcionRepository;
     private final EmpresaRepository empresaRepository;
     private final BodegaRepository bodegaRepository;
@@ -68,14 +69,13 @@ public class RecepcionServiceImpl implements RecepcionService {
     private final MermaService mermaService;
     private final ConfiguracionProductoRepository configuracionProductoRepository;
     private final ProductoAdapter productoAdapter;
-    private final ComprasAdapter comprasAdapter;
-    private final ProduccionAdapter produccionAdapter;
+    private final List<OrigenRecepcion> origenes;
     private final RecepcionMapper recepcionMapper;
     private final ApplicationEventPublisher eventPublisher;
 
     @Override
     @Transactional
-    public RecepcionResponse crear(Long empresaId, CrearRecepcionRequest request) {
+    public RecepcionResponse crear(Long empresaId, String claveComando, CrearRecepcionRequest request) {
         Empresa empresa = empresaRepository.findById(empresaId)
                 .orElseThrow(() -> new EntidadNoEncontradaException("Empresa", empresaId));
 
@@ -85,10 +85,11 @@ public class RecepcionServiceImpl implements RecepcionService {
                 .orElseThrow(() -> new EntidadNoEncontradaException("Bodega", request.bodegaId()));
 
         TipoRecepcion tipoRecepcion = TipoRecepcion.valueOf(request.tipoRecepcion());
-        validarReferenciaExternaRecepcion(empresaId, tipoRecepcion, request);
+        OrigenRecepcion origen = origenDe(tipoRecepcion);
+        Long proveedorRecepcion = origen.preparar(empresaId, request);
 
         var proveedores = new java.util.HashSet<Long>();
-        if (request.proveedorId() != null) proveedores.add(request.proveedorId());
+        if (proveedorRecepcion != null) proveedores.add(proveedorRecepcion);
         for (var linea : request.lineas()) {
             if (linea.proveedorId() != null) proveedores.add(linea.proveedorId());
         }
@@ -111,7 +112,7 @@ public class RecepcionServiceImpl implements RecepcionService {
                 .bodega(bodega)
                 .tipoRecepcion(tipoRecepcion)
                 .referenciaOrigenId(request.referenciaOrigenId())
-                .proveedorId(request.proveedorId())
+                .proveedorId(proveedorRecepcion)
                 .comentarios(request.comentarios())
                 .build();
 
@@ -124,7 +125,7 @@ public class RecepcionServiceImpl implements RecepcionService {
         for (RecepcionLineaRequest lineaReq : request.lineas()) {
             lineaNum.incrementAndGet();
             RecepcionLinea linea = procesarLinea(
-                    recepcion, empresa, bodega, estadoDisponible, lineaReq, request.proveedorId());
+                    recepcion, empresa, bodega, estadoDisponible, lineaReq, proveedorRecepcion);
             recepcion.getLineas().add(linea);
             contenedorIds.add(linea.getContenedor().getId());
             productoIds.add(lineaReq.productoId());
@@ -134,6 +135,8 @@ public class RecepcionServiceImpl implements RecepcionService {
 
         log.info("Recepcion {} creada con {} lineas en bodega {} para empresa {}",
                 numeroRecepcion, request.lineas().size(), bodega.getCodigo(), empresaId);
+
+        origen.confirmar(empresaId, claveComando, request, proveedorRecepcion);
 
         // Publicar evento
         eventPublisher.publishEvent(new InventarioRecibidoEvent(
@@ -336,40 +339,7 @@ public class RecepcionServiceImpl implements RecepcionService {
         return barcodeService.generarBarcode(empresaId, "REC");
     }
 
-    private void validarReferenciaExternaRecepcion(Long empresaId,
-                                                   TipoRecepcion tipoRecepcion,
-                                                   CrearRecepcionRequest request) {
-        if (tipoRecepcion == TipoRecepcion.ORDEN_COMPRA) {
-            if (request.referenciaOrigenId() == null) {
-                throw new OperacionInvalidaException(
-                        "Recepcion tipo ORDEN_COMPRA requiere referenciaOrigenId");
-            }
-            comprasAdapter.validarRecepcionOrdenCompra(
-                    empresaId,
-                    request.referenciaOrigenId(),
-                    request.lineas().stream()
-                            .map(linea -> new ComprasAdapter.LineaRecepcionCompra(
-                                    linea.productoId(),
-                                    linea.unidadId(),
-                                    linea.cantidad(),
-                                    linea.precioUnitario() != null ? linea.precioUnitario() : BigDecimal.ZERO))
-                            .toList());
-        }
-
-        if (tipoRecepcion == TipoRecepcion.PRODUCCION) {
-            if (request.referenciaOrigenId() == null) {
-                throw new OperacionInvalidaException(
-                        "Recepcion tipo PRODUCCION requiere referenciaOrigenId");
-            }
-            produccionAdapter.validarIngresoProduccion(
-                    empresaId,
-                    request.referenciaOrigenId(),
-                    request.lineas().stream()
-                            .map(linea -> new ProduccionAdapter.LineaProduccion(
-                                    linea.productoId(),
-                                    linea.unidadId(),
-                                    linea.cantidad()))
-                            .toList());
-        }
+    private OrigenRecepcion origenDe(TipoRecepcion tipo) {
+        return origenes.stream().filter(o -> o.tipo() == tipo).findFirst().orElse(SIN_ORIGEN);
     }
 }

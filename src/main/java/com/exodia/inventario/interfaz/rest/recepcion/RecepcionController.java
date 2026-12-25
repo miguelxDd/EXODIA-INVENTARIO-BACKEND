@@ -53,7 +53,7 @@ public class RecepcionController {
             @RequestHeader(value = "Idempotency-Key", required = false) String clave,
             @Valid @RequestBody CrearRecepcionRequest request) {
         RecepcionResponse response = comandos.ejecutar(empresaId, "RECEPCION", clave, request,
-                RecepcionResponse.class, () -> recepcionService.crear(empresaId, request));
+                RecepcionResponse.class, () -> recepcionService.crear(empresaId, clave, request));
         return ResponseEntity.status(HttpStatus.CREATED)
                 .body(ApiResponse.exitoso(response, "Recepcion creada exitosamente"));
     }

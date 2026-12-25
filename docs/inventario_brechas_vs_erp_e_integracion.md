@@ -166,12 +166,12 @@ No meter logica de compras dentro de inventario. Mejor:
 3. `Inventario` confirma recepcion y emite respuesta o evento con cantidades efectivamente recibidas.
 4. `Compras` actualiza su estado interno.
 
-### Integracion sugerida
+### Integracion vigente
 
-Sincrona:
+Sincrona, con la sesion del usuario (`COMPRAS_BASE_URL`, puerto local 8085):
 
-- `ComprasAdapter.obtenerDetalleOrdenCompra(empresaId, ordenCompraId, lineaId)`
-- `ComprasAdapter.validarPendienteRecepcion(...)`
+- `ComprasAdapter.consultarOrden(empresaId, ordenCompraId)`: `GET /api/v1/ordenes-compra/{id}`; valida estado, proveedor y lineas antes de crear stock.
+- `ComprasAdapter.registrarRecepcion(...)`: `POST /api/v1/ordenes-compra/{id}/recepciones` al final de la transaccion, con `Idempotency-Key` derivada de la clave del comando.
 
 Asincrona:
 

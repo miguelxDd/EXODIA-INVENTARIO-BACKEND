@@ -11,7 +11,13 @@ import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 
+import com.exodia.inventario.infraestructura.integracion.ComprasAdapter;
+import com.exodia.inventario.exception.RecepcionRechazadaException;
+import org.mockito.Mockito;
+
+import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.util.List;
 
 import static org.hamcrest.Matchers.hasSize;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
@@ -26,6 +32,7 @@ class RecepcionIntegrationTest extends BaseIntegrationTest {
     @Autowired private BodegaRepository bodegaRepository;
     @Autowired private UbicacionRepository ubicacionRepository;
     @Autowired private UnidadRepository unidadRepository;
+    @Autowired private com.exodia.inventario.repository.recepcion.RecepcionRepository recepcionRepository;
 
     private Long empresaId;
     private Long bodegaId;
@@ -89,6 +96,59 @@ class RecepcionIntegrationTest extends BaseIntegrationTest {
                 .andExpect(status().isConflict());
         mockMvc.perform(post("/api/v1/recepciones").header("Authorization", AUTORIZACION)
                         .contentType(MediaType.APPLICATION_JSON).content(datos)).andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void recepcionDeOrdenDeCompraRegistraEnComprasUnaVezYTomaElProveedorDeLaOrden() throws Exception {
+        Mockito.when(comprasAdapter.consultarOrden(empresaId, 5L)).thenReturn(new ComprasAdapter.OrdenCompra(
+                5L, 9L, "APROBADA", List.of(new ComprasAdapter.LineaOrden(100L, new BigDecimal("50")))));
+        String clave = "oc-" + java.util.UUID.randomUUID();
+        String datos = """
+                {"bodegaId":%d,"tipoRecepcion":"ORDEN_COMPRA","referenciaOrigenId":5,"lineas":[
+                {"productoId":100,"unidadId":%d,"ubicacionId":%d,"cantidad":20,"precioUnitario":2.50},
+                {"productoId":100,"unidadId":%d,"ubicacionId":%d,"cantidad":5,"precioUnitario":2.50}]}
+                """.formatted(bodegaId, unidadId, ubicacionId, unidadId, ubicacionId);
+        String numero = null;
+        for (int intento = 0; intento < 2; intento++) {
+            var respuesta = mockMvc.perform(post("/api/v1/recepciones")
+                            .header("Idempotency-Key", clave).header("Authorization", AUTORIZACION)
+                            .contentType(MediaType.APPLICATION_JSON).content(datos))
+                    .andExpect(status().isCreated()).andExpect(jsonPath("$.datos.proveedorId").value(9))
+                    .andReturn().getResponse().getContentAsString();
+            var actual = new com.fasterxml.jackson.databind.ObjectMapper().readTree(respuesta)
+                    .path("datos").path("numeroRecepcion").asText();
+            if (numero == null) numero = actual;
+            org.junit.jupiter.api.Assertions.assertEquals(numero, actual);
+        }
+        Mockito.verify(comprasAdapter, Mockito.times(1)).registrarRecepcion(empresaId, 5L, clave, 9L,
+                List.of(new ComprasAdapter.LineaRecepcionCompra(100L, new BigDecimal("25"))));
+        mockMvc.perform(post("/api/v1/recepciones")
+                        .header("Idempotency-Key", clave).header("Authorization", AUTORIZACION)
+                        .contentType(MediaType.APPLICATION_JSON).content(datos.replace("\"cantidad\":20", "\"cantidad\":21")))
+                .andExpect(status().isConflict());
+        Mockito.verify(comprasAdapter, Mockito.times(1)).registrarRecepcion(Mockito.anyLong(), Mockito.anyLong(),
+                Mockito.anyString(), Mockito.anyLong(), Mockito.anyList());
+    }
+
+    @Test
+    void recepcionDeOrdenDeCompraRechazadaPorComprasNoDejaStockNiRecepcion() throws Exception {
+        Mockito.when(comprasAdapter.consultarOrden(empresaId, 6L)).thenReturn(new ComprasAdapter.OrdenCompra(
+                6L, 9L, "APROBADA", List.of(new ComprasAdapter.LineaOrden(100L, new BigDecimal("50")))));
+        Mockito.doThrow(new RecepcionRechazadaException("saldo")).when(comprasAdapter)
+                .registrarRecepcion(Mockito.eq(empresaId), Mockito.eq(6L), Mockito.anyString(), Mockito.any(), Mockito.any());
+        long antes = recepcionRepository.count();
+        String datos = """
+                {"bodegaId":%d,"tipoRecepcion":"ORDEN_COMPRA","referenciaOrigenId":6,"proveedorId":9,"lineas":[
+                {"productoId":100,"unidadId":%d,"ubicacionId":%d,"cantidad":99}]}
+                """.formatted(bodegaId, unidadId, ubicacionId);
+        mockMvc.perform(post("/api/v1/recepciones").header("Idempotency-Key", "oc-rechazo-" + java.util.UUID.randomUUID())
+                        .header("Authorization", AUTORIZACION).contentType(MediaType.APPLICATION_JSON).content(datos))
+                .andExpect(status().isConflict());
+        org.junit.jupiter.api.Assertions.assertEquals(antes, recepcionRepository.count());
+        mockMvc.perform(post("/api/v1/recepciones").header("Idempotency-Key", "oc-ajeno-" + java.util.UUID.randomUUID())
+                        .header("Authorization", AUTORIZACION).contentType(MediaType.APPLICATION_JSON)
+                        .content(datos.replace("\"proveedorId\":9", "\"proveedorId\":8")))
+                .andExpect(status().isBadRequest());
     }
 
     @Test

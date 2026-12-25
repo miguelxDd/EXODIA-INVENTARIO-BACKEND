@@ -16,11 +16,12 @@ public interface RecepcionService {
      * Crea una recepcion completa con todas sus lineas.
      * Por cada linea: crea contenedor, genera barcode, crea operacion RECEPCION.
      *
-     * @param empresaId ID de la empresa
-     * @param request   datos de la recepcion
+     * @param empresaId    ID de la empresa
+     * @param claveComando Idempotency-Key del comando; deriva la clave hacia el documento de origen
+     * @param request      datos de la recepcion
      * @return recepcion creada con sus lineas
      */
-    RecepcionResponse crear(Long empresaId, CrearRecepcionRequest request);
+    RecepcionResponse crear(Long empresaId, String claveComando, CrearRecepcionRequest request);
 
     /**
      * Obtiene una recepcion por su ID.
