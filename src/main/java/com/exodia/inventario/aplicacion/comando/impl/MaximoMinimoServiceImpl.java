@@ -1,20 +1,21 @@
 package com.exodia.inventario.aplicacion.comando.impl;
 
+import com.exodia.inventario.infraestructura.integracion.ProductoAdapter;
 import com.exodia.inventario.aplicacion.comando.MaximoMinimoService;
 import com.exodia.inventario.domain.modelo.catalogo.Bodega;
 import com.exodia.inventario.domain.modelo.catalogo.Empresa;
 import com.exodia.inventario.domain.modelo.catalogo.Unidad;
 import com.exodia.inventario.domain.modelo.extension.MaximoMinimo;
-import com.exodia.inventario.excepcion.EntidadNoEncontradaException;
-import com.exodia.inventario.excepcion.OperacionInvalidaException;
-import com.exodia.inventario.interfaz.dto.peticion.ActualizarMaximoMinimoRequest;
-import com.exodia.inventario.interfaz.dto.peticion.CrearMaximoMinimoRequest;
-import com.exodia.inventario.interfaz.dto.respuesta.MaximoMinimoResponse;
-import com.exodia.inventario.interfaz.mapeador.MaximoMinimoMapeador;
-import com.exodia.inventario.repositorio.catalogo.BodegaRepository;
-import com.exodia.inventario.repositorio.catalogo.EmpresaRepository;
-import com.exodia.inventario.repositorio.catalogo.UnidadRepository;
-import com.exodia.inventario.repositorio.extension.MaximoMinimoRepository;
+import com.exodia.inventario.exception.EntidadNoEncontradaException;
+import com.exodia.inventario.exception.OperacionInvalidaException;
+import com.exodia.inventario.interfaz.dto.request.ActualizarMaximoMinimoRequest;
+import com.exodia.inventario.interfaz.dto.request.CrearMaximoMinimoRequest;
+import com.exodia.inventario.interfaz.dto.response.MaximoMinimoResponse;
+import com.exodia.inventario.interfaz.mapper.MaximoMinimoMapper;
+import com.exodia.inventario.repository.catalogo.BodegaRepository;
+import com.exodia.inventario.repository.catalogo.EmpresaRepository;
+import com.exodia.inventario.repository.catalogo.UnidadRepository;
+import com.exodia.inventario.repository.extension.MaximoMinimoRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -27,15 +28,17 @@ import java.util.List;
 @Slf4j
 public class MaximoMinimoServiceImpl implements MaximoMinimoService {
 
+    private final ProductoAdapter productoAdapter;
     private final MaximoMinimoRepository maximoMinimoRepository;
     private final EmpresaRepository empresaRepository;
     private final BodegaRepository bodegaRepository;
     private final UnidadRepository unidadRepository;
-    private final MaximoMinimoMapeador maximoMinimoMapeador;
+    private final MaximoMinimoMapper maximoMinimoMapper;
 
     @Override
     @Transactional
     public MaximoMinimoResponse crear(Long empresaId, CrearMaximoMinimoRequest request) {
+        productoAdapter.verificarProducto(empresaId, request.productoId(), request.unidadId());
         Empresa empresa = empresaRepository.findById(empresaId)
                 .orElseThrow(() -> new EntidadNoEncontradaException("Empresa", empresaId));
 
@@ -79,7 +82,7 @@ public class MaximoMinimoServiceImpl implements MaximoMinimoService {
                 request.productoId(), bodega.getCodigo(),
                 request.stockMinimo(), request.stockMaximo());
 
-        return maximoMinimoMapeador.toResponse(maxMin);
+        return maximoMinimoMapper.toResponse(maxMin);
     }
 
     @Override
@@ -89,13 +92,13 @@ public class MaximoMinimoServiceImpl implements MaximoMinimoService {
                 .filter(m -> m.getEmpresa().getId().equals(empresaId))
                 .filter(m -> Boolean.TRUE.equals(m.getActivo()))
                 .orElseThrow(() -> new EntidadNoEncontradaException("MaximoMinimo", id));
-        return maximoMinimoMapeador.toResponse(maxMin);
+        return maximoMinimoMapper.toResponse(maxMin);
     }
 
     @Override
     @Transactional(readOnly = true)
     public List<MaximoMinimoResponse> listarPorBodega(Long empresaId, Long bodegaId) {
-        return maximoMinimoMapeador.toResponseList(
+        return maximoMinimoMapper.toResponseList(
                 maximoMinimoRepository.findByEmpresaIdAndBodegaId(empresaId, bodegaId));
     }
 
@@ -123,7 +126,7 @@ public class MaximoMinimoServiceImpl implements MaximoMinimoService {
         }
 
         maxMin = maximoMinimoRepository.save(maxMin);
-        return maximoMinimoMapeador.toResponse(maxMin);
+        return maximoMinimoMapper.toResponse(maxMin);
     }
 
     @Override

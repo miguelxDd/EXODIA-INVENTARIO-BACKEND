@@ -1,7 +1,7 @@
 package com.exodia.inventario.aplicacion.comando;
 
-import com.exodia.inventario.interfaz.dto.peticion.CrearRecepcionRequest;
-import com.exodia.inventario.interfaz.dto.respuesta.RecepcionResponse;
+import com.exodia.inventario.interfaz.dto.request.CrearRecepcionRequest;
+import com.exodia.inventario.interfaz.dto.response.RecepcionResponse;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 

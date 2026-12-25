@@ -1,5 +1,6 @@
 package com.exodia.inventario.aplicacion.comando.impl;
 
+import com.exodia.inventario.infraestructura.integracion.ProductoAdapter;
 import com.exodia.inventario.aplicacion.comando.BarcodeService;
 import com.exodia.inventario.aplicacion.comando.ConfiguracionEmpresaService;
 import com.exodia.inventario.aplicacion.comando.OperacionService;
@@ -28,24 +29,24 @@ import com.exodia.inventario.domain.modelo.transferencia.TransferenciaLinea;
 import com.exodia.inventario.domain.politica.PoliticaDeduccionStock;
 import com.exodia.inventario.domain.servicio.PoliticaFEFO;
 import com.exodia.inventario.domain.servicio.ValidadorEstadoTransferencia;
-import com.exodia.inventario.excepcion.EntidadNoEncontradaException;
-import com.exodia.inventario.excepcion.EstadoTransferenciaException;
-import com.exodia.inventario.excepcion.OperacionInvalidaException;
-import com.exodia.inventario.excepcion.StockInsuficienteException;
-import com.exodia.inventario.interfaz.dto.peticion.CrearTransferenciaRequest;
-import com.exodia.inventario.interfaz.dto.peticion.RecibirTransferenciaRequest;
-import com.exodia.inventario.interfaz.dto.peticion.TransferenciaLineaRequest;
-import com.exodia.inventario.interfaz.dto.respuesta.TransferenciaResponse;
-import com.exodia.inventario.interfaz.mapeador.TransferenciaMapeador;
-import com.exodia.inventario.repositorio.catalogo.BodegaRepository;
-import com.exodia.inventario.repositorio.catalogo.EmpresaRepository;
-import com.exodia.inventario.repositorio.catalogo.EstadoContenedorRepository;
-import com.exodia.inventario.repositorio.catalogo.EstadoTransferenciaRepository;
-import com.exodia.inventario.repositorio.catalogo.UbicacionRepository;
-import com.exodia.inventario.repositorio.catalogo.UnidadRepository;
-import com.exodia.inventario.repositorio.contenedor.ContenedorRepository;
-import com.exodia.inventario.repositorio.proyeccion.ContenedorStockProjection;
-import com.exodia.inventario.repositorio.transferencia.TransferenciaRepository;
+import com.exodia.inventario.exception.EntidadNoEncontradaException;
+import com.exodia.inventario.exception.EstadoTransferenciaException;
+import com.exodia.inventario.exception.OperacionInvalidaException;
+import com.exodia.inventario.exception.StockInsuficienteException;
+import com.exodia.inventario.interfaz.dto.request.CrearTransferenciaRequest;
+import com.exodia.inventario.interfaz.dto.request.RecibirTransferenciaRequest;
+import com.exodia.inventario.interfaz.dto.request.TransferenciaLineaRequest;
+import com.exodia.inventario.interfaz.dto.response.TransferenciaResponse;
+import com.exodia.inventario.interfaz.mapper.TransferenciaMapper;
+import com.exodia.inventario.repository.catalogo.BodegaRepository;
+import com.exodia.inventario.repository.catalogo.EmpresaRepository;
+import com.exodia.inventario.repository.catalogo.EstadoContenedorRepository;
+import com.exodia.inventario.repository.catalogo.EstadoTransferenciaRepository;
+import com.exodia.inventario.repository.catalogo.UbicacionRepository;
+import com.exodia.inventario.repository.catalogo.UnidadRepository;
+import com.exodia.inventario.repository.contenedor.ContenedorRepository;
+import com.exodia.inventario.repository.projection.ContenedorStockProjection;
+import com.exodia.inventario.repository.transferencia.TransferenciaRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.ApplicationEventPublisher;
@@ -64,6 +65,7 @@ import java.util.List;
 @Slf4j
 public class TransferenciaServiceImpl implements TransferenciaService {
 
+    private final ProductoAdapter productoAdapter;
     private final TransferenciaRepository transferenciaRepository;
     private final EmpresaRepository empresaRepository;
     private final BodegaRepository bodegaRepository;
@@ -79,7 +81,7 @@ public class TransferenciaServiceImpl implements TransferenciaService {
     private final ValidadorEstadoTransferencia validadorEstado;
     private final PoliticaFEFO politicaFEFO;
     private final PoliticaDeduccionStock politicaDeduccionStock;
-    private final TransferenciaMapeador transferenciaMapeador;
+    private final TransferenciaMapper transferenciaMapper;
     private final ApplicationEventPublisher eventPublisher;
 
     // ── Crear (BORRADOR) ─────────────────────────────────────────────────────
@@ -87,6 +89,9 @@ public class TransferenciaServiceImpl implements TransferenciaService {
     @Override
     @Transactional
     public TransferenciaResponse crear(Long empresaId, CrearTransferenciaRequest request) {
+        productoAdapter.verificar(empresaId, request.lineas().stream()
+                .map(l -> new ProductoAdapter.Referencia(l.productoId(), l.unidadId()))
+                .toList(), java.util.Set.of());
         Empresa empresa = buscarEmpresa(empresaId);
 
         Bodega bodegaOrigen = buscarBodega(empresaId, request.bodegaOrigenId());
@@ -133,7 +138,7 @@ public class TransferenciaServiceImpl implements TransferenciaService {
                 numero, bodegaOrigen.getCodigo(), bodegaDestino.getCodigo(),
                 request.lineas().size());
 
-        return transferenciaMapeador.toResponse(transferencia);
+        return transferenciaMapper.toResponse(transferencia);
     }
 
     // ── Confirmar (BORRADOR -> CONFIRMADO) ───────────────────────────────────
@@ -153,7 +158,7 @@ public class TransferenciaServiceImpl implements TransferenciaService {
         transferencia = transferenciaRepository.save(transferencia);
         log.info("Transferencia {} confirmada", transferencia.getNumeroTransferencia());
 
-        return transferenciaMapeador.toResponse(transferencia);
+        return transferenciaMapper.toResponse(transferencia);
     }
 
     // ── Despachar (CONFIRMADO -> DESPACHADO -> EN_TRANSITO) ──────────────────
@@ -208,7 +213,7 @@ public class TransferenciaServiceImpl implements TransferenciaService {
                 transferencia.getBodegaDestino().getId(),
                 contenedorIdsAfectados));
 
-        return transferenciaMapeador.toResponse(transferencia);
+        return transferenciaMapper.toResponse(transferencia);
     }
 
     // ── Recibir (EN_TRANSITO -> RECIBIDO_PARCIAL / RECIBIDO_COMPLETO) ────────
@@ -358,7 +363,7 @@ public class TransferenciaServiceImpl implements TransferenciaService {
                 transferencia.getBodegaDestino().getId(),
                 contenedorIdsRecibidos, todosRecibidos));
 
-        return transferenciaMapeador.toResponse(transferencia);
+        return transferenciaMapper.toResponse(transferencia);
     }
 
     // ── Cancelar (BORRADOR/CONFIRMADO -> CANCELADO) ──────────────────────────
@@ -373,7 +378,7 @@ public class TransferenciaServiceImpl implements TransferenciaService {
         transferencia = transferenciaRepository.save(transferencia);
         log.info("Transferencia {} cancelada", transferencia.getNumeroTransferencia());
 
-        return transferenciaMapeador.toResponse(transferencia);
+        return transferenciaMapper.toResponse(transferencia);
     }
 
     // ── Consultas ────────────────────────────────────────────────────────────
@@ -382,14 +387,14 @@ public class TransferenciaServiceImpl implements TransferenciaService {
     @Transactional(readOnly = true)
     public TransferenciaResponse obtenerPorId(Long empresaId, Long transferenciaId) {
         Transferencia transferencia = buscarTransferencia(empresaId, transferenciaId);
-        return transferenciaMapeador.toResponse(transferencia);
+        return transferenciaMapper.toResponse(transferencia);
     }
 
     @Override
     @Transactional(readOnly = true)
     public Page<TransferenciaResponse> listarPorEmpresa(Long empresaId, Pageable pageable) {
         return transferenciaRepository.findByEmpresaIdOrderByCreadoEnDesc(empresaId, pageable)
-                .map(transferenciaMapeador::toResponse);
+                .map(transferenciaMapper::toResponse);
     }
 
     // ── Metodos privados ─────────────────────────────────────────────────────

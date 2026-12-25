@@ -2,7 +2,7 @@ package com.exodia.inventario.infraestructura.programacion;
 
 import com.exodia.inventario.aplicacion.comando.ValorizacionService;
 import com.exodia.inventario.domain.modelo.catalogo.Empresa;
-import com.exodia.inventario.repositorio.catalogo.EmpresaRepository;
+import com.exodia.inventario.repository.catalogo.EmpresaRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.scheduling.annotation.Scheduled;

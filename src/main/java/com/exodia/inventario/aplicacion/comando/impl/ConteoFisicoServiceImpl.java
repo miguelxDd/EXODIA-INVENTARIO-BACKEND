@@ -16,18 +16,18 @@ import com.exodia.inventario.domain.modelo.conteo.ConteoFisico;
 import com.exodia.inventario.domain.modelo.conteo.ConteoLinea;
 import com.exodia.inventario.domain.modelo.contenedor.Contenedor;
 import com.exodia.inventario.domain.modelo.contenedor.Operacion;
-import com.exodia.inventario.excepcion.EntidadNoEncontradaException;
-import com.exodia.inventario.excepcion.OperacionInvalidaException;
-import com.exodia.inventario.interfaz.dto.peticion.CrearConteoFisicoRequest;
-import com.exodia.inventario.interfaz.dto.peticion.RegistrarConteoLineaRequest;
-import com.exodia.inventario.interfaz.dto.respuesta.ConteoFisicoResponse;
-import com.exodia.inventario.interfaz.mapeador.ConteoFisicoMapeador;
-import com.exodia.inventario.repositorio.ajuste.AjusteRepository;
-import com.exodia.inventario.repositorio.catalogo.BodegaRepository;
-import com.exodia.inventario.repositorio.catalogo.EmpresaRepository;
-import com.exodia.inventario.repositorio.catalogo.TipoAjusteRepository;
-import com.exodia.inventario.repositorio.conteo.ConteoFisicoRepository;
-import com.exodia.inventario.repositorio.contenedor.ContenedorRepository;
+import com.exodia.inventario.exception.EntidadNoEncontradaException;
+import com.exodia.inventario.exception.OperacionInvalidaException;
+import com.exodia.inventario.interfaz.dto.request.CrearConteoFisicoRequest;
+import com.exodia.inventario.interfaz.dto.request.RegistrarConteoLineaRequest;
+import com.exodia.inventario.interfaz.dto.response.ConteoFisicoResponse;
+import com.exodia.inventario.interfaz.mapper.ConteoFisicoMapper;
+import com.exodia.inventario.repository.ajuste.AjusteRepository;
+import com.exodia.inventario.repository.catalogo.BodegaRepository;
+import com.exodia.inventario.repository.catalogo.EmpresaRepository;
+import com.exodia.inventario.repository.catalogo.TipoAjusteRepository;
+import com.exodia.inventario.repository.conteo.ConteoFisicoRepository;
+import com.exodia.inventario.repository.contenedor.ContenedorRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.ApplicationEventPublisher;
@@ -54,7 +54,7 @@ public class ConteoFisicoServiceImpl implements ConteoFisicoService {
     private final OperacionService operacionService;
     private final StockQueryService stockQueryService;
     private final BarcodeService barcodeService;
-    private final ConteoFisicoMapeador conteoFisicoMapeador;
+    private final ConteoFisicoMapper conteoFisicoMapper;
     private final ApplicationEventPublisher eventPublisher;
 
     @Override
@@ -82,7 +82,7 @@ public class ConteoFisicoServiceImpl implements ConteoFisicoService {
         log.info("Conteo fisico {} creado en bodega {} para empresa {}",
                 numeroConteo, bodega.getCodigo(), empresaId);
 
-        return conteoFisicoMapeador.toResponse(conteo);
+        return conteoFisicoMapper.toResponse(conteo);
     }
 
     @Override
@@ -132,7 +132,7 @@ public class ConteoFisicoServiceImpl implements ConteoFisicoService {
                 conteo.getNumeroConteo(), contenedor.getCodigoBarras(),
                 cantidadSistema, request.cantidadContada(), diferencia);
 
-        return conteoFisicoMapeador.toResponse(conteo);
+        return conteoFisicoMapper.toResponse(conteo);
     }
 
     @Override
@@ -239,7 +239,7 @@ public class ConteoFisicoServiceImpl implements ConteoFisicoService {
                 conteo.getId(), empresaId, conteo.getBodega().getId(),
                 ajusteIds, ajustesPositivos, ajustesNegativos));
 
-        return conteoFisicoMapeador.toResponse(conteo);
+        return conteoFisicoMapper.toResponse(conteo);
     }
 
     @Override
@@ -248,14 +248,14 @@ public class ConteoFisicoServiceImpl implements ConteoFisicoService {
         ConteoFisico conteo = conteoFisicoRepository.findById(conteoId)
                 .filter(c -> c.getEmpresa().getId().equals(empresaId))
                 .orElseThrow(() -> new EntidadNoEncontradaException("ConteoFisico", conteoId));
-        return conteoFisicoMapeador.toResponse(conteo);
+        return conteoFisicoMapper.toResponse(conteo);
     }
 
     @Override
     @Transactional(readOnly = true)
     public Page<ConteoFisicoResponse> listarPorEmpresa(Long empresaId, Pageable pageable) {
         return conteoFisicoRepository.findByEmpresaIdOrderByCreadoEnDesc(empresaId, pageable)
-                .map(conteoFisicoMapeador::toResponse);
+                .map(conteoFisicoMapper::toResponse);
     }
 
     @Override
@@ -275,6 +275,6 @@ public class ConteoFisicoServiceImpl implements ConteoFisicoService {
 
         log.info("Conteo fisico {} cancelado", conteo.getNumeroConteo());
 
-        return conteoFisicoMapeador.toResponse(conteo);
+        return conteoFisicoMapper.toResponse(conteo);
     }
 }

@@ -1,10 +1,14 @@
 package com.exodia.inventario.interfaz.rest.picking;
 
+import com.exodia.sesion.EmpresaActual;
+import com.exodia.inventario.aplicacion.comando.ComandoUnico;
+import org.springframework.web.bind.annotation.RequestHeader;
+import org.springframework.security.access.prepost.PreAuthorize;
 import com.exodia.inventario.aplicacion.comando.PickingService;
-import com.exodia.inventario.interfaz.dto.peticion.CrearOrdenPickingRequest;
-import com.exodia.inventario.interfaz.dto.respuesta.ApiResponse;
-import com.exodia.inventario.interfaz.dto.respuesta.OrdenPickingResponse;
-import com.exodia.inventario.interfaz.dto.respuesta.PaginaResponse;
+import com.exodia.inventario.interfaz.dto.request.CrearOrdenPickingRequest;
+import com.exodia.inventario.interfaz.dto.response.ApiResponse;
+import com.exodia.inventario.interfaz.dto.response.OrdenPickingResponse;
+import com.exodia.inventario.interfaz.dto.response.PaginaResponse;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -20,7 +24,6 @@ import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
@@ -29,10 +32,13 @@ import static com.exodia.inventario.util.InventarioConstantes.MAX_RESULTADOS_PAG
 import static com.exodia.inventario.util.InventarioConstantes.TAMANIO_PAGINA_DEFAULT;
 
 @RestController
+@PreAuthorize("hasAuthority('ROLE_inventario')")
 @RequestMapping("/api/v1/picking")
 @RequiredArgsConstructor
 @Tag(name = "Picking", description = "Ordenes de picking de inventario")
 public class OrdenPickingController {
+
+    private final ComandoUnico comandos;
 
     private final PickingService pickingService;
 
@@ -44,9 +50,11 @@ public class OrdenPickingController {
             @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "404", description = "Entidad no encontrada")
     })
     public ResponseEntity<ApiResponse<OrdenPickingResponse>> crear(
-            @RequestHeader("X-Empresa-Id") Long empresaId,
+            @EmpresaActual Long empresaId,
+            @RequestHeader(value = "Idempotency-Key", required = false) String clave,
             @Valid @RequestBody CrearOrdenPickingRequest request) {
-        OrdenPickingResponse response = pickingService.crear(empresaId, request);
+        OrdenPickingResponse response = comandos.ejecutar(empresaId, "PICKING", clave, request,
+                OrdenPickingResponse.class, () -> pickingService.crear(empresaId, request));
         return ResponseEntity.status(HttpStatus.CREATED)
                 .body(ApiResponse.exitoso(response, "Orden de picking creada exitosamente"));
     }
@@ -59,9 +67,10 @@ public class OrdenPickingController {
             @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "422", description = "Stock insuficiente")
     })
     public ResponseEntity<ApiResponse<OrdenPickingResponse>> ejecutar(
-            @RequestHeader("X-Empresa-Id") Long empresaId,
+            @EmpresaActual Long empresaId,
             @PathVariable Long id) {
-        OrdenPickingResponse response = pickingService.ejecutar(empresaId, id);
+        OrdenPickingResponse response = comandos.ejecutar(empresaId, "EJECUTAR_PICKING", id.toString(), id,
+                OrdenPickingResponse.class, () -> pickingService.ejecutar(empresaId, id));
         return ResponseEntity.ok(ApiResponse.exitoso(response, "Picking ejecutado exitosamente"));
     }
 
@@ -72,7 +81,7 @@ public class OrdenPickingController {
             @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "404", description = "Orden no encontrada")
     })
     public ResponseEntity<ApiResponse<OrdenPickingResponse>> obtenerPorId(
-            @RequestHeader("X-Empresa-Id") Long empresaId,
+            @EmpresaActual Long empresaId,
             @PathVariable Long id) {
         OrdenPickingResponse response = pickingService.obtenerPorId(empresaId, id);
         return ResponseEntity.ok(ApiResponse.exitoso(response));
@@ -84,7 +93,7 @@ public class OrdenPickingController {
             @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Lista de ordenes")
     })
     public ResponseEntity<ApiResponse<PaginaResponse<OrdenPickingResponse>>> listarPorEmpresa(
-            @RequestHeader("X-Empresa-Id") Long empresaId,
+            @EmpresaActual Long empresaId,
             @RequestParam(defaultValue = "0") int pagina,
             @RequestParam(defaultValue = "" + TAMANIO_PAGINA_DEFAULT) int tamanio) {
         Pageable pageable = PageRequest.of(pagina, Math.min(tamanio, MAX_RESULTADOS_PAGINA));
@@ -99,7 +108,7 @@ public class OrdenPickingController {
             @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "400", description = "No se puede cancelar")
     })
     public ResponseEntity<ApiResponse<OrdenPickingResponse>> cancelar(
-            @RequestHeader("X-Empresa-Id") Long empresaId,
+            @EmpresaActual Long empresaId,
             @PathVariable Long id) {
         OrdenPickingResponse response = pickingService.cancelar(empresaId, id);
         return ResponseEntity.ok(ApiResponse.exitoso(response, "Orden de picking cancelada"));

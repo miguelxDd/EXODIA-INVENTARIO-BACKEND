@@ -35,10 +35,10 @@ mvn verify -Pcoverage                          # Cobertura
 ```
 domain/          → modelo/ (por aggregate), base/, enums/, evento/, vo/, servicio/, politica/
 aplicacion/      → comando/ (escritura), consulta/ (lectura)
-repositorio/     → por aggregate, alineado con domain/modelo/
-interfaz/        → rest/ (controllers), dto/{peticion,respuesta}, mapeador/
+repository/      → por aggregate, alineado con domain/modelo/
+interfaz/        → rest/ (controllers), dto/{request,response}, mapper/
 infraestructura/ → listener/, programacion/, integracion/ (ACL)
-excepcion/       → excepciones de dominio + handler/
+exception/       → excepciones de dominio + handler/
 config/          → Spring configuration
 util/            → constantes, helpers
 ```

@@ -3,7 +3,7 @@ package com.exodia.inventario.infraestructura.programacion;
 import com.exodia.inventario.aplicacion.consulta.StockQueryService;
 import com.exodia.inventario.domain.evento.StockBajoMinimoEvent;
 import com.exodia.inventario.domain.modelo.extension.MaximoMinimo;
-import com.exodia.inventario.repositorio.extension.MaximoMinimoRepository;
+import com.exodia.inventario.repository.extension.MaximoMinimoRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.ApplicationEventPublisher;

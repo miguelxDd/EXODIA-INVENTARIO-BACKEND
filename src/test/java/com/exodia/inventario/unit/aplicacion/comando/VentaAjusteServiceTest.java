@@ -6,6 +6,7 @@ import com.exodia.inventario.aplicacion.comando.OperacionService;
 import com.exodia.inventario.aplicacion.comando.impl.VentaAjusteServiceImpl;
 import com.exodia.inventario.aplicacion.consulta.StockQueryService;
 import com.exodia.inventario.domain.enums.TipoOperacionCodigo;
+import com.exodia.inventario.domain.evento.VentaFacturadaAjustadaEvent;
 import com.exodia.inventario.domain.enums.TipoReferencia;
 import com.exodia.inventario.domain.modelo.ajuste.Ajuste;
 import com.exodia.inventario.domain.modelo.catalogo.Bodega;
@@ -18,19 +19,19 @@ import com.exodia.inventario.domain.modelo.contenedor.Operacion;
 import com.exodia.inventario.domain.modelo.extension.ConfiguracionEmpresa;
 import com.exodia.inventario.domain.politica.PoliticaDeduccionStock;
 import com.exodia.inventario.domain.servicio.PoliticaFEFO;
-import com.exodia.inventario.excepcion.OperacionInvalidaException;
+import com.exodia.inventario.exception.OperacionInvalidaException;
 import com.exodia.inventario.infraestructura.integracion.VentasAdapter;
-import com.exodia.inventario.interfaz.dto.peticion.AjusteVentaLineaRequest;
-import com.exodia.inventario.interfaz.dto.peticion.CrearAjusteVentaRequest;
-import com.exodia.inventario.interfaz.dto.respuesta.AjusteResponse;
-import com.exodia.inventario.interfaz.mapeador.AjusteMapeador;
-import com.exodia.inventario.repositorio.ajuste.AjusteRepository;
-import com.exodia.inventario.repositorio.catalogo.BodegaRepository;
-import com.exodia.inventario.repositorio.catalogo.EmpresaRepository;
-import com.exodia.inventario.repositorio.catalogo.EstadoContenedorRepository;
-import com.exodia.inventario.repositorio.catalogo.TipoAjusteRepository;
-import com.exodia.inventario.repositorio.catalogo.UnidadRepository;
-import com.exodia.inventario.repositorio.contenedor.ContenedorRepository;
+import com.exodia.inventario.interfaz.dto.request.AjusteVentaLineaRequest;
+import com.exodia.inventario.interfaz.dto.request.CrearAjusteVentaRequest;
+import com.exodia.inventario.interfaz.dto.response.AjusteResponse;
+import com.exodia.inventario.interfaz.mapper.AjusteMapper;
+import com.exodia.inventario.repository.ajuste.AjusteRepository;
+import com.exodia.inventario.repository.catalogo.BodegaRepository;
+import com.exodia.inventario.repository.catalogo.EmpresaRepository;
+import com.exodia.inventario.repository.catalogo.EstadoContenedorRepository;
+import com.exodia.inventario.repository.catalogo.TipoAjusteRepository;
+import com.exodia.inventario.repository.catalogo.UnidadRepository;
+import com.exodia.inventario.repository.contenedor.ContenedorRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
@@ -49,7 +50,6 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
-import static org.mockito.Mockito.atLeastOnce;
 import static org.mockito.Mockito.doNothing;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -72,8 +72,11 @@ class VentaAjusteServiceTest {
     @Mock private PoliticaFEFO politicaFEFO;
     @Mock private PoliticaDeduccionStock politicaDeduccionStock;
     @Mock private VentasAdapter ventasAdapter;
-    @Mock private AjusteMapeador ajusteMapeador;
+    @Mock private AjusteMapper ajusteMapper;
     @Mock private ApplicationEventPublisher eventPublisher;
+
+    @org.mockito.Mock
+    private com.exodia.inventario.infraestructura.integracion.ProductoAdapter productoAdapter;
 
     @InjectMocks
     private VentaAjusteServiceImpl ventaAjusteService;
@@ -153,7 +156,7 @@ class VentaAjusteServiceTest {
         when(operacionService.crearOperacion(any(), eq(TipoOperacionCodigo.AJUSTE_VENTA),
                 eq(new BigDecimal("3")), any(), eq(TipoReferencia.VENTA), eq(900L), eq(1000L)))
                 .thenReturn(operacion);
-        when(ajusteMapeador.toResponse(any(Ajuste.class)))
+        when(ajusteMapper.toResponse(any(Ajuste.class)))
                 .thenReturn(new AjusteResponse(1L, "VTA00000001", 1L,
                         "VENTA_FACTURADA", "Ajuste por venta facturada",
                         "Ajuste por venta facturada 900: Factura emitida",
@@ -164,7 +167,7 @@ class VentaAjusteServiceTest {
         assertNotNull(response);
         assertEquals("VTA00000001", response.numeroAjuste());
         verify(ventasAdapter).validarVentaFacturada(eq(1L), eq(900L), any());
-        verify(eventPublisher, atLeastOnce()).publishEvent(any());
+        verify(eventPublisher).publishEvent(any(VentaFacturadaAjustadaEvent.class));
     }
 
     @Test

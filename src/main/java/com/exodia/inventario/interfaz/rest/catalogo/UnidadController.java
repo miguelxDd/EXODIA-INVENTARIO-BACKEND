@@ -1,10 +1,12 @@
 package com.exodia.inventario.interfaz.rest.catalogo;
 
+import com.exodia.sesion.EmpresaActual;
+import org.springframework.security.access.prepost.PreAuthorize;
 import com.exodia.inventario.aplicacion.comando.UnidadService;
-import com.exodia.inventario.interfaz.dto.peticion.ActualizarUnidadRequest;
-import com.exodia.inventario.interfaz.dto.peticion.CrearUnidadRequest;
-import com.exodia.inventario.interfaz.dto.respuesta.ApiResponse;
-import com.exodia.inventario.interfaz.dto.respuesta.UnidadResponse;
+import com.exodia.inventario.interfaz.dto.request.ActualizarUnidadRequest;
+import com.exodia.inventario.interfaz.dto.request.CrearUnidadRequest;
+import com.exodia.inventario.interfaz.dto.response.ApiResponse;
+import com.exodia.inventario.interfaz.dto.response.UnidadResponse;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -18,13 +20,13 @@ import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.util.List;
 
 @RestController
+@PreAuthorize("hasAuthority('ROLE_inventario')")
 @RequestMapping("/api/v1/unidades")
 @RequiredArgsConstructor
 @Tag(name = "Unidades", description = "CRUD de unidades de medida")
@@ -40,7 +42,7 @@ public class UnidadController {
             @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "404", description = "Empresa no encontrada")
     })
     public ResponseEntity<ApiResponse<UnidadResponse>> crear(
-            @RequestHeader("X-Empresa-Id") Long empresaId,
+            @EmpresaActual Long empresaId,
             @Valid @RequestBody CrearUnidadRequest request) {
         UnidadResponse response = unidadService.crear(empresaId, request);
         return ResponseEntity.status(HttpStatus.CREATED)
@@ -54,7 +56,7 @@ public class UnidadController {
             @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "404", description = "Unidad no encontrada")
     })
     public ResponseEntity<ApiResponse<UnidadResponse>> obtenerPorId(
-            @RequestHeader("X-Empresa-Id") Long empresaId,
+            @EmpresaActual Long empresaId,
             @PathVariable Long id) {
         UnidadResponse response = unidadService.obtenerPorId(empresaId, id);
         return ResponseEntity.ok(ApiResponse.exitoso(response));
@@ -66,7 +68,7 @@ public class UnidadController {
             @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Lista de unidades")
     })
     public ResponseEntity<ApiResponse<List<UnidadResponse>>> listarPorEmpresa(
-            @RequestHeader("X-Empresa-Id") Long empresaId) {
+            @EmpresaActual Long empresaId) {
         List<UnidadResponse> response = unidadService.listarPorEmpresa(empresaId);
         return ResponseEntity.ok(ApiResponse.exitoso(response));
     }
@@ -78,7 +80,7 @@ public class UnidadController {
             @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "404", description = "Unidad no encontrada")
     })
     public ResponseEntity<ApiResponse<UnidadResponse>> actualizar(
-            @RequestHeader("X-Empresa-Id") Long empresaId,
+            @EmpresaActual Long empresaId,
             @PathVariable Long id,
             @Valid @RequestBody ActualizarUnidadRequest request) {
         UnidadResponse response = unidadService.actualizar(empresaId, id, request);
@@ -92,7 +94,7 @@ public class UnidadController {
             @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "404", description = "Unidad no encontrada")
     })
     public ResponseEntity<Void> desactivar(
-            @RequestHeader("X-Empresa-Id") Long empresaId,
+            @EmpresaActual Long empresaId,
             @PathVariable Long id) {
         unidadService.desactivar(empresaId, id);
         return ResponseEntity.noContent().build();

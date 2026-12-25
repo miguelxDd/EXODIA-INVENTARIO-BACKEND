@@ -15,18 +15,18 @@ import com.exodia.inventario.domain.modelo.catalogo.TipoAjuste;
 import com.exodia.inventario.domain.modelo.contenedor.Contenedor;
 import com.exodia.inventario.domain.modelo.contenedor.Operacion;
 import com.exodia.inventario.domain.politica.PoliticaDeduccionStock;
-import com.exodia.inventario.excepcion.EntidadNoEncontradaException;
-import com.exodia.inventario.excepcion.OperacionInvalidaException;
-import com.exodia.inventario.excepcion.StockInsuficienteException;
-import com.exodia.inventario.interfaz.dto.peticion.AjusteLineaRequest;
-import com.exodia.inventario.interfaz.dto.peticion.CrearAjusteRequest;
-import com.exodia.inventario.interfaz.dto.respuesta.AjusteResponse;
-import com.exodia.inventario.interfaz.mapeador.AjusteMapeador;
-import com.exodia.inventario.repositorio.ajuste.AjusteRepository;
-import com.exodia.inventario.repositorio.catalogo.BodegaRepository;
-import com.exodia.inventario.repositorio.catalogo.EmpresaRepository;
-import com.exodia.inventario.repositorio.catalogo.TipoAjusteRepository;
-import com.exodia.inventario.repositorio.contenedor.ContenedorRepository;
+import com.exodia.inventario.exception.EntidadNoEncontradaException;
+import com.exodia.inventario.exception.OperacionInvalidaException;
+import com.exodia.inventario.exception.StockInsuficienteException;
+import com.exodia.inventario.interfaz.dto.request.AjusteLineaRequest;
+import com.exodia.inventario.interfaz.dto.request.CrearAjusteRequest;
+import com.exodia.inventario.interfaz.dto.response.AjusteResponse;
+import com.exodia.inventario.interfaz.mapper.AjusteMapper;
+import com.exodia.inventario.repository.ajuste.AjusteRepository;
+import com.exodia.inventario.repository.catalogo.BodegaRepository;
+import com.exodia.inventario.repository.catalogo.EmpresaRepository;
+import com.exodia.inventario.repository.catalogo.TipoAjusteRepository;
+import com.exodia.inventario.repository.contenedor.ContenedorRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.ApplicationEventPublisher;
@@ -50,7 +50,7 @@ public class AjusteInventarioServiceImpl implements AjusteInventarioService {
     private final OperacionService operacionService;
     private final StockQueryService stockQueryService;
     private final BarcodeService barcodeService;
-    private final AjusteMapeador ajusteMapeador;
+    private final AjusteMapper ajusteMapper;
     private final ApplicationEventPublisher eventPublisher;
     private final PoliticaDeduccionStock politicaDeduccionStock;
 
@@ -92,7 +92,7 @@ public class AjusteInventarioServiceImpl implements AjusteInventarioService {
         log.info("Ajuste {} creado con {} lineas en bodega {} para empresa {}",
                 numeroAjuste, request.lineas().size(), bodega.getCodigo(), empresaId);
 
-        return ajusteMapeador.toResponse(ajuste);
+        return ajusteMapper.toResponse(ajuste);
     }
 
     @Override
@@ -102,14 +102,14 @@ public class AjusteInventarioServiceImpl implements AjusteInventarioService {
                 .filter(a -> a.getEmpresa().getId().equals(empresaId))
                 .filter(a -> Boolean.TRUE.equals(a.getActivo()))
                 .orElseThrow(() -> new EntidadNoEncontradaException("Ajuste", ajusteId));
-        return ajusteMapeador.toResponse(ajuste);
+        return ajusteMapper.toResponse(ajuste);
     }
 
     @Override
     @Transactional(readOnly = true)
     public Page<AjusteResponse> listarPorEmpresa(Long empresaId, Pageable pageable) {
         return ajusteRepository.findByEmpresaIdOrderByCreadoEnDesc(empresaId, pageable)
-                .map(ajusteMapeador::toResponse);
+                .map(ajusteMapper::toResponse);
     }
 
     private AjusteLinea procesarLinea(Ajuste ajuste, Empresa empresa, AjusteLineaRequest lineaReq) {

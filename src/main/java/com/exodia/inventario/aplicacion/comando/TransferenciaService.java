@@ -1,8 +1,8 @@
 package com.exodia.inventario.aplicacion.comando;
 
-import com.exodia.inventario.interfaz.dto.peticion.CrearTransferenciaRequest;
-import com.exodia.inventario.interfaz.dto.peticion.RecibirTransferenciaRequest;
-import com.exodia.inventario.interfaz.dto.respuesta.TransferenciaResponse;
+import com.exodia.inventario.interfaz.dto.request.CrearTransferenciaRequest;
+import com.exodia.inventario.interfaz.dto.request.RecibirTransferenciaRequest;
+import com.exodia.inventario.interfaz.dto.response.TransferenciaResponse;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 

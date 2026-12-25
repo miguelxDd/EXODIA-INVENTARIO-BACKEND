@@ -1,5 +1,6 @@
 package com.exodia.inventario.aplicacion.comando.impl;
 
+import com.exodia.inventario.infraestructura.integracion.ProductoAdapter;
 import com.exodia.inventario.aplicacion.comando.BarcodeService;
 import com.exodia.inventario.aplicacion.comando.ConfiguracionEmpresaService;
 import com.exodia.inventario.aplicacion.comando.OperacionService;
@@ -23,20 +24,20 @@ import com.exodia.inventario.domain.modelo.picking.PickingLineaAsignacion;
 import com.exodia.inventario.domain.modelo.picking.PickingLinea;
 import com.exodia.inventario.domain.politica.PoliticaDeduccionStock;
 import com.exodia.inventario.domain.servicio.PoliticaFEFO;
-import com.exodia.inventario.excepcion.EntidadNoEncontradaException;
-import com.exodia.inventario.excepcion.OperacionInvalidaException;
-import com.exodia.inventario.excepcion.StockInsuficienteException;
-import com.exodia.inventario.interfaz.dto.peticion.CrearOrdenPickingRequest;
-import com.exodia.inventario.interfaz.dto.peticion.PickingLineaRequest;
-import com.exodia.inventario.interfaz.dto.respuesta.OrdenPickingResponse;
-import com.exodia.inventario.interfaz.mapeador.PickingMapeador;
-import com.exodia.inventario.repositorio.catalogo.BodegaRepository;
-import com.exodia.inventario.repositorio.catalogo.EmpresaRepository;
-import com.exodia.inventario.repositorio.catalogo.UnidadRepository;
-import com.exodia.inventario.repositorio.catalogo.EstadoContenedorRepository;
-import com.exodia.inventario.repositorio.contenedor.ContenedorRepository;
-import com.exodia.inventario.repositorio.picking.OrdenPickingRepository;
-import com.exodia.inventario.repositorio.proyeccion.ContenedorStockProjection;
+import com.exodia.inventario.exception.EntidadNoEncontradaException;
+import com.exodia.inventario.exception.OperacionInvalidaException;
+import com.exodia.inventario.exception.StockInsuficienteException;
+import com.exodia.inventario.interfaz.dto.request.CrearOrdenPickingRequest;
+import com.exodia.inventario.interfaz.dto.request.PickingLineaRequest;
+import com.exodia.inventario.interfaz.dto.response.OrdenPickingResponse;
+import com.exodia.inventario.interfaz.mapper.PickingMapper;
+import com.exodia.inventario.repository.catalogo.BodegaRepository;
+import com.exodia.inventario.repository.catalogo.EmpresaRepository;
+import com.exodia.inventario.repository.catalogo.UnidadRepository;
+import com.exodia.inventario.repository.catalogo.EstadoContenedorRepository;
+import com.exodia.inventario.repository.contenedor.ContenedorRepository;
+import com.exodia.inventario.repository.picking.OrdenPickingRepository;
+import com.exodia.inventario.repository.projection.ContenedorStockProjection;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.ApplicationEventPublisher;
@@ -54,6 +55,7 @@ import java.util.List;
 @Slf4j
 public class PickingServiceImpl implements PickingService {
 
+    private final ProductoAdapter productoAdapter;
     private final OrdenPickingRepository ordenPickingRepository;
     private final EmpresaRepository empresaRepository;
     private final BodegaRepository bodegaRepository;
@@ -68,12 +70,15 @@ public class PickingServiceImpl implements PickingService {
     private final PoliticaDeduccionStock politicaDeduccionStock;
     private final VentasAdapter ventasAdapter;
     private final ProduccionAdapter produccionAdapter;
-    private final PickingMapeador pickingMapeador;
+    private final PickingMapper pickingMapper;
     private final ApplicationEventPublisher eventPublisher;
 
     @Override
     @Transactional
     public OrdenPickingResponse crear(Long empresaId, CrearOrdenPickingRequest request) {
+        productoAdapter.verificar(empresaId, request.lineas().stream()
+                .map(l -> new ProductoAdapter.Referencia(l.productoId(), l.unidadId()))
+                .toList(), java.util.Set.of());
         Empresa empresa = empresaRepository.findById(empresaId)
                 .orElseThrow(() -> new EntidadNoEncontradaException("Empresa", empresaId));
 
@@ -82,6 +87,14 @@ public class PickingServiceImpl implements PickingService {
                 .filter(b -> Boolean.TRUE.equals(b.getActivo()))
                 .orElseThrow(() -> new EntidadNoEncontradaException("Bodega", request.bodegaId()));
 
+        if (request.tipoPicking() == com.exodia.inventario.domain.enums.TipoPicking.ORDEN_VENTA
+                && request.tipoReferencia() != TipoReferencia.VENTA) {
+            throw new OperacionInvalidaException("El picking de venta requiere referencia VENTA");
+        }
+        if (request.tipoReferencia() == TipoReferencia.VENTA
+                && (request.referenciaId() == null || request.referenciaId() <= 0)) {
+            throw new OperacionInvalidaException("Se requiere el ID de venta");
+        }
         validarReferenciaExternaPicking(empresaId, request);
 
         String numeroOrden = barcodeService.generarBarcode(empresaId, "PKG");
@@ -118,7 +131,7 @@ public class PickingServiceImpl implements PickingService {
         log.info("Orden de picking {} creada con {} lineas en bodega {} para empresa {}",
                 numeroOrden, request.lineas().size(), bodega.getCodigo(), empresaId);
 
-        return pickingMapeador.toResponse(orden);
+        return pickingMapper.toResponse(orden);
     }
 
     @Override
@@ -155,7 +168,7 @@ public class PickingServiceImpl implements PickingService {
                         .toList(),
                 lineasProcesadas));
 
-        return pickingMapeador.toResponse(orden);
+        return pickingMapper.toResponse(orden);
     }
 
     @Override
@@ -164,14 +177,14 @@ public class PickingServiceImpl implements PickingService {
         OrdenPicking orden = ordenPickingRepository.findById(ordenId)
                 .filter(o -> o.getEmpresa().getId().equals(empresaId))
                 .orElseThrow(() -> new EntidadNoEncontradaException("OrdenPicking", ordenId));
-        return pickingMapeador.toResponse(orden);
+        return pickingMapper.toResponse(orden);
     }
 
     @Override
     @Transactional(readOnly = true)
     public Page<OrdenPickingResponse> listarPorEmpresa(Long empresaId, Pageable pageable) {
         return ordenPickingRepository.findByEmpresaIdOrderByCreadoEnDesc(empresaId, pageable)
-                .map(pickingMapeador::toResponse);
+                .map(pickingMapper::toResponse);
     }
 
     @Override
@@ -191,7 +204,7 @@ public class PickingServiceImpl implements PickingService {
 
         log.info("Orden de picking {} cancelada", orden.getNumeroOrden());
 
-        return pickingMapeador.toResponse(orden);
+        return pickingMapper.toResponse(orden);
     }
 
     private void procesarLineaPicking(OrdenPicking orden, PickingLinea linea) {

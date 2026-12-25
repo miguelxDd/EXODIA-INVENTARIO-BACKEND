@@ -4,12 +4,12 @@ import com.exodia.inventario.aplicacion.comando.impl.UbicacionServiceImpl;
 import com.exodia.inventario.domain.modelo.catalogo.Bodega;
 import com.exodia.inventario.domain.modelo.catalogo.Empresa;
 import com.exodia.inventario.domain.modelo.catalogo.Ubicacion;
-import com.exodia.inventario.excepcion.EntidadNoEncontradaException;
-import com.exodia.inventario.interfaz.dto.peticion.CrearUbicacionRequest;
-import com.exodia.inventario.interfaz.dto.respuesta.UbicacionResponse;
-import com.exodia.inventario.interfaz.mapeador.UbicacionMapeador;
-import com.exodia.inventario.repositorio.catalogo.BodegaRepository;
-import com.exodia.inventario.repositorio.catalogo.UbicacionRepository;
+import com.exodia.inventario.exception.EntidadNoEncontradaException;
+import com.exodia.inventario.interfaz.dto.request.CrearUbicacionRequest;
+import com.exodia.inventario.interfaz.dto.response.UbicacionResponse;
+import com.exodia.inventario.interfaz.mapper.UbicacionMapper;
+import com.exodia.inventario.repository.catalogo.BodegaRepository;
+import com.exodia.inventario.repository.catalogo.UbicacionRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
@@ -31,7 +31,7 @@ class UbicacionServiceTest {
 
     @Mock private UbicacionRepository ubicacionRepository;
     @Mock private BodegaRepository bodegaRepository;
-    @Mock private UbicacionMapeador ubicacionMapeador;
+    @Mock private UbicacionMapper ubicacionMapper;
 
     @InjectMocks
     private UbicacionServiceImpl ubicacionService;
@@ -56,7 +56,7 @@ class UbicacionServiceTest {
 
     @Test
     void deberiaCrearUbicacionExitosamente() {
-        CrearUbicacionRequest request = new CrearUbicacionRequest(1L, "UB01", "Ubicacion 1", null, null);
+        CrearUbicacionRequest request = crearUbicacionRequest(1L, "UB01", "Ubicacion 1");
 
         when(bodegaRepository.findById(1L)).thenReturn(Optional.of(bodega));
         when(ubicacionRepository.save(any(Ubicacion.class))).thenAnswer(inv -> {
@@ -64,8 +64,8 @@ class UbicacionServiceTest {
             u.setId(1L);
             return u;
         });
-        when(ubicacionMapeador.toResponse(any(Ubicacion.class)))
-                .thenReturn(new UbicacionResponse(1L, 1L, "UB01", "Ubicacion 1", null, "GENERAL"));
+        when(ubicacionMapper.toResponse(any(Ubicacion.class)))
+                .thenReturn(ubicacionResponse());
 
         UbicacionResponse response = ubicacionService.crear(1L, request);
 
@@ -78,7 +78,7 @@ class UbicacionServiceTest {
     void deberiaFallarSiBodegaNoExisteAlCrear() {
         when(bodegaRepository.findById(999L)).thenReturn(Optional.empty());
 
-        CrearUbicacionRequest request = new CrearUbicacionRequest(999L, "UB01", "Ubicacion", null, null);
+        CrearUbicacionRequest request = crearUbicacionRequest(999L, "UB01", "Ubicacion");
 
         assertThrows(EntidadNoEncontradaException.class,
                 () -> ubicacionService.crear(1L, request));
@@ -94,7 +94,7 @@ class UbicacionServiceTest {
 
         when(bodegaRepository.findById(2L)).thenReturn(Optional.of(bodegaOtra));
 
-        CrearUbicacionRequest request = new CrearUbicacionRequest(2L, "UB01", "Ubicacion", null, null);
+        CrearUbicacionRequest request = crearUbicacionRequest(2L, "UB01", "Ubicacion");
 
         assertThrows(EntidadNoEncontradaException.class,
                 () -> ubicacionService.crear(1L, request));
@@ -103,8 +103,8 @@ class UbicacionServiceTest {
     @Test
     void deberiaObtenerUbicacionPorId() {
         when(ubicacionRepository.findById(1L)).thenReturn(Optional.of(ubicacion));
-        when(ubicacionMapeador.toResponse(ubicacion))
-                .thenReturn(new UbicacionResponse(1L, 1L, "UB01", "Ubicacion 1", null, "GENERAL"));
+        when(ubicacionMapper.toResponse(ubicacion))
+                .thenReturn(ubicacionResponse());
 
         UbicacionResponse response = ubicacionService.obtenerPorId(1L, 1L);
 
@@ -116,8 +116,8 @@ class UbicacionServiceTest {
     void deberiaListarUbicacionesPorBodega() {
         when(bodegaRepository.findById(1L)).thenReturn(Optional.of(bodega));
         when(ubicacionRepository.findByBodegaIdAndActivoTrue(1L)).thenReturn(List.of(ubicacion));
-        when(ubicacionMapeador.toResponseList(any())).thenReturn(List.of(
-                new UbicacionResponse(1L, 1L, "UB01", "Ubicacion 1", null, "GENERAL")));
+        when(ubicacionMapper.toResponseList(any())).thenReturn(List.of(
+                ubicacionResponse()));
 
         List<UbicacionResponse> response = ubicacionService.listarPorBodega(1L, 1L);
 
@@ -133,5 +133,15 @@ class UbicacionServiceTest {
 
         assertFalse(ubicacion.getActivo());
         verify(ubicacionRepository).save(ubicacion);
+    }
+
+    private static CrearUbicacionRequest crearUbicacionRequest(Long bodegaId, String codigo, String nombre) {
+        return new CrearUbicacionRequest(bodegaId, codigo, nombre, null, null,
+                null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null);
+    }
+
+    private static UbicacionResponse ubicacionResponse() {
+        return new UbicacionResponse(1L, 1L, "UB01", "Ubicacion 1", null, "GENERAL",
+                null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null);
     }
 }

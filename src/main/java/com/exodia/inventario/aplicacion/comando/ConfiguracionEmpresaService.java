@@ -1,8 +1,8 @@
 package com.exodia.inventario.aplicacion.comando;
 
 import com.exodia.inventario.domain.modelo.extension.ConfiguracionEmpresa;
-import com.exodia.inventario.interfaz.dto.peticion.ActualizarConfiguracionEmpresaRequest;
-import com.exodia.inventario.interfaz.dto.respuesta.ConfiguracionEmpresaResponse;
+import com.exodia.inventario.interfaz.dto.request.ActualizarConfiguracionEmpresaRequest;
+import com.exodia.inventario.interfaz.dto.response.ConfiguracionEmpresaResponse;
 
 public interface ConfiguracionEmpresaService {
 

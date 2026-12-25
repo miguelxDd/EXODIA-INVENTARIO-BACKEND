@@ -383,7 +383,7 @@ src/main/java/com/exodia/inventario/
 │       ├── StockQueryService.java / impl/StockQueryServiceImpl.java
 │       └── KardexQueryService.java / impl/KardexQueryServiceImpl.java
 │
-├── repositorio/                   → Spring Data JPA Repositories
+├── repository/                    → Spring Data JPA Repositories
 │   ├── catalogo/                  → EmpresaRepository, BodegaRepository, etc.
 │   ├── contenedor/                → ContenedorRepository, OperacionRepository, ReservaRepository, LoteRepository
 │   ├── recepcion/                 → RecepcionRepository
@@ -392,7 +392,7 @@ src/main/java/com/exodia/inventario/
 │   ├── picking/                   → OrdenPickingRepository
 │   ├── conteo/                    → ConteoFisicoRepository
 │   ├── extension/                 → MaximoMinimoRepository, etc.
-│   └── proyeccion/                → ContenedorStockProjection, ProductoBodegaStockProjection, etc.
+│   └── projection/                → ContenedorStockProjection, ProductoBodegaStockProjection, etc.
 │
 ├── interfaz/                      → CAPA DE INTERFAZ (API)
 │   ├── rest/                      → REST Controllers (subcarpetas por dominio)
@@ -407,7 +407,7 @@ src/main/java/com/exodia/inventario/
 │   ├── dto/
 │   │   ├── peticion/              → Request DTOs (Java records + @Valid + @Schema)
 │   │   └── respuesta/             → Response DTOs (Java records + @Schema)
-│   └── mapeador/                  → MapStruct mappers
+│   └── mapper/                    → MapStruct mappers
 │
 ├── infraestructura/               → CAPA DE INFRAESTRUCTURA
 │   ├── listener/                  → Event listeners (Spring)
@@ -418,7 +418,7 @@ src/main/java/com/exodia/inventario/
 │       ├── produccion/
 │       └── contabilidad/
 │
-├── excepcion/                     → Excepciones de dominio + GlobalExceptionHandler
+├── exception/                     → Excepciones de dominio + GlobalExceptionHandler
 │   ├── InventarioException.java
 │   ├── StockInsuficienteException.java
 │   ├── BarcodeDuplicadoException.java
@@ -442,7 +442,7 @@ src/main/java/com/exodia/inventario/
 3. **`aplicacion/comando/` vs `aplicacion/consulta/`** — CQRS lite en la estructura.
 4. **`interfaz/`** agrupa todo lo que toca HTTP: controllers, DTOs, mappers.
 5. **`infraestructura/integracion/`** es la Anti-Corruption Layer.
-6. **`repositorio/`** agrupa por aggregate, alineado con `domain/modelo/`.
+6. **`repository/`** agrupa por aggregate, alineado con `domain/modelo/`.
 
 ---
 
@@ -744,7 +744,7 @@ version        BIGINT NOT NULL DEFAULT 0
 ```
 
 JPA: `@EntityListeners(AuditingEntityListener.class)`, `@CreatedDate`, `@LastModifiedDate`,
-`@CreatedBy`, `@LastModifiedBy` (via `AuditorAware<Long>` que lee el JWT).
+`@CreatedBy`, `@LastModifiedBy` (via `AuditorAware<Long>` que lee la sesión).
 
 ---
 
@@ -880,8 +880,8 @@ fuera de transacción, falla rápidamente en desarrollo en vez de generar N+1 si
 
 ## 19. Seguridad
 
-- Spring Security con JWT.
-- `empresa_id` del token JWT. **NUNCA** del request body ni path.
+- Spring Security con sesión Bearer de Accesos en todos los perfiles.
+- `empresa_id` de la sesión de Accesos. **NUNCA** del request body ni path.
 - Todo query filtra por `empresa_id` → **aislamiento multi-tenant obligatorio**.
 - `@PreAuthorize` por rol en cada endpoint.
 - **CORS**: explícito por entorno. Jamás `allowedOrigins("*")` en producción.
@@ -962,9 +962,9 @@ src/test/java/com/exodia/inventario/
 ├── unit/
 │   ├── dominio/           → Domain services, VOs, policies (sin Spring)
 │   ├── aplicacion/        → Application services con mocks
-│   └── mapeador/          → MapStruct mappers
+│   └── mapper/            → MapStruct mappers
 ├── integration/
-│   ├── repositorio/       → Testcontainers PostgreSQL
+│   ├── repository/        → Testcontainers PostgreSQL
 │   └── rest/              → @WebMvcTest o @SpringBootTest
 └── e2e/
     └── flujo/             → Flujos completos end-to-end

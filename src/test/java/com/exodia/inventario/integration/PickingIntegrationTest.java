@@ -1,7 +1,7 @@
 package com.exodia.inventario.integration;
 
 import com.exodia.inventario.domain.modelo.catalogo.*;
-import com.exodia.inventario.repositorio.catalogo.*;
+import com.exodia.inventario.repository.catalogo.*;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.BeforeEach;
@@ -50,6 +50,7 @@ class PickingIntegrationTest extends BaseIntegrationTest {
                 .orElseGet(() -> empresaRepository.save(
                         Empresa.builder().codigo("PIK-TEST").nombre("Empresa Picking").build()));
         empresaId = empresa.getId();
+        autenticarEmpresa(empresaId);
 
         Bodega bodega = bodegaRepository.findByEmpresaIdAndActivoTrue(empresaId).stream()
                 .filter(b -> "BOD-PK".equals(b.getCodigo()))
@@ -95,6 +96,8 @@ class PickingIntegrationTest extends BaseIntegrationTest {
                 """, bodegaId, unidadId, ubicacionId);
 
         MvcResult recA = mockMvc.perform(post("/api/v1/recepciones")
+                .header("Idempotency-Key", java.util.UUID.randomUUID().toString())
+                        .header("Authorization", AUTORIZACION)
                         .header("X-Empresa-Id", empresaId)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(recepcionLoteA))
@@ -122,6 +125,8 @@ class PickingIntegrationTest extends BaseIntegrationTest {
                 """, bodegaId, unidadId, ubicacionId);
 
         MvcResult recB = mockMvc.perform(post("/api/v1/recepciones")
+                .header("Idempotency-Key", java.util.UUID.randomUUID().toString())
+                        .header("Authorization", AUTORIZACION)
                         .header("X-Empresa-Id", empresaId)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(recepcionLoteB))
@@ -145,6 +150,8 @@ class PickingIntegrationTest extends BaseIntegrationTest {
                 """, bodegaId, unidadId);
 
         MvcResult createResult = mockMvc.perform(post("/api/v1/picking")
+                .header("Idempotency-Key", java.util.UUID.randomUUID().toString())
+                        .header("Authorization", AUTORIZACION)
                         .header("X-Empresa-Id", empresaId)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(pickingJson))
@@ -156,6 +163,7 @@ class PickingIntegrationTest extends BaseIntegrationTest {
 
         // 4. Ejecutar picking
         MvcResult ejecucionResult = mockMvc.perform(patch("/api/v1/picking/{id}/ejecutar", pickingId)
+                        .header("Authorization", AUTORIZACION)
                         .header("X-Empresa-Id", empresaId))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.datos.estado").value("COMPLETADO"))
@@ -187,6 +195,7 @@ class PickingIntegrationTest extends BaseIntegrationTest {
 
         // 5. Verificar stock total restante: 80 - 40 = 40
         mockMvc.perform(get("/api/v1/inventario/stock/producto-bodega")
+                        .header("Authorization", AUTORIZACION)
                         .header("X-Empresa-Id", empresaId)
                         .param("productoId", "300")
                         .param("bodegaId", bodegaId.toString()))
@@ -196,6 +205,7 @@ class PickingIntegrationTest extends BaseIntegrationTest {
         // 6. Verificar orden FEFO via kardex: las operaciones PICKING deben haber tomado
         //    primero del contenedor con LOTE-A (vence antes), despues de LOTE-B
         MvcResult kardexResult = mockMvc.perform(get("/api/v1/inventario/kardex")
+                        .header("Authorization", AUTORIZACION)
                         .header("X-Empresa-Id", empresaId)
                         .param("productoId", "300")
                         .param("bodegaId", bodegaId.toString())
@@ -242,11 +252,13 @@ class PickingIntegrationTest extends BaseIntegrationTest {
 
         // 7. Verificar stock individual: LOTE-A debe quedar en 0, LOTE-B en 40
         mockMvc.perform(get("/api/v1/inventario/stock/barcode/{codigoBarras}", barcodeA)
+                        .header("Authorization", AUTORIZACION)
                         .header("X-Empresa-Id", empresaId))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.datos").value(closeTo(0.0, 0.01)));
 
         mockMvc.perform(get("/api/v1/inventario/stock/barcode/{codigoBarras}", barcodeB)
+                        .header("Authorization", AUTORIZACION)
                         .header("X-Empresa-Id", empresaId))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.datos").value(closeTo(40.0, 0.01)));
@@ -267,6 +279,8 @@ class PickingIntegrationTest extends BaseIntegrationTest {
                 """, bodegaId, unidadId);
 
         MvcResult createResult = mockMvc.perform(post("/api/v1/picking")
+                .header("Idempotency-Key", java.util.UUID.randomUUID().toString())
+                        .header("Authorization", AUTORIZACION)
                         .header("X-Empresa-Id", empresaId)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(pickingJson))
@@ -277,6 +291,7 @@ class PickingIntegrationTest extends BaseIntegrationTest {
                 .at("/datos/id").asLong();
 
         mockMvc.perform(patch("/api/v1/picking/{id}/ejecutar", pickingId)
+                        .header("Authorization", AUTORIZACION)
                         .header("X-Empresa-Id", empresaId))
                 .andExpect(status().is4xxClientError());
     }
@@ -305,6 +320,8 @@ class PickingIntegrationTest extends BaseIntegrationTest {
                 """, bodegaId, unidadId, contenedorId);
 
         MvcResult createResult = mockMvc.perform(post("/api/v1/picking")
+                .header("Idempotency-Key", java.util.UUID.randomUUID().toString())
+                        .header("Authorization", AUTORIZACION)
                         .header("X-Empresa-Id", empresaId)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(pickingJson))
@@ -315,6 +332,7 @@ class PickingIntegrationTest extends BaseIntegrationTest {
                 .at("/datos/id").asLong();
 
         mockMvc.perform(patch("/api/v1/picking/{id}/ejecutar", pickingId)
+                        .header("Authorization", AUTORIZACION)
                         .header("X-Empresa-Id", empresaId))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.datos.estado").value("COMPLETADO"))
@@ -328,6 +346,7 @@ class PickingIntegrationTest extends BaseIntegrationTest {
                         .value(closeTo(5.0, 0.01)));
 
         mockMvc.perform(get("/api/v1/inventario/stock/barcode/{codigoBarras}", barcode)
+                        .header("Authorization", AUTORIZACION)
                         .header("X-Empresa-Id", empresaId))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.datos").value(closeTo(7.0, 0.01)));
@@ -355,6 +374,8 @@ class PickingIntegrationTest extends BaseIntegrationTest {
                 """, bodegaId, unidadId, contenedorId);
 
         MvcResult createResult = mockMvc.perform(post("/api/v1/picking")
+                .header("Idempotency-Key", java.util.UUID.randomUUID().toString())
+                        .header("Authorization", AUTORIZACION)
                         .header("X-Empresa-Id", empresaId)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(pickingJson))
@@ -365,6 +386,7 @@ class PickingIntegrationTest extends BaseIntegrationTest {
                 .at("/datos/id").asLong();
 
         mockMvc.perform(patch("/api/v1/picking/{id}/ejecutar", pickingId)
+                        .header("Authorization", AUTORIZACION)
                         .header("X-Empresa-Id", empresaId))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.codigoError").value("INV-004"))
@@ -379,6 +401,7 @@ class PickingIntegrationTest extends BaseIntegrationTest {
                 """.formatted(politicaSalida);
 
         mockMvc.perform(patch("/api/v1/configuracion-empresa")
+                        .header("Authorization", AUTORIZACION)
                         .header("X-Empresa-Id", empresaId)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(request))
@@ -408,6 +431,8 @@ class PickingIntegrationTest extends BaseIntegrationTest {
                 precioUnitario, numeroLote, fechaVencimiento);
 
         return mockMvc.perform(post("/api/v1/recepciones")
+                .header("Idempotency-Key", java.util.UUID.randomUUID().toString())
+                        .header("Authorization", AUTORIZACION)
                         .header("X-Empresa-Id", empresaId)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(recepcionJson))

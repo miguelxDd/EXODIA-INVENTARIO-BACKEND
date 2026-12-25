@@ -1,0 +1,13 @@
+package com.exodia.inventario.interfaz.mapper;
+
+import com.exodia.inventario.domain.modelo.extension.ConfiguracionEmpresa;
+import com.exodia.inventario.interfaz.dto.response.ConfiguracionEmpresaResponse;
+import org.mapstruct.Mapper;
+import org.mapstruct.Mapping;
+
+@Mapper(componentModel = "spring")
+public interface ConfiguracionEmpresaMapper {
+
+    @Mapping(source = "empresa.id", target = "empresaId")
+    ConfiguracionEmpresaResponse toResponse(ConfiguracionEmpresa config);
+}

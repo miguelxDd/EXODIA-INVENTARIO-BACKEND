@@ -1,9 +1,11 @@
 package com.exodia.inventario.interfaz.rest.reserva;
 
+import com.exodia.sesion.EmpresaActual;
+import org.springframework.security.access.prepost.PreAuthorize;
 import com.exodia.inventario.aplicacion.comando.ReservaService;
-import com.exodia.inventario.interfaz.dto.peticion.CrearReservaRequest;
-import com.exodia.inventario.interfaz.dto.respuesta.ApiResponse;
-import com.exodia.inventario.interfaz.dto.respuesta.ReservaResponse;
+import com.exodia.inventario.interfaz.dto.request.CrearReservaRequest;
+import com.exodia.inventario.interfaz.dto.response.ApiResponse;
+import com.exodia.inventario.interfaz.dto.response.ReservaResponse;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -16,7 +18,6 @@ import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
@@ -24,6 +25,7 @@ import org.springframework.web.bind.annotation.RestController;
 import java.util.List;
 
 @RestController
+@PreAuthorize("hasAuthority('ROLE_inventario')")
 @RequestMapping("/api/v1/reservas")
 @RequiredArgsConstructor
 @Tag(name = "Reservas", description = "Reservas de stock sobre contenedores")
@@ -39,7 +41,7 @@ public class ReservaController {
             @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "404", description = "Contenedor no encontrado")
     })
     public ResponseEntity<ApiResponse<ReservaResponse>> crear(
-            @RequestHeader("X-Empresa-Id") Long empresaId,
+            @EmpresaActual Long empresaId,
             @Valid @RequestBody CrearReservaRequest request) {
         ReservaResponse response = reservaService.crear(empresaId, request);
         return ResponseEntity.status(HttpStatus.CREATED)
@@ -53,7 +55,7 @@ public class ReservaController {
             @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "404", description = "Reserva no encontrada")
     })
     public ResponseEntity<ApiResponse<ReservaResponse>> obtenerPorId(
-            @RequestHeader("X-Empresa-Id") Long empresaId,
+            @EmpresaActual Long empresaId,
             @PathVariable Long id) {
         ReservaResponse response = reservaService.obtenerPorId(empresaId, id);
         return ResponseEntity.ok(ApiResponse.exitoso(response));
@@ -65,7 +67,7 @@ public class ReservaController {
             @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Lista de reservas")
     })
     public ResponseEntity<ApiResponse<List<ReservaResponse>>> listarPorContenedor(
-            @RequestHeader("X-Empresa-Id") Long empresaId,
+            @EmpresaActual Long empresaId,
             @PathVariable Long contenedorId) {
         List<ReservaResponse> response = reservaService.listarPorContenedor(empresaId, contenedorId);
         return ResponseEntity.ok(ApiResponse.exitoso(response));
@@ -78,7 +80,7 @@ public class ReservaController {
             @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "400", description = "No se puede cancelar")
     })
     public ResponseEntity<ApiResponse<ReservaResponse>> cancelar(
-            @RequestHeader("X-Empresa-Id") Long empresaId,
+            @EmpresaActual Long empresaId,
             @PathVariable Long id) {
         ReservaResponse response = reservaService.cancelar(empresaId, id);
         return ResponseEntity.ok(ApiResponse.exitoso(response, "Reserva cancelada"));

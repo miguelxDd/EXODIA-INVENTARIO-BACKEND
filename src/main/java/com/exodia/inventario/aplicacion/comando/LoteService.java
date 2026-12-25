@@ -1,8 +1,8 @@
 package com.exodia.inventario.aplicacion.comando;
 
 import com.exodia.inventario.domain.modelo.contenedor.Lote;
-import com.exodia.inventario.interfaz.dto.peticion.ActualizarLoteRequest;
-import com.exodia.inventario.interfaz.dto.respuesta.LoteResponse;
+import com.exodia.inventario.interfaz.dto.request.ActualizarLoteRequest;
+import com.exodia.inventario.interfaz.dto.response.LoteResponse;
 
 import java.time.LocalDate;
 
@@ -29,9 +29,10 @@ public interface LoteService {
      * Actualiza el estado y/o las notas de un lote.
      * Solo se permiten transiciones a ACTIVO, CUARENTENA o BLOQUEADO.
      *
+     * @param empresaId empresa de la sesion
      * @param id      ID del lote
      * @param request datos a actualizar
      * @return lote actualizado
      */
-    LoteResponse actualizarEstado(Long id, ActualizarLoteRequest request);
+    LoteResponse actualizarEstado(Long empresaId, Long id, ActualizarLoteRequest request);
 }

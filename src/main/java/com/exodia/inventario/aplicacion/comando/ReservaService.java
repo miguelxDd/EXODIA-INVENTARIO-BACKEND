@@ -1,7 +1,7 @@
 package com.exodia.inventario.aplicacion.comando;
 
-import com.exodia.inventario.interfaz.dto.peticion.CrearReservaRequest;
-import com.exodia.inventario.interfaz.dto.respuesta.ReservaResponse;
+import com.exodia.inventario.interfaz.dto.request.CrearReservaRequest;
+import com.exodia.inventario.interfaz.dto.response.ReservaResponse;
 
 import java.util.List;
 

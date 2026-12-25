@@ -10,17 +10,17 @@ import com.exodia.inventario.domain.modelo.catalogo.*;
 import com.exodia.inventario.domain.modelo.contenedor.Contenedor;
 import com.exodia.inventario.domain.modelo.contenedor.Operacion;
 import com.exodia.inventario.domain.politica.PoliticaDeduccionStock;
-import com.exodia.inventario.excepcion.EntidadNoEncontradaException;
-import com.exodia.inventario.excepcion.StockInsuficienteException;
-import com.exodia.inventario.interfaz.dto.peticion.AjusteLineaRequest;
-import com.exodia.inventario.interfaz.dto.peticion.CrearAjusteRequest;
-import com.exodia.inventario.interfaz.dto.respuesta.AjusteResponse;
-import com.exodia.inventario.interfaz.mapeador.AjusteMapeador;
-import com.exodia.inventario.repositorio.ajuste.AjusteRepository;
-import com.exodia.inventario.repositorio.catalogo.BodegaRepository;
-import com.exodia.inventario.repositorio.catalogo.EmpresaRepository;
-import com.exodia.inventario.repositorio.catalogo.TipoAjusteRepository;
-import com.exodia.inventario.repositorio.contenedor.ContenedorRepository;
+import com.exodia.inventario.exception.EntidadNoEncontradaException;
+import com.exodia.inventario.exception.StockInsuficienteException;
+import com.exodia.inventario.interfaz.dto.request.AjusteLineaRequest;
+import com.exodia.inventario.interfaz.dto.request.CrearAjusteRequest;
+import com.exodia.inventario.interfaz.dto.response.AjusteResponse;
+import com.exodia.inventario.interfaz.mapper.AjusteMapper;
+import com.exodia.inventario.repository.ajuste.AjusteRepository;
+import com.exodia.inventario.repository.catalogo.BodegaRepository;
+import com.exodia.inventario.repository.catalogo.EmpresaRepository;
+import com.exodia.inventario.repository.catalogo.TipoAjusteRepository;
+import com.exodia.inventario.repository.contenedor.ContenedorRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
@@ -51,7 +51,7 @@ class AjusteInventarioServiceTest {
     @Mock private OperacionService operacionService;
     @Mock private StockQueryService stockQueryService;
     @Mock private BarcodeService barcodeService;
-    @Mock private AjusteMapeador ajusteMapeador;
+    @Mock private AjusteMapper ajusteMapper;
     @Mock private ApplicationEventPublisher eventPublisher;
     @Mock private PoliticaDeduccionStock politicaDeduccionStock;
 
@@ -104,7 +104,7 @@ class AjusteInventarioServiceTest {
         when(operacionService.crearOperacion(any(), eq(TipoOperacionCodigo.AJUSTE_POSITIVO),
                 any(), any(), any(), any(), any()))
                 .thenReturn(Operacion.builder().build());
-        when(ajusteMapeador.toResponse(any(Ajuste.class)))
+        when(ajusteMapper.toResponse(any(Ajuste.class)))
                 .thenReturn(new AjusteResponse(1L, "AJU00000001", 1L, "INVENTARIO",
                         "Ajuste Inventario", "Ajuste test", null, List.of(), null));
 
@@ -137,7 +137,7 @@ class AjusteInventarioServiceTest {
         when(operacionService.crearOperacion(any(), eq(TipoOperacionCodigo.AJUSTE_NEGATIVO),
                 any(), any(), any(), any(), any()))
                 .thenReturn(Operacion.builder().build());
-        when(ajusteMapeador.toResponse(any(Ajuste.class)))
+        when(ajusteMapper.toResponse(any(Ajuste.class)))
                 .thenReturn(new AjusteResponse(1L, "AJU00000001", 1L, "INVENTARIO",
                         "Ajuste Inventario", "Ajuste test", null, List.of(), null));
 

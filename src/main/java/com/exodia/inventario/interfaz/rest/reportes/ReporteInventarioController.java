@@ -1,9 +1,11 @@
 package com.exodia.inventario.interfaz.rest.reportes;
 
+import com.exodia.sesion.EmpresaActual;
+import org.springframework.security.access.prepost.PreAuthorize;
 import com.exodia.inventario.aplicacion.consulta.ReporteInventarioService;
-import com.exodia.inventario.interfaz.dto.respuesta.ApiResponse;
-import com.exodia.inventario.interfaz.dto.respuesta.AuxiliarInventarioResponse;
-import com.exodia.inventario.interfaz.dto.respuesta.ValorizacionActualResponse;
+import com.exodia.inventario.interfaz.dto.response.ApiResponse;
+import com.exodia.inventario.interfaz.dto.response.AuxiliarInventarioResponse;
+import com.exodia.inventario.interfaz.dto.response.ValorizacionActualResponse;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -12,7 +14,6 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
@@ -21,6 +22,7 @@ import java.time.OffsetDateTime;
 import java.util.List;
 
 @RestController
+@PreAuthorize("hasAuthority('ROLE_inventario')")
 @RequestMapping("/api/v1/reportes")
 @RequiredArgsConstructor
 @Tag(name = "Reportes", description = "Reportes livianos de inventario")
@@ -37,7 +39,7 @@ public class ReporteInventarioController {
             @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Auxiliar generado")
     })
     public ResponseEntity<ApiResponse<AuxiliarInventarioResponse>> auxiliarInventario(
-            @RequestHeader("X-Empresa-Id") Long empresaId,
+            @EmpresaActual Long empresaId,
             @RequestParam Long productoId,
             @RequestParam(required = false) Long bodegaId,
             @RequestParam(required = false) OffsetDateTime fechaDesde,
@@ -50,7 +52,7 @@ public class ReporteInventarioController {
     @GetMapping(value = "/auxiliar-inventario/exportar-csv", produces = "text/csv")
     @Operation(summary = "Exportar auxiliar de inventario CSV")
     public ResponseEntity<String> exportarAuxiliarInventarioCsv(
-            @RequestHeader("X-Empresa-Id") Long empresaId,
+            @EmpresaActual Long empresaId,
             @RequestParam Long productoId,
             @RequestParam(required = false) Long bodegaId,
             @RequestParam(required = false) OffsetDateTime fechaDesde,
@@ -71,7 +73,7 @@ public class ReporteInventarioController {
             @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Valorizacion actual")
     })
     public ResponseEntity<ApiResponse<List<ValorizacionActualResponse>>> valorizacionActual(
-            @RequestHeader("X-Empresa-Id") Long empresaId,
+            @EmpresaActual Long empresaId,
             @RequestParam(required = false) Long bodegaId,
             @RequestParam(required = false) Long productoId) {
         List<ValorizacionActualResponse> response = reporteInventarioService
@@ -82,7 +84,7 @@ public class ReporteInventarioController {
     @GetMapping(value = "/valorizacion-actual/exportar-csv", produces = "text/csv")
     @Operation(summary = "Exportar valorizacion actual CSV")
     public ResponseEntity<String> exportarValorizacionActualCsv(
-            @RequestHeader("X-Empresa-Id") Long empresaId,
+            @EmpresaActual Long empresaId,
             @RequestParam(required = false) Long bodegaId,
             @RequestParam(required = false) Long productoId) {
         String csv = reporteInventarioService.exportarValorizacionActualCsv(

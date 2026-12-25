@@ -1,7 +1,7 @@
 package com.exodia.inventario.integration;
 
 import com.exodia.inventario.domain.modelo.catalogo.*;
-import com.exodia.inventario.repositorio.catalogo.*;
+import com.exodia.inventario.repository.catalogo.*;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
@@ -40,6 +40,7 @@ class RecepcionIntegrationTest extends BaseIntegrationTest {
                 .orElseGet(() -> empresaRepository.save(
                         Empresa.builder().codigo("REC-TEST").nombre("Empresa Recepcion").build()));
         empresaId = empresa.getId();
+        autenticarEmpresa(empresaId);
 
         Bodega bodega = bodegaRepository.findByEmpresaIdAndActivoTrue(empresaId).stream()
                 .filter(b -> "BOD-REC".equals(b.getCodigo()))
@@ -64,6 +65,33 @@ class RecepcionIntegrationTest extends BaseIntegrationTest {
     }
 
     @Test
+    void reintentarRecepcionConservaElResultadoYRechazaOtraCantidad() throws Exception {
+        String clave = java.util.UUID.randomUUID().toString();
+        String datos = """
+                {"bodegaId":%d,"tipoRecepcion":"MANUAL","lineas":[{"productoId":101,
+                "unidadId":%d,"ubicacionId":%d,"cantidad":25,"precioUnitario":10.00}]}
+                """.formatted(bodegaId, unidadId, ubicacionId);
+        String primero = null;
+        for (int intento = 0; intento < 2; intento++) {
+            var respuesta = mockMvc.perform(post("/api/v1/recepciones")
+                            .header("Idempotency-Key", clave).header("Authorization", AUTORIZACION)
+                            .contentType(MediaType.APPLICATION_JSON).content(datos))
+                    .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString();
+            var numero = new com.fasterxml.jackson.databind.ObjectMapper().readTree(respuesta)
+                    .path("datos").path("numeroRecepcion").asText();
+            org.junit.jupiter.api.Assertions.assertFalse(numero.isBlank());
+            if (primero == null) primero = numero;
+            org.junit.jupiter.api.Assertions.assertEquals(primero, numero);
+        }
+        mockMvc.perform(post("/api/v1/recepciones")
+                        .header("Idempotency-Key", clave).header("Authorization", AUTORIZACION)
+                        .contentType(MediaType.APPLICATION_JSON).content(datos.replace(":25,", ":26,")))
+                .andExpect(status().isConflict());
+        mockMvc.perform(post("/api/v1/recepciones").header("Authorization", AUTORIZACION)
+                        .contentType(MediaType.APPLICATION_JSON).content(datos)).andExpect(status().isBadRequest());
+    }
+
+    @Test
     void deberiaCrearRecepcionCompleta() throws Exception {
         String recepcionJson = String.format("""
                 {
@@ -80,6 +108,8 @@ class RecepcionIntegrationTest extends BaseIntegrationTest {
                 """, bodegaId, unidadId, ubicacionId);
 
         mockMvc.perform(post("/api/v1/recepciones")
+                .header("Idempotency-Key", java.util.UUID.randomUUID().toString())
+                        .header("Authorization", AUTORIZACION)
                         .header("X-Empresa-Id", empresaId)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(recepcionJson))
@@ -106,6 +136,8 @@ class RecepcionIntegrationTest extends BaseIntegrationTest {
                 """, bodegaId, unidadId, ubicacionId);
 
         mockMvc.perform(post("/api/v1/recepciones")
+                .header("Idempotency-Key", java.util.UUID.randomUUID().toString())
+                        .header("Authorization", AUTORIZACION)
                         .header("X-Empresa-Id", empresaId)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(recepcionJson))
@@ -113,6 +145,7 @@ class RecepcionIntegrationTest extends BaseIntegrationTest {
 
         // Consultar stock consolidado
         mockMvc.perform(get("/api/v1/inventario/stock/consolidado")
+                        .header("Authorization", AUTORIZACION)
                         .header("X-Empresa-Id", empresaId)
                         .param("pagina", "0")
                         .param("tamanio", "20"))
@@ -121,6 +154,7 @@ class RecepcionIntegrationTest extends BaseIntegrationTest {
 
         // Consultar stock por producto y bodega
         mockMvc.perform(get("/api/v1/inventario/stock/producto-bodega")
+                        .header("Authorization", AUTORIZACION)
                         .header("X-Empresa-Id", empresaId)
                         .param("productoId", "101")
                         .param("bodegaId", bodegaId.toString()))
@@ -144,6 +178,8 @@ class RecepcionIntegrationTest extends BaseIntegrationTest {
                 """, bodegaId, unidadId, ubicacionId);
 
         mockMvc.perform(post("/api/v1/recepciones")
+                .header("Idempotency-Key", java.util.UUID.randomUUID().toString())
+                        .header("Authorization", AUTORIZACION)
                         .header("X-Empresa-Id", empresaId)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(recepcionJson))
@@ -151,6 +187,7 @@ class RecepcionIntegrationTest extends BaseIntegrationTest {
 
         // Consultar kardex
         mockMvc.perform(get("/api/v1/inventario/kardex")
+                        .header("Authorization", AUTORIZACION)
                         .header("X-Empresa-Id", empresaId)
                         .param("pagina", "0")
                         .param("tamanio", "20"))
@@ -175,6 +212,8 @@ class RecepcionIntegrationTest extends BaseIntegrationTest {
                 """, unidadId, ubicacionId);
 
         mockMvc.perform(post("/api/v1/recepciones")
+                .header("Idempotency-Key", java.util.UUID.randomUUID().toString())
+                        .header("Authorization", AUTORIZACION)
                         .header("X-Empresa-Id", empresaId)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(recepcionJson))
@@ -184,6 +223,7 @@ class RecepcionIntegrationTest extends BaseIntegrationTest {
     @Test
     void deberiaListarContenedoresProximosAVencerSegunConfiguracionEmpresa() throws Exception {
         mockMvc.perform(patch("/api/v1/configuracion-empresa")
+                        .header("Authorization", AUTORIZACION)
                         .header("X-Empresa-Id", empresaId)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
@@ -200,6 +240,7 @@ class RecepcionIntegrationTest extends BaseIntegrationTest {
         recepcionarConVencimiento(151, 10, 14.00, "LOT-LEJOS", fechaLejana);
 
         mockMvc.perform(get("/api/v1/inventario/stock/proximos-a-vencer")
+                        .header("Authorization", AUTORIZACION)
                         .header("X-Empresa-Id", empresaId)
                         .param("bodegaId", bodegaId.toString()))
                 .andExpect(status().isOk())
@@ -230,6 +271,8 @@ class RecepcionIntegrationTest extends BaseIntegrationTest {
                 precioUnitario, numeroLote, fechaVencimiento);
 
         return mockMvc.perform(post("/api/v1/recepciones")
+                .header("Idempotency-Key", java.util.UUID.randomUUID().toString())
+                        .header("Authorization", AUTORIZACION)
                         .header("X-Empresa-Id", empresaId)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(recepcionJson))

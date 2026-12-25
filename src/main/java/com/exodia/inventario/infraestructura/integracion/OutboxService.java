@@ -3,9 +3,9 @@ package com.exodia.inventario.infraestructura.integracion;
 import com.exodia.inventario.domain.enums.EstadoOutbox;
 import com.exodia.inventario.domain.modelo.catalogo.Empresa;
 import com.exodia.inventario.domain.modelo.integracion.EventoOutbox;
-import com.exodia.inventario.excepcion.EntidadNoEncontradaException;
-import com.exodia.inventario.repositorio.catalogo.EmpresaRepository;
-import com.exodia.inventario.repositorio.integracion.EventoOutboxRepository;
+import com.exodia.inventario.exception.EntidadNoEncontradaException;
+import com.exodia.inventario.repository.catalogo.EmpresaRepository;
+import com.exodia.inventario.repository.integracion.EventoOutboxRepository;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.RequiredArgsConstructor;
@@ -54,17 +54,19 @@ public class OutboxService {
         eventoOutboxRepository.save(eventoOutbox);
     }
 
-    @Transactional(readOnly = true)
+    @Transactional(propagation = org.springframework.transaction.annotation.Propagation.MANDATORY)
     public List<EventoOutbox> obtenerPendientesOReintentables(int maxIntentos) {
-        return eventoOutboxRepository.findTop100ByEstadoInAndIntentosLessThanOrderByCreadoEnAsc(
-                List.of(EstadoOutbox.PENDIENTE, EstadoOutbox.FALLIDO),
-                maxIntentos);
+        return eventoOutboxRepository.reservarLote(maxIntentos);
     }
 
     @Transactional
-    public void marcarPublicado(Long eventoId) {
+    public void marcarPublicado(Long eventoId, String acuse) {
         EventoOutbox eventoOutbox = buscar(eventoId);
+        if (!eventoOutbox.referenciaEntrega().equals(acuse)) {
+            throw new IllegalArgumentException("Acuse de entrega inválido");
+        }
         eventoOutbox.setEstado(EstadoOutbox.PUBLICADO);
+        eventoOutbox.setAcuse(acuse);
         eventoOutbox.setPublicadoEn(OffsetDateTime.now());
         eventoOutbox.setUltimoError(null);
         eventoOutbox.setIntentos(eventoOutbox.getIntentos() + 1);

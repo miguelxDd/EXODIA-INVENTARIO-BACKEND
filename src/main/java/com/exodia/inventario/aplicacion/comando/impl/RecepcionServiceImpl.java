@@ -8,7 +8,7 @@ import com.exodia.inventario.aplicacion.comando.RecepcionService;
 import com.exodia.inventario.infraestructura.integracion.ProductoAdapter;
 import com.exodia.inventario.infraestructura.integracion.ComprasAdapter;
 import com.exodia.inventario.infraestructura.integracion.ProduccionAdapter;
-import com.exodia.inventario.repositorio.extension.ConfiguracionProductoRepository;
+import com.exodia.inventario.repository.extension.ConfiguracionProductoRepository;
 import com.exodia.inventario.domain.enums.EstadoContenedorCodigo;
 import com.exodia.inventario.domain.enums.TipoOperacionCodigo;
 import com.exodia.inventario.domain.enums.TipoRecepcion;
@@ -24,19 +24,19 @@ import com.exodia.inventario.domain.modelo.contenedor.Lote;
 import com.exodia.inventario.domain.modelo.contenedor.Operacion;
 import com.exodia.inventario.domain.modelo.recepcion.Recepcion;
 import com.exodia.inventario.domain.modelo.recepcion.RecepcionLinea;
-import com.exodia.inventario.excepcion.EntidadNoEncontradaException;
-import com.exodia.inventario.excepcion.OperacionInvalidaException;
-import com.exodia.inventario.interfaz.dto.peticion.CrearRecepcionRequest;
-import com.exodia.inventario.interfaz.dto.peticion.RecepcionLineaRequest;
-import com.exodia.inventario.interfaz.dto.respuesta.RecepcionResponse;
-import com.exodia.inventario.interfaz.mapeador.RecepcionMapeador;
-import com.exodia.inventario.repositorio.catalogo.BodegaRepository;
-import com.exodia.inventario.repositorio.catalogo.EmpresaRepository;
-import com.exodia.inventario.repositorio.catalogo.EstadoContenedorRepository;
-import com.exodia.inventario.repositorio.catalogo.UbicacionRepository;
-import com.exodia.inventario.repositorio.catalogo.UnidadRepository;
-import com.exodia.inventario.repositorio.contenedor.ContenedorRepository;
-import com.exodia.inventario.repositorio.recepcion.RecepcionRepository;
+import com.exodia.inventario.exception.EntidadNoEncontradaException;
+import com.exodia.inventario.exception.OperacionInvalidaException;
+import com.exodia.inventario.interfaz.dto.request.CrearRecepcionRequest;
+import com.exodia.inventario.interfaz.dto.request.RecepcionLineaRequest;
+import com.exodia.inventario.interfaz.dto.response.RecepcionResponse;
+import com.exodia.inventario.interfaz.mapper.RecepcionMapper;
+import com.exodia.inventario.repository.catalogo.BodegaRepository;
+import com.exodia.inventario.repository.catalogo.EmpresaRepository;
+import com.exodia.inventario.repository.catalogo.EstadoContenedorRepository;
+import com.exodia.inventario.repository.catalogo.UbicacionRepository;
+import com.exodia.inventario.repository.catalogo.UnidadRepository;
+import com.exodia.inventario.repository.contenedor.ContenedorRepository;
+import com.exodia.inventario.repository.recepcion.RecepcionRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.ApplicationEventPublisher;
@@ -70,7 +70,7 @@ public class RecepcionServiceImpl implements RecepcionService {
     private final ProductoAdapter productoAdapter;
     private final ComprasAdapter comprasAdapter;
     private final ProduccionAdapter produccionAdapter;
-    private final RecepcionMapeador recepcionMapeador;
+    private final RecepcionMapper recepcionMapper;
     private final ApplicationEventPublisher eventPublisher;
 
     @Override
@@ -86,6 +86,16 @@ public class RecepcionServiceImpl implements RecepcionService {
 
         TipoRecepcion tipoRecepcion = TipoRecepcion.valueOf(request.tipoRecepcion());
         validarReferenciaExternaRecepcion(empresaId, tipoRecepcion, request);
+
+        var proveedores = new java.util.HashSet<Long>();
+        if (request.proveedorId() != null) proveedores.add(request.proveedorId());
+        for (var linea : request.lineas()) {
+            if (linea.proveedorId() != null) proveedores.add(linea.proveedorId());
+        }
+        productoAdapter.verificar(empresaId, request.lineas().stream()
+                .map(l -> new ProductoAdapter.Referencia(l.productoId(), l.unidadId(), true,
+                        l.numeroLote() != null && !l.numeroLote().isBlank(), l.fechaVencimiento() != null))
+                .toList(), proveedores);
 
         EstadoContenedor estadoDisponible = estadoContenedorRepository
                 .findByCodigo(EstadoContenedorCodigo.DISPONIBLE.getCodigo())
@@ -130,7 +140,7 @@ public class RecepcionServiceImpl implements RecepcionService {
                 recepcion.getId(), empresaId, bodega.getId(),
                 contenedorIds, productoIds.stream().distinct().toList(), request.lineas().size()));
 
-        return recepcionMapeador.toResponse(recepcion);
+        return recepcionMapper.toResponse(recepcion);
     }
 
     @Override
@@ -140,24 +150,19 @@ public class RecepcionServiceImpl implements RecepcionService {
                 .filter(r -> r.getEmpresa().getId().equals(empresaId))
                 .filter(r -> Boolean.TRUE.equals(r.getActivo()))
                 .orElseThrow(() -> new EntidadNoEncontradaException("Recepcion", recepcionId));
-        return recepcionMapeador.toResponse(recepcion);
+        return recepcionMapper.toResponse(recepcion);
     }
 
     @Override
     @Transactional(readOnly = true)
     public Page<RecepcionResponse> listarPorEmpresa(Long empresaId, Pageable pageable) {
         return recepcionRepository.findByEmpresaIdOrderByCreadoEnDesc(empresaId, pageable)
-                .map(recepcionMapeador::toResponse);
+                .map(recepcionMapper::toResponse);
     }
 
     private RecepcionLinea procesarLinea(Recepcion recepcion, Empresa empresa, Bodega bodega,
                                          EstadoContenedor estadoDisponible,
                                          RecepcionLineaRequest lineaReq, Long proveedorIdHeader) {
-
-        // Validar que el producto existe en el servicio de catalogos
-        if (!productoAdapter.existeProducto(empresa.getId(), lineaReq.productoId())) {
-            throw new EntidadNoEncontradaException("Producto", lineaReq.productoId());
-        }
 
         Unidad unidad = unidadRepository.findById(lineaReq.unidadId())
                 .filter(u -> u.getEmpresa().getId().equals(empresa.getId()))

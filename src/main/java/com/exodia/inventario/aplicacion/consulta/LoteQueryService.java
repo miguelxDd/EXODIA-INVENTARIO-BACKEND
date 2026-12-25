@@ -1,6 +1,6 @@
 package com.exodia.inventario.aplicacion.consulta;
 
-import com.exodia.inventario.interfaz.dto.respuesta.LoteResponse;
+import com.exodia.inventario.interfaz.dto.response.LoteResponse;
 
 import java.util.List;
 
@@ -11,7 +11,7 @@ public interface LoteQueryService {
 
     List<LoteResponse> listarPorEmpresa(Long empresaId);
 
-    LoteResponse obtenerPorId(Long id);
+    LoteResponse obtenerPorId(Long empresaId, Long id);
 
     List<LoteResponse> listarPorProducto(Long empresaId, Long productoId);
 

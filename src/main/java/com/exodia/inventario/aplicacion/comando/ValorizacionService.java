@@ -1,6 +1,6 @@
 package com.exodia.inventario.aplicacion.comando;
 
-import com.exodia.inventario.interfaz.dto.respuesta.FotoCostoResponse;
+import com.exodia.inventario.interfaz.dto.response.FotoCostoResponse;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 

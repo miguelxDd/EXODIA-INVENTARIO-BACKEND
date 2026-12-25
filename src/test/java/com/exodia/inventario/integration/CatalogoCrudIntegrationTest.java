@@ -1,7 +1,7 @@
 package com.exodia.inventario.integration;
 
 import com.exodia.inventario.domain.modelo.catalogo.Empresa;
-import com.exodia.inventario.repositorio.catalogo.EmpresaRepository;
+import com.exodia.inventario.repository.catalogo.EmpresaRepository;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Tag;
@@ -33,6 +33,18 @@ class CatalogoCrudIntegrationTest extends BaseIntegrationTest {
                 .orElseGet(() -> empresaRepository.save(
                         Empresa.builder().codigo("CRUD-TEST").nombre("Empresa CRUD Test").build()));
         empresaId = empresa.getId();
+        autenticarEmpresa(empresaId);
+    }
+
+    @Test
+    void exigeSesionYRechazaLaEmpresaSuplantada() throws Exception {
+        mockMvc.perform(get("/api/v1/bodegas").header("X-Empresa-Id", empresaId))
+                .andExpect(status().isUnauthorized());
+        mockMvc.perform(get("/api/v1/bodegas").header("Authorization", AUTORIZACION)
+                        .header("X-Empresa-Id", empresaId + 1L))
+                .andExpect(status().isForbidden());
+        mockMvc.perform(get("/api/v1/bodegas").header("Authorization", AUTORIZACION))
+                .andExpect(status().isOk());
     }
 
     @Test
@@ -42,6 +54,7 @@ class CatalogoCrudIntegrationTest extends BaseIntegrationTest {
                 """;
 
         MvcResult createResult = mockMvc.perform(post("/api/v1/bodegas")
+                        .header("Authorization", AUTORIZACION)
                         .header("X-Empresa-Id", empresaId)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(bodegaJson))
@@ -54,6 +67,7 @@ class CatalogoCrudIntegrationTest extends BaseIntegrationTest {
                 .path("datos").path("id").asInt();
 
         mockMvc.perform(get("/api/v1/bodegas/" + bodegaId)
+                        .header("Authorization", AUTORIZACION)
                         .header("X-Empresa-Id", empresaId))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.datos.codigo").value("BOD-INT"))
@@ -67,6 +81,7 @@ class CatalogoCrudIntegrationTest extends BaseIntegrationTest {
                 """;
 
         mockMvc.perform(post("/api/v1/unidades")
+                        .header("Authorization", AUTORIZACION)
                         .header("X-Empresa-Id", empresaId)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(unidadJson))
@@ -74,6 +89,7 @@ class CatalogoCrudIntegrationTest extends BaseIntegrationTest {
                 .andExpect(jsonPath("$.datos.codigo").value("KG-INT"));
 
         mockMvc.perform(get("/api/v1/unidades")
+                        .header("Authorization", AUTORIZACION)
                         .header("X-Empresa-Id", empresaId))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.exito").value(true));
@@ -87,6 +103,7 @@ class CatalogoCrudIntegrationTest extends BaseIntegrationTest {
                 """;
 
         MvcResult bodegaResult = mockMvc.perform(post("/api/v1/bodegas")
+                        .header("Authorization", AUTORIZACION)
                         .header("X-Empresa-Id", empresaId)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(bodegaJson))
@@ -102,6 +119,7 @@ class CatalogoCrudIntegrationTest extends BaseIntegrationTest {
                 """, bodegaId);
 
         mockMvc.perform(post("/api/v1/ubicaciones")
+                        .header("Authorization", AUTORIZACION)
                         .header("X-Empresa-Id", empresaId)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(ubicacionJson))
@@ -111,11 +129,13 @@ class CatalogoCrudIntegrationTest extends BaseIntegrationTest {
 
     @Test
     void deberiaRetornar404SiEmpresaNoExiste() throws Exception {
+        autenticarEmpresa(999999L);
         String bodegaJson = """
                 {"codigo":"FAIL","nombre":"Falla"}
                 """;
 
         mockMvc.perform(post("/api/v1/bodegas")
+                        .header("Authorization", AUTORIZACION)
                         .header("X-Empresa-Id", 999999)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(bodegaJson))
@@ -130,6 +150,7 @@ class CatalogoCrudIntegrationTest extends BaseIntegrationTest {
                 """;
 
         MvcResult createResult = mockMvc.perform(post("/api/v1/bodegas")
+                        .header("Authorization", AUTORIZACION)
                         .header("X-Empresa-Id", empresaId)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(bodegaJson))
@@ -141,11 +162,13 @@ class CatalogoCrudIntegrationTest extends BaseIntegrationTest {
 
         // Desactivar
         mockMvc.perform(delete("/api/v1/bodegas/" + bodegaId + "/desactivar")
+                        .header("Authorization", AUTORIZACION)
                         .header("X-Empresa-Id", empresaId))
                 .andExpect(status().isNoContent());
 
         // Ya no se puede obtener
         mockMvc.perform(get("/api/v1/bodegas/" + bodegaId)
+                        .header("Authorization", AUTORIZACION)
                         .header("X-Empresa-Id", empresaId))
                 .andExpect(status().isNotFound());
     }
@@ -157,6 +180,7 @@ class CatalogoCrudIntegrationTest extends BaseIntegrationTest {
                 """;
 
         MvcResult createResult = mockMvc.perform(post("/api/v1/bodegas")
+                        .header("Authorization", AUTORIZACION)
                         .header("X-Empresa-Id", empresaId)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(bodegaJson))
@@ -171,6 +195,7 @@ class CatalogoCrudIntegrationTest extends BaseIntegrationTest {
                 """;
 
         mockMvc.perform(patch("/api/v1/bodegas/" + bodegaId)
+                        .header("Authorization", AUTORIZACION)
                         .header("X-Empresa-Id", empresaId)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(updateJson))

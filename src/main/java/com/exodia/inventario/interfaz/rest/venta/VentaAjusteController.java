@@ -1,9 +1,16 @@
 package com.exodia.inventario.interfaz.rest.venta;
 
+import com.exodia.sesion.EmpresaActual;
+import com.exodia.inventario.aplicacion.comando.ComandoUnico;
+import com.exodia.inventario.aplicacion.consulta.SalidaVentaQueryService;
+import com.exodia.inventario.interfaz.dto.response.SalidaVentaResponse;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.security.access.prepost.PreAuthorize;
 import com.exodia.inventario.aplicacion.comando.VentaAjusteService;
-import com.exodia.inventario.interfaz.dto.peticion.CrearAjusteVentaRequest;
-import com.exodia.inventario.interfaz.dto.respuesta.AjusteResponse;
-import com.exodia.inventario.interfaz.dto.respuesta.ApiResponse;
+import com.exodia.inventario.interfaz.dto.request.CrearAjusteVentaRequest;
+import com.exodia.inventario.interfaz.dto.response.AjusteResponse;
+import com.exodia.inventario.interfaz.dto.response.ApiResponse;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -13,17 +20,27 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController
+@PreAuthorize("hasAuthority('ROLE_inventario')")
 @RequestMapping("/api/v1/ventas-ajustes")
 @RequiredArgsConstructor
 @Tag(name = "Ventas Ajustes", description = "Salida de inventario por ventas facturadas")
 public class VentaAjusteController {
 
+    private final ComandoUnico comandos;
+
     private final VentaAjusteService ventaAjusteService;
+
+    private final SalidaVentaQueryService salidas;
+
+    @GetMapping("/salidas/{ventaId}")
+    public ApiResponse<SalidaVentaResponse> salida(
+            @EmpresaActual Long empresaId, @PathVariable Long ventaId) {
+        return ApiResponse.exitoso(salidas.consultar(empresaId, ventaId));
+    }
 
     @PostMapping
     @Operation(summary = "Ajustar inventario por venta facturada",
@@ -39,9 +56,10 @@ public class VentaAjusteController {
                     responseCode = "422", description = "Stock insuficiente")
     })
     public ResponseEntity<ApiResponse<AjusteResponse>> crear(
-            @RequestHeader("X-Empresa-Id") Long empresaId,
+            @EmpresaActual Long empresaId,
             @Valid @RequestBody CrearAjusteVentaRequest request) {
-        AjusteResponse response = ventaAjusteService.crear(empresaId, request);
+        AjusteResponse response = comandos.ejecutar(empresaId, "AJUSTE_VENTA", request.ventaId().toString(), request,
+                AjusteResponse.class, () -> ventaAjusteService.crear(empresaId, request));
         return ResponseEntity.status(HttpStatus.CREATED)
                 .body(ApiResponse.exitoso(response, "Ajuste por venta facturada creado exitosamente"));
     }

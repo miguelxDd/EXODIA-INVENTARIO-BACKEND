@@ -1,8 +1,8 @@
 package com.exodia.inventario.aplicacion.comando;
 
-import com.exodia.inventario.interfaz.dto.peticion.ActualizarUnidadRequest;
-import com.exodia.inventario.interfaz.dto.peticion.CrearUnidadRequest;
-import com.exodia.inventario.interfaz.dto.respuesta.UnidadResponse;
+import com.exodia.inventario.interfaz.dto.request.ActualizarUnidadRequest;
+import com.exodia.inventario.interfaz.dto.request.CrearUnidadRequest;
+import com.exodia.inventario.interfaz.dto.response.UnidadResponse;
 
 import java.util.List;
 

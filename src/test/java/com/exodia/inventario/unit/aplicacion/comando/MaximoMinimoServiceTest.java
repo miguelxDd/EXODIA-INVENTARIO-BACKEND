@@ -5,16 +5,16 @@ import com.exodia.inventario.domain.modelo.catalogo.Bodega;
 import com.exodia.inventario.domain.modelo.catalogo.Empresa;
 import com.exodia.inventario.domain.modelo.catalogo.Unidad;
 import com.exodia.inventario.domain.modelo.extension.MaximoMinimo;
-import com.exodia.inventario.excepcion.EntidadNoEncontradaException;
-import com.exodia.inventario.excepcion.OperacionInvalidaException;
-import com.exodia.inventario.interfaz.dto.peticion.ActualizarMaximoMinimoRequest;
-import com.exodia.inventario.interfaz.dto.peticion.CrearMaximoMinimoRequest;
-import com.exodia.inventario.interfaz.dto.respuesta.MaximoMinimoResponse;
-import com.exodia.inventario.interfaz.mapeador.MaximoMinimoMapeador;
-import com.exodia.inventario.repositorio.catalogo.BodegaRepository;
-import com.exodia.inventario.repositorio.catalogo.EmpresaRepository;
-import com.exodia.inventario.repositorio.catalogo.UnidadRepository;
-import com.exodia.inventario.repositorio.extension.MaximoMinimoRepository;
+import com.exodia.inventario.exception.EntidadNoEncontradaException;
+import com.exodia.inventario.exception.OperacionInvalidaException;
+import com.exodia.inventario.interfaz.dto.request.ActualizarMaximoMinimoRequest;
+import com.exodia.inventario.interfaz.dto.request.CrearMaximoMinimoRequest;
+import com.exodia.inventario.interfaz.dto.response.MaximoMinimoResponse;
+import com.exodia.inventario.interfaz.mapper.MaximoMinimoMapper;
+import com.exodia.inventario.repository.catalogo.BodegaRepository;
+import com.exodia.inventario.repository.catalogo.EmpresaRepository;
+import com.exodia.inventario.repository.catalogo.UnidadRepository;
+import com.exodia.inventario.repository.extension.MaximoMinimoRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
@@ -39,7 +39,10 @@ class MaximoMinimoServiceTest {
     @Mock private EmpresaRepository empresaRepository;
     @Mock private BodegaRepository bodegaRepository;
     @Mock private UnidadRepository unidadRepository;
-    @Mock private MaximoMinimoMapeador maximoMinimoMapeador;
+    @Mock private MaximoMinimoMapper maximoMinimoMapper;
+
+    @org.mockito.Mock
+    private com.exodia.inventario.infraestructura.integracion.ProductoAdapter productoAdapter;
 
     @InjectMocks
     private MaximoMinimoServiceImpl maximoMinimoService;
@@ -77,7 +80,7 @@ class MaximoMinimoServiceTest {
             m.setId(1L);
             return m;
         });
-        when(maximoMinimoMapeador.toResponse(any(MaximoMinimo.class)))
+        when(maximoMinimoMapper.toResponse(any(MaximoMinimo.class)))
                 .thenReturn(new MaximoMinimoResponse(1L, 100L, 1L, 1L,
                         new BigDecimal("10"), new BigDecimal("100"), new BigDecimal("30"),
                         null, null, true));
@@ -148,7 +151,7 @@ class MaximoMinimoServiceTest {
 
         when(maximoMinimoRepository.findById(1L)).thenReturn(Optional.of(maxMin));
         when(maximoMinimoRepository.save(any(MaximoMinimo.class))).thenReturn(maxMin);
-        when(maximoMinimoMapeador.toResponse(any(MaximoMinimo.class)))
+        when(maximoMinimoMapper.toResponse(any(MaximoMinimo.class)))
                 .thenReturn(new MaximoMinimoResponse(1L, 100L, 1L, 1L,
                         new BigDecimal("20"), new BigDecimal("100"), null,
                         null, null, true));

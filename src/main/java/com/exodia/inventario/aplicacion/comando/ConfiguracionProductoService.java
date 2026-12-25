@@ -1,8 +1,8 @@
 package com.exodia.inventario.aplicacion.comando;
 
-import com.exodia.inventario.interfaz.dto.peticion.ActualizarConfiguracionProductoRequest;
-import com.exodia.inventario.interfaz.dto.peticion.CrearConfiguracionProductoRequest;
-import com.exodia.inventario.interfaz.dto.respuesta.ConfiguracionProductoResponse;
+import com.exodia.inventario.interfaz.dto.request.ActualizarConfiguracionProductoRequest;
+import com.exodia.inventario.interfaz.dto.request.CrearConfiguracionProductoRequest;
+import com.exodia.inventario.interfaz.dto.response.ConfiguracionProductoResponse;
 
 import java.util.List;
 

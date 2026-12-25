@@ -1,10 +1,12 @@
 package com.exodia.inventario.interfaz.rest.extension;
 
+import com.exodia.sesion.EmpresaActual;
+import org.springframework.security.access.prepost.PreAuthorize;
 import com.exodia.inventario.aplicacion.comando.ConfigMermaService;
-import com.exodia.inventario.interfaz.dto.peticion.ActualizarConfigMermaRequest;
-import com.exodia.inventario.interfaz.dto.peticion.CrearConfigMermaRequest;
-import com.exodia.inventario.interfaz.dto.respuesta.ApiResponse;
-import com.exodia.inventario.interfaz.dto.respuesta.ConfigMermaResponse;
+import com.exodia.inventario.interfaz.dto.request.ActualizarConfigMermaRequest;
+import com.exodia.inventario.interfaz.dto.request.CrearConfigMermaRequest;
+import com.exodia.inventario.interfaz.dto.response.ApiResponse;
+import com.exodia.inventario.interfaz.dto.response.ConfigMermaResponse;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -18,13 +20,13 @@ import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.util.List;
 
 @RestController
+@PreAuthorize("hasAuthority('ROLE_inventario')")
 @RequestMapping("/api/v1/config-merma")
 @RequiredArgsConstructor
 @Tag(name = "Configuracion Merma", description = "Configuracion de merma por empresa/producto/bodega")
@@ -40,7 +42,7 @@ public class ConfigMermaController {
             @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "404", description = "Entidad no encontrada")
     })
     public ResponseEntity<ApiResponse<ConfigMermaResponse>> crear(
-            @RequestHeader("X-Empresa-Id") Long empresaId,
+            @EmpresaActual Long empresaId,
             @Valid @RequestBody CrearConfigMermaRequest request) {
         ConfigMermaResponse response = configMermaService.crear(empresaId, request);
         return ResponseEntity.status(HttpStatus.CREATED)
@@ -54,7 +56,7 @@ public class ConfigMermaController {
             @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "404", description = "No encontrada")
     })
     public ResponseEntity<ApiResponse<ConfigMermaResponse>> obtenerPorId(
-            @RequestHeader("X-Empresa-Id") Long empresaId,
+            @EmpresaActual Long empresaId,
             @PathVariable Long id) {
         ConfigMermaResponse response = configMermaService.obtenerPorId(empresaId, id);
         return ResponseEntity.ok(ApiResponse.exitoso(response));
@@ -66,7 +68,7 @@ public class ConfigMermaController {
             @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Lista de configuraciones")
     })
     public ResponseEntity<ApiResponse<List<ConfigMermaResponse>>> listarPorEmpresa(
-            @RequestHeader("X-Empresa-Id") Long empresaId) {
+            @EmpresaActual Long empresaId) {
         List<ConfigMermaResponse> response = configMermaService.listarPorEmpresa(empresaId);
         return ResponseEntity.ok(ApiResponse.exitoso(response));
     }
@@ -79,7 +81,7 @@ public class ConfigMermaController {
             @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "404", description = "No encontrada")
     })
     public ResponseEntity<ApiResponse<ConfigMermaResponse>> actualizar(
-            @RequestHeader("X-Empresa-Id") Long empresaId,
+            @EmpresaActual Long empresaId,
             @PathVariable Long id,
             @Valid @RequestBody ActualizarConfigMermaRequest request) {
         ConfigMermaResponse response = configMermaService.actualizar(empresaId, id, request);
@@ -93,7 +95,7 @@ public class ConfigMermaController {
             @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "404", description = "No encontrada")
     })
     public ResponseEntity<Void> desactivar(
-            @RequestHeader("X-Empresa-Id") Long empresaId,
+            @EmpresaActual Long empresaId,
             @PathVariable Long id) {
         configMermaService.desactivar(empresaId, id);
         return ResponseEntity.noContent().build();

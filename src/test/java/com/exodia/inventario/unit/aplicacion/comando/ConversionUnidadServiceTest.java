@@ -4,13 +4,13 @@ import com.exodia.inventario.aplicacion.comando.impl.ConversionUnidadServiceImpl
 import com.exodia.inventario.domain.modelo.catalogo.ConversionUnidad;
 import com.exodia.inventario.domain.modelo.catalogo.Empresa;
 import com.exodia.inventario.domain.modelo.catalogo.Unidad;
-import com.exodia.inventario.excepcion.EntidadNoEncontradaException;
-import com.exodia.inventario.interfaz.dto.peticion.CrearConversionUnidadRequest;
-import com.exodia.inventario.interfaz.dto.respuesta.ConversionUnidadResponse;
-import com.exodia.inventario.interfaz.mapeador.ConversionUnidadMapeador;
-import com.exodia.inventario.repositorio.catalogo.ConversionUnidadRepository;
-import com.exodia.inventario.repositorio.catalogo.EmpresaRepository;
-import com.exodia.inventario.repositorio.catalogo.UnidadRepository;
+import com.exodia.inventario.exception.EntidadNoEncontradaException;
+import com.exodia.inventario.interfaz.dto.request.CrearConversionUnidadRequest;
+import com.exodia.inventario.interfaz.dto.response.ConversionUnidadResponse;
+import com.exodia.inventario.interfaz.mapper.ConversionUnidadMapper;
+import com.exodia.inventario.repository.catalogo.ConversionUnidadRepository;
+import com.exodia.inventario.repository.catalogo.EmpresaRepository;
+import com.exodia.inventario.repository.catalogo.UnidadRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
@@ -34,7 +34,10 @@ class ConversionUnidadServiceTest {
     @Mock private ConversionUnidadRepository conversionUnidadRepository;
     @Mock private UnidadRepository unidadRepository;
     @Mock private EmpresaRepository empresaRepository;
-    @Mock private ConversionUnidadMapeador conversionUnidadMapeador;
+    @Mock private ConversionUnidadMapper conversionUnidadMapper;
+
+    @org.mockito.Mock
+    private com.exodia.inventario.infraestructura.integracion.ProductoAdapter productoAdapter;
 
     @InjectMocks
     private ConversionUnidadServiceImpl conversionUnidadService;
@@ -70,7 +73,7 @@ class ConversionUnidadServiceTest {
             c.setId(1L);
             return c;
         });
-        when(conversionUnidadMapeador.toResponse(any(ConversionUnidad.class)))
+        when(conversionUnidadMapper.toResponse(any(ConversionUnidad.class)))
                 .thenReturn(new ConversionUnidadResponse(1L, 1L, "KG", 2L, "GR",
                         new BigDecimal("1000"), "MULTIPLICAR", null));
 
@@ -142,7 +145,7 @@ class ConversionUnidadServiceTest {
         conversion.setActivo(true);
 
         when(conversionUnidadRepository.findByEmpresaIdAndActivoTrue(1L)).thenReturn(List.of(conversion));
-        when(conversionUnidadMapeador.toResponseList(any())).thenReturn(List.of(
+        when(conversionUnidadMapper.toResponseList(any())).thenReturn(List.of(
                 new ConversionUnidadResponse(1L, 1L, "KG", 2L, "GR",
                         new BigDecimal("1000"), "MULTIPLICAR", null)));
 

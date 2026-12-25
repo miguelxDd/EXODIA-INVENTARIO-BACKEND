@@ -8,14 +8,14 @@ import com.exodia.inventario.domain.modelo.catalogo.Empresa;
 import com.exodia.inventario.domain.modelo.catalogo.Unidad;
 import com.exodia.inventario.domain.modelo.extension.FotoCosto;
 import com.exodia.inventario.domain.servicio.CalculadorCosto;
-import com.exodia.inventario.excepcion.EntidadNoEncontradaException;
-import com.exodia.inventario.interfaz.dto.respuesta.FotoCostoResponse;
-import com.exodia.inventario.interfaz.mapeador.FotoCostoMapeador;
-import com.exodia.inventario.repositorio.catalogo.BodegaRepository;
-import com.exodia.inventario.repositorio.catalogo.EmpresaRepository;
-import com.exodia.inventario.repositorio.catalogo.UnidadRepository;
-import com.exodia.inventario.repositorio.extension.FotoCostoRepository;
-import com.exodia.inventario.repositorio.proyeccion.ProductoBodegaStockProjection;
+import com.exodia.inventario.exception.EntidadNoEncontradaException;
+import com.exodia.inventario.interfaz.dto.response.FotoCostoResponse;
+import com.exodia.inventario.interfaz.mapper.FotoCostoMapper;
+import com.exodia.inventario.repository.catalogo.BodegaRepository;
+import com.exodia.inventario.repository.catalogo.EmpresaRepository;
+import com.exodia.inventario.repository.catalogo.UnidadRepository;
+import com.exodia.inventario.repository.extension.FotoCostoRepository;
+import com.exodia.inventario.repository.projection.ProductoBodegaStockProjection;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Page;
@@ -38,7 +38,7 @@ public class ValorizacionServiceImpl implements ValorizacionService {
     private final UnidadRepository unidadRepository;
     private final StockQueryService stockQueryService;
     private final CalculadorCosto calculadorCosto;
-    private final FotoCostoMapeador fotoCostoMapeador;
+    private final FotoCostoMapper fotoCostoMapper;
 
     @Override
     @Transactional
@@ -92,6 +92,6 @@ public class ValorizacionServiceImpl implements ValorizacionService {
     @Transactional(readOnly = true)
     public Page<FotoCostoResponse> listarFotosCosto(Long empresaId, Pageable pageable) {
         return fotoCostoRepository.findByEmpresaIdOrderByFechaFotoDesc(empresaId, pageable)
-                .map(fotoCostoMapeador::toResponse);
+                .map(fotoCostoMapper::toResponse);
     }
 }

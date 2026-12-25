@@ -13,15 +13,15 @@ import com.exodia.inventario.domain.modelo.transferencia.TransferenciaLinea;
 import com.exodia.inventario.domain.politica.PoliticaDeduccionStock;
 import com.exodia.inventario.domain.servicio.PoliticaFEFO;
 import com.exodia.inventario.domain.servicio.ValidadorEstadoTransferencia;
-import com.exodia.inventario.excepcion.EntidadNoEncontradaException;
-import com.exodia.inventario.excepcion.OperacionInvalidaException;
-import com.exodia.inventario.interfaz.dto.peticion.CrearTransferenciaRequest;
-import com.exodia.inventario.interfaz.dto.peticion.TransferenciaLineaRequest;
-import com.exodia.inventario.interfaz.dto.respuesta.TransferenciaResponse;
-import com.exodia.inventario.interfaz.mapeador.TransferenciaMapeador;
-import com.exodia.inventario.repositorio.catalogo.*;
-import com.exodia.inventario.repositorio.contenedor.ContenedorRepository;
-import com.exodia.inventario.repositorio.transferencia.TransferenciaRepository;
+import com.exodia.inventario.exception.EntidadNoEncontradaException;
+import com.exodia.inventario.exception.OperacionInvalidaException;
+import com.exodia.inventario.interfaz.dto.request.CrearTransferenciaRequest;
+import com.exodia.inventario.interfaz.dto.request.TransferenciaLineaRequest;
+import com.exodia.inventario.interfaz.dto.response.TransferenciaResponse;
+import com.exodia.inventario.interfaz.mapper.TransferenciaMapper;
+import com.exodia.inventario.repository.catalogo.*;
+import com.exodia.inventario.repository.contenedor.ContenedorRepository;
+import com.exodia.inventario.repository.transferencia.TransferenciaRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
@@ -59,8 +59,11 @@ class TransferenciaServiceTest {
     @Mock private ValidadorEstadoTransferencia validadorEstadoTransferencia;
     @Mock private PoliticaFEFO politicaFEFO;
     @Mock private PoliticaDeduccionStock politicaDeduccionStock;
-    @Mock private TransferenciaMapeador transferenciaMapeador;
+    @Mock private TransferenciaMapper transferenciaMapper;
     @Mock private ApplicationEventPublisher eventPublisher;
+
+    @org.mockito.Mock
+    private com.exodia.inventario.infraestructura.integracion.ProductoAdapter productoAdapter;
 
     @InjectMocks
     private TransferenciaServiceImpl transferenciaService;
@@ -108,7 +111,7 @@ class TransferenciaServiceTest {
             t.setId(1L);
             return t;
         });
-        when(transferenciaMapeador.toResponse(any(Transferencia.class)))
+        when(transferenciaMapper.toResponse(any(Transferencia.class)))
                 .thenReturn(new TransferenciaResponse(1L, "TRF00000001", "POR_PRODUCTO",
                         1L, "BOD-O", 2L, "BOD-D", "BORRADOR", null,
                         null, null, List.of(), List.of(), null));

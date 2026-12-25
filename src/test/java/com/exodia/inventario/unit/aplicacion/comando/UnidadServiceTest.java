@@ -3,13 +3,13 @@ package com.exodia.inventario.unit.aplicacion.comando;
 import com.exodia.inventario.aplicacion.comando.impl.UnidadServiceImpl;
 import com.exodia.inventario.domain.modelo.catalogo.Empresa;
 import com.exodia.inventario.domain.modelo.catalogo.Unidad;
-import com.exodia.inventario.excepcion.EntidadNoEncontradaException;
-import com.exodia.inventario.interfaz.dto.peticion.ActualizarUnidadRequest;
-import com.exodia.inventario.interfaz.dto.peticion.CrearUnidadRequest;
-import com.exodia.inventario.interfaz.dto.respuesta.UnidadResponse;
-import com.exodia.inventario.interfaz.mapeador.UnidadMapeador;
-import com.exodia.inventario.repositorio.catalogo.EmpresaRepository;
-import com.exodia.inventario.repositorio.catalogo.UnidadRepository;
+import com.exodia.inventario.exception.EntidadNoEncontradaException;
+import com.exodia.inventario.interfaz.dto.request.ActualizarUnidadRequest;
+import com.exodia.inventario.interfaz.dto.request.CrearUnidadRequest;
+import com.exodia.inventario.interfaz.dto.response.UnidadResponse;
+import com.exodia.inventario.interfaz.mapper.UnidadMapper;
+import com.exodia.inventario.repository.catalogo.EmpresaRepository;
+import com.exodia.inventario.repository.catalogo.UnidadRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
@@ -31,7 +31,7 @@ class UnidadServiceTest {
 
     @Mock private UnidadRepository unidadRepository;
     @Mock private EmpresaRepository empresaRepository;
-    @Mock private UnidadMapeador unidadMapeador;
+    @Mock private UnidadMapper unidadMapper;
 
     @InjectMocks
     private UnidadServiceImpl unidadService;
@@ -59,7 +59,7 @@ class UnidadServiceTest {
             u.setId(1L);
             return u;
         });
-        when(unidadMapeador.toResponse(any(Unidad.class)))
+        when(unidadMapper.toResponse(any(Unidad.class)))
                 .thenReturn(new UnidadResponse(1L, "KG", "Kilogramo", "kg"));
 
         UnidadResponse response = unidadService.crear(1L, request);
@@ -82,7 +82,7 @@ class UnidadServiceTest {
     @Test
     void deberiaObtenerUnidadPorId() {
         when(unidadRepository.findById(1L)).thenReturn(Optional.of(unidad));
-        when(unidadMapeador.toResponse(unidad))
+        when(unidadMapper.toResponse(unidad))
                 .thenReturn(new UnidadResponse(1L, "KG", "Kilogramo", "kg"));
 
         UnidadResponse response = unidadService.obtenerPorId(1L, 1L);
@@ -106,7 +106,7 @@ class UnidadServiceTest {
     @Test
     void deberiaListarUnidadesPorEmpresa() {
         when(unidadRepository.findByEmpresaIdAndActivoTrue(1L)).thenReturn(List.of(unidad));
-        when(unidadMapeador.toResponseList(any())).thenReturn(List.of(
+        when(unidadMapper.toResponseList(any())).thenReturn(List.of(
                 new UnidadResponse(1L, "KG", "Kilogramo", "kg")));
 
         List<UnidadResponse> response = unidadService.listarPorEmpresa(1L);
@@ -118,7 +118,7 @@ class UnidadServiceTest {
     void deberiaActualizarUnidadSelectivamente() {
         when(unidadRepository.findById(1L)).thenReturn(Optional.of(unidad));
         when(unidadRepository.save(any(Unidad.class))).thenReturn(unidad);
-        when(unidadMapeador.toResponse(any(Unidad.class)))
+        when(unidadMapper.toResponse(any(Unidad.class)))
                 .thenReturn(new UnidadResponse(1L, "KG", "Nuevo Nombre", "kg"));
 
         ActualizarUnidadRequest request = new ActualizarUnidadRequest("Nuevo Nombre", null);

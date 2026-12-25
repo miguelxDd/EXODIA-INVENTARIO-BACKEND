@@ -1,7 +1,7 @@
 package com.exodia.inventario.aplicacion.comando;
 
-import com.exodia.inventario.interfaz.dto.peticion.CrearAjusteVentaRequest;
-import com.exodia.inventario.interfaz.dto.respuesta.AjusteResponse;
+import com.exodia.inventario.interfaz.dto.request.CrearAjusteVentaRequest;
+import com.exodia.inventario.interfaz.dto.response.AjusteResponse;
 
 /**
  * Ajusta inventario contra una venta/factura ya confirmada en el dominio comercial.

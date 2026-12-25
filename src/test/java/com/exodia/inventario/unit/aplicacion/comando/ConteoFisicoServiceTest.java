@@ -6,16 +6,16 @@ import com.exodia.inventario.aplicacion.comando.impl.ConteoFisicoServiceImpl;
 import com.exodia.inventario.aplicacion.consulta.StockQueryService;
 import com.exodia.inventario.domain.modelo.catalogo.*;
 import com.exodia.inventario.domain.modelo.conteo.ConteoFisico;
-import com.exodia.inventario.excepcion.EntidadNoEncontradaException;
-import com.exodia.inventario.excepcion.OperacionInvalidaException;
-import com.exodia.inventario.interfaz.dto.peticion.CrearConteoFisicoRequest;
-import com.exodia.inventario.interfaz.dto.respuesta.ConteoFisicoResponse;
-import com.exodia.inventario.interfaz.mapeador.ConteoFisicoMapeador;
-import com.exodia.inventario.repositorio.ajuste.AjusteRepository;
-import com.exodia.inventario.repositorio.catalogo.BodegaRepository;
-import com.exodia.inventario.repositorio.catalogo.EmpresaRepository;
-import com.exodia.inventario.repositorio.conteo.ConteoFisicoRepository;
-import com.exodia.inventario.repositorio.contenedor.ContenedorRepository;
+import com.exodia.inventario.exception.EntidadNoEncontradaException;
+import com.exodia.inventario.exception.OperacionInvalidaException;
+import com.exodia.inventario.interfaz.dto.request.CrearConteoFisicoRequest;
+import com.exodia.inventario.interfaz.dto.response.ConteoFisicoResponse;
+import com.exodia.inventario.interfaz.mapper.ConteoFisicoMapper;
+import com.exodia.inventario.repository.ajuste.AjusteRepository;
+import com.exodia.inventario.repository.catalogo.BodegaRepository;
+import com.exodia.inventario.repository.catalogo.EmpresaRepository;
+import com.exodia.inventario.repository.conteo.ConteoFisicoRepository;
+import com.exodia.inventario.repository.contenedor.ContenedorRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
@@ -44,7 +44,7 @@ class ConteoFisicoServiceTest {
     @Mock private OperacionService operacionService;
     @Mock private StockQueryService stockQueryService;
     @Mock private BarcodeService barcodeService;
-    @Mock private ConteoFisicoMapeador conteoFisicoMapeador;
+    @Mock private ConteoFisicoMapper conteoFisicoMapper;
     @Mock private ApplicationEventPublisher eventPublisher;
 
     @InjectMocks
@@ -75,7 +75,7 @@ class ConteoFisicoServiceTest {
             c.setId(1L);
             return c;
         });
-        when(conteoFisicoMapeador.toResponse(any(ConteoFisico.class)))
+        when(conteoFisicoMapper.toResponse(any(ConteoFisico.class)))
                 .thenReturn(new ConteoFisicoResponse(1L, "CNT00000001", 1L,
                         "EN_PROGRESO", null, "Conteo mensual", null, List.of(), null));
 

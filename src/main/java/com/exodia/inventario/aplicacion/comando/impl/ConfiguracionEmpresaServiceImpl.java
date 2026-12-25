@@ -3,13 +3,13 @@ package com.exodia.inventario.aplicacion.comando.impl;
 import com.exodia.inventario.aplicacion.comando.ConfiguracionEmpresaService;
 import com.exodia.inventario.domain.modelo.catalogo.Empresa;
 import com.exodia.inventario.domain.modelo.extension.ConfiguracionEmpresa;
-import com.exodia.inventario.excepcion.EntidadNoEncontradaException;
-import com.exodia.inventario.excepcion.OperacionInvalidaException;
-import com.exodia.inventario.interfaz.dto.peticion.ActualizarConfiguracionEmpresaRequest;
-import com.exodia.inventario.interfaz.dto.respuesta.ConfiguracionEmpresaResponse;
-import com.exodia.inventario.interfaz.mapeador.ConfiguracionEmpresaMapeador;
-import com.exodia.inventario.repositorio.catalogo.EmpresaRepository;
-import com.exodia.inventario.repositorio.extension.ConfiguracionEmpresaRepository;
+import com.exodia.inventario.exception.EntidadNoEncontradaException;
+import com.exodia.inventario.exception.OperacionInvalidaException;
+import com.exodia.inventario.interfaz.dto.request.ActualizarConfiguracionEmpresaRequest;
+import com.exodia.inventario.interfaz.dto.response.ConfiguracionEmpresaResponse;
+import com.exodia.inventario.interfaz.mapper.ConfiguracionEmpresaMapper;
+import com.exodia.inventario.repository.catalogo.EmpresaRepository;
+import com.exodia.inventario.repository.extension.ConfiguracionEmpresaRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -26,13 +26,13 @@ public class ConfiguracionEmpresaServiceImpl implements ConfiguracionEmpresaServ
 
     private final ConfiguracionEmpresaRepository configuracionEmpresaRepository;
     private final EmpresaRepository empresaRepository;
-    private final ConfiguracionEmpresaMapeador configuracionEmpresaMapeador;
+    private final ConfiguracionEmpresaMapper configuracionEmpresaMapper;
 
     @Override
     @Transactional
     public ConfiguracionEmpresaResponse obtenerOCrear(Long empresaId) {
         ConfiguracionEmpresa config = obtenerEntidadOCrear(empresaId);
-        return configuracionEmpresaMapeador.toResponse(config);
+        return configuracionEmpresaMapper.toResponse(config);
     }
 
     @Override
@@ -65,7 +65,7 @@ public class ConfiguracionEmpresaServiceImpl implements ConfiguracionEmpresaServ
         config = configuracionEmpresaRepository.save(config);
         log.info("ConfiguracionEmpresa actualizada para empresa {}", empresaId);
 
-        return configuracionEmpresaMapeador.toResponse(config);
+        return configuracionEmpresaMapper.toResponse(config);
     }
 
     @Override

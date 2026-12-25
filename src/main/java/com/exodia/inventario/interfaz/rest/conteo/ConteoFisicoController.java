@@ -1,11 +1,13 @@
 package com.exodia.inventario.interfaz.rest.conteo;
 
+import com.exodia.sesion.EmpresaActual;
+import org.springframework.security.access.prepost.PreAuthorize;
 import com.exodia.inventario.aplicacion.comando.ConteoFisicoService;
-import com.exodia.inventario.interfaz.dto.peticion.CrearConteoFisicoRequest;
-import com.exodia.inventario.interfaz.dto.peticion.RegistrarConteoLineaRequest;
-import com.exodia.inventario.interfaz.dto.respuesta.ApiResponse;
-import com.exodia.inventario.interfaz.dto.respuesta.ConteoFisicoResponse;
-import com.exodia.inventario.interfaz.dto.respuesta.PaginaResponse;
+import com.exodia.inventario.interfaz.dto.request.CrearConteoFisicoRequest;
+import com.exodia.inventario.interfaz.dto.request.RegistrarConteoLineaRequest;
+import com.exodia.inventario.interfaz.dto.response.ApiResponse;
+import com.exodia.inventario.interfaz.dto.response.ConteoFisicoResponse;
+import com.exodia.inventario.interfaz.dto.response.PaginaResponse;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -21,7 +23,6 @@ import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
@@ -30,6 +31,7 @@ import static com.exodia.inventario.util.InventarioConstantes.MAX_RESULTADOS_PAG
 import static com.exodia.inventario.util.InventarioConstantes.TAMANIO_PAGINA_DEFAULT;
 
 @RestController
+@PreAuthorize("hasAuthority('ROLE_inventario')")
 @RequestMapping("/api/v1/conteos")
 @RequiredArgsConstructor
 @Tag(name = "Conteo Fisico", description = "Conteos fisicos de inventario")
@@ -44,7 +46,7 @@ public class ConteoFisicoController {
             @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "404", description = "Entidad no encontrada")
     })
     public ResponseEntity<ApiResponse<ConteoFisicoResponse>> crear(
-            @RequestHeader("X-Empresa-Id") Long empresaId,
+            @EmpresaActual Long empresaId,
             @Valid @RequestBody CrearConteoFisicoRequest request) {
         ConteoFisicoResponse response = conteoFisicoService.crear(empresaId, request);
         return ResponseEntity.status(HttpStatus.CREATED)
@@ -59,7 +61,7 @@ public class ConteoFisicoController {
             @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "404", description = "Conteo o contenedor no encontrado")
     })
     public ResponseEntity<ApiResponse<ConteoFisicoResponse>> registrarLinea(
-            @RequestHeader("X-Empresa-Id") Long empresaId,
+            @EmpresaActual Long empresaId,
             @PathVariable Long id,
             @Valid @RequestBody RegistrarConteoLineaRequest request) {
         ConteoFisicoResponse response = conteoFisicoService.registrarLinea(empresaId, id, request);
@@ -73,7 +75,7 @@ public class ConteoFisicoController {
             @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "400", description = "Estado invalido o sin lineas")
     })
     public ResponseEntity<ApiResponse<ConteoFisicoResponse>> aplicar(
-            @RequestHeader("X-Empresa-Id") Long empresaId,
+            @EmpresaActual Long empresaId,
             @PathVariable Long id) {
         ConteoFisicoResponse response = conteoFisicoService.aplicar(empresaId, id);
         return ResponseEntity.ok(ApiResponse.exitoso(response, "Conteo fisico aplicado exitosamente"));
@@ -86,7 +88,7 @@ public class ConteoFisicoController {
             @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "404", description = "Conteo no encontrado")
     })
     public ResponseEntity<ApiResponse<ConteoFisicoResponse>> obtenerPorId(
-            @RequestHeader("X-Empresa-Id") Long empresaId,
+            @EmpresaActual Long empresaId,
             @PathVariable Long id) {
         ConteoFisicoResponse response = conteoFisicoService.obtenerPorId(empresaId, id);
         return ResponseEntity.ok(ApiResponse.exitoso(response));
@@ -98,7 +100,7 @@ public class ConteoFisicoController {
             @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Lista de conteos")
     })
     public ResponseEntity<ApiResponse<PaginaResponse<ConteoFisicoResponse>>> listarPorEmpresa(
-            @RequestHeader("X-Empresa-Id") Long empresaId,
+            @EmpresaActual Long empresaId,
             @RequestParam(defaultValue = "0") int pagina,
             @RequestParam(defaultValue = "" + TAMANIO_PAGINA_DEFAULT) int tamanio) {
         Pageable pageable = PageRequest.of(pagina, Math.min(tamanio, MAX_RESULTADOS_PAGINA));
@@ -113,7 +115,7 @@ public class ConteoFisicoController {
             @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "400", description = "No se puede cancelar")
     })
     public ResponseEntity<ApiResponse<ConteoFisicoResponse>> cancelar(
-            @RequestHeader("X-Empresa-Id") Long empresaId,
+            @EmpresaActual Long empresaId,
             @PathVariable Long id) {
         ConteoFisicoResponse response = conteoFisicoService.cancelar(empresaId, id);
         return ResponseEntity.ok(ApiResponse.exitoso(response, "Conteo fisico cancelado"));

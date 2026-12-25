@@ -1,8 +1,8 @@
 package com.exodia.inventario.aplicacion.comando;
 
-import com.exodia.inventario.interfaz.dto.peticion.ActualizarConversionUnidadRequest;
-import com.exodia.inventario.interfaz.dto.peticion.CrearConversionUnidadRequest;
-import com.exodia.inventario.interfaz.dto.respuesta.ConversionUnidadResponse;
+import com.exodia.inventario.interfaz.dto.request.ActualizarConversionUnidadRequest;
+import com.exodia.inventario.interfaz.dto.request.CrearConversionUnidadRequest;
+import com.exodia.inventario.interfaz.dto.response.ConversionUnidadResponse;
 
 import java.util.List;
 

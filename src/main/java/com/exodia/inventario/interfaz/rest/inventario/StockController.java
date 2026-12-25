@@ -1,13 +1,15 @@
 package com.exodia.inventario.interfaz.rest.inventario;
 
+import com.exodia.sesion.EmpresaActual;
+import org.springframework.security.access.prepost.PreAuthorize;
 import com.exodia.inventario.aplicacion.consulta.StockQueryService;
-import com.exodia.inventario.interfaz.dto.respuesta.ApiResponse;
-import com.exodia.inventario.interfaz.dto.respuesta.ContenedorStockResponse;
-import com.exodia.inventario.interfaz.dto.respuesta.PaginaResponse;
-import com.exodia.inventario.interfaz.dto.respuesta.ProductoBodegaStockResponse;
-import com.exodia.inventario.interfaz.mapeador.StockMapeador;
-import com.exodia.inventario.repositorio.proyeccion.ContenedorStockProjection;
-import com.exodia.inventario.repositorio.proyeccion.ProductoBodegaStockProjection;
+import com.exodia.inventario.interfaz.dto.response.ApiResponse;
+import com.exodia.inventario.interfaz.dto.response.ContenedorStockResponse;
+import com.exodia.inventario.interfaz.dto.response.PaginaResponse;
+import com.exodia.inventario.interfaz.dto.response.ProductoBodegaStockResponse;
+import com.exodia.inventario.interfaz.mapper.StockMapper;
+import com.exodia.inventario.repository.projection.ContenedorStockProjection;
+import com.exodia.inventario.repository.projection.ProductoBodegaStockProjection;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -18,7 +20,6 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
-import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
@@ -30,13 +31,14 @@ import static com.exodia.inventario.util.InventarioConstantes.MAX_RESULTADOS_PAG
 import static com.exodia.inventario.util.InventarioConstantes.TAMANIO_PAGINA_DEFAULT;
 
 @RestController
+@PreAuthorize("hasAuthority('ROLE_inventario')")
 @RequestMapping("/api/v1/inventario/stock")
 @RequiredArgsConstructor
 @Tag(name = "Stock", description = "Consultas de stock de inventario")
 public class StockController {
 
     private final StockQueryService stockQueryService;
-    private final StockMapeador stockMapeador;
+    private final StockMapper stockMapper;
 
     @GetMapping("/contenedor/{contenedorId}")
     @Operation(summary = "Stock de un contenedor", description = "Obtiene el stock total calculado de un contenedor")
@@ -45,7 +47,7 @@ public class StockController {
             @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "404", description = "Contenedor no encontrado")
     })
     public ResponseEntity<ApiResponse<BigDecimal>> stockPorContenedor(
-            @RequestHeader("X-Empresa-Id") Long empresaId,
+            @EmpresaActual Long empresaId,
             @PathVariable Long contenedorId) {
         BigDecimal stock = stockQueryService.obtenerStockContenedorPorEmpresa(empresaId, contenedorId);
         return ResponseEntity.ok(ApiResponse.exitoso(stock));
@@ -57,7 +59,7 @@ public class StockController {
             @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Stock por barcode")
     })
     public ResponseEntity<ApiResponse<BigDecimal>> stockPorBarcode(
-            @RequestHeader("X-Empresa-Id") Long empresaId,
+            @EmpresaActual Long empresaId,
             @PathVariable String codigoBarras) {
         BigDecimal stock = stockQueryService.obtenerStockPorBarcode(empresaId, codigoBarras);
         return ResponseEntity.ok(ApiResponse.exitoso(stock));
@@ -69,7 +71,7 @@ public class StockController {
             @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Stock por producto y bodega")
     })
     public ResponseEntity<ApiResponse<BigDecimal>> stockPorProductoYBodega(
-            @RequestHeader("X-Empresa-Id") Long empresaId,
+            @EmpresaActual Long empresaId,
             @RequestParam Long productoId,
             @RequestParam Long bodegaId) {
         BigDecimal stock = stockQueryService.obtenerStockPorProductoYBodega(empresaId, productoId, bodegaId);
@@ -82,7 +84,7 @@ public class StockController {
             @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Stock consolidado paginado")
     })
     public ResponseEntity<ApiResponse<PaginaResponse<ContenedorStockResponse>>> stockConsolidado(
-            @RequestHeader("X-Empresa-Id") Long empresaId,
+            @EmpresaActual Long empresaId,
             @RequestParam(required = false) Long bodegaId,
             @RequestParam(required = false) Long productoId,
             @RequestParam(required = false) Long proveedorId,
@@ -93,7 +95,7 @@ public class StockController {
         Pageable pageable = PageRequest.of(pagina, Math.min(tamanio, MAX_RESULTADOS_PAGINA));
         Page<ContenedorStockProjection> page = stockQueryService.obtenerStockConsolidado(
                 empresaId, bodegaId, productoId, proveedorId, codigoBarras, numeroLote, pageable);
-        Page<ContenedorStockResponse> responsePage = page.map(stockMapeador::toResponse);
+        Page<ContenedorStockResponse> responsePage = page.map(stockMapper::toResponse);
         return ResponseEntity.ok(ApiResponse.exitoso(PaginaResponse.de(responsePage)));
     }
 
@@ -103,12 +105,12 @@ public class StockController {
             @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Stock agrupado")
     })
     public ResponseEntity<ApiResponse<List<ProductoBodegaStockResponse>>> stockAgrupado(
-            @RequestHeader("X-Empresa-Id") Long empresaId,
+            @EmpresaActual Long empresaId,
             @RequestParam(required = false) Long bodegaId,
             @RequestParam(required = false) Long productoId) {
         List<ProductoBodegaStockProjection> projections =
                 stockQueryService.obtenerStockPorProductoBodega(empresaId, bodegaId, productoId);
-        List<ProductoBodegaStockResponse> response = stockMapeador.toProductoBodegaResponseList(projections);
+        List<ProductoBodegaStockResponse> response = stockMapper.toProductoBodegaResponseList(projections);
         return ResponseEntity.ok(ApiResponse.exitoso(response));
     }
 
@@ -119,11 +121,11 @@ public class StockController {
             @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Contenedores proximos a vencer")
     })
     public ResponseEntity<ApiResponse<List<ContenedorStockResponse>>> proximosAVencer(
-            @RequestHeader("X-Empresa-Id") Long empresaId,
+            @EmpresaActual Long empresaId,
             @RequestParam(required = false) Long bodegaId) {
         List<ContenedorStockProjection> projections =
                 stockQueryService.obtenerContenedoresProximosAVencer(empresaId, bodegaId);
-        List<ContenedorStockResponse> response = stockMapeador.toResponseList(projections);
+        List<ContenedorStockResponse> response = stockMapper.toResponseList(projections);
         return ResponseEntity.ok(ApiResponse.exitoso(response));
     }
 
@@ -133,12 +135,12 @@ public class StockController {
             @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Contenedores FEFO")
     })
     public ResponseEntity<ApiResponse<List<ContenedorStockResponse>>> disponiblesFEFO(
-            @RequestHeader("X-Empresa-Id") Long empresaId,
+            @EmpresaActual Long empresaId,
             @RequestParam Long productoId,
             @RequestParam Long bodegaId) {
         List<ContenedorStockProjection> projections =
                 stockQueryService.obtenerContenedoresDisponiblesFEFO(empresaId, productoId, bodegaId);
-        List<ContenedorStockResponse> response = stockMapeador.toResponseList(projections);
+        List<ContenedorStockResponse> response = stockMapper.toResponseList(projections);
         return ResponseEntity.ok(ApiResponse.exitoso(response));
     }
 }

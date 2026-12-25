@@ -4,13 +4,13 @@ import com.exodia.inventario.aplicacion.comando.BodegaService;
 import com.exodia.inventario.domain.enums.RegimenTemperatura;
 import com.exodia.inventario.domain.modelo.catalogo.Bodega;
 import com.exodia.inventario.domain.modelo.catalogo.Empresa;
-import com.exodia.inventario.excepcion.EntidadNoEncontradaException;
-import com.exodia.inventario.interfaz.dto.peticion.ActualizarBodegaRequest;
-import com.exodia.inventario.interfaz.dto.peticion.CrearBodegaRequest;
-import com.exodia.inventario.interfaz.dto.respuesta.BodegaResponse;
-import com.exodia.inventario.interfaz.mapeador.BodegaMapeador;
-import com.exodia.inventario.repositorio.catalogo.BodegaRepository;
-import com.exodia.inventario.repositorio.catalogo.EmpresaRepository;
+import com.exodia.inventario.exception.EntidadNoEncontradaException;
+import com.exodia.inventario.interfaz.dto.request.ActualizarBodegaRequest;
+import com.exodia.inventario.interfaz.dto.request.CrearBodegaRequest;
+import com.exodia.inventario.interfaz.dto.response.BodegaResponse;
+import com.exodia.inventario.interfaz.mapper.BodegaMapper;
+import com.exodia.inventario.repository.catalogo.BodegaRepository;
+import com.exodia.inventario.repository.catalogo.EmpresaRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -25,7 +25,7 @@ public class BodegaServiceImpl implements BodegaService {
 
     private final BodegaRepository bodegaRepository;
     private final EmpresaRepository empresaRepository;
-    private final BodegaMapeador bodegaMapeador;
+    private final BodegaMapper bodegaMapper;
 
     @Override
     @Transactional
@@ -64,21 +64,21 @@ public class BodegaServiceImpl implements BodegaService {
 
         bodega = bodegaRepository.save(bodega);
         log.info("Bodega {} creada para empresa {}", bodega.getCodigo(), empresaId);
-        return bodegaMapeador.toResponse(bodega);
+        return bodegaMapper.toResponse(bodega);
     }
 
     @Override
     @Transactional(readOnly = true)
     public BodegaResponse obtenerPorId(Long empresaId, Long bodegaId) {
         Bodega bodega = buscarBodega(empresaId, bodegaId);
-        return bodegaMapeador.toResponse(bodega);
+        return bodegaMapper.toResponse(bodega);
     }
 
     @Override
     @Transactional(readOnly = true)
     public List<BodegaResponse> listarPorEmpresa(Long empresaId) {
         List<Bodega> bodegas = bodegaRepository.findByEmpresaIdAndActivoTrue(empresaId);
-        return bodegaMapeador.toResponseList(bodegas);
+        return bodegaMapper.toResponseList(bodegas);
     }
 
     @Override
@@ -109,7 +109,7 @@ public class BodegaServiceImpl implements BodegaService {
 
         bodega = bodegaRepository.save(bodega);
         log.info("Bodega {} actualizada", bodegaId);
-        return bodegaMapeador.toResponse(bodega);
+        return bodegaMapper.toResponse(bodega);
     }
 
     @Override

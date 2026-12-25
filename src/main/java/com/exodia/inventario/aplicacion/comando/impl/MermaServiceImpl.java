@@ -12,16 +12,16 @@ import com.exodia.inventario.domain.modelo.contenedor.Operacion;
 import com.exodia.inventario.domain.modelo.extension.ConfigMerma;
 import com.exodia.inventario.domain.modelo.extension.RegistroMerma;
 import com.exodia.inventario.domain.politica.PoliticaDeduccionStock;
-import com.exodia.inventario.excepcion.EntidadNoEncontradaException;
-import com.exodia.inventario.excepcion.OperacionInvalidaException;
-import com.exodia.inventario.excepcion.StockInsuficienteException;
-import com.exodia.inventario.interfaz.dto.peticion.CrearMermaRequest;
-import com.exodia.inventario.interfaz.dto.respuesta.MermaResponse;
-import com.exodia.inventario.interfaz.mapeador.MermaMapeador;
-import com.exodia.inventario.repositorio.contenedor.ContenedorRepository;
-import com.exodia.inventario.repositorio.extension.ConfigMermaRepository;
-import com.exodia.inventario.repositorio.extension.ConfiguracionProductoRepository;
-import com.exodia.inventario.repositorio.extension.RegistroMermaRepository;
+import com.exodia.inventario.exception.EntidadNoEncontradaException;
+import com.exodia.inventario.exception.OperacionInvalidaException;
+import com.exodia.inventario.exception.StockInsuficienteException;
+import com.exodia.inventario.interfaz.dto.request.CrearMermaRequest;
+import com.exodia.inventario.interfaz.dto.response.MermaResponse;
+import com.exodia.inventario.interfaz.mapper.MermaMapper;
+import com.exodia.inventario.repository.contenedor.ContenedorRepository;
+import com.exodia.inventario.repository.extension.ConfigMermaRepository;
+import com.exodia.inventario.repository.extension.ConfiguracionProductoRepository;
+import com.exodia.inventario.repository.extension.RegistroMermaRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.ApplicationEventPublisher;
@@ -45,7 +45,7 @@ public class MermaServiceImpl implements MermaService {
     private final OperacionService operacionService;
     private final StockQueryService stockQueryService;
     private final PoliticaDeduccionStock politicaDeduccionStock;
-    private final MermaMapeador mermaMapeador;
+    private final MermaMapper mermaMapper;
     private final ApplicationEventPublisher eventPublisher;
 
     @Override
@@ -85,14 +85,14 @@ public class MermaServiceImpl implements MermaService {
         RegistroMerma registro = registroMermaRepository.findById(mermaId)
                 .filter(r -> r.getEmpresa().getId().equals(empresaId))
                 .orElseThrow(() -> new EntidadNoEncontradaException("RegistroMerma", mermaId));
-        return mermaMapeador.toResponse(registro);
+        return mermaMapper.toResponse(registro);
     }
 
     @Override
     @Transactional(readOnly = true)
     public Page<MermaResponse> listarPorEmpresa(Long empresaId, Pageable pageable) {
         return registroMermaRepository.findByEmpresaId(empresaId, pageable)
-                .map(mermaMapeador::toResponse);
+                .map(mermaMapper::toResponse);
     }
 
     private MermaResponse registrarMerma(Long empresaId,
@@ -173,7 +173,7 @@ public class MermaServiceImpl implements MermaService {
                 cantidadMerma,
                 tipoMermaResuelto.name()));
 
-        return mermaMapeador.toResponse(registro);
+        return mermaMapper.toResponse(registro);
     }
 
     private String construirDescripcionOperacion(String descripcionBase,

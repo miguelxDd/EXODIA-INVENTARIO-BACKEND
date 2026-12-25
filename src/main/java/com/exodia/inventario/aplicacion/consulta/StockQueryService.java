@@ -1,7 +1,7 @@
 package com.exodia.inventario.aplicacion.consulta;
 
-import com.exodia.inventario.repositorio.proyeccion.ContenedorStockProjection;
-import com.exodia.inventario.repositorio.proyeccion.ProductoBodegaStockProjection;
+import com.exodia.inventario.repository.projection.ContenedorStockProjection;
+import com.exodia.inventario.repository.projection.ProductoBodegaStockProjection;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 
@@ -28,7 +28,7 @@ public interface StockQueryService {
      * @param empresaId    ID de la empresa
      * @param contenedorId ID del contenedor
      * @return stock total
-     * @throws com.exodia.inventario.excepcion.EntidadNoEncontradaException si no pertenece a la empresa
+     * @throws com.exodia.inventario.exception.EntidadNoEncontradaException si no pertenece a la empresa
      */
     BigDecimal obtenerStockContenedorPorEmpresa(Long empresaId, Long contenedorId);
 

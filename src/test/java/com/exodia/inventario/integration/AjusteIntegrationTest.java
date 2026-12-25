@@ -1,7 +1,7 @@
 package com.exodia.inventario.integration;
 
 import com.exodia.inventario.domain.modelo.catalogo.*;
-import com.exodia.inventario.repositorio.catalogo.*;
+import com.exodia.inventario.repository.catalogo.*;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.BeforeEach;
@@ -45,6 +45,7 @@ class AjusteIntegrationTest extends BaseIntegrationTest {
                 .orElseGet(() -> empresaRepository.save(
                         Empresa.builder().codigo("AJU-TEST").nombre("Empresa Ajuste").build()));
         empresaId = empresa.getId();
+        autenticarEmpresa(empresaId);
 
         Bodega bodega = bodegaRepository.findByEmpresaIdAndActivoTrue(empresaId).stream()
                 .filter(b -> "BOD-AJ".equals(b.getCodigo()))
@@ -86,6 +87,8 @@ class AjusteIntegrationTest extends BaseIntegrationTest {
                 """, bodegaId, unidadId, ubicacionId);
 
         MvcResult recepcionResult = mockMvc.perform(post("/api/v1/recepciones")
+                .header("Idempotency-Key", java.util.UUID.randomUUID().toString())
+                        .header("Authorization", AUTORIZACION)
                         .header("X-Empresa-Id", empresaId)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(recepcionJson))
@@ -110,6 +113,7 @@ class AjusteIntegrationTest extends BaseIntegrationTest {
                 """, bodegaId, contenedorId);
 
         mockMvc.perform(post("/api/v1/ajustes")
+                        .header("Authorization", AUTORIZACION)
                         .header("X-Empresa-Id", empresaId)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(ajusteJson))
@@ -118,6 +122,7 @@ class AjusteIntegrationTest extends BaseIntegrationTest {
 
         // 3. Verificar stock restante = 30
         mockMvc.perform(get("/api/v1/inventario/stock/contenedor/{contenedorId}", contenedorId)
+                        .header("Authorization", AUTORIZACION)
                         .header("X-Empresa-Id", empresaId))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.datos").value(closeTo(30.0, 0.01)));
@@ -141,6 +146,8 @@ class AjusteIntegrationTest extends BaseIntegrationTest {
                 """, bodegaId, unidadId, ubicacionId);
 
         MvcResult recepcionResult = mockMvc.perform(post("/api/v1/recepciones")
+                .header("Idempotency-Key", java.util.UUID.randomUUID().toString())
+                        .header("Authorization", AUTORIZACION)
                         .header("X-Empresa-Id", empresaId)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(recepcionJson))
@@ -169,6 +176,7 @@ class AjusteIntegrationTest extends BaseIntegrationTest {
                 """, contenedorId);
 
         mockMvc.perform(post("/api/v1/ajustes")
+                        .header("Authorization", AUTORIZACION)
                         .header("X-Empresa-Id", empresaId)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(ajusteJson))

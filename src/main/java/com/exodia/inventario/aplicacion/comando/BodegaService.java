@@ -1,8 +1,8 @@
 package com.exodia.inventario.aplicacion.comando;
 
-import com.exodia.inventario.interfaz.dto.peticion.ActualizarBodegaRequest;
-import com.exodia.inventario.interfaz.dto.peticion.CrearBodegaRequest;
-import com.exodia.inventario.interfaz.dto.respuesta.BodegaResponse;
+import com.exodia.inventario.interfaz.dto.request.ActualizarBodegaRequest;
+import com.exodia.inventario.interfaz.dto.request.CrearBodegaRequest;
+import com.exodia.inventario.interfaz.dto.response.BodegaResponse;
 
 import java.util.List;
 

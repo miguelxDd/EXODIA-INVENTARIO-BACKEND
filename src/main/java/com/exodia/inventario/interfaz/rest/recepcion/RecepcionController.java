@@ -1,10 +1,14 @@
 package com.exodia.inventario.interfaz.rest.recepcion;
 
+import com.exodia.sesion.EmpresaActual;
+import com.exodia.inventario.aplicacion.comando.ComandoUnico;
+import org.springframework.web.bind.annotation.RequestHeader;
+import org.springframework.security.access.prepost.PreAuthorize;
 import com.exodia.inventario.aplicacion.comando.RecepcionService;
-import com.exodia.inventario.interfaz.dto.peticion.CrearRecepcionRequest;
-import com.exodia.inventario.interfaz.dto.respuesta.ApiResponse;
-import com.exodia.inventario.interfaz.dto.respuesta.PaginaResponse;
-import com.exodia.inventario.interfaz.dto.respuesta.RecepcionResponse;
+import com.exodia.inventario.interfaz.dto.request.CrearRecepcionRequest;
+import com.exodia.inventario.interfaz.dto.response.ApiResponse;
+import com.exodia.inventario.interfaz.dto.response.PaginaResponse;
+import com.exodia.inventario.interfaz.dto.response.RecepcionResponse;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -19,7 +23,6 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
@@ -28,10 +31,13 @@ import static com.exodia.inventario.util.InventarioConstantes.MAX_RESULTADOS_PAG
 import static com.exodia.inventario.util.InventarioConstantes.TAMANIO_PAGINA_DEFAULT;
 
 @RestController
+@PreAuthorize("hasAuthority('ROLE_inventario')")
 @RequestMapping("/api/v1/recepciones")
 @RequiredArgsConstructor
 @Tag(name = "Recepciones", description = "Recepcion de inventario")
 public class RecepcionController {
+
+    private final ComandoUnico comandos;
 
     private final RecepcionService recepcionService;
 
@@ -43,9 +49,11 @@ public class RecepcionController {
             @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "404", description = "Entidad no encontrada")
     })
     public ResponseEntity<ApiResponse<RecepcionResponse>> crear(
-            @RequestHeader("X-Empresa-Id") Long empresaId,
+            @EmpresaActual Long empresaId,
+            @RequestHeader(value = "Idempotency-Key", required = false) String clave,
             @Valid @RequestBody CrearRecepcionRequest request) {
-        RecepcionResponse response = recepcionService.crear(empresaId, request);
+        RecepcionResponse response = comandos.ejecutar(empresaId, "RECEPCION", clave, request,
+                RecepcionResponse.class, () -> recepcionService.crear(empresaId, request));
         return ResponseEntity.status(HttpStatus.CREATED)
                 .body(ApiResponse.exitoso(response, "Recepcion creada exitosamente"));
     }
@@ -57,7 +65,7 @@ public class RecepcionController {
             @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "404", description = "Recepcion no encontrada")
     })
     public ResponseEntity<ApiResponse<RecepcionResponse>> obtenerPorId(
-            @RequestHeader("X-Empresa-Id") Long empresaId,
+            @EmpresaActual Long empresaId,
             @PathVariable Long id) {
         RecepcionResponse response = recepcionService.obtenerPorId(empresaId, id);
         return ResponseEntity.ok(ApiResponse.exitoso(response));
@@ -69,7 +77,7 @@ public class RecepcionController {
             @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Lista de recepciones")
     })
     public ResponseEntity<ApiResponse<PaginaResponse<RecepcionResponse>>> listarPorEmpresa(
-            @RequestHeader("X-Empresa-Id") Long empresaId,
+            @EmpresaActual Long empresaId,
             @RequestParam(defaultValue = "0") int pagina,
             @RequestParam(defaultValue = "" + TAMANIO_PAGINA_DEFAULT) int tamanio) {
         Pageable pageable = PageRequest.of(pagina, Math.min(tamanio, MAX_RESULTADOS_PAGINA));

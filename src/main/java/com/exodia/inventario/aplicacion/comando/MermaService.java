@@ -1,7 +1,7 @@
 package com.exodia.inventario.aplicacion.comando;
 
-import com.exodia.inventario.interfaz.dto.peticion.CrearMermaRequest;
-import com.exodia.inventario.interfaz.dto.respuesta.MermaResponse;
+import com.exodia.inventario.interfaz.dto.request.CrearMermaRequest;
+import com.exodia.inventario.interfaz.dto.response.MermaResponse;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 

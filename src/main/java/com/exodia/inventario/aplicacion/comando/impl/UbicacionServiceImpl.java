@@ -5,13 +5,13 @@ import com.exodia.inventario.domain.enums.TipoUbicacion;
 import com.exodia.inventario.domain.enums.TipoZona;
 import com.exodia.inventario.domain.modelo.catalogo.Bodega;
 import com.exodia.inventario.domain.modelo.catalogo.Ubicacion;
-import com.exodia.inventario.excepcion.EntidadNoEncontradaException;
-import com.exodia.inventario.interfaz.dto.peticion.ActualizarUbicacionRequest;
-import com.exodia.inventario.interfaz.dto.peticion.CrearUbicacionRequest;
-import com.exodia.inventario.interfaz.dto.respuesta.UbicacionResponse;
-import com.exodia.inventario.interfaz.mapeador.UbicacionMapeador;
-import com.exodia.inventario.repositorio.catalogo.BodegaRepository;
-import com.exodia.inventario.repositorio.catalogo.UbicacionRepository;
+import com.exodia.inventario.exception.EntidadNoEncontradaException;
+import com.exodia.inventario.interfaz.dto.request.ActualizarUbicacionRequest;
+import com.exodia.inventario.interfaz.dto.request.CrearUbicacionRequest;
+import com.exodia.inventario.interfaz.dto.response.UbicacionResponse;
+import com.exodia.inventario.interfaz.mapper.UbicacionMapper;
+import com.exodia.inventario.repository.catalogo.BodegaRepository;
+import com.exodia.inventario.repository.catalogo.UbicacionRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -26,7 +26,7 @@ public class UbicacionServiceImpl implements UbicacionService {
 
     private final UbicacionRepository ubicacionRepository;
     private final BodegaRepository bodegaRepository;
-    private final UbicacionMapeador ubicacionMapeador;
+    private final UbicacionMapper ubicacionMapper;
 
     @Override
     @Transactional
@@ -70,14 +70,14 @@ public class UbicacionServiceImpl implements UbicacionService {
 
         ubicacion = ubicacionRepository.save(ubicacion);
         log.info("Ubicacion {} creada en bodega {}", ubicacion.getCodigo(), request.bodegaId());
-        return ubicacionMapeador.toResponse(ubicacion);
+        return ubicacionMapper.toResponse(ubicacion);
     }
 
     @Override
     @Transactional(readOnly = true)
     public UbicacionResponse obtenerPorId(Long empresaId, Long ubicacionId) {
         Ubicacion ubicacion = buscarUbicacion(empresaId, ubicacionId);
-        return ubicacionMapeador.toResponse(ubicacion);
+        return ubicacionMapper.toResponse(ubicacion);
     }
 
     @Override
@@ -90,7 +90,7 @@ public class UbicacionServiceImpl implements UbicacionService {
                 .orElseThrow(() -> new EntidadNoEncontradaException("Bodega", bodegaId));
 
         List<Ubicacion> ubicaciones = ubicacionRepository.findByBodegaIdAndActivoTrue(bodegaId);
-        return ubicacionMapeador.toResponseList(ubicaciones);
+        return ubicacionMapper.toResponseList(ubicaciones);
     }
 
     @Override
@@ -120,7 +120,7 @@ public class UbicacionServiceImpl implements UbicacionService {
 
         ubicacion = ubicacionRepository.save(ubicacion);
         log.info("Ubicacion {} actualizada", ubicacionId);
-        return ubicacionMapeador.toResponse(ubicacion);
+        return ubicacionMapper.toResponse(ubicacion);
     }
 
     @Override

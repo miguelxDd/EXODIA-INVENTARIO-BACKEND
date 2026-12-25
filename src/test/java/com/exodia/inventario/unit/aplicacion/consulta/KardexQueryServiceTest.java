@@ -2,7 +2,7 @@ package com.exodia.inventario.unit.aplicacion.consulta;
 
 import com.exodia.inventario.aplicacion.consulta.impl.KardexQueryServiceImpl;
 import com.exodia.inventario.domain.modelo.contenedor.Operacion;
-import com.exodia.inventario.repositorio.contenedor.OperacionRepository;
+import com.exodia.inventario.repository.contenedor.OperacionRepository;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;

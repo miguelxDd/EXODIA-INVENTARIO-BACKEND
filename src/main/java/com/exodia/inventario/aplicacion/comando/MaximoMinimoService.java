@@ -1,8 +1,8 @@
 package com.exodia.inventario.aplicacion.comando;
 
-import com.exodia.inventario.interfaz.dto.peticion.CrearMaximoMinimoRequest;
-import com.exodia.inventario.interfaz.dto.peticion.ActualizarMaximoMinimoRequest;
-import com.exodia.inventario.interfaz.dto.respuesta.MaximoMinimoResponse;
+import com.exodia.inventario.interfaz.dto.request.CrearMaximoMinimoRequest;
+import com.exodia.inventario.interfaz.dto.request.ActualizarMaximoMinimoRequest;
+import com.exodia.inventario.interfaz.dto.response.MaximoMinimoResponse;
 
 import java.util.List;
 

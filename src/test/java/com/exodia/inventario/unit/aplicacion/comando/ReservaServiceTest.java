@@ -11,13 +11,13 @@ import com.exodia.inventario.domain.modelo.contenedor.Contenedor;
 import com.exodia.inventario.domain.modelo.contenedor.Reserva;
 import com.exodia.inventario.domain.modelo.extension.ConfiguracionEmpresa;
 import com.exodia.inventario.domain.politica.PoliticaReserva;
-import com.exodia.inventario.excepcion.EntidadNoEncontradaException;
-import com.exodia.inventario.excepcion.OperacionInvalidaException;
-import com.exodia.inventario.interfaz.dto.peticion.CrearReservaRequest;
-import com.exodia.inventario.interfaz.dto.respuesta.ReservaResponse;
-import com.exodia.inventario.interfaz.mapeador.ReservaMapeador;
-import com.exodia.inventario.repositorio.contenedor.ContenedorRepository;
-import com.exodia.inventario.repositorio.contenedor.ReservaRepository;
+import com.exodia.inventario.exception.EntidadNoEncontradaException;
+import com.exodia.inventario.exception.OperacionInvalidaException;
+import com.exodia.inventario.interfaz.dto.request.CrearReservaRequest;
+import com.exodia.inventario.interfaz.dto.response.ReservaResponse;
+import com.exodia.inventario.interfaz.mapper.ReservaMapper;
+import com.exodia.inventario.repository.contenedor.ContenedorRepository;
+import com.exodia.inventario.repository.contenedor.ReservaRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
@@ -42,7 +42,7 @@ class ReservaServiceTest {
     @Mock private StockQueryService stockQueryService;
     @Mock private ConfiguracionEmpresaService configuracionEmpresaService;
     @Mock private PoliticaReserva politicaReserva;
-    @Mock private ReservaMapeador reservaMapeador;
+    @Mock private ReservaMapper reservaMapper;
 
     @InjectMocks
     private ReservaServiceImpl reservaService;
@@ -89,7 +89,7 @@ class ReservaServiceTest {
             r.setId(1L);
             return r;
         });
-        when(reservaMapeador.toResponse(any(Reserva.class)))
+        when(reservaMapper.toResponse(any(Reserva.class)))
                 .thenReturn(new ReservaResponse(1L, 1L, "INV001", 100L, 1L,
                         new BigDecimal("5"), BigDecimal.ZERO, new BigDecimal("5"),
                         "PENDIENTE", "VENTA", 100L, null, null));

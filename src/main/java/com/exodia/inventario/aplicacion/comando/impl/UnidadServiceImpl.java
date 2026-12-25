@@ -3,13 +3,13 @@ package com.exodia.inventario.aplicacion.comando.impl;
 import com.exodia.inventario.aplicacion.comando.UnidadService;
 import com.exodia.inventario.domain.modelo.catalogo.Empresa;
 import com.exodia.inventario.domain.modelo.catalogo.Unidad;
-import com.exodia.inventario.excepcion.EntidadNoEncontradaException;
-import com.exodia.inventario.interfaz.dto.peticion.ActualizarUnidadRequest;
-import com.exodia.inventario.interfaz.dto.peticion.CrearUnidadRequest;
-import com.exodia.inventario.interfaz.dto.respuesta.UnidadResponse;
-import com.exodia.inventario.interfaz.mapeador.UnidadMapeador;
-import com.exodia.inventario.repositorio.catalogo.EmpresaRepository;
-import com.exodia.inventario.repositorio.catalogo.UnidadRepository;
+import com.exodia.inventario.exception.EntidadNoEncontradaException;
+import com.exodia.inventario.interfaz.dto.request.ActualizarUnidadRequest;
+import com.exodia.inventario.interfaz.dto.request.CrearUnidadRequest;
+import com.exodia.inventario.interfaz.dto.response.UnidadResponse;
+import com.exodia.inventario.interfaz.mapper.UnidadMapper;
+import com.exodia.inventario.repository.catalogo.EmpresaRepository;
+import com.exodia.inventario.repository.catalogo.UnidadRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -24,7 +24,7 @@ public class UnidadServiceImpl implements UnidadService {
 
     private final UnidadRepository unidadRepository;
     private final EmpresaRepository empresaRepository;
-    private final UnidadMapeador unidadMapeador;
+    private final UnidadMapper unidadMapper;
 
     @Override
     @Transactional
@@ -41,21 +41,21 @@ public class UnidadServiceImpl implements UnidadService {
 
         unidad = unidadRepository.save(unidad);
         log.info("Unidad {} creada para empresa {}", unidad.getCodigo(), empresaId);
-        return unidadMapeador.toResponse(unidad);
+        return unidadMapper.toResponse(unidad);
     }
 
     @Override
     @Transactional(readOnly = true)
     public UnidadResponse obtenerPorId(Long empresaId, Long unidadId) {
         Unidad unidad = buscarUnidad(empresaId, unidadId);
-        return unidadMapeador.toResponse(unidad);
+        return unidadMapper.toResponse(unidad);
     }
 
     @Override
     @Transactional(readOnly = true)
     public List<UnidadResponse> listarPorEmpresa(Long empresaId) {
         List<Unidad> unidades = unidadRepository.findByEmpresaIdAndActivoTrue(empresaId);
-        return unidadMapeador.toResponseList(unidades);
+        return unidadMapper.toResponseList(unidades);
     }
 
     @Override
@@ -68,7 +68,7 @@ public class UnidadServiceImpl implements UnidadService {
 
         unidad = unidadRepository.save(unidad);
         log.info("Unidad {} actualizada", unidadId);
-        return unidadMapeador.toResponse(unidad);
+        return unidadMapper.toResponse(unidad);
     }
 
     @Override

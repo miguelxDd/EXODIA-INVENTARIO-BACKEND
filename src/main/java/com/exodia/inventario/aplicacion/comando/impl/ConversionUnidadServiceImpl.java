@@ -1,18 +1,19 @@
 package com.exodia.inventario.aplicacion.comando.impl;
 
+import com.exodia.inventario.infraestructura.integracion.ProductoAdapter;
 import com.exodia.inventario.aplicacion.comando.ConversionUnidadService;
 import com.exodia.inventario.domain.enums.TipoOperacionConversion;
 import com.exodia.inventario.domain.modelo.catalogo.ConversionUnidad;
 import com.exodia.inventario.domain.modelo.catalogo.Empresa;
 import com.exodia.inventario.domain.modelo.catalogo.Unidad;
-import com.exodia.inventario.excepcion.EntidadNoEncontradaException;
-import com.exodia.inventario.interfaz.dto.peticion.ActualizarConversionUnidadRequest;
-import com.exodia.inventario.interfaz.dto.peticion.CrearConversionUnidadRequest;
-import com.exodia.inventario.interfaz.dto.respuesta.ConversionUnidadResponse;
-import com.exodia.inventario.interfaz.mapeador.ConversionUnidadMapeador;
-import com.exodia.inventario.repositorio.catalogo.ConversionUnidadRepository;
-import com.exodia.inventario.repositorio.catalogo.EmpresaRepository;
-import com.exodia.inventario.repositorio.catalogo.UnidadRepository;
+import com.exodia.inventario.exception.EntidadNoEncontradaException;
+import com.exodia.inventario.interfaz.dto.request.ActualizarConversionUnidadRequest;
+import com.exodia.inventario.interfaz.dto.request.CrearConversionUnidadRequest;
+import com.exodia.inventario.interfaz.dto.response.ConversionUnidadResponse;
+import com.exodia.inventario.interfaz.mapper.ConversionUnidadMapper;
+import com.exodia.inventario.repository.catalogo.ConversionUnidadRepository;
+import com.exodia.inventario.repository.catalogo.EmpresaRepository;
+import com.exodia.inventario.repository.catalogo.UnidadRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -25,14 +26,18 @@ import java.util.List;
 @Slf4j
 public class ConversionUnidadServiceImpl implements ConversionUnidadService {
 
+    private final ProductoAdapter productoAdapter;
     private final ConversionUnidadRepository conversionUnidadRepository;
     private final UnidadRepository unidadRepository;
     private final EmpresaRepository empresaRepository;
-    private final ConversionUnidadMapeador conversionUnidadMapeador;
+    private final ConversionUnidadMapper conversionUnidadMapper;
 
     @Override
     @Transactional
     public ConversionUnidadResponse crear(Long empresaId, CrearConversionUnidadRequest request) {
+        if (request.productoId() != null) {
+            productoAdapter.verificarProducto(empresaId, request.productoId(), null);
+        }
         Empresa empresa = empresaRepository.findById(empresaId)
                 .orElseThrow(() -> new EntidadNoEncontradaException("Empresa", empresaId));
 
@@ -56,21 +61,21 @@ public class ConversionUnidadServiceImpl implements ConversionUnidadService {
         conversion = conversionUnidadRepository.save(conversion);
         log.info("Conversion de unidad creada: {} -> {} para empresa {}",
                 unidadOrigen.getCodigo(), unidadDestino.getCodigo(), empresaId);
-        return conversionUnidadMapeador.toResponse(conversion);
+        return conversionUnidadMapper.toResponse(conversion);
     }
 
     @Override
     @Transactional(readOnly = true)
     public ConversionUnidadResponse obtenerPorId(Long empresaId, Long conversionId) {
         ConversionUnidad conversion = buscarConversion(empresaId, conversionId);
-        return conversionUnidadMapeador.toResponse(conversion);
+        return conversionUnidadMapper.toResponse(conversion);
     }
 
     @Override
     @Transactional(readOnly = true)
     public List<ConversionUnidadResponse> listarPorEmpresa(Long empresaId) {
         List<ConversionUnidad> conversiones = conversionUnidadRepository.findByEmpresaIdAndActivoTrue(empresaId);
-        return conversionUnidadMapeador.toResponseList(conversiones);
+        return conversionUnidadMapper.toResponseList(conversiones);
     }
 
     @Override
@@ -88,7 +93,7 @@ public class ConversionUnidadServiceImpl implements ConversionUnidadService {
 
         conversion = conversionUnidadRepository.save(conversion);
         log.info("Conversion de unidad {} actualizada", conversionId);
-        return conversionUnidadMapeador.toResponse(conversion);
+        return conversionUnidadMapper.toResponse(conversion);
     }
 
     @Override

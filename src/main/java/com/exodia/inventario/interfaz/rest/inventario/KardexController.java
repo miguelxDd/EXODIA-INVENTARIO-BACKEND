@@ -1,11 +1,13 @@
 package com.exodia.inventario.interfaz.rest.inventario;
 
+import com.exodia.sesion.EmpresaActual;
+import org.springframework.security.access.prepost.PreAuthorize;
 import com.exodia.inventario.aplicacion.consulta.KardexQueryService;
 import com.exodia.inventario.domain.modelo.contenedor.Operacion;
-import com.exodia.inventario.interfaz.dto.respuesta.ApiResponse;
-import com.exodia.inventario.interfaz.dto.respuesta.OperacionResponse;
-import com.exodia.inventario.interfaz.dto.respuesta.PaginaResponse;
-import com.exodia.inventario.interfaz.mapeador.OperacionMapeador;
+import com.exodia.inventario.interfaz.dto.response.ApiResponse;
+import com.exodia.inventario.interfaz.dto.response.OperacionResponse;
+import com.exodia.inventario.interfaz.dto.response.PaginaResponse;
+import com.exodia.inventario.interfaz.mapper.OperacionMapper;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -16,7 +18,6 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
@@ -27,13 +28,14 @@ import static com.exodia.inventario.util.InventarioConstantes.MAX_RESULTADOS_PAG
 import static com.exodia.inventario.util.InventarioConstantes.TAMANIO_PAGINA_DEFAULT;
 
 @RestController
+@PreAuthorize("hasAuthority('ROLE_inventario')")
 @RequestMapping("/api/v1/inventario/kardex")
 @RequiredArgsConstructor
 @Tag(name = "Kardex", description = "Consultas de kardex (historial de operaciones)")
 public class KardexController {
 
     private final KardexQueryService kardexQueryService;
-    private final OperacionMapeador operacionMapeador;
+    private final OperacionMapper operacionMapper;
 
     @GetMapping
     @Operation(summary = "Consultar kardex", description = "Consulta el historial de operaciones con filtros opcionales y paginacion")
@@ -41,7 +43,7 @@ public class KardexController {
             @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Kardex paginado")
     })
     public ResponseEntity<ApiResponse<PaginaResponse<OperacionResponse>>> consultarKardex(
-            @RequestHeader("X-Empresa-Id") Long empresaId,
+            @EmpresaActual Long empresaId,
             @RequestParam(required = false) Long contenedorId,
             @RequestParam(required = false) String codigoBarras,
             @RequestParam(required = false) Long productoId,
@@ -56,7 +58,7 @@ public class KardexController {
                 kardexQueryService.consultarKardex(
                         empresaId, contenedorId, codigoBarras, productoId,
                         bodegaId, fechaDesde, fechaHasta, pageable);
-        Page<OperacionResponse> responsePage = page.map(operacionMapeador::toResponse);
+        Page<OperacionResponse> responsePage = page.map(operacionMapper::toResponse);
         return ResponseEntity.ok(ApiResponse.exitoso(PaginaResponse.de(responsePage)));
     }
 }

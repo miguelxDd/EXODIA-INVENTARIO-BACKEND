@@ -1,6 +1,6 @@
 package com.exodia.inventario.aplicacion.consulta;
 
-import com.exodia.inventario.interfaz.dto.respuesta.EtiquetaResponse;
+import com.exodia.inventario.interfaz.dto.response.EtiquetaResponse;
 
 public interface EtiquetaInventarioService {
 

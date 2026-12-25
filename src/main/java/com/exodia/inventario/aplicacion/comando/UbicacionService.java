@@ -1,8 +1,8 @@
 package com.exodia.inventario.aplicacion.comando;
 
-import com.exodia.inventario.interfaz.dto.peticion.ActualizarUbicacionRequest;
-import com.exodia.inventario.interfaz.dto.peticion.CrearUbicacionRequest;
-import com.exodia.inventario.interfaz.dto.respuesta.UbicacionResponse;
+import com.exodia.inventario.interfaz.dto.request.ActualizarUbicacionRequest;
+import com.exodia.inventario.interfaz.dto.request.CrearUbicacionRequest;
+import com.exodia.inventario.interfaz.dto.response.UbicacionResponse;
 
 import java.util.List;
 

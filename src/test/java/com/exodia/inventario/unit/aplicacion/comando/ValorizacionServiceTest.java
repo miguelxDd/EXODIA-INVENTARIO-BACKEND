@@ -7,14 +7,14 @@ import com.exodia.inventario.domain.modelo.catalogo.Empresa;
 import com.exodia.inventario.domain.modelo.catalogo.Unidad;
 import com.exodia.inventario.domain.modelo.extension.FotoCosto;
 import com.exodia.inventario.domain.servicio.CalculadorCosto;
-import com.exodia.inventario.excepcion.EntidadNoEncontradaException;
-import com.exodia.inventario.interfaz.dto.respuesta.FotoCostoResponse;
-import com.exodia.inventario.interfaz.mapeador.FotoCostoMapeador;
-import com.exodia.inventario.repositorio.catalogo.BodegaRepository;
-import com.exodia.inventario.repositorio.catalogo.EmpresaRepository;
-import com.exodia.inventario.repositorio.catalogo.UnidadRepository;
-import com.exodia.inventario.repositorio.extension.FotoCostoRepository;
-import com.exodia.inventario.repositorio.proyeccion.ProductoBodegaStockProjection;
+import com.exodia.inventario.exception.EntidadNoEncontradaException;
+import com.exodia.inventario.interfaz.dto.response.FotoCostoResponse;
+import com.exodia.inventario.interfaz.mapper.FotoCostoMapper;
+import com.exodia.inventario.repository.catalogo.BodegaRepository;
+import com.exodia.inventario.repository.catalogo.EmpresaRepository;
+import com.exodia.inventario.repository.catalogo.UnidadRepository;
+import com.exodia.inventario.repository.extension.FotoCostoRepository;
+import com.exodia.inventario.repository.projection.ProductoBodegaStockProjection;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
@@ -47,7 +47,7 @@ class ValorizacionServiceTest {
     @Mock private UnidadRepository unidadRepository;
     @Mock private StockQueryService stockQueryService;
     @Mock private CalculadorCosto calculadorCosto;
-    @Mock private FotoCostoMapeador fotoCostoMapeador;
+    @Mock private FotoCostoMapper fotoCostoMapper;
 
     @InjectMocks
     private ValorizacionServiceImpl valorizacionService;
@@ -137,7 +137,7 @@ class ValorizacionServiceTest {
         Page<FotoCosto> page = new PageImpl<>(List.of(foto), pageable, 1);
 
         when(fotoCostoRepository.findByEmpresaIdOrderByFechaFotoDesc(1L, pageable)).thenReturn(page);
-        when(fotoCostoMapeador.toResponse(any(FotoCosto.class)))
+        when(fotoCostoMapper.toResponse(any(FotoCosto.class)))
                 .thenReturn(new FotoCostoResponse(1L, 100L, 1L, 1L,
                         new BigDecimal("50"), BigDecimal.ZERO, BigDecimal.ZERO,
                         "PROMEDIO_PONDERADO", OffsetDateTime.now()));

@@ -1,7 +1,7 @@
 package com.exodia.inventario.aplicacion.comando;
 
-import com.exodia.inventario.interfaz.dto.peticion.CrearAjusteRequest;
-import com.exodia.inventario.interfaz.dto.respuesta.AjusteResponse;
+import com.exodia.inventario.interfaz.dto.request.CrearAjusteRequest;
+import com.exodia.inventario.interfaz.dto.response.AjusteResponse;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 

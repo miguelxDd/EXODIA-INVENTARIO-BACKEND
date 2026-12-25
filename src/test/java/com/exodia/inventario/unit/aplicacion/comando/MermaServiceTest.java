@@ -12,14 +12,14 @@ import com.exodia.inventario.domain.modelo.contenedor.Contenedor;
 import com.exodia.inventario.domain.modelo.contenedor.Operacion;
 import com.exodia.inventario.domain.modelo.extension.RegistroMerma;
 import com.exodia.inventario.domain.politica.PoliticaDeduccionStock;
-import com.exodia.inventario.excepcion.StockInsuficienteException;
-import com.exodia.inventario.interfaz.dto.peticion.CrearMermaRequest;
-import com.exodia.inventario.interfaz.dto.respuesta.MermaResponse;
-import com.exodia.inventario.interfaz.mapeador.MermaMapeador;
-import com.exodia.inventario.repositorio.contenedor.ContenedorRepository;
-import com.exodia.inventario.repositorio.extension.ConfigMermaRepository;
-import com.exodia.inventario.repositorio.extension.ConfiguracionProductoRepository;
-import com.exodia.inventario.repositorio.extension.RegistroMermaRepository;
+import com.exodia.inventario.exception.StockInsuficienteException;
+import com.exodia.inventario.interfaz.dto.request.CrearMermaRequest;
+import com.exodia.inventario.interfaz.dto.response.MermaResponse;
+import com.exodia.inventario.interfaz.mapper.MermaMapper;
+import com.exodia.inventario.repository.contenedor.ContenedorRepository;
+import com.exodia.inventario.repository.extension.ConfigMermaRepository;
+import com.exodia.inventario.repository.extension.ConfiguracionProductoRepository;
+import com.exodia.inventario.repository.extension.RegistroMermaRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
@@ -49,7 +49,7 @@ class MermaServiceTest {
     @Mock private OperacionService operacionService;
     @Mock private StockQueryService stockQueryService;
     @Mock private PoliticaDeduccionStock politicaDeduccionStock;
-    @Mock private MermaMapeador mermaMapeador;
+    @Mock private MermaMapper mermaMapper;
     @Mock private ApplicationEventPublisher eventPublisher;
 
     @InjectMocks
@@ -90,7 +90,7 @@ class MermaServiceTest {
             r.setId(1L);
             return r;
         });
-        when(mermaMapeador.toResponse(any(RegistroMerma.class)))
+        when(mermaMapper.toResponse(any(RegistroMerma.class)))
                 .thenReturn(new MermaResponse(1L, 1L, new BigDecimal("2"),
                         "MANUAL", "ROTURA", "Merma test", 1L, null));
 
@@ -129,7 +129,7 @@ class MermaServiceTest {
             r.setId(2L);
             return r;
         });
-        when(mermaMapeador.toResponse(any(RegistroMerma.class)))
+        when(mermaMapper.toResponse(any(RegistroMerma.class)))
                 .thenReturn(new MermaResponse(2L, 1L, new BigDecimal("1"),
                         "AUTOMATICA", "RECEPCION", "Recepcion REC0001", 1L, null));
 

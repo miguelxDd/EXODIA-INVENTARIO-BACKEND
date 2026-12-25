@@ -3,13 +3,13 @@ package com.exodia.inventario.unit.aplicacion.comando;
 import com.exodia.inventario.aplicacion.comando.impl.BodegaServiceImpl;
 import com.exodia.inventario.domain.modelo.catalogo.Bodega;
 import com.exodia.inventario.domain.modelo.catalogo.Empresa;
-import com.exodia.inventario.excepcion.EntidadNoEncontradaException;
-import com.exodia.inventario.interfaz.dto.peticion.ActualizarBodegaRequest;
-import com.exodia.inventario.interfaz.dto.peticion.CrearBodegaRequest;
-import com.exodia.inventario.interfaz.dto.respuesta.BodegaResponse;
-import com.exodia.inventario.interfaz.mapeador.BodegaMapeador;
-import com.exodia.inventario.repositorio.catalogo.BodegaRepository;
-import com.exodia.inventario.repositorio.catalogo.EmpresaRepository;
+import com.exodia.inventario.exception.EntidadNoEncontradaException;
+import com.exodia.inventario.interfaz.dto.request.ActualizarBodegaRequest;
+import com.exodia.inventario.interfaz.dto.request.CrearBodegaRequest;
+import com.exodia.inventario.interfaz.dto.response.BodegaResponse;
+import com.exodia.inventario.interfaz.mapper.BodegaMapper;
+import com.exodia.inventario.repository.catalogo.BodegaRepository;
+import com.exodia.inventario.repository.catalogo.EmpresaRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
@@ -31,7 +31,7 @@ class BodegaServiceTest {
 
     @Mock private BodegaRepository bodegaRepository;
     @Mock private EmpresaRepository empresaRepository;
-    @Mock private BodegaMapeador bodegaMapeador;
+    @Mock private BodegaMapper bodegaMapper;
 
     @InjectMocks
     private BodegaServiceImpl bodegaService;
@@ -55,8 +55,7 @@ class BodegaServiceTest {
 
     @Test
     void deberiaCrearBodegaExitosamente() {
-        CrearBodegaRequest request = new CrearBodegaRequest(
-                "BOD1", "Bodega Central", "Dir", "Ciudad", "Pais", null, null);
+        CrearBodegaRequest request = crearBodegaRequest("BOD1", "Bodega Central", "Dir", "Ciudad", "Pais");
 
         when(empresaRepository.findById(1L)).thenReturn(Optional.of(empresa));
         when(bodegaRepository.save(any(Bodega.class))).thenAnswer(inv -> {
@@ -64,8 +63,8 @@ class BodegaServiceTest {
             b.setId(1L);
             return b;
         });
-        when(bodegaMapeador.toResponse(any(Bodega.class)))
-                .thenReturn(new BodegaResponse(1L, "BOD1", "Bodega Central", "Dir", "Ciudad", "Pais", false, false, null));
+        when(bodegaMapper.toResponse(any(Bodega.class)))
+                .thenReturn(bodegaResponse("Bodega Central"));
 
         BodegaResponse response = bodegaService.crear(1L, request);
 
@@ -78,8 +77,7 @@ class BodegaServiceTest {
     void deberiaFallarSiEmpresaNoExisteAlCrear() {
         when(empresaRepository.findById(999L)).thenReturn(Optional.empty());
 
-        CrearBodegaRequest request = new CrearBodegaRequest(
-                "BOD1", "Bodega", null, null, null, null, null);
+        CrearBodegaRequest request = crearBodegaRequest("BOD1", "Bodega", null, null, null);
 
         assertThrows(EntidadNoEncontradaException.class,
                 () -> bodegaService.crear(999L, request));
@@ -88,8 +86,8 @@ class BodegaServiceTest {
     @Test
     void deberiaObtenerBodegaPorId() {
         when(bodegaRepository.findById(1L)).thenReturn(Optional.of(bodega));
-        when(bodegaMapeador.toResponse(bodega))
-                .thenReturn(new BodegaResponse(1L, "BOD1", "Bodega Central", "Dir", "Ciudad", "Pais", false, false, null));
+        when(bodegaMapper.toResponse(bodega))
+                .thenReturn(bodegaResponse("Bodega Central"));
 
         BodegaResponse response = bodegaService.obtenerPorId(1L, 1L);
 
@@ -120,8 +118,8 @@ class BodegaServiceTest {
     @Test
     void deberiaListarBodegasPorEmpresa() {
         when(bodegaRepository.findByEmpresaIdAndActivoTrue(1L)).thenReturn(List.of(bodega));
-        when(bodegaMapeador.toResponseList(any())).thenReturn(List.of(
-                new BodegaResponse(1L, "BOD1", "Bodega Central", "Dir", "Ciudad", "Pais", false, false, null)));
+        when(bodegaMapper.toResponseList(any())).thenReturn(List.of(
+                bodegaResponse("Bodega Central")));
 
         List<BodegaResponse> response = bodegaService.listarPorEmpresa(1L);
 
@@ -132,11 +130,10 @@ class BodegaServiceTest {
     void deberiaActualizarBodegaSelectivamente() {
         when(bodegaRepository.findById(1L)).thenReturn(Optional.of(bodega));
         when(bodegaRepository.save(any(Bodega.class))).thenReturn(bodega);
-        when(bodegaMapeador.toResponse(any(Bodega.class)))
-                .thenReturn(new BodegaResponse(1L, "BOD1", "Nuevo Nombre", "Dir", "Ciudad", "Pais", false, false, null));
+        when(bodegaMapper.toResponse(any(Bodega.class)))
+                .thenReturn(bodegaResponse("Nuevo Nombre"));
 
-        ActualizarBodegaRequest request = new ActualizarBodegaRequest(
-                "Nuevo Nombre", null, null, null, null, null);
+        ActualizarBodegaRequest request = actualizarBodegaRequest("Nuevo Nombre");
 
         BodegaResponse response = bodegaService.actualizar(1L, 1L, request);
 
@@ -154,5 +151,21 @@ class BodegaServiceTest {
 
         assertFalse(bodega.getActivo());
         verify(bodegaRepository).save(bodega);
+    }
+
+    private static CrearBodegaRequest crearBodegaRequest(String codigo, String nombre, String direccion,
+                                                         String ciudad, String pais) {
+        return new CrearBodegaRequest(codigo, nombre, direccion, ciudad, pais, null, null,
+                null, null, null, null, null, null, null, null, null, null, null, null, null, null);
+    }
+
+    private static ActualizarBodegaRequest actualizarBodegaRequest(String nombre) {
+        return new ActualizarBodegaRequest(nombre, null, null, null, null, null,
+                null, null, null, null, null, null, null, null, null, null, null, null, null, null);
+    }
+
+    private static BodegaResponse bodegaResponse(String nombre) {
+        return new BodegaResponse(1L, "BOD1", nombre, "Dir", "Ciudad", "Pais", false, false, null,
+                null, null, null, null, null, null, null, null, null, null, null, null, null, null);
     }
 }

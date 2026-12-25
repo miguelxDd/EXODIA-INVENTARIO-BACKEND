@@ -1,7 +1,7 @@
 package com.exodia.inventario.integration;
 
 import com.exodia.inventario.domain.modelo.catalogo.*;
-import com.exodia.inventario.repositorio.catalogo.*;
+import com.exodia.inventario.repository.catalogo.*;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.BeforeEach;
@@ -50,6 +50,7 @@ class TransferenciaIntegrationTest extends BaseIntegrationTest {
                 .orElseGet(() -> empresaRepository.save(
                         Empresa.builder().codigo("TRF-TEST").nombre("Empresa Transferencia").build()));
         empresaId = empresa.getId();
+        autenticarEmpresa(empresaId);
 
         Bodega bodegaOrigen = bodegaRepository.findByEmpresaIdAndActivoTrue(empresaId).stream()
                 .filter(b -> "BOD-OR".equals(b.getCodigo()))
@@ -105,6 +106,8 @@ class TransferenciaIntegrationTest extends BaseIntegrationTest {
                 """, bodegaOrigenId, unidadId, ubicacionOrigenId);
 
         mockMvc.perform(post("/api/v1/recepciones")
+                .header("Idempotency-Key", java.util.UUID.randomUUID().toString())
+                        .header("Authorization", AUTORIZACION)
                         .header("X-Empresa-Id", empresaId)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(recepcionJson))
@@ -125,6 +128,7 @@ class TransferenciaIntegrationTest extends BaseIntegrationTest {
                 """, bodegaOrigenId, bodegaDestinoId, unidadId);
 
         MvcResult createResult = mockMvc.perform(post("/api/v1/transferencias")
+                        .header("Authorization", AUTORIZACION)
                         .header("X-Empresa-Id", empresaId)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(transferenciaJson))
@@ -137,12 +141,14 @@ class TransferenciaIntegrationTest extends BaseIntegrationTest {
 
         // 3. Confirmar
         mockMvc.perform(patch("/api/v1/transferencias/{id}/confirmar", transferenciaId)
+                        .header("Authorization", AUTORIZACION)
                         .header("X-Empresa-Id", empresaId))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.datos.estadoCodigo").value("CONFIRMADO"));
 
         // 4. Despachar (resuelve contenedores FEFO, crea operaciones salida)
         MvcResult despachoResult = mockMvc.perform(patch("/api/v1/transferencias/{id}/despachar", transferenciaId)
+                        .header("Authorization", AUTORIZACION)
                         .header("X-Empresa-Id", empresaId))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.datos.estadoCodigo").value("EN_TRANSITO"))
@@ -163,6 +169,7 @@ class TransferenciaIntegrationTest extends BaseIntegrationTest {
                 """, ubicacionDestinoId, contenedorId);
 
         MvcResult parcialResult = mockMvc.perform(patch("/api/v1/transferencias/{id}/recibir", transferenciaId)
+                        .header("Authorization", AUTORIZACION)
                         .header("X-Empresa-Id", empresaId)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(recepcionParcialJson))
@@ -178,6 +185,7 @@ class TransferenciaIntegrationTest extends BaseIntegrationTest {
 
         // Verificar stock intermedio en bodega destino: debe ser 25
         mockMvc.perform(get("/api/v1/inventario/stock/producto-bodega")
+                        .header("Authorization", AUTORIZACION)
                         .header("X-Empresa-Id", empresaId)
                         .param("productoId", "200")
                         .param("bodegaId", bodegaDestinoId.toString()))
@@ -195,6 +203,7 @@ class TransferenciaIntegrationTest extends BaseIntegrationTest {
                 """, ubicacionDestinoId, contenedorId);
 
         MvcResult completoResult = mockMvc.perform(patch("/api/v1/transferencias/{id}/recibir", transferenciaId)
+                        .header("Authorization", AUTORIZACION)
                         .header("X-Empresa-Id", empresaId)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(recepcionRestoJson))
@@ -210,6 +219,7 @@ class TransferenciaIntegrationTest extends BaseIntegrationTest {
 
         // 7. Verificar stock final en bodega origen (100 - 40 = 60)
         mockMvc.perform(get("/api/v1/inventario/stock/producto-bodega")
+                        .header("Authorization", AUTORIZACION)
                         .header("X-Empresa-Id", empresaId)
                         .param("productoId", "200")
                         .param("bodegaId", bodegaOrigenId.toString()))
@@ -218,6 +228,7 @@ class TransferenciaIntegrationTest extends BaseIntegrationTest {
 
         // 8. Verificar stock final en bodega destino (25 + 15 = 40)
         mockMvc.perform(get("/api/v1/inventario/stock/producto-bodega")
+                        .header("Authorization", AUTORIZACION)
                         .header("X-Empresa-Id", empresaId)
                         .param("productoId", "200")
                         .param("bodegaId", bodegaDestinoId.toString()))
@@ -226,6 +237,7 @@ class TransferenciaIntegrationTest extends BaseIntegrationTest {
 
         // 9. Verificar trazabilidad: kardex debe tener ENTRADA_TRANSFERENCIA en bodega destino
         MvcResult kardexResult = mockMvc.perform(get("/api/v1/inventario/kardex")
+                        .header("Authorization", AUTORIZACION)
                         .header("X-Empresa-Id", empresaId)
                         .param("productoId", "200")
                         .param("bodegaId", bodegaDestinoId.toString())
@@ -266,6 +278,7 @@ class TransferenciaIntegrationTest extends BaseIntegrationTest {
                 """, bodegaOrigenId, bodegaDestinoId, unidadId);
 
         MvcResult createResult = mockMvc.perform(post("/api/v1/transferencias")
+                        .header("Authorization", AUTORIZACION)
                         .header("X-Empresa-Id", empresaId)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(transferenciaJson))
@@ -276,10 +289,12 @@ class TransferenciaIntegrationTest extends BaseIntegrationTest {
                 .at("/datos/id").asLong();
 
         mockMvc.perform(patch("/api/v1/transferencias/{id}/confirmar", transferenciaId)
+                        .header("Authorization", AUTORIZACION)
                         .header("X-Empresa-Id", empresaId))
                 .andExpect(status().isOk());
 
         mockMvc.perform(patch("/api/v1/transferencias/{id}/despachar", transferenciaId)
+                        .header("Authorization", AUTORIZACION)
                         .header("X-Empresa-Id", empresaId))
                 .andExpect(status().is4xxClientError());
     }
@@ -291,6 +306,7 @@ class TransferenciaIntegrationTest extends BaseIntegrationTest {
         Long transferenciaId = crearYConfirmarTransferenciaPorContenedor(211, unidadId, 10, contenedorId);
 
         mockMvc.perform(patch("/api/v1/transferencias/{id}/despachar", transferenciaId)
+                        .header("Authorization", AUTORIZACION)
                         .header("X-Empresa-Id", empresaId))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.codigoError").value("INV-004"))
@@ -318,6 +334,7 @@ class TransferenciaIntegrationTest extends BaseIntegrationTest {
         Long transferenciaId = crearYConfirmarTransferenciaPorContenedor(212, unidadAlternaId, 10, contenedorId);
 
         mockMvc.perform(patch("/api/v1/transferencias/{id}/despachar", transferenciaId)
+                        .header("Authorization", AUTORIZACION)
                         .header("X-Empresa-Id", empresaId))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.codigoError").value("INV-004"))
@@ -343,6 +360,8 @@ class TransferenciaIntegrationTest extends BaseIntegrationTest {
                 """, bodegaOrigenId, productoId, unidadId, ubicacionOrigenId, cantidad, precioUnitario);
 
         MvcResult recepcionResult = mockMvc.perform(post("/api/v1/recepciones")
+                .header("Idempotency-Key", java.util.UUID.randomUUID().toString())
+                        .header("Authorization", AUTORIZACION)
                         .header("X-Empresa-Id", empresaId)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(recepcionJson))
@@ -372,6 +391,7 @@ class TransferenciaIntegrationTest extends BaseIntegrationTest {
                 """, bodegaOrigenId, bodegaDestinoId, productoId, unidadId, cantidad, contenedorId);
 
         MvcResult createResult = mockMvc.perform(post("/api/v1/transferencias")
+                        .header("Authorization", AUTORIZACION)
                         .header("X-Empresa-Id", empresaId)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(transferenciaJson))
@@ -382,6 +402,7 @@ class TransferenciaIntegrationTest extends BaseIntegrationTest {
                 .at("/datos/id").asLong();
 
         mockMvc.perform(patch("/api/v1/transferencias/{id}/confirmar", transferenciaId)
+                        .header("Authorization", AUTORIZACION)
                         .header("X-Empresa-Id", empresaId))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.datos.estadoCodigo").value("CONFIRMADO"));

@@ -2,7 +2,7 @@ package com.exodia.inventario.aplicacion.consulta.impl;
 
 import com.exodia.inventario.aplicacion.consulta.KardexQueryService;
 import com.exodia.inventario.domain.modelo.contenedor.Operacion;
-import com.exodia.inventario.repositorio.contenedor.OperacionRepository;
+import com.exodia.inventario.repository.contenedor.OperacionRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;

@@ -1,10 +1,12 @@
 package com.exodia.inventario.interfaz.rest.extension;
 
+import com.exodia.sesion.EmpresaActual;
+import org.springframework.security.access.prepost.PreAuthorize;
 import com.exodia.inventario.aplicacion.comando.MermaService;
-import com.exodia.inventario.interfaz.dto.peticion.CrearMermaRequest;
-import com.exodia.inventario.interfaz.dto.respuesta.ApiResponse;
-import com.exodia.inventario.interfaz.dto.respuesta.MermaResponse;
-import com.exodia.inventario.interfaz.dto.respuesta.PaginaResponse;
+import com.exodia.inventario.interfaz.dto.request.CrearMermaRequest;
+import com.exodia.inventario.interfaz.dto.response.ApiResponse;
+import com.exodia.inventario.interfaz.dto.response.MermaResponse;
+import com.exodia.inventario.interfaz.dto.response.PaginaResponse;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -18,11 +20,11 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController
+@PreAuthorize("hasAuthority('ROLE_inventario')")
 @RequestMapping("/api/v1/mermas")
 @RequiredArgsConstructor
 @Tag(name = "Mermas", description = "Registro de mermas de inventario")
@@ -38,7 +40,7 @@ public class MermaController {
             @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "422", description = "Stock insuficiente")
     })
     public ResponseEntity<ApiResponse<MermaResponse>> registrar(
-            @RequestHeader("X-Empresa-Id") Long empresaId,
+            @EmpresaActual Long empresaId,
             @Valid @RequestBody CrearMermaRequest request) {
         MermaResponse response = mermaService.registrar(empresaId, request);
         return ResponseEntity.status(HttpStatus.CREATED)
@@ -52,7 +54,7 @@ public class MermaController {
             @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "404", description = "Merma no encontrada")
     })
     public ResponseEntity<ApiResponse<MermaResponse>> obtenerPorId(
-            @RequestHeader("X-Empresa-Id") Long empresaId,
+            @EmpresaActual Long empresaId,
             @PathVariable Long id) {
         MermaResponse response = mermaService.obtenerPorId(empresaId, id);
         return ResponseEntity.ok(ApiResponse.exitoso(response));
@@ -64,7 +66,7 @@ public class MermaController {
             @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Lista de mermas")
     })
     public ResponseEntity<ApiResponse<PaginaResponse<MermaResponse>>> listarPorEmpresa(
-            @RequestHeader("X-Empresa-Id") Long empresaId,
+            @EmpresaActual Long empresaId,
             Pageable pageable) {
         Page<MermaResponse> page = mermaService.listarPorEmpresa(empresaId, pageable);
         return ResponseEntity.ok(ApiResponse.exitoso(PaginaResponse.de(page)));

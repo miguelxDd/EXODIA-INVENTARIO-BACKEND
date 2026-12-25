@@ -1,7 +1,7 @@
 package com.exodia.inventario.aplicacion.comando;
 
-import com.exodia.inventario.interfaz.dto.peticion.CrearOrdenPickingRequest;
-import com.exodia.inventario.interfaz.dto.respuesta.OrdenPickingResponse;
+import com.exodia.inventario.interfaz.dto.request.CrearOrdenPickingRequest;
+import com.exodia.inventario.interfaz.dto.response.OrdenPickingResponse;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 

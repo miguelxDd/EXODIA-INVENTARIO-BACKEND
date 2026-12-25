@@ -1,8 +1,8 @@
 package com.exodia.inventario.aplicacion.comando;
 
-import com.exodia.inventario.interfaz.dto.peticion.CrearConteoFisicoRequest;
-import com.exodia.inventario.interfaz.dto.peticion.RegistrarConteoLineaRequest;
-import com.exodia.inventario.interfaz.dto.respuesta.ConteoFisicoResponse;
+import com.exodia.inventario.interfaz.dto.request.CrearConteoFisicoRequest;
+import com.exodia.inventario.interfaz.dto.request.RegistrarConteoLineaRequest;
+import com.exodia.inventario.interfaz.dto.response.ConteoFisicoResponse;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 

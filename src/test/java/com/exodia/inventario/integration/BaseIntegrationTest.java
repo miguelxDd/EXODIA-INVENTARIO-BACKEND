@@ -1,21 +1,48 @@
 package com.exodia.inventario.integration;
 
+import com.exodia.sesion.ClienteAccesos;
+import com.exodia.sesion.Sesion;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import java.util.List;
+import java.util.Optional;
+import java.time.Instant;
+import static org.mockito.Mockito.when;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
 import org.springframework.test.context.ActiveProfiles;
-import org.testcontainers.containers.PostgreSQLContainer;
-import org.testcontainers.junit.jupiter.Container;
-import org.testcontainers.junit.jupiter.Testcontainers;
+import org.testcontainers.postgresql.PostgreSQLContainer;
 
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
-@Testcontainers
 @ActiveProfiles("test")
 public abstract class BaseIntegrationTest {
 
-    @Container
+    private static final String TOKEN = "s".repeat(43);
+    protected static final String AUTORIZACION = "Bearer " + TOKEN;
+
+    @MockitoBean
+    protected com.exodia.inventario.infraestructura.integracion.ProductoAdapter productoAdapter;
+
+    @MockitoBean
+    private ClienteAccesos accesos;
+
+    @org.springframework.beans.factory.annotation.Autowired
+    private com.exodia.inventario.repository.catalogo.EmpresaRepository empresasReales;
+
+    protected void autenticarEmpresa(long empresaId) {
+        var empresa = empresasReales.findById(empresaId).orElse(null);
+        when(accesos.consultar(TOKEN)).thenReturn(Optional.of(
+                new Sesion(1L, empresaId, List.of("inventario"), Instant.now().plusSeconds(600),
+                        empresa == null ? null : empresa.getCodigo(), empresa == null ? null : empresa.getNombre(), false)));
+    }
+
+    // Un contenedor por JVM: el contexto de Spring se reutiliza entre clases y conserva su puerto.
     @ServiceConnection
-    static PostgreSQLContainer<?> postgres = new PostgreSQLContainer<>("postgres:18-alpine")
+    static final PostgreSQLContainer postgres = new PostgreSQLContainer("postgres:18-alpine")
             .withDatabaseName("exodia_inventario_test")
             .withUsername("exodia")
             .withPassword("exodia");
+
+    static {
+        postgres.start();
+    }
 }

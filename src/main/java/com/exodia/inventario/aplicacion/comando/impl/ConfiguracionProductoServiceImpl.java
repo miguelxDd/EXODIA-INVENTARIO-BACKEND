@@ -1,18 +1,19 @@
 package com.exodia.inventario.aplicacion.comando.impl;
 
+import com.exodia.inventario.infraestructura.integracion.ProductoAdapter;
 import com.exodia.inventario.aplicacion.comando.ConfiguracionProductoService;
 import com.exodia.inventario.domain.modelo.catalogo.Empresa;
 import com.exodia.inventario.domain.modelo.catalogo.Unidad;
 import com.exodia.inventario.domain.modelo.extension.ConfiguracionProducto;
-import com.exodia.inventario.excepcion.EntidadNoEncontradaException;
-import com.exodia.inventario.excepcion.OperacionInvalidaException;
-import com.exodia.inventario.interfaz.dto.peticion.ActualizarConfiguracionProductoRequest;
-import com.exodia.inventario.interfaz.dto.peticion.CrearConfiguracionProductoRequest;
-import com.exodia.inventario.interfaz.dto.respuesta.ConfiguracionProductoResponse;
-import com.exodia.inventario.interfaz.mapeador.ConfiguracionProductoMapeador;
-import com.exodia.inventario.repositorio.catalogo.EmpresaRepository;
-import com.exodia.inventario.repositorio.catalogo.UnidadRepository;
-import com.exodia.inventario.repositorio.extension.ConfiguracionProductoRepository;
+import com.exodia.inventario.exception.EntidadNoEncontradaException;
+import com.exodia.inventario.exception.OperacionInvalidaException;
+import com.exodia.inventario.interfaz.dto.request.ActualizarConfiguracionProductoRequest;
+import com.exodia.inventario.interfaz.dto.request.CrearConfiguracionProductoRequest;
+import com.exodia.inventario.interfaz.dto.response.ConfiguracionProductoResponse;
+import com.exodia.inventario.interfaz.mapper.ConfiguracionProductoMapper;
+import com.exodia.inventario.repository.catalogo.EmpresaRepository;
+import com.exodia.inventario.repository.catalogo.UnidadRepository;
+import com.exodia.inventario.repository.extension.ConfiguracionProductoRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -25,10 +26,11 @@ import java.util.List;
 @Slf4j
 public class ConfiguracionProductoServiceImpl implements ConfiguracionProductoService {
 
+    private final ProductoAdapter productoAdapter;
     private final ConfiguracionProductoRepository configuracionProductoRepository;
     private final EmpresaRepository empresaRepository;
     private final UnidadRepository unidadRepository;
-    private final ConfiguracionProductoMapeador configuracionProductoMapeador;
+    private final ConfiguracionProductoMapper configuracionProductoMapper;
 
     @Override
     @Transactional
@@ -36,12 +38,13 @@ public class ConfiguracionProductoServiceImpl implements ConfiguracionProductoSe
         ConfiguracionProducto config = configuracionProductoRepository
                 .findByEmpresaIdAndProductoId(empresaId, productoId)
                 .orElseGet(() -> crearConfigDefault(empresaId, productoId));
-        return configuracionProductoMapeador.toResponse(config);
+        return configuracionProductoMapper.toResponse(config);
     }
 
     @Override
     @Transactional
     public ConfiguracionProductoResponse crear(Long empresaId, CrearConfiguracionProductoRequest request) {
+        productoAdapter.verificarProducto(empresaId, request.productoId(), request.unidadBaseId());
         Empresa empresa = empresaRepository.findById(empresaId)
                 .orElseThrow(() -> new EntidadNoEncontradaException("Empresa", empresaId));
 
@@ -73,7 +76,7 @@ public class ConfiguracionProductoServiceImpl implements ConfiguracionProductoSe
 
         log.info("ConfiguracionProducto creada: empresa={}, producto={}", empresaId, request.productoId());
 
-        return configuracionProductoMapeador.toResponse(config);
+        return configuracionProductoMapper.toResponse(config);
     }
 
     @Override
@@ -86,6 +89,7 @@ public class ConfiguracionProductoServiceImpl implements ConfiguracionProductoSe
                 .orElseThrow(() -> new EntidadNoEncontradaException(
                         "ConfiguracionProducto", productoId));
 
+        productoAdapter.verificarProducto(empresaId, productoId, request.unidadBaseId());
         if (request.manejaLote() != null) {
             config.setManejaLote(request.manejaLote());
         }
@@ -104,17 +108,18 @@ public class ConfiguracionProductoServiceImpl implements ConfiguracionProductoSe
         }
 
         config = configuracionProductoRepository.save(config);
-        return configuracionProductoMapeador.toResponse(config);
+        return configuracionProductoMapper.toResponse(config);
     }
 
     @Override
     @Transactional(readOnly = true)
     public List<ConfiguracionProductoResponse> listarPorEmpresa(Long empresaId) {
-        return configuracionProductoMapeador.toResponseList(
+        return configuracionProductoMapper.toResponseList(
                 configuracionProductoRepository.findByEmpresaIdAndActivoTrue(empresaId));
     }
 
     private ConfiguracionProducto crearConfigDefault(Long empresaId, Long productoId) {
+        productoAdapter.verificarProducto(empresaId, productoId, null);
         Empresa empresa = empresaRepository.findById(empresaId)
                 .orElseThrow(() -> new EntidadNoEncontradaException("Empresa", empresaId));
 

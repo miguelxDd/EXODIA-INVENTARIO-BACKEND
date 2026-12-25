@@ -4,12 +4,12 @@ import com.exodia.inventario.aplicacion.comando.LoteService;
 import com.exodia.inventario.domain.enums.EstadoLote;
 import com.exodia.inventario.domain.modelo.catalogo.Empresa;
 import com.exodia.inventario.domain.modelo.contenedor.Lote;
-import com.exodia.inventario.excepcion.EntidadNoEncontradaException;
-import com.exodia.inventario.interfaz.dto.peticion.ActualizarLoteRequest;
-import com.exodia.inventario.interfaz.dto.respuesta.LoteResponse;
-import com.exodia.inventario.interfaz.mapeador.LoteMapeador;
-import com.exodia.inventario.repositorio.catalogo.EmpresaRepository;
-import com.exodia.inventario.repositorio.contenedor.LoteRepository;
+import com.exodia.inventario.exception.EntidadNoEncontradaException;
+import com.exodia.inventario.interfaz.dto.request.ActualizarLoteRequest;
+import com.exodia.inventario.interfaz.dto.response.LoteResponse;
+import com.exodia.inventario.interfaz.mapper.LoteMapper;
+import com.exodia.inventario.repository.catalogo.EmpresaRepository;
+import com.exodia.inventario.repository.contenedor.LoteRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -24,7 +24,7 @@ public class LoteServiceImpl implements LoteService {
 
     private final LoteRepository loteRepository;
     private final EmpresaRepository empresaRepository;
-    private final LoteMapeador loteMapeador;
+    private final LoteMapper loteMapper;
 
     @Override
     @Transactional
@@ -51,8 +51,8 @@ public class LoteServiceImpl implements LoteService {
 
     @Override
     @Transactional
-    public LoteResponse actualizarEstado(Long id, ActualizarLoteRequest request) {
-        Lote lote = loteRepository.findById(id)
+    public LoteResponse actualizarEstado(Long empresaId, Long id, ActualizarLoteRequest request) {
+        Lote lote = loteRepository.findByIdAndEmpresaId(id, empresaId)
                 .orElseThrow(() -> new EntidadNoEncontradaException("Lote", id));
 
         if (request.estado() != null) {
@@ -64,6 +64,6 @@ public class LoteServiceImpl implements LoteService {
 
         lote = loteRepository.save(lote);
         log.info("Lote {} actualizado: estado={}, notas={}", id, request.estado(), request.notas() != null);
-        return loteMapeador.toResponse(lote);
+        return loteMapper.toResponse(lote);
     }
 }

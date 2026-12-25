@@ -11,23 +11,23 @@ import com.exodia.inventario.domain.modelo.catalogo.*;
 import com.exodia.inventario.domain.modelo.contenedor.Contenedor;
 import com.exodia.inventario.domain.modelo.contenedor.Operacion;
 import com.exodia.inventario.domain.modelo.recepcion.Recepcion;
-import com.exodia.inventario.excepcion.EntidadNoEncontradaException;
-import com.exodia.inventario.interfaz.dto.peticion.CrearRecepcionRequest;
-import com.exodia.inventario.interfaz.dto.peticion.RecepcionLineaRequest;
-import com.exodia.inventario.interfaz.dto.respuesta.RecepcionResponse;
-import com.exodia.inventario.interfaz.mapeador.RecepcionMapeador;
+import com.exodia.inventario.exception.EntidadNoEncontradaException;
+import com.exodia.inventario.interfaz.dto.request.CrearRecepcionRequest;
+import com.exodia.inventario.interfaz.dto.request.RecepcionLineaRequest;
+import com.exodia.inventario.interfaz.dto.response.RecepcionResponse;
+import com.exodia.inventario.interfaz.mapper.RecepcionMapper;
 import com.exodia.inventario.domain.enums.EstadoContenedorCodigo;
-import com.exodia.inventario.repositorio.catalogo.BodegaRepository;
-import com.exodia.inventario.repositorio.catalogo.EmpresaRepository;
-import com.exodia.inventario.repositorio.catalogo.EstadoContenedorRepository;
-import com.exodia.inventario.repositorio.catalogo.UnidadRepository;
-import com.exodia.inventario.repositorio.catalogo.UbicacionRepository;
-import com.exodia.inventario.repositorio.contenedor.ContenedorRepository;
+import com.exodia.inventario.repository.catalogo.BodegaRepository;
+import com.exodia.inventario.repository.catalogo.EmpresaRepository;
+import com.exodia.inventario.repository.catalogo.EstadoContenedorRepository;
+import com.exodia.inventario.repository.catalogo.UnidadRepository;
+import com.exodia.inventario.repository.catalogo.UbicacionRepository;
+import com.exodia.inventario.repository.contenedor.ContenedorRepository;
 import com.exodia.inventario.infraestructura.integracion.ComprasAdapter;
 import com.exodia.inventario.infraestructura.integracion.ProduccionAdapter;
 import com.exodia.inventario.infraestructura.integracion.ProductoAdapter;
-import com.exodia.inventario.repositorio.extension.ConfiguracionProductoRepository;
-import com.exodia.inventario.repositorio.recepcion.RecepcionRepository;
+import com.exodia.inventario.repository.extension.ConfiguracionProductoRepository;
+import com.exodia.inventario.repository.recepcion.RecepcionRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
@@ -66,7 +66,7 @@ class RecepcionServiceTest {
     @Mock private ProductoAdapter productoAdapter;
     @Mock private ComprasAdapter comprasAdapter;
     @Mock private ProduccionAdapter produccionAdapter;
-    @Mock private RecepcionMapeador recepcionMapeador;
+    @Mock private RecepcionMapper recepcionMapper;
     @Mock private ApplicationEventPublisher eventPublisher;
 
     @InjectMocks
@@ -112,7 +112,6 @@ class RecepcionServiceTest {
         when(bodegaRepository.findById(1L)).thenReturn(Optional.of(bodega));
         when(estadoContenedorRepository.findByCodigo(EstadoContenedorCodigo.DISPONIBLE.getCodigo()))
                 .thenReturn(Optional.of(estadoDisponible));
-        when(productoAdapter.existeProducto(1L, 100L)).thenReturn(true);
         when(unidadRepository.findById(1L)).thenReturn(Optional.of(unidad));
         when(ubicacionRepository.findById(1L)).thenReturn(Optional.of(ubicacion));
         when(barcodeService.generarBarcode(eq(1L), eq("REC"))).thenReturn("REC00000001");
@@ -130,7 +129,7 @@ class RecepcionServiceTest {
             r.setId(1L);
             return r;
         });
-        when(recepcionMapeador.toResponse(any(Recepcion.class)))
+        when(recepcionMapper.toResponse(any(Recepcion.class)))
                 .thenReturn(new RecepcionResponse(1L, "REC00000001", 1L, "MANUAL",
                         null, null, "CONFIRMADO", null, List.of(), null));
 
@@ -162,7 +161,6 @@ class RecepcionServiceTest {
         when(bodegaRepository.findById(1L)).thenReturn(Optional.of(bodega));
         when(estadoContenedorRepository.findByCodigo(EstadoContenedorCodigo.DISPONIBLE.getCodigo()))
                 .thenReturn(Optional.of(estadoDisponible));
-        when(productoAdapter.existeProducto(1L, 100L)).thenReturn(true);
         when(unidadRepository.findById(1L)).thenReturn(Optional.of(unidad));
         when(ubicacionRepository.findById(1L)).thenReturn(Optional.of(ubicacion));
         when(barcodeService.generarBarcode(eq(1L), eq("REC"))).thenReturn("REC00000001");
@@ -180,7 +178,7 @@ class RecepcionServiceTest {
             r.setId(1L);
             return r;
         });
-        when(recepcionMapeador.toResponse(any(Recepcion.class)))
+        when(recepcionMapper.toResponse(any(Recepcion.class)))
                 .thenReturn(new RecepcionResponse(1L, "REC00000001", 1L, "MANUAL",
                         null, null, "CONFIRMADO", null, List.of(), null));
 

@@ -1,8 +1,8 @@
 package com.exodia.inventario.aplicacion.comando;
 
-import com.exodia.inventario.interfaz.dto.peticion.MoverContenedorRequest;
-import com.exodia.inventario.interfaz.dto.peticion.OperacionContenedorRequest;
-import com.exodia.inventario.interfaz.dto.respuesta.MovimientoContenedorResponse;
+import com.exodia.inventario.interfaz.dto.request.MoverContenedorRequest;
+import com.exodia.inventario.interfaz.dto.request.OperacionContenedorRequest;
+import com.exodia.inventario.interfaz.dto.response.MovimientoContenedorResponse;
 
 public interface MovimientoContenedorService {
 

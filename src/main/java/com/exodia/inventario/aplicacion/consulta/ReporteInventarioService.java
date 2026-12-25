@@ -1,7 +1,7 @@
 package com.exodia.inventario.aplicacion.consulta;
 
-import com.exodia.inventario.interfaz.dto.respuesta.AuxiliarInventarioResponse;
-import com.exodia.inventario.interfaz.dto.respuesta.ValorizacionActualResponse;
+import com.exodia.inventario.interfaz.dto.response.AuxiliarInventarioResponse;
+import com.exodia.inventario.interfaz.dto.response.ValorizacionActualResponse;
 
 import java.time.OffsetDateTime;
 import java.util.List;

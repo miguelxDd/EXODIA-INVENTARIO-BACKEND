@@ -43,13 +43,14 @@ class OutboxDispatchJobTest {
     @Test
     void deberiaPublicarEventosPendientesYMarcarComoPublicados() {
         EventoOutbox eventoOutbox = crearEvento(10L, EstadoOutbox.FALLIDO);
+        when(outboxRelay.publicar(eventoOutbox)).thenReturn(eventoOutbox.referenciaEntrega());
 
         when(outboxService.obtenerPendientesOReintentables(5)).thenReturn(List.of(eventoOutbox));
 
         outboxDispatchJob.publicarPendientes();
 
         verify(outboxRelay).publicar(eventoOutbox);
-        verify(outboxService).marcarPublicado(10L);
+        verify(outboxService).marcarPublicado(10L, eventoOutbox.referenciaEntrega());
     }
 
     @Test
@@ -80,6 +81,16 @@ class OutboxDispatchJobTest {
         verifyNoMoreInteractions(outboxRelay);
     }
 
+    @Test
+    void unAcuseDeOtraEmpresaNoPublicaElEvento() {
+        var evento = crearEvento(12L, EstadoOutbox.PENDIENTE);
+        when(outboxService.obtenerPendientesOReintentables(5)).thenReturn(List.of(evento));
+        when(outboxRelay.publicar(evento)).thenReturn("inventario:8:12");
+        outboxDispatchJob.publicarPendientes();
+        verify(outboxService).marcarFallido(org.mockito.ArgumentMatchers.eq(12L), any());
+        verify(outboxService, org.mockito.Mockito.never()).marcarPublicado(any(), any());
+    }
+
     private EventoOutbox crearEvento(Long id, EstadoOutbox estado) {
         EventoOutbox eventoOutbox = EventoOutbox.builder()
                 .aggregateType("Recepcion")
@@ -88,6 +99,9 @@ class OutboxDispatchJobTest {
                 .payloadJson("{}")
                 .estado(estado)
                 .build();
+        var empresa = new com.exodia.inventario.domain.modelo.catalogo.Empresa();
+        empresa.setId(7L);
+        eventoOutbox.setEmpresa(empresa);
         eventoOutbox.setId(id);
         return eventoOutbox;
     }

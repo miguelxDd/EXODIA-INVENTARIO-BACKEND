@@ -7,13 +7,13 @@ import com.exodia.inventario.domain.modelo.contenedor.Contenedor;
 import com.exodia.inventario.domain.modelo.contenedor.Reserva;
 import com.exodia.inventario.domain.modelo.extension.ConfiguracionEmpresa;
 import com.exodia.inventario.domain.politica.PoliticaReserva;
-import com.exodia.inventario.excepcion.EntidadNoEncontradaException;
-import com.exodia.inventario.excepcion.OperacionInvalidaException;
-import com.exodia.inventario.interfaz.dto.peticion.CrearReservaRequest;
-import com.exodia.inventario.interfaz.dto.respuesta.ReservaResponse;
-import com.exodia.inventario.interfaz.mapeador.ReservaMapeador;
-import com.exodia.inventario.repositorio.contenedor.ContenedorRepository;
-import com.exodia.inventario.repositorio.contenedor.ReservaRepository;
+import com.exodia.inventario.exception.EntidadNoEncontradaException;
+import com.exodia.inventario.exception.OperacionInvalidaException;
+import com.exodia.inventario.interfaz.dto.request.CrearReservaRequest;
+import com.exodia.inventario.interfaz.dto.response.ReservaResponse;
+import com.exodia.inventario.interfaz.mapper.ReservaMapper;
+import com.exodia.inventario.repository.contenedor.ContenedorRepository;
+import com.exodia.inventario.repository.contenedor.ReservaRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -36,7 +36,7 @@ public class ReservaServiceImpl implements ReservaService {
     private final StockQueryService stockQueryService;
     private final ConfiguracionEmpresaService configuracionEmpresaService;
     private final PoliticaReserva politicaReserva;
-    private final ReservaMapeador reservaMapeador;
+    private final ReservaMapper reservaMapper;
 
     @Override
     @Transactional
@@ -81,7 +81,7 @@ public class ReservaServiceImpl implements ReservaService {
                 reserva.getId(), contenedor.getCodigoBarras(),
                 request.cantidadReservada(), request.tipoReferencia(), request.referenciaId());
 
-        return reservaMapeador.toResponse(reserva);
+        return reservaMapper.toResponse(reserva);
     }
 
     @Override
@@ -90,7 +90,7 @@ public class ReservaServiceImpl implements ReservaService {
         Reserva reserva = reservaRepository.findById(reservaId)
                 .filter(r -> r.getEmpresa().getId().equals(empresaId))
                 .orElseThrow(() -> new EntidadNoEncontradaException("Reserva", reservaId));
-        return reservaMapeador.toResponse(reserva);
+        return reservaMapper.toResponse(reserva);
     }
 
     @Override
@@ -98,7 +98,7 @@ public class ReservaServiceImpl implements ReservaService {
     public List<ReservaResponse> listarPorContenedor(Long empresaId, Long contenedorId) {
         List<Reserva> reservas = reservaRepository.findByContenedorIdAndEmpresaIdAndEstadoIn(
                 contenedorId, empresaId, List.of(ESTADO_RESERVA_PENDIENTE, "PARCIAL"));
-        return reservaMapeador.toResponseList(reservas);
+        return reservaMapper.toResponseList(reservas);
     }
 
     @Override
@@ -119,6 +119,6 @@ public class ReservaServiceImpl implements ReservaService {
 
         log.info("Reserva {} cancelada", reservaId);
 
-        return reservaMapeador.toResponse(reserva);
+        return reservaMapper.toResponse(reserva);
     }
 }

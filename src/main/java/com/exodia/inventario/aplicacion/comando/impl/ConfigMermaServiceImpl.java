@@ -1,18 +1,19 @@
 package com.exodia.inventario.aplicacion.comando.impl;
 
+import com.exodia.inventario.infraestructura.integracion.ProductoAdapter;
 import com.exodia.inventario.aplicacion.comando.ConfigMermaService;
 import com.exodia.inventario.domain.modelo.catalogo.Bodega;
 import com.exodia.inventario.domain.modelo.catalogo.Empresa;
 import com.exodia.inventario.domain.modelo.extension.ConfigMerma;
-import com.exodia.inventario.excepcion.EntidadNoEncontradaException;
-import com.exodia.inventario.excepcion.OperacionInvalidaException;
-import com.exodia.inventario.interfaz.dto.peticion.ActualizarConfigMermaRequest;
-import com.exodia.inventario.interfaz.dto.peticion.CrearConfigMermaRequest;
-import com.exodia.inventario.interfaz.dto.respuesta.ConfigMermaResponse;
-import com.exodia.inventario.interfaz.mapeador.ConfigMermaMapeador;
-import com.exodia.inventario.repositorio.catalogo.BodegaRepository;
-import com.exodia.inventario.repositorio.catalogo.EmpresaRepository;
-import com.exodia.inventario.repositorio.extension.ConfigMermaRepository;
+import com.exodia.inventario.exception.EntidadNoEncontradaException;
+import com.exodia.inventario.exception.OperacionInvalidaException;
+import com.exodia.inventario.interfaz.dto.request.ActualizarConfigMermaRequest;
+import com.exodia.inventario.interfaz.dto.request.CrearConfigMermaRequest;
+import com.exodia.inventario.interfaz.dto.response.ConfigMermaResponse;
+import com.exodia.inventario.interfaz.mapper.ConfigMermaMapper;
+import com.exodia.inventario.repository.catalogo.BodegaRepository;
+import com.exodia.inventario.repository.catalogo.EmpresaRepository;
+import com.exodia.inventario.repository.extension.ConfigMermaRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -25,14 +26,18 @@ import java.util.List;
 @Slf4j
 public class ConfigMermaServiceImpl implements ConfigMermaService {
 
+    private final ProductoAdapter productoAdapter;
     private final ConfigMermaRepository configMermaRepository;
     private final EmpresaRepository empresaRepository;
     private final BodegaRepository bodegaRepository;
-    private final ConfigMermaMapeador configMermaMapeador;
+    private final ConfigMermaMapper configMermaMapper;
 
     @Override
     @Transactional
     public ConfigMermaResponse crear(Long empresaId, CrearConfigMermaRequest request) {
+        if (request.productoId() != null) {
+            productoAdapter.verificarProducto(empresaId, request.productoId(), null);
+        }
         Empresa empresa = empresaRepository.findById(empresaId)
                 .orElseThrow(() -> new EntidadNoEncontradaException("Empresa", empresaId));
 
@@ -68,7 +73,7 @@ public class ConfigMermaServiceImpl implements ConfigMermaService {
         log.info("ConfigMerma creada: producto={}, bodega={}, tipo={}",
                 request.productoId(), request.bodegaId(), request.tipoMerma());
 
-        return configMermaMapeador.toResponse(config);
+        return configMermaMapper.toResponse(config);
     }
 
     @Override
@@ -78,13 +83,13 @@ public class ConfigMermaServiceImpl implements ConfigMermaService {
                 .filter(c -> c.getEmpresa().getId().equals(empresaId))
                 .filter(c -> Boolean.TRUE.equals(c.getActivo()))
                 .orElseThrow(() -> new EntidadNoEncontradaException("ConfigMerma", id));
-        return configMermaMapeador.toResponse(config);
+        return configMermaMapper.toResponse(config);
     }
 
     @Override
     @Transactional(readOnly = true)
     public List<ConfigMermaResponse> listarPorEmpresa(Long empresaId) {
-        return configMermaMapeador.toResponseList(
+        return configMermaMapper.toResponseList(
                 configMermaRepository.findByEmpresaIdAndActivoTrue(empresaId));
     }
 
@@ -110,7 +115,7 @@ public class ConfigMermaServiceImpl implements ConfigMermaService {
         }
 
         config = configMermaRepository.save(config);
-        return configMermaMapeador.toResponse(config);
+        return configMermaMapper.toResponse(config);
     }
 
     @Override

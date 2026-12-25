@@ -1,10 +1,12 @@
 package com.exodia.inventario.interfaz.rest.ajuste;
 
+import com.exodia.sesion.EmpresaActual;
+import org.springframework.security.access.prepost.PreAuthorize;
 import com.exodia.inventario.aplicacion.comando.AjusteInventarioService;
-import com.exodia.inventario.interfaz.dto.peticion.CrearAjusteRequest;
-import com.exodia.inventario.interfaz.dto.respuesta.AjusteResponse;
-import com.exodia.inventario.interfaz.dto.respuesta.ApiResponse;
-import com.exodia.inventario.interfaz.dto.respuesta.PaginaResponse;
+import com.exodia.inventario.interfaz.dto.request.CrearAjusteRequest;
+import com.exodia.inventario.interfaz.dto.response.AjusteResponse;
+import com.exodia.inventario.interfaz.dto.response.ApiResponse;
+import com.exodia.inventario.interfaz.dto.response.PaginaResponse;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -19,7 +21,6 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
@@ -28,6 +29,7 @@ import static com.exodia.inventario.util.InventarioConstantes.MAX_RESULTADOS_PAG
 import static com.exodia.inventario.util.InventarioConstantes.TAMANIO_PAGINA_DEFAULT;
 
 @RestController
+@PreAuthorize("hasAuthority('ROLE_inventario')")
 @RequestMapping("/api/v1/ajustes")
 @RequiredArgsConstructor
 @Tag(name = "Ajustes", description = "Ajustes de inventario (cantidad y/o precio)")
@@ -44,7 +46,7 @@ public class AjusteController {
             @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "422", description = "Stock insuficiente")
     })
     public ResponseEntity<ApiResponse<AjusteResponse>> crear(
-            @RequestHeader("X-Empresa-Id") Long empresaId,
+            @EmpresaActual Long empresaId,
             @Valid @RequestBody CrearAjusteRequest request) {
         AjusteResponse response = ajusteInventarioService.crear(empresaId, request);
         return ResponseEntity.status(HttpStatus.CREATED)
@@ -58,7 +60,7 @@ public class AjusteController {
             @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "404", description = "Ajuste no encontrado")
     })
     public ResponseEntity<ApiResponse<AjusteResponse>> obtenerPorId(
-            @RequestHeader("X-Empresa-Id") Long empresaId,
+            @EmpresaActual Long empresaId,
             @PathVariable Long id) {
         AjusteResponse response = ajusteInventarioService.obtenerPorId(empresaId, id);
         return ResponseEntity.ok(ApiResponse.exitoso(response));
@@ -70,7 +72,7 @@ public class AjusteController {
             @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Lista de ajustes")
     })
     public ResponseEntity<ApiResponse<PaginaResponse<AjusteResponse>>> listarPorEmpresa(
-            @RequestHeader("X-Empresa-Id") Long empresaId,
+            @EmpresaActual Long empresaId,
             @RequestParam(defaultValue = "0") int pagina,
             @RequestParam(defaultValue = "" + TAMANIO_PAGINA_DEFAULT) int tamanio) {
         Pageable pageable = PageRequest.of(pagina, Math.min(tamanio, MAX_RESULTADOS_PAGINA));

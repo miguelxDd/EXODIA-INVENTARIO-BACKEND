@@ -13,6 +13,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.util.List;
 
 @Component
+@org.springframework.boot.autoconfigure.condition.ConditionalOnProperty(name = "inventario.outbox.enabled", havingValue = "true")
 @RequiredArgsConstructor
 @Slf4j
 public class OutboxDispatchJob {
@@ -23,7 +24,7 @@ public class OutboxDispatchJob {
     @Value("${inventario.outbox.max-intentos:5}")
     private int maxIntentos;
 
-    @Scheduled(cron = "0 */1 * * * ?")
+    @Scheduled(fixedDelayString = "${inventario.outbox.intervalo-ms:3000}")
     @Transactional
     public void publicarPendientes() {
         List<EventoOutbox> pendientes = outboxService.obtenerPendientesOReintentables(maxIntentos);
@@ -32,13 +33,18 @@ public class OutboxDispatchJob {
         }
 
         for (EventoOutbox eventoOutbox : pendientes) {
+            String acuse;
             try {
-                outboxRelay.publicar(eventoOutbox);
-                outboxService.marcarPublicado(eventoOutbox.getId());
-            } catch (Exception e) {
-                log.error("Error publicando evento outbox {}: {}", eventoOutbox.getId(), e.getMessage());
+                acuse = outboxRelay.publicar(eventoOutbox);
+                if (!eventoOutbox.referenciaEntrega().equals(acuse)) {
+                    throw new IllegalStateException("El acuse no corresponde al evento");
+                }
+            } catch (RuntimeException e) {
+                log.error("Error de entrega del evento {}", eventoOutbox.getId());
                 outboxService.marcarFallido(eventoOutbox.getId(), e);
+                continue;
             }
+            outboxService.marcarPublicado(eventoOutbox.getId(), acuse);
         }
     }
 }

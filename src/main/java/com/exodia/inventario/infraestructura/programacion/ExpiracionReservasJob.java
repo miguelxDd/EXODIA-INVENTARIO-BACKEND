@@ -1,7 +1,7 @@
 package com.exodia.inventario.infraestructura.programacion;
 
 import com.exodia.inventario.domain.modelo.contenedor.Reserva;
-import com.exodia.inventario.repositorio.contenedor.ReservaRepository;
+import com.exodia.inventario.repository.contenedor.ReservaRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.scheduling.annotation.Scheduled;

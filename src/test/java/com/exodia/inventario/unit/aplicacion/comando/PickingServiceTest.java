@@ -12,18 +12,18 @@ import com.exodia.inventario.domain.modelo.picking.OrdenPicking;
 import com.exodia.inventario.domain.modelo.picking.PickingLinea;
 import com.exodia.inventario.domain.servicio.PoliticaFEFO;
 import com.exodia.inventario.domain.politica.PoliticaDeduccionStock;
-import com.exodia.inventario.excepcion.EntidadNoEncontradaException;
-import com.exodia.inventario.excepcion.OperacionInvalidaException;
-import com.exodia.inventario.interfaz.dto.peticion.CrearOrdenPickingRequest;
-import com.exodia.inventario.interfaz.dto.peticion.PickingLineaRequest;
-import com.exodia.inventario.interfaz.dto.respuesta.OrdenPickingResponse;
-import com.exodia.inventario.interfaz.mapeador.PickingMapeador;
-import com.exodia.inventario.repositorio.catalogo.BodegaRepository;
-import com.exodia.inventario.repositorio.catalogo.EmpresaRepository;
-import com.exodia.inventario.repositorio.catalogo.EstadoContenedorRepository;
-import com.exodia.inventario.repositorio.catalogo.UnidadRepository;
-import com.exodia.inventario.repositorio.contenedor.ContenedorRepository;
-import com.exodia.inventario.repositorio.picking.OrdenPickingRepository;
+import com.exodia.inventario.exception.EntidadNoEncontradaException;
+import com.exodia.inventario.exception.OperacionInvalidaException;
+import com.exodia.inventario.interfaz.dto.request.CrearOrdenPickingRequest;
+import com.exodia.inventario.interfaz.dto.request.PickingLineaRequest;
+import com.exodia.inventario.interfaz.dto.response.OrdenPickingResponse;
+import com.exodia.inventario.interfaz.mapper.PickingMapper;
+import com.exodia.inventario.repository.catalogo.BodegaRepository;
+import com.exodia.inventario.repository.catalogo.EmpresaRepository;
+import com.exodia.inventario.repository.catalogo.EstadoContenedorRepository;
+import com.exodia.inventario.repository.catalogo.UnidadRepository;
+import com.exodia.inventario.repository.contenedor.ContenedorRepository;
+import com.exodia.inventario.repository.picking.OrdenPickingRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
@@ -58,8 +58,11 @@ class PickingServiceTest {
     @Mock private ConfiguracionEmpresaService configuracionEmpresaService;
     @Mock private PoliticaFEFO politicaFEFO;
     @Mock private PoliticaDeduccionStock politicaDeduccionStock;
-    @Mock private PickingMapeador pickingMapeador;
+    @Mock private PickingMapper pickingMapper;
     @Mock private ApplicationEventPublisher eventPublisher;
+
+    @org.mockito.Mock
+    private com.exodia.inventario.infraestructura.integracion.ProductoAdapter productoAdapter;
 
     @InjectMocks
     private PickingServiceImpl pickingService;
@@ -97,7 +100,7 @@ class PickingServiceTest {
             o.setId(1L);
             return o;
         });
-        when(pickingMapeador.toResponse(any(OrdenPicking.class)))
+        when(pickingMapper.toResponse(any(OrdenPicking.class)))
                 .thenReturn(new OrdenPickingResponse(1L, "PKG00000001", 1L, "GENERAL",
                         null, null, "PENDIENTE", "Test", List.of(), null));
 
@@ -182,7 +185,7 @@ class PickingServiceTest {
         when(operacionService.crearOperacion(any(), any(), any(), any(), any(), any(), any()))
                 .thenReturn(com.exodia.inventario.domain.modelo.contenedor.Operacion.builder().build());
         when(ordenPickingRepository.save(any(OrdenPicking.class))).thenAnswer(inv -> inv.getArgument(0));
-        when(pickingMapeador.toResponse(any(OrdenPicking.class)))
+        when(pickingMapper.toResponse(any(OrdenPicking.class)))
                 .thenReturn(new OrdenPickingResponse(1L, "PKG001", 1L, "GENERAL",
                         null, null, "COMPLETADO", null, List.of(), null));
 

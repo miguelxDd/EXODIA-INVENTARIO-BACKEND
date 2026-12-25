@@ -1,7 +1,7 @@
 package com.exodia.inventario.integration;
 
 import com.exodia.inventario.domain.modelo.catalogo.*;
-import com.exodia.inventario.repositorio.catalogo.*;
+import com.exodia.inventario.repository.catalogo.*;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.BeforeEach;
@@ -45,6 +45,7 @@ class ConteoFisicoIntegrationTest extends BaseIntegrationTest {
                 .orElseGet(() -> empresaRepository.save(
                         Empresa.builder().codigo("CNT-TEST").nombre("Empresa Conteo").build()));
         empresaId = empresa.getId();
+        autenticarEmpresa(empresaId);
 
         Bodega bodega = bodegaRepository.findByEmpresaIdAndActivoTrue(empresaId).stream()
                 .filter(b -> "BOD-CN".equals(b.getCodigo()))
@@ -86,6 +87,8 @@ class ConteoFisicoIntegrationTest extends BaseIntegrationTest {
                 """, bodegaId, unidadId, ubicacionId);
 
         MvcResult recepcionResult = mockMvc.perform(post("/api/v1/recepciones")
+                .header("Idempotency-Key", java.util.UUID.randomUUID().toString())
+                        .header("Authorization", AUTORIZACION)
                         .header("X-Empresa-Id", empresaId)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(recepcionJson))
@@ -104,6 +107,7 @@ class ConteoFisicoIntegrationTest extends BaseIntegrationTest {
                 """, bodegaId);
 
         MvcResult conteoResult = mockMvc.perform(post("/api/v1/conteos")
+                        .header("Authorization", AUTORIZACION)
                         .header("X-Empresa-Id", empresaId)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(conteoJson))
@@ -123,6 +127,7 @@ class ConteoFisicoIntegrationTest extends BaseIntegrationTest {
                 """, contenedorId);
 
         mockMvc.perform(post("/api/v1/conteos/{id}/lineas", conteoId)
+                        .header("Authorization", AUTORIZACION)
                         .header("X-Empresa-Id", empresaId)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(lineaJson))
@@ -130,12 +135,14 @@ class ConteoFisicoIntegrationTest extends BaseIntegrationTest {
 
         // 4. Aplicar conteo (genera ajuste automatico: -15)
         mockMvc.perform(patch("/api/v1/conteos/{id}/aplicar", conteoId)
+                        .header("Authorization", AUTORIZACION)
                         .header("X-Empresa-Id", empresaId))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.datos.estado").value("APLICADO"));
 
         // 5. Verificar stock ajustado = 85
         mockMvc.perform(get("/api/v1/inventario/stock/contenedor/{contenedorId}", contenedorId)
+                        .header("Authorization", AUTORIZACION)
                         .header("X-Empresa-Id", empresaId))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.datos").value(closeTo(85.0, 0.01)));
@@ -159,6 +166,8 @@ class ConteoFisicoIntegrationTest extends BaseIntegrationTest {
                 """, bodegaId, unidadId, ubicacionId);
 
         MvcResult recepcionResult = mockMvc.perform(post("/api/v1/recepciones")
+                .header("Idempotency-Key", java.util.UUID.randomUUID().toString())
+                        .header("Authorization", AUTORIZACION)
                         .header("X-Empresa-Id", empresaId)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(recepcionJson))
@@ -177,6 +186,7 @@ class ConteoFisicoIntegrationTest extends BaseIntegrationTest {
                 """, bodegaId);
 
         MvcResult conteoResult = mockMvc.perform(post("/api/v1/conteos")
+                        .header("Authorization", AUTORIZACION)
                         .header("X-Empresa-Id", empresaId)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(conteoJson))
@@ -194,6 +204,7 @@ class ConteoFisicoIntegrationTest extends BaseIntegrationTest {
                 """, contenedorId);
 
         mockMvc.perform(post("/api/v1/conteos/{id}/lineas", conteoId)
+                        .header("Authorization", AUTORIZACION)
                         .header("X-Empresa-Id", empresaId)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(lineaJson))
@@ -201,11 +212,13 @@ class ConteoFisicoIntegrationTest extends BaseIntegrationTest {
 
         // 3. Aplicar
         mockMvc.perform(patch("/api/v1/conteos/{id}/aplicar", conteoId)
+                        .header("Authorization", AUTORIZACION)
                         .header("X-Empresa-Id", empresaId))
                 .andExpect(status().isOk());
 
         // 4. Verificar stock = 25
         mockMvc.perform(get("/api/v1/inventario/stock/contenedor/{contenedorId}", contenedorId)
+                        .header("Authorization", AUTORIZACION)
                         .header("X-Empresa-Id", empresaId))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.datos").value(closeTo(25.0, 0.01)));

@@ -1,5 +1,6 @@
 package com.exodia.inventario.aplicacion.comando.impl;
 
+import com.exodia.inventario.infraestructura.integracion.ProductoAdapter;
 import com.exodia.inventario.aplicacion.comando.BarcodeService;
 import com.exodia.inventario.aplicacion.comando.ConfiguracionEmpresaService;
 import com.exodia.inventario.aplicacion.comando.OperacionService;
@@ -21,22 +22,22 @@ import com.exodia.inventario.domain.modelo.contenedor.Operacion;
 import com.exodia.inventario.domain.modelo.extension.ConfiguracionEmpresa;
 import com.exodia.inventario.domain.politica.PoliticaDeduccionStock;
 import com.exodia.inventario.domain.servicio.PoliticaFEFO;
-import com.exodia.inventario.excepcion.EntidadNoEncontradaException;
-import com.exodia.inventario.excepcion.OperacionInvalidaException;
-import com.exodia.inventario.excepcion.StockInsuficienteException;
+import com.exodia.inventario.exception.EntidadNoEncontradaException;
+import com.exodia.inventario.exception.OperacionInvalidaException;
+import com.exodia.inventario.exception.StockInsuficienteException;
 import com.exodia.inventario.infraestructura.integracion.VentasAdapter;
-import com.exodia.inventario.interfaz.dto.peticion.AjusteVentaLineaRequest;
-import com.exodia.inventario.interfaz.dto.peticion.CrearAjusteVentaRequest;
-import com.exodia.inventario.interfaz.dto.respuesta.AjusteResponse;
-import com.exodia.inventario.interfaz.mapeador.AjusteMapeador;
-import com.exodia.inventario.repositorio.ajuste.AjusteRepository;
-import com.exodia.inventario.repositorio.catalogo.BodegaRepository;
-import com.exodia.inventario.repositorio.catalogo.EmpresaRepository;
-import com.exodia.inventario.repositorio.catalogo.EstadoContenedorRepository;
-import com.exodia.inventario.repositorio.catalogo.TipoAjusteRepository;
-import com.exodia.inventario.repositorio.catalogo.UnidadRepository;
-import com.exodia.inventario.repositorio.contenedor.ContenedorRepository;
-import com.exodia.inventario.repositorio.proyeccion.ContenedorStockProjection;
+import com.exodia.inventario.interfaz.dto.request.AjusteVentaLineaRequest;
+import com.exodia.inventario.interfaz.dto.request.CrearAjusteVentaRequest;
+import com.exodia.inventario.interfaz.dto.response.AjusteResponse;
+import com.exodia.inventario.interfaz.mapper.AjusteMapper;
+import com.exodia.inventario.repository.ajuste.AjusteRepository;
+import com.exodia.inventario.repository.catalogo.BodegaRepository;
+import com.exodia.inventario.repository.catalogo.EmpresaRepository;
+import com.exodia.inventario.repository.catalogo.EstadoContenedorRepository;
+import com.exodia.inventario.repository.catalogo.TipoAjusteRepository;
+import com.exodia.inventario.repository.catalogo.UnidadRepository;
+import com.exodia.inventario.repository.contenedor.ContenedorRepository;
+import com.exodia.inventario.repository.projection.ContenedorStockProjection;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.ApplicationEventPublisher;
@@ -54,6 +55,7 @@ public class VentaAjusteServiceImpl implements VentaAjusteService {
 
     private static final String TIPO_AJUSTE_VENTA_FACTURADA = "VENTA_FACTURADA";
 
+    private final ProductoAdapter productoAdapter;
     private final AjusteRepository ajusteRepository;
     private final EmpresaRepository empresaRepository;
     private final BodegaRepository bodegaRepository;
@@ -68,12 +70,15 @@ public class VentaAjusteServiceImpl implements VentaAjusteService {
     private final PoliticaFEFO politicaFEFO;
     private final PoliticaDeduccionStock politicaDeduccionStock;
     private final VentasAdapter ventasAdapter;
-    private final AjusteMapeador ajusteMapeador;
+    private final AjusteMapper ajusteMapper;
     private final ApplicationEventPublisher eventPublisher;
 
     @Override
     @Transactional
     public AjusteResponse crear(Long empresaId, CrearAjusteVentaRequest request) {
+        productoAdapter.verificar(empresaId, request.lineas().stream()
+                .map(l -> new ProductoAdapter.Referencia(l.productoId(), l.unidadId()))
+                .toList(), java.util.Set.of());
         Empresa empresa = empresaRepository.findById(empresaId)
                 .orElseThrow(() -> new EntidadNoEncontradaException("Empresa", empresaId));
 
@@ -152,7 +157,7 @@ public class VentaAjusteServiceImpl implements VentaAjusteService {
                 productoIdsAfectados.stream().distinct().toList(),
                 contenedoresUnicos));
 
-        return ajusteMapeador.toResponse(ajuste);
+        return ajusteMapper.toResponse(ajuste);
     }
 
     private List<PoliticaFEFO.AsignacionContenedor> resolverAsignaciones(Long empresaId,

@@ -58,9 +58,16 @@ public class EventoOutbox extends EntidadAuditable {
     @Builder.Default
     private Integer intentos = 0;
 
+    @Column(name = "acuse", length = 100)
+    private String acuse;
+
     @Column(name = "publicado_en")
     private OffsetDateTime publicadoEn;
 
     @Column(name = "ultimo_error", length = 2000)
     private String ultimoError;
+
+    public String referenciaEntrega() {
+        return "inventario:" + empresa.getId() + ":" + getId();
+    }
 }

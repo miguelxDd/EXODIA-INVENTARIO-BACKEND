@@ -1,0 +1,34 @@
+package com.exodia.inventario.aplicacion.comando;
+
+import com.exodia.inventario.exception.EntidadNoEncontradaException;
+import com.exodia.sesion.Sesion;
+import lombok.RequiredArgsConstructor;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+@Service
+@RequiredArgsConstructor
+public class EmpresaInventario {
+    private final JdbcTemplate jdbc;
+
+    @Transactional
+    public void verificar(Sesion sesion) {
+        long id = sesion.empresaId();
+        String codigo = sesion.codigoEmpresa();
+        String nombre = sesion.nombreEmpresa();
+        if (codigo == null || codigo.isBlank() || codigo.length() > 20 || nombre == null || nombre.isBlank()) {
+            throw new EntidadNoEncontradaException("Empresa", id);
+        }
+        if (nombre.length() > 200) nombre = nombre.substring(0, 200);
+        jdbc.update("""
+                INSERT INTO inv_empresas(id, codigo, nombre)
+                VALUES (?, ?, ?) ON CONFLICT DO NOTHING
+                """, id, codigo, nombre);
+        if (!Boolean.TRUE.equals(jdbc.queryForObject("""
+                SELECT EXISTS (SELECT 1 FROM inv_empresas WHERE id = ? AND codigo = ? AND activo)
+                """, Boolean.class, id, codigo))) {
+            throw new EntidadNoEncontradaException("Empresa", id);
+        }
+    }
+}

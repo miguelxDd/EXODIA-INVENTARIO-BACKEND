@@ -1,5 +1,9 @@
 # Exodia Inventario
 
+[Catálogo](../catalogo/README.md) administra productos y proveedores. Configura `CATALOGO_BASE_URL` para validar referencias por empresa en recepción, picking, transferencia, salida de venta y configuración de productos. El adaptador REST envía los IDs de cada operación en una sola consulta. El permiso `inventario` permite esta comprobación. El alta de unidades sigue en Inventario.
+
+Las operaciones de recepción, picking y despacho tienen condiciones de idempotencia. Consulta [los contratos vigentes y las comprobaciones antes de migrar](../operaciones/P0.md). El publicador HTTP necesita un receptor que confirme la entrega de cada evento.
+
 Microservicio de inventario del ERP Exodia construido con Java 21 y Spring Boot. El diseño del dominio está centrado en contenedores trazables por código de barras y en un kardex de operaciones donde el stock siempre se calcula; no se persiste como una columna acumulada.
 
 El repositorio ya no está solo en fase de base técnica. Hoy combina:
@@ -41,8 +45,6 @@ Cobertura funcional expuesta hoy por API:
 Pendientes o incompletos a nivel de plataforma:
 
 - no hay CRUD/API para empresas
-- en `prod`, `X-Empresa-Id` ya puede resolverse desde `empresa_id` o `tenant_id` del JWT; todavía falta endurecer identidad extremo a extremo
-- en desarrollo la auditoría sigue cayendo a usuario técnico si no hay JWT
 - no hay end-to-end ejecutados en este entorno
 
 ## Stack y versiones
@@ -86,11 +88,11 @@ Estructura principal:
 - `domain/`: entidades JPA, enums, eventos, value objects, políticas y servicios de dominio
 - `aplicacion/comando/`: servicios de escritura
 - `aplicacion/consulta/`: servicios de lectura
-- `repositorio/`: repositorios Spring Data JPA y proyecciones
+- `repository/`: repositorios Spring Data JPA y proyecciones
 - `interfaz/rest/`: controllers REST
 - `interfaz/dto/`: request y response DTOs
-- `interfaz/mapeador/`: mappers MapStruct
-- `excepcion/`: excepciones de negocio y manejador global
+- `interfaz/mapper/`: mappers MapStruct
+- `exception/`: excepciones de negocio y manejador global
 - `util/`: constantes del módulo
 
 Patrones visibles en el código:
@@ -190,22 +192,22 @@ Comandos útiles:
 
 ## Empresa base para desarrollo
 
-La API actual depende del header `X-Empresa-Id`, pero no expone endpoints para administrar empresas. Después de que Flyway cree el esquema, puedes insertar una empresa base manualmente:
+La empresa procede de [Accesos](../sesion-erp/README.md). Instala primero `sesion-cliente` desde la raíz del workspace y configura una cuenta con permiso `inventario`. Después de que Flyway cree el esquema, puedes insertar una empresa base manualmente:
 
 ```sql
 INSERT INTO inv_empresas (codigo, nombre, nit)
 VALUES ('EXODIA', 'Exodia', NULL);
 ```
 
-Si es el primer registro, normalmente quedará con `id = 1`, por lo que podrás usar:
+Comprueba el ID creado y su correspondencia con la cuenta. Usa el token devuelto por el login en todas las llamadas.
 
 ```http
-X-Empresa-Id: 1
+Authorization: Bearer <token>
 ```
 
 ## API disponible hoy
 
-Casi toda la API es multiempresa y espera el header `X-Empresa-Id`.
+Todos los perfiles exigen la sesión Bearer. `X-Empresa-Id` es opcional y debe coincidir con la sesión. En los ejemplos, `TOKEN` es el valor de `datos.token`.
 Tambien puedes enviar `X-Correlation-Id`; si no se envia, el servicio genera uno y lo devuelve en la respuesta para trazabilidad.
 
 Nota importante sobre rutas:
@@ -252,7 +254,7 @@ Crear una bodega:
 ```bash
 curl --request POST 'http://localhost:8080/api/v1/bodegas' \
   --header 'Content-Type: application/json' \
-  --header 'X-Empresa-Id: 1' \
+  --header "Authorization: Bearer $TOKEN" \
   --data '{
     "codigo": "BOD-CEN",
     "nombre": "Bodega Central",
@@ -269,7 +271,7 @@ Crear una recepción:
 ```bash
 curl --request POST 'http://localhost:8080/api/v1/recepciones' \
   --header 'Content-Type: application/json' \
-  --header 'X-Empresa-Id: 1' \
+  --header "Authorization: Bearer $TOKEN" \
   --data '{
     "bodegaId": 1,
     "tipoRecepcion": "MANUAL",
@@ -296,7 +298,7 @@ Consultar stock consolidado:
 
 ```bash
 curl 'http://localhost:8080/api/v1/inventario/stock/consolidado?pagina=0&tamanio=20' \
-  --header 'X-Empresa-Id: 1'
+  --header "Authorization: Bearer $TOKEN"
 ```
 
 ## Pruebas
@@ -321,8 +323,7 @@ Aunque la cobertura todavía no es total, el repositorio ya incluye varias prueb
 
 ## Limitaciones y decisiones actuales
 
-- seguridad abierta para desarrollo: `SecurityConfig` permite todas las solicitudes
-- en desarrollo la auditoría sigue cayendo a usuario técnico si no hay JWT
+- seguridad por sesión de Accesos, permiso de Inventario y empresa verificada
 - no hay CRUD/API para empresas
 - el proyecto requiere `JAVA_HOME`; sin eso `./mvnw` no arranca
 - el perfil `test` apunta a PostgreSQL local aunque `pom.xml` también declara `H2`
@@ -333,7 +334,6 @@ Aunque la cobertura todavía no es total, el repositorio ya incluye varias prueb
 
 El siguiente paso natural no es abrir más endpoints, sino endurecer lo ya construido:
 
-- integrar seguridad JWT real
 - conectar auditoría con el usuario autenticado
 - agregar tests de integración para flujos verticales
 - revisar valorización para sustituir el costo placeholder por una lógica real de costeo
