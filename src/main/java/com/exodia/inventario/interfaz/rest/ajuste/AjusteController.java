@@ -1,6 +1,8 @@
 package com.exodia.inventario.interfaz.rest.ajuste;
 
 import com.exodia.sesion.EmpresaActual;
+import com.exodia.inventario.aplicacion.comando.ComandoUnico;
+import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.security.access.prepost.PreAuthorize;
 import com.exodia.inventario.aplicacion.comando.AjusteInventarioService;
 import com.exodia.inventario.interfaz.dto.request.CrearAjusteRequest;
@@ -35,20 +37,24 @@ import static com.exodia.inventario.util.InventarioConstantes.TAMANIO_PAGINA_DEF
 @Tag(name = "Ajustes", description = "Ajustes de inventario (cantidad y/o precio)")
 public class AjusteController {
 
+    private final ComandoUnico comandos;
     private final AjusteInventarioService ajusteInventarioService;
 
     @PostMapping
     @Operation(summary = "Crear ajuste", description = "Crea un ajuste de inventario con validacion de stock para ajustes negativos")
     @ApiResponses({
             @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "201", description = "Ajuste creado"),
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "409", description = "Idempotency-Key reutilizada con otro cuerpo"),
             @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "400", description = "Datos invalidos"),
             @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "404", description = "Entidad no encontrada"),
             @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "422", description = "Stock insuficiente")
     })
     public ResponseEntity<ApiResponse<AjusteResponse>> crear(
             @EmpresaActual Long empresaId,
+            @RequestHeader(value = "Idempotency-Key", required = false) String clave,
             @Valid @RequestBody CrearAjusteRequest request) {
-        AjusteResponse response = ajusteInventarioService.crear(empresaId, request);
+        AjusteResponse response = comandos.ejecutarSiHayClave(empresaId, "AJUSTE", clave, request,
+                AjusteResponse.class, () -> ajusteInventarioService.crear(empresaId, request));
         return ResponseEntity.status(HttpStatus.CREATED)
                 .body(ApiResponse.exitoso(response, "Ajuste creado exitosamente"));
     }

@@ -214,6 +214,7 @@ class RecepcionServiceTest {
     void deberiaPrepararElOrigenAntesDeCrearStockYConfirmarloAlFinalConElProveedorResuelto() {
         OrigenRecepcion origen = mock(OrigenRecepcion.class);
         when(origen.tipo()).thenReturn(com.exodia.inventario.domain.enums.TipoRecepcion.ORDEN_COMPRA);
+        when(origen.tipoOperacion()).thenReturn(com.exodia.inventario.domain.enums.TipoOperacionCodigo.RECEPCION);
         when(origen.preparar(eq(1L), any())).thenReturn(9L);
         origenes.add(origen);
 

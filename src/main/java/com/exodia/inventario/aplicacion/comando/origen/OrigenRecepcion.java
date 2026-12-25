@@ -1,5 +1,6 @@
 package com.exodia.inventario.aplicacion.comando.origen;
 
+import com.exodia.inventario.domain.enums.TipoOperacionCodigo;
 import com.exodia.inventario.domain.enums.TipoRecepcion;
 import com.exodia.inventario.interfaz.dto.request.CrearRecepcionRequest;
 
@@ -10,6 +11,10 @@ import com.exodia.inventario.interfaz.dto.request.CrearRecepcionRequest;
 public interface OrigenRecepcion {
 
     TipoRecepcion tipo();
+
+    default TipoOperacionCodigo tipoOperacion() {
+        return TipoOperacionCodigo.RECEPCION;
+    }
 
     default Long preparar(Long empresaId, CrearRecepcionRequest request) {
         return request.proveedorId();

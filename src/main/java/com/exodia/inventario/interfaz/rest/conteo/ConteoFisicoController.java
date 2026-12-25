@@ -1,6 +1,8 @@
 package com.exodia.inventario.interfaz.rest.conteo;
 
 import com.exodia.sesion.EmpresaActual;
+import com.exodia.inventario.aplicacion.comando.ComandoUnico;
+import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.security.access.prepost.PreAuthorize;
 import com.exodia.inventario.aplicacion.comando.ConteoFisicoService;
 import com.exodia.inventario.interfaz.dto.request.CrearConteoFisicoRequest;
@@ -37,18 +39,22 @@ import static com.exodia.inventario.util.InventarioConstantes.TAMANIO_PAGINA_DEF
 @Tag(name = "Conteo Fisico", description = "Conteos fisicos de inventario")
 public class ConteoFisicoController {
 
+    private final ComandoUnico comandos;
     private final ConteoFisicoService conteoFisicoService;
 
     @PostMapping
     @Operation(summary = "Crear conteo fisico", description = "Crea un conteo fisico en estado EN_PROGRESO")
     @ApiResponses({
             @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "201", description = "Conteo creado"),
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "409", description = "Idempotency-Key reutilizada con otro cuerpo"),
             @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "404", description = "Entidad no encontrada")
     })
     public ResponseEntity<ApiResponse<ConteoFisicoResponse>> crear(
             @EmpresaActual Long empresaId,
+            @RequestHeader(value = "Idempotency-Key", required = false) String clave,
             @Valid @RequestBody CrearConteoFisicoRequest request) {
-        ConteoFisicoResponse response = conteoFisicoService.crear(empresaId, request);
+        ConteoFisicoResponse response = comandos.ejecutarSiHayClave(empresaId, "CONTEO", clave, request,
+                ConteoFisicoResponse.class, () -> conteoFisicoService.crear(empresaId, request));
         return ResponseEntity.status(HttpStatus.CREATED)
                 .body(ApiResponse.exitoso(response, "Conteo fisico creado exitosamente"));
     }

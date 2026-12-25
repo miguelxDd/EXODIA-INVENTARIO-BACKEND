@@ -13,4 +13,8 @@ public interface UbicacionRepository extends JpaRepository<Ubicacion, Long> {
     List<Ubicacion> findByBodegaIdAndActivoTrue(Long bodegaId);
 
     Optional<Ubicacion> findByBodegaIdAndCodigo(Long bodegaId, String codigo);
+
+    List<Ubicacion> findByBodegaEmpresaIdAndCodigoBarrasOrderById(Long empresaId, String codigoBarras);
+
+    List<Ubicacion> findByBodegaEmpresaIdAndCodigoOrderById(Long empresaId, String codigo);
 }

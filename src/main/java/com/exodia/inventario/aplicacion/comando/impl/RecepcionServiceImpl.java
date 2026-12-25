@@ -125,7 +125,8 @@ public class RecepcionServiceImpl implements RecepcionService {
         for (RecepcionLineaRequest lineaReq : request.lineas()) {
             lineaNum.incrementAndGet();
             RecepcionLinea linea = procesarLinea(
-                    recepcion, empresa, bodega, estadoDisponible, lineaReq, proveedorRecepcion);
+                    recepcion, empresa, bodega, estadoDisponible, lineaReq, proveedorRecepcion,
+                    origen.tipoOperacion());
             recepcion.getLineas().add(linea);
             contenedorIds.add(linea.getContenedor().getId());
             productoIds.add(lineaReq.productoId());
@@ -165,7 +166,8 @@ public class RecepcionServiceImpl implements RecepcionService {
 
     private RecepcionLinea procesarLinea(Recepcion recepcion, Empresa empresa, Bodega bodega,
                                          EstadoContenedor estadoDisponible,
-                                         RecepcionLineaRequest lineaReq, Long proveedorIdHeader) {
+                                         RecepcionLineaRequest lineaReq, Long proveedorIdHeader,
+                                         TipoOperacionCodigo tipoOperacion) {
 
         Unidad unidad = unidadRepository.findById(lineaReq.unidadId())
                 .filter(u -> u.getEmpresa().getId().equals(empresa.getId()))
@@ -302,7 +304,7 @@ public class RecepcionServiceImpl implements RecepcionService {
         // Crear operacion RECEPCION en el kardex
         Operacion operacion = operacionService.crearOperacion(
                 contenedor,
-                TipoOperacionCodigo.RECEPCION,
+                tipoOperacion,
                 lineaReq.cantidad(),
                 "Recepcion " + recepcion.getNumeroRecepcion(),
                 TipoReferencia.RECEPCION,

@@ -55,7 +55,7 @@ util/            → constantes, helpers
 
 | Enum | Valores |
 |------|---------|
-| `TipoOperacionCodigo` | `RECEPCION`, `PICKING`, `AJUSTE_POSITIVO`, `AJUSTE_NEGATIVO`, `AJUSTE_INFORMATIVO`, `SALIDA_TRANSFERENCIA`, `ENTRADA_TRANSFERENCIA`, `SALIDA_MOVIMIENTO`, `ENTRADA_MOVIMIENTO`, `SALIDA_CONVERSION`, `ENTRADA_CONVERSION`, `INGRESO_PRODUCCION`, `MERMA`, `AJUSTE_VENTA`, `CONTEO_POSITIVO`, `CONTEO_NEGATIVO` |
+| `TipoOperacionCodigo` | `RECEPCION`, `SALDO_INICIAL`, `PICKING`, `AJUSTE_POSITIVO`, `AJUSTE_NEGATIVO`, `AJUSTE_INFORMATIVO`, `SALIDA_TRANSFERENCIA`, `ENTRADA_TRANSFERENCIA`, `SALIDA_MOVIMIENTO`, `ENTRADA_MOVIMIENTO`, `SALIDA_CONVERSION`, `ENTRADA_CONVERSION`, `INGRESO_PRODUCCION`, `MERMA`, `AJUSTE_VENTA`, `CONTEO_POSITIVO`, `CONTEO_NEGATIVO` |
 | `EstadoContenedorCodigo` | `DISPONIBLE`, `RESERVADO`, `EN_TRANSITO`, `EN_STANDBY`, `CUARENTENA`, `BLOQUEADO`, `AGOTADO` |
 | `EstadoTransferenciaCodigo` | `BORRADOR`, `CONFIRMADO`, `DESPACHADO`, `EN_TRANSITO`, `RECIBIDO_PARCIAL`, `RECIBIDO_COMPLETO`, `CANCELADO`, `CIERRE_FORZADO` |
 | `TipoReferencia` | `RECEPCION`, `TRANSFERENCIA`, `PICKING`, `AJUSTE`, `ORDEN_COMPRA`, `VENTA`, `ORDEN_PRODUCCION`, `CONTEO_FISICO` |
@@ -75,13 +75,16 @@ util/            → constantes, helpers
 | **Domain** | `PoliticaFEFO` | Selección de contenedores por FEFO. |
 | **Domain** | `PoliticaDeduccionStock` | Specification: valida si se puede deducir stock. |
 | **Comando** | `OperacionService` | Crea TODA operación en el kardex. Punto único obligatorio. |
-| **Comando** | `RecepcionService` | Recepción de inventario. El documento de origen (`OrigenRecepcion`: `OrigenOrdenCompra`, `OrigenProduccion`) valida antes de crear stock y confirma al final; `ORDEN_COMPRA` registra la recepción en Compras con `ComprasAdapterRest`. |
+| **Comando** | `RecepcionService` | Recepción de inventario. El documento de origen (`OrigenRecepcion`: `OrigenOrdenCompra`, `OrigenProduccion`, `OrigenSaldoInicial`) valida antes de crear stock y confirma al final; `ORDEN_COMPRA` registra la recepción en Compras con `ComprasAdapterRest`. |
+| **Comando** | `ComandoUnico` | Idempotencia con `inv_comandos`; `ejecutarSiHayClave` para ajuste, transferencia y conteo (clave opcional); recepción y picking la exigen. |
 | **Comando** | `AjusteInventarioService` | Ajustes +/- de cantidad y precio. |
 | **Comando** | `TransferenciaService` | Traslado por producto (FIFO). |
 | **Comando** | `PickingService` | Picking por requisición, venta o general. |
 | **Comando** | `ConteoFisicoService` | Conteo físico con generación de ajustes. |
 | **Comando** | `BarcodeService` | Genera/valida códigos de barras. |
 | **Consulta** | `StockQueryService` | Consultas de stock (solo lectura, native queries). |
+| **Consulta** | `LecturaQueryService` | Resuelve códigos leídos con estrategias `ResolutorLectura` por tipo (`aplicacion/consulta/lectura/`), siempre por empresa. |
+| **Consulta** | `EtiquetaInventarioService` | Etiquetas ZPL, SVG y PNG; el dibujo con CODE_128 real vive en `infraestructura/etiqueta/` (`RenderizadorEtiqueta`, biblioteca `codigos`). |
 | **Consulta** | `KardexQueryService` | Consultas de kardex/historial. |
 
 ## Archivos de referencia

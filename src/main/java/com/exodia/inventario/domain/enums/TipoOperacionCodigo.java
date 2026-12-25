@@ -7,6 +7,7 @@ import lombok.RequiredArgsConstructor;
 @RequiredArgsConstructor
 public enum TipoOperacionCodigo {
     RECEPCION("RECEPCION", 1),
+    SALDO_INICIAL("SALDO_INICIAL", 1),
     PICKING("PICKING", -1),
     AJUSTE_POSITIVO("AJUSTE_POSITIVO", 1),
     AJUSTE_NEGATIVO("AJUSTE_NEGATIVO", -1),

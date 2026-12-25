@@ -47,6 +47,12 @@ public class ComandoUnico {
         }
     }
 
+    public <T> T ejecutarSiHayClave(long empresa, String operacion, String clave, Object datos,
+                                    Class<T> tipo, Supplier<T> accion) {
+        if (clave == null) return accion.get();
+        return ejecutar(empresa, operacion, clave, datos, tipo, accion);
+    }
+
     public static final class Conflicto extends RuntimeException {}
     public static final class ClaveInvalida extends RuntimeException {}
 }

@@ -1,6 +1,11 @@
 package com.exodia.inventario.aplicacion.consulta.impl;
 
+import com.exodia.codigos.FormatoImagen;
 import com.exodia.inventario.aplicacion.consulta.EtiquetaInventarioService;
+import com.exodia.inventario.aplicacion.consulta.ImagenEtiqueta;
+import com.exodia.inventario.exception.OperacionInvalidaException;
+import com.exodia.inventario.infraestructura.etiqueta.DisenoEtiqueta;
+import com.exodia.inventario.infraestructura.etiqueta.RenderizadorEtiqueta;
 import com.exodia.inventario.aplicacion.consulta.StockQueryService;
 import com.exodia.inventario.domain.modelo.catalogo.Ubicacion;
 import com.exodia.inventario.domain.modelo.contenedor.Contenedor;
@@ -13,6 +18,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -24,6 +30,28 @@ public class EtiquetaInventarioServiceImpl implements EtiquetaInventarioService 
     private final ContenedorRepository contenedorRepository;
     private final UbicacionRepository ubicacionRepository;
     private final StockQueryService stockQueryService;
+    private final List<RenderizadorEtiqueta> renderizadores;
+
+    @Override
+    public ImagenEtiqueta generarImagenContenedor(Long empresaId, Long contenedorId, FormatoImagen formato) {
+        return imagen(generarEtiquetaContenedor(empresaId, contenedorId), formato);
+    }
+
+    @Override
+    public ImagenEtiqueta generarImagenUbicacion(Long empresaId, Long ubicacionId, FormatoImagen formato) {
+        return imagen(generarEtiquetaUbicacion(empresaId, ubicacionId), formato);
+    }
+
+    private ImagenEtiqueta imagen(EtiquetaResponse etiqueta, FormatoImagen formato) {
+        byte[] contenido = renderizador(formato).renderizar(new DisenoEtiqueta(
+                etiqueta.titulo(), etiqueta.subtitulo(), etiqueta.codigoBarras(), etiqueta.detalles()));
+        return new ImagenEtiqueta(contenido, formato.mediaType());
+    }
+
+    private RenderizadorEtiqueta renderizador(FormatoImagen formato) {
+        return renderizadores.stream().filter(r -> r.formato() == formato).findFirst()
+                .orElseThrow(() -> new OperacionInvalidaException("Formato de etiqueta no admitido: " + formato));
+    }
 
     @Override
     public EtiquetaResponse generarEtiquetaContenedor(Long empresaId, Long contenedorId) {
@@ -98,7 +126,8 @@ public class EtiquetaInventarioServiceImpl implements EtiquetaInventarioService 
                 subtitulo,
                 List.copyOf(detalles),
                 construirZpl(titulo, subtitulo, codigoBarras, detalles),
-                construirSvgVistaPrevia(titulo, subtitulo, codigoBarras, detalles));
+                new String(renderizador(FormatoImagen.SVG).renderizar(
+                        new DisenoEtiqueta(titulo, subtitulo, codigoBarras, detalles)), StandardCharsets.UTF_8));
     }
 
     private String construirZpl(String titulo,
@@ -129,60 +158,11 @@ public class EtiquetaInventarioServiceImpl implements EtiquetaInventarioService 
         return zpl.toString();
     }
 
-    private String construirSvgVistaPrevia(String titulo,
-                                           String subtitulo,
-                                           String codigoBarras,
-                                           List<String> detalles) {
-        int altoBase = 270 + (detalles.size() * 24);
-        StringBuilder svg = new StringBuilder();
-        svg.append("<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"600\" height=\"")
-                .append(altoBase)
-                .append("\" viewBox=\"0 0 600 ")
-                .append(altoBase)
-                .append("\">");
-        svg.append("<rect x=\"1\" y=\"1\" width=\"598\" height=\"")
-                .append(altoBase - 2)
-                .append("\" fill=\"#fffdf8\" stroke=\"#1f2937\" stroke-width=\"2\"/>");
-        svg.append("<text x=\"24\" y=\"42\" font-family=\"monospace\" font-size=\"24\" font-weight=\"700\">")
-                .append(escapeXml(titulo))
-                .append("</text>");
-        svg.append("<text x=\"24\" y=\"72\" font-family=\"monospace\" font-size=\"18\">")
-                .append(escapeXml(subtitulo))
-                .append("</text>");
-        svg.append("<rect x=\"24\" y=\"95\" width=\"552\" height=\"80\" fill=\"#f3f4f6\" stroke=\"#111827\" stroke-width=\"1\"/>");
-        svg.append("<text x=\"36\" y=\"143\" font-family=\"monospace\" font-size=\"26\" letter-spacing=\"2\">")
-                .append(escapeXml(codigoBarras))
-                .append("</text>");
-
-        int y = 210;
-        for (String detalle : detalles) {
-            svg.append("<text x=\"24\" y=\"").append(y)
-                    .append("\" font-family=\"monospace\" font-size=\"16\">")
-                    .append(escapeXml(detalle))
-                    .append("</text>");
-            y += 24;
-        }
-
-        svg.append("</svg>");
-        return svg.toString();
-    }
-
     private String escapeZpl(String valor) {
         if (valor == null) {
             return "";
         }
         return valor.replace("^", " ").replace("~", " ");
-    }
-
-    private String escapeXml(String valor) {
-        if (valor == null) {
-            return "";
-        }
-        return valor.replace("&", "&amp;")
-                .replace("<", "&lt;")
-                .replace(">", "&gt;")
-                .replace("\"", "&quot;")
-                .replace("'", "&apos;");
     }
 
     private String formatearDecimal(BigDecimal valor) {

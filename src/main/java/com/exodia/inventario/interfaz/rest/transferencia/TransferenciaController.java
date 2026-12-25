@@ -1,6 +1,8 @@
 package com.exodia.inventario.interfaz.rest.transferencia;
 
 import com.exodia.sesion.EmpresaActual;
+import com.exodia.inventario.aplicacion.comando.ComandoUnico;
+import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.security.access.prepost.PreAuthorize;
 import com.exodia.inventario.aplicacion.comando.TransferenciaService;
 import com.exodia.inventario.interfaz.dto.request.CrearTransferenciaRequest;
@@ -37,19 +39,23 @@ import static com.exodia.inventario.util.InventarioConstantes.TAMANIO_PAGINA_DEF
 @Tag(name = "Transferencias", description = "Transferencias de inventario entre bodegas")
 public class TransferenciaController {
 
+    private final ComandoUnico comandos;
     private final TransferenciaService transferenciaService;
 
     @PostMapping
     @Operation(summary = "Crear transferencia", description = "Crea una transferencia en estado BORRADOR")
     @ApiResponses({
             @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "201", description = "Transferencia creada"),
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "409", description = "Idempotency-Key reutilizada con otro cuerpo"),
             @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "400", description = "Datos invalidos"),
             @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "404", description = "Entidad no encontrada")
     })
     public ResponseEntity<ApiResponse<TransferenciaResponse>> crear(
             @EmpresaActual Long empresaId,
+            @RequestHeader(value = "Idempotency-Key", required = false) String clave,
             @Valid @RequestBody CrearTransferenciaRequest request) {
-        TransferenciaResponse response = transferenciaService.crear(empresaId, request);
+        TransferenciaResponse response = comandos.ejecutarSiHayClave(empresaId, "TRANSFERENCIA", clave, request,
+                TransferenciaResponse.class, () -> transferenciaService.crear(empresaId, request));
         return ResponseEntity.status(HttpStatus.CREATED)
                 .body(ApiResponse.exitoso(response, "Transferencia creada exitosamente"));
     }

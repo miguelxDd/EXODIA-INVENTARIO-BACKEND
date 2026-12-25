@@ -6,6 +6,8 @@ import com.exodia.inventario.domain.servicio.CalculadorCosto;
 import com.exodia.inventario.domain.servicio.CalculadorStock;
 import com.exodia.inventario.domain.servicio.PoliticaFEFO;
 import com.exodia.inventario.domain.servicio.ValidadorEstadoTransferencia;
+import com.exodia.codigos.estandar.Codigos;
+import com.exodia.codigos.GeneradorCodigos;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.scheduling.annotation.EnableAsync;
@@ -19,6 +21,11 @@ import org.springframework.scheduling.annotation.EnableScheduling;
 @EnableAsync
 @EnableScheduling
 public class InventarioConfig {
+
+    @Bean
+    public GeneradorCodigos generadorCodigos() {
+        return Codigos.generador();
+    }
 
     @Bean
     public CalculadorStock calculadorStock() {

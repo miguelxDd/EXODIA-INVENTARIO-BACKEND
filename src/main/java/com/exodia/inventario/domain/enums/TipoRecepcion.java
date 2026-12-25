@@ -10,7 +10,8 @@ public enum TipoRecepcion {
     ORDEN_COMPRA("ORDEN_COMPRA"),
     TRANSFERENCIA("TRANSFERENCIA"),
     PRODUCCION("PRODUCCION"),
-    DEVOLUCION("DEVOLUCION");
+    DEVOLUCION("DEVOLUCION"),
+    SALDO_INICIAL("SALDO_INICIAL");
 
     private final String codigo;
 }

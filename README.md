@@ -227,12 +227,12 @@ Módulos expuestos:
 - `/api/v1/inventario/conversiones`: `POST`
 - `/api/v1/inventario/stock`: `GET /contenedor/{id}`, `GET /barcode/{codigoBarras}`, `GET /producto-bodega`, `GET /consolidado`, `GET /agrupado`, `GET /proximos-a-vencer`, `GET /disponible-fefo`
 - `/api/v1/inventario/kardex`: `GET`
-- `/api/v1/recepciones`: `POST`, `GET/{id}`, `GET`
-- `/api/v1/ajustes`: `POST`, `GET/{id}`, `GET`
+- `/api/v1/recepciones`: `POST` (exige `Idempotency-Key`), `GET/{id}`, `GET`
+- `/api/v1/ajustes`: `POST` (`Idempotency-Key` opcional), `GET/{id}`, `GET`
 - `/api/v1/ventas-ajustes`: `POST`
-- `/api/v1/transferencias`: `POST`, `GET/{id}`, `GET`, `PATCH /{id}/confirmar`, `PATCH /{id}/despachar`, `PATCH /{id}/recibir`, `PATCH /{id}/cancelar`
+- `/api/v1/transferencias`: `POST` (`Idempotency-Key` opcional), `GET/{id}`, `GET`, `PATCH /{id}/confirmar`, `PATCH /{id}/despachar`, `PATCH /{id}/recibir`, `PATCH /{id}/cancelar`
 - `/api/v1/picking`: `POST`, `PATCH /{id}/ejecutar`, `GET/{id}`, `GET`, `PATCH /{id}/cancelar`
-- `/api/v1/conteos`: `POST`, `POST /{id}/lineas`, `PATCH /{id}/aplicar`, `GET/{id}`, `GET`, `PATCH /{id}/cancelar`
+- `/api/v1/conteos`: `POST` (`Idempotency-Key` opcional), `POST /{id}/lineas`, `PATCH /{id}/aplicar`, `GET/{id}`, `GET`, `PATCH /{id}/cancelar`
 - `/api/v1/reservas`: `POST`, `GET/{id}`, `GET /contenedor/{contenedorId}`, `PATCH /{id}/cancelar`
 - `/api/v1/maximos-minimos`: `POST`, `GET/{id}`, `GET?bodegaId=...`, `PATCH/{id}`, `DELETE/{id}/desactivar`
 - `/api/v1/mermas`: `POST`, `GET/{id}`, `GET`
@@ -242,7 +242,15 @@ Módulos expuestos:
 - `/api/v1/movimientos/contenedores`: `POST /{id}/mover`, `POST /{id}/enviar-standby`, `POST /{id}/sacar-standby`
 - `/api/v1/valorizacion`: `POST /foto-costo`, `GET /fotos-costo`
 - `/api/v1/reportes`: `GET /auxiliar-inventario`, `GET /auxiliar-inventario/exportar-csv`, `GET /valorizacion-actual`, `GET /valorizacion-actual/exportar-csv`
-- `/api/v1/etiquetas`: `GET /contenedores/{id}`, `GET /contenedores/{id}/zpl`, `GET /contenedores/{id}/svg`, `GET /ubicaciones/{id}`, `GET /ubicaciones/{id}/zpl`, `GET /ubicaciones/{id}/svg`
+- `/api/v1/etiquetas`: `GET /contenedores/{id}`, `GET /contenedores/{id}/zpl`, `GET /contenedores/{id}/svg`, `GET /contenedores/{id}/png`, `GET /ubicaciones/{id}`, `GET /ubicaciones/{id}/zpl`, `GET /ubicaciones/{id}/svg`, `GET /ubicaciones/{id}/png`
+- `/api/v1/lecturas`: `GET /{codigo}` y `GET ?codigo=` (usa el parámetro si el código lleva `/`)
+
+Detalles de estos contratos:
+
+- **Idempotencia en ajuste, transferencia y conteo**: la cabecera `Idempotency-Key` es opcional para no romper clientes antiguos. Con clave, la misma clave y el mismo cuerpo devuelven el resultado guardado; la misma clave con otro cuerpo responde 409; una clave con formato inválido, 400. Sin clave, cada llamada crea un documento nuevo. Usa el mismo mecanismo (`ComandoUnico`, `inv_comandos`) que recepciones y picking.
+- **Etiquetas**: el SVG y el PNG dibujan un CODE_128 real (biblioteca `codigos`) con el texto legible debajo; el ZPL no cambia. El PNG necesita fuentes en el JRE; sin ellas se entrega solo el código de barras.
+- **Lecturas**: resuelve el código de un lector láser o de cámara a `{ tipo, id, codigo, descripcion, bodegaId?, productoId? }` con `tipo` en `CONTENEDOR`, `UBICACION`, `RECEPCION`, `TRANSFERENCIA`, `PICKING` o `CONTEO`. Cada tipo es una implementación de `ResolutorLectura` (los documentos se reconocen por el prefijo de `BarcodeService`: `REC`, `TRF`, `PKG`, `CNT`) y siempre se filtra por la empresa de la sesión; si ninguna lo reconoce, 404. Una ubicación se busca por código de barras y después por código; si dos bodegas repiten el código, gana la de menor id.
+- **Saldo inicial**: `tipoRecepcion=SALDO_INICIAL` registra saldos de apertura de una migración sin referencia de origen. Genera operaciones `SALDO_INICIAL` (signo +1, migración V417) en lugar de `RECEPCION`, de modo que el kardex distingue la carga inicial.
 
 ## Swagger y OpenAPI
 

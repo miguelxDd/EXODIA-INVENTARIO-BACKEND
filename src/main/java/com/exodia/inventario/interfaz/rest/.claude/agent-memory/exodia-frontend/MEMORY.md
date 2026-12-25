@@ -1,0 +1,1 @@
+- [Karma con Edge en WSL](karma-edge-wsl.md) — receta para ejecutar specs y capturas sin navegador Linux

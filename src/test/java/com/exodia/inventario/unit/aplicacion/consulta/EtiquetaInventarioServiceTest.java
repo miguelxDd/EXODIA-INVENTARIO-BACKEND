@@ -12,15 +12,21 @@ import com.exodia.inventario.domain.modelo.contenedor.Contenedor;
 import com.exodia.inventario.interfaz.dto.response.EtiquetaResponse;
 import com.exodia.inventario.repository.catalogo.UbicacionRepository;
 import com.exodia.inventario.repository.contenedor.ContenedorRepository;
+import com.exodia.codigos.FormatoImagen;
+import com.exodia.codigos.GeneradorCodigos;
+import com.exodia.codigos.estandar.Codigos;
+import com.exodia.inventario.infraestructura.etiqueta.RenderizadorEtiquetaPng;
+import com.exodia.inventario.infraestructura.etiqueta.RenderizadorEtiquetaSvg;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
-import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.util.List;
 import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -35,8 +41,14 @@ class EtiquetaInventarioServiceTest {
     @Mock private UbicacionRepository ubicacionRepository;
     @Mock private StockQueryService stockQueryService;
 
-    @InjectMocks
     private EtiquetaInventarioServiceImpl etiquetaInventarioService;
+
+    @BeforeEach
+    void preparar() {
+        GeneradorCodigos generador = Codigos.generador();
+        etiquetaInventarioService = new EtiquetaInventarioServiceImpl(contenedorRepository, ubicacionRepository,
+                stockQueryService, List.of(new RenderizadorEtiquetaSvg(generador), new RenderizadorEtiquetaPng(generador)));
+    }
 
     @Test
     void deberiaGenerarEtiquetaDeContenedorConZplYSvg() {
@@ -83,7 +95,8 @@ class EtiquetaInventarioServiceTest {
         assertEquals("CONTENEDOR", response.tipoEtiqueta());
         assertEquals("INV000123", response.codigoBarras());
         assertTrue(response.zpl().contains("^FDINV000123^FS"));
-        assertTrue(response.svgVistaPrevia().contains("INV000123"));
+        assertTrue(response.svgVistaPrevia().contains(">INV000123</text>"));
+        assertTrue(response.svgVistaPrevia().split("<rect").length > 20);
         assertTrue(response.detalles().contains("Stock: 12.5"));
     }
 
@@ -110,5 +123,32 @@ class EtiquetaInventarioServiceTest {
 
         assertEquals("UBI-001", response.codigoBarras());
         assertTrue(response.zpl().contains("^FDUBI-001^FS"));
+    }
+
+    @Test
+    void elPngDeLaEtiquetaSeDecodificaComoCode128ConElValorDelContenedor() throws Exception {
+        Empresa empresa = Empresa.builder().codigo("EMP").nombre("Empresa").build();
+        empresa.setId(1L);
+        Bodega bodega = Bodega.builder().empresa(empresa).codigo("BOD1").nombre("Principal").build();
+        bodega.setId(10L);
+        Unidad unidad = Unidad.builder().empresa(empresa).nombre("Unidad").abreviatura("UND").build();
+        Contenedor contenedor = Contenedor.builder().empresa(empresa).codigoBarras("INV000123").productoId(100L)
+                .unidad(unidad).bodega(bodega).build();
+        contenedor.setId(99L);
+        contenedor.setActivo(true);
+        when(contenedorRepository.findById(99L)).thenReturn(Optional.of(contenedor));
+        when(stockQueryService.obtenerStockContenedorPorEmpresa(1L, 99L)).thenReturn(BigDecimal.TEN);
+
+        byte[] png = etiquetaInventarioService.generarImagenContenedor(1L, 99L, FormatoImagen.PNG).contenido();
+
+        java.awt.image.BufferedImage imagen = javax.imageio.ImageIO.read(new java.io.ByteArrayInputStream(png));
+        int[] pixeles = imagen.getRGB(0, 0, imagen.getWidth(), imagen.getHeight(), null, 0, imagen.getWidth());
+        var mapa = new java.util.EnumMap<com.google.zxing.DecodeHintType, Object>(com.google.zxing.DecodeHintType.class);
+        mapa.put(com.google.zxing.DecodeHintType.TRY_HARDER, Boolean.TRUE);
+        mapa.put(com.google.zxing.DecodeHintType.POSSIBLE_FORMATS, List.of(com.google.zxing.BarcodeFormat.CODE_128));
+        var resultado = new com.google.zxing.MultiFormatReader().decode(new com.google.zxing.BinaryBitmap(
+                new com.google.zxing.common.HybridBinarizer(new com.google.zxing.RGBLuminanceSource(
+                        imagen.getWidth(), imagen.getHeight(), pixeles))), mapa);
+        assertEquals("INV000123", resultado.getText());
     }
 }

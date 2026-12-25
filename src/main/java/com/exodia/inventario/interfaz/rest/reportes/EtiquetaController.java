@@ -2,7 +2,10 @@ package com.exodia.inventario.interfaz.rest.reportes;
 
 import com.exodia.sesion.EmpresaActual;
 import org.springframework.security.access.prepost.PreAuthorize;
+import com.exodia.codigos.FormatoImagen;
 import com.exodia.inventario.aplicacion.consulta.EtiquetaInventarioService;
+import com.exodia.inventario.aplicacion.consulta.ImagenEtiqueta;
+import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import com.exodia.inventario.interfaz.dto.response.ApiResponse;
 import com.exodia.inventario.interfaz.dto.response.EtiquetaResponse;
 import io.swagger.v3.oas.annotations.Operation;
@@ -49,8 +52,22 @@ public class EtiquetaController {
                 .body(response.zpl());
     }
 
+    @GetMapping(value = "/contenedores/{contenedorId}/png", produces = MediaType.IMAGE_PNG_VALUE)
+    @Operation(summary = "Exportar etiqueta PNG con codigo de barras de contenedor")
+    @ApiResponses({
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Imagen PNG"),
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "404", description = "Contenedor no encontrado")
+    })
+    public ResponseEntity<byte[]> etiquetaContenedorPng(
+            @EmpresaActual Long empresaId,
+            @PathVariable Long contenedorId) {
+        ImagenEtiqueta imagen = etiquetaInventarioService
+                .generarImagenContenedor(empresaId, contenedorId, FormatoImagen.PNG);
+        return ResponseEntity.ok().contentType(MediaType.IMAGE_PNG).body(imagen.contenido());
+    }
+
     @GetMapping(value = "/contenedores/{contenedorId}/svg", produces = "image/svg+xml")
-    @Operation(summary = "Exportar vista previa SVG de etiqueta de contenedor")
+    @Operation(summary = "Exportar etiqueta SVG con codigo de barras de contenedor")
     public ResponseEntity<String> etiquetaContenedorSvg(
             @EmpresaActual Long empresaId,
             @PathVariable Long contenedorId) {
@@ -85,8 +102,22 @@ public class EtiquetaController {
                 .body(response.zpl());
     }
 
+    @GetMapping(value = "/ubicaciones/{ubicacionId}/png", produces = MediaType.IMAGE_PNG_VALUE)
+    @Operation(summary = "Exportar etiqueta PNG con codigo de barras de ubicacion")
+    @ApiResponses({
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Imagen PNG"),
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "404", description = "Ubicacion no encontrado")
+    })
+    public ResponseEntity<byte[]> etiquetaUbicacionPng(
+            @EmpresaActual Long empresaId,
+            @PathVariable Long ubicacionId) {
+        ImagenEtiqueta imagen = etiquetaInventarioService
+                .generarImagenUbicacion(empresaId, ubicacionId, FormatoImagen.PNG);
+        return ResponseEntity.ok().contentType(MediaType.IMAGE_PNG).body(imagen.contenido());
+    }
+
     @GetMapping(value = "/ubicaciones/{ubicacionId}/svg", produces = "image/svg+xml")
-    @Operation(summary = "Exportar vista previa SVG de etiqueta de ubicacion")
+    @Operation(summary = "Exportar etiqueta SVG con codigo de barras de ubicacion")
     public ResponseEntity<String> etiquetaUbicacionSvg(
             @EmpresaActual Long empresaId,
             @PathVariable Long ubicacionId) {

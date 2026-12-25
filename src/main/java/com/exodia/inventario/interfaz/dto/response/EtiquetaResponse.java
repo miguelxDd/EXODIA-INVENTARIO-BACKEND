@@ -13,5 +13,5 @@ public record EtiquetaResponse(
         @Schema(description = "Subtitulo descriptivo") String subtitulo,
         @Schema(description = "Detalles visibles en la etiqueta") List<String> detalles,
         @Schema(description = "Plantilla ZPL generada") String zpl,
-        @Schema(description = "Vista previa SVG simplificada") String svgVistaPrevia
+        @Schema(description = "SVG de la etiqueta con el codigo de barras real") String svgVistaPrevia
 ) {}
