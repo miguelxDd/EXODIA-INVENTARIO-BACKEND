@@ -226,7 +226,13 @@ public class EtiquetaInventarioServiceImpl implements EtiquetaInventarioService 
         detalles.add("Bodega: " + nodo.getBodega().getNombre());
         detalles.addAll(lineasDeRuta(nodo));
         return new Contenido(nodo.getTipo().name(), nodo.getId(), nodo.getCodigoBarras(), nodo.getCodigo(),
-                nodo.getTipo().getEtiqueta() + " " + nodo.getNombre(), detalles);
+                subtituloNodo(nodo), detalles);
+    }
+
+    private static String subtituloNodo(NodoEstructura nodo) {
+        String tipo = nodo.getTipo().getEtiqueta();
+        String nombre = nodo.getNombre();
+        return nombre.regionMatches(true, 0, tipo, 0, tipo.length()) ? nombre : tipo + " " + nombre;
     }
 
     private List<String> lineasDeRuta(NodoEstructura nodo) {
