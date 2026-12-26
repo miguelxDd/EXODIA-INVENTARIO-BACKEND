@@ -23,5 +23,13 @@ public record OperacionResponse(
     @Schema(description = "Tipo de referencia") String tipoReferencia,
     @Schema(description = "ID de la referencia") Long referenciaId,
     @Schema(description = "Comentarios") String comentarios,
-    @Schema(description = "Fecha de la operacion") OffsetDateTime fechaOperacion
-) {}
+    @Schema(description = "Fecha de la operacion") OffsetDateTime fechaOperacion,
+    @Schema(description = "Costo unitario aplicado, por unidad base") BigDecimal costoUnitario,
+    @Schema(description = "Importe a costo, con signo") BigDecimal importeCosto
+) {
+    public OperacionResponse conCosto(BigDecimal unitario, BigDecimal importe) {
+        return new OperacionResponse(id, contenedorId, codigoBarras, productoId, bodegaId, ubicacionId, unidadId,
+                tipoOperacionCodigo, cantidad, precioUnitario, numeroLote, fechaVencimiento, tipoReferencia,
+                referenciaId, comentarios, fechaOperacion, unitario, importe);
+    }
+}

@@ -88,6 +88,13 @@ util/            → constantes, helpers
 | **Comando** | `EstructuraService`, `GeneracionEstructuraService`, `FabricaNodos` | Árbol físico de la bodega (`inv_nodos_estructura`, V418): zona, pasillo, estante y nivel con código y código de barras. `FabricaNodos` es el único que crea nodos; `PoliticaJerarquiaEstructura` y `EstrategiaCodigoEstructura` (domain/politica) son sustituibles; `VerificadorCodigoLibre` usa la cadena de lecturas para evitar choques de códigos; `UbicacionNodoAsignador` enlaza ubicaciones y resuelve rutas en texto. Generación masiva idempotente (tope 5000). Lecturas `ZONA`, `PASILLO`, `ESTANTE`, `NIVEL` vía `ResolutorNodoEstructura` (uno por tipo, en `EstructuraConfig`). Error propio `INV-014` (409). |
 | **Consulta** | `KardexQueryService` | Consultas de kardex/historial. |
 
+## Costeo y registro de control
+
+- `OperacionService.crearOperacion()` valoriza con `CosteoService`: bloquea (empresa, producto) con candado de transacción. Si un caso de uso bloquea contenedores, llama antes a `costeo.bloquear` con todos los productos, después de los contenedores.
+- `inv_costos_operacion`, `inv_registro_control` e `inv_documentos_respaldo` son de solo inserción; el correlativo se asigna al confirmar la transacción (sin huecos).
+- Un tipo de operación nuevo se clasifica en `ClaseCosto`.
+- La fecha del movimiento sale de `RelojInventario` (zona `America/El_Salvador`).
+
 ## Archivos de referencia
 
 - `.github/AGENTS.md` → **reglas completas** de arquitectura, concurrencia, performance, testing.

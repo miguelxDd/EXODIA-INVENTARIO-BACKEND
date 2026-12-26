@@ -16,5 +16,11 @@ public record CrearRecepcionRequest(
     @Schema(description = "ID de la referencia de origen (orden de compra, transferencia, etc.)") Long referenciaOrigenId,
     @Schema(description = "ID del proveedor") Long proveedorId,
     @Size(max = 2000) @Schema(description = "Comentarios") String comentarios,
-    @NotEmpty @Valid @Schema(description = "Lineas de la recepcion") List<@NotNull RecepcionLineaRequest> lineas
-) {}
+    @NotEmpty @Valid @Schema(description = "Lineas de la recepcion") List<@NotNull RecepcionLineaRequest> lineas,
+    @Valid @Schema(description = "Documento de respaldo (art. 142-A)") DocumentoRequest documento
+) {
+    public CrearRecepcionRequest(Long bodegaId, String tipoRecepcion, Long referenciaOrigenId, Long proveedorId,
+                                 String comentarios, List<RecepcionLineaRequest> lineas) {
+        this(bodegaId, tipoRecepcion, referenciaOrigenId, proveedorId, comentarios, lineas, null);
+    }
+}

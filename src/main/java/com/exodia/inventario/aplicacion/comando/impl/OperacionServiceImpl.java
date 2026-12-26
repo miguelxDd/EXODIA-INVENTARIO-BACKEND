@@ -1,6 +1,10 @@
 package com.exodia.inventario.aplicacion.comando.impl;
 
 import com.exodia.inventario.aplicacion.comando.OperacionService;
+import com.exodia.inventario.aplicacion.comando.costeo.CosteoService;
+import com.exodia.inventario.aplicacion.comando.costeo.DatosValoracion;
+import com.exodia.inventario.aplicacion.comando.costeo.RelojInventario;
+import com.exodia.inventario.domain.enums.ClaseCosto;
 import com.exodia.inventario.domain.enums.TipoOperacionCodigo;
 import com.exodia.inventario.domain.enums.TipoReferencia;
 import com.exodia.inventario.domain.modelo.catalogo.TipoOperacion;
@@ -16,6 +20,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
+import java.time.OffsetDateTime;
+import java.util.List;
 
 /**
  * Implementacion del servicio central de operaciones del kardex.
@@ -30,6 +36,8 @@ public class OperacionServiceImpl implements OperacionService {
     private final TipoOperacionRepository tipoOperacionRepository;
     private final CalculadorStock calculadorStock;
     private final ActualizadorEstadoContenedor estadoContenedor;
+    private final CosteoService costeo;
+    private final RelojInventario reloj;
 
     @Override
     @Transactional
@@ -40,6 +48,20 @@ public class OperacionServiceImpl implements OperacionService {
                                      TipoReferencia tipoReferencia,
                                      Long referenciaId,
                                      Long referenciaLineaId) {
+        return crearOperacion(contenedor, tipoCodigo, cantidad, comentarios, tipoReferencia, referenciaId,
+                referenciaLineaId, DatosValoracion.ninguno());
+    }
+
+    @Override
+    @Transactional
+    public Operacion crearOperacion(Contenedor contenedor,
+                                     TipoOperacionCodigo tipoCodigo,
+                                     BigDecimal cantidad,
+                                     String comentarios,
+                                     TipoReferencia tipoReferencia,
+                                     Long referenciaId,
+                                     Long referenciaLineaId,
+                                     DatosValoracion datos) {
 
         validarParametros(contenedor, tipoCodigo, cantidad);
 
@@ -48,6 +70,11 @@ public class OperacionServiceImpl implements OperacionService {
                         "Tipo de operacion no encontrado en catalogo: " + tipoCodigo.getCodigo()));
 
         BigDecimal cantidadConSigno = calculadorStock.aplicarSigno(cantidad, tipoCodigo.getSigno());
+
+        if (ClaseCosto.de(tipoCodigo) != ClaseCosto.INTERNO) {
+            costeo.bloquear(contenedor.getEmpresa().getId(), List.of(contenedor.getProductoId()));
+        }
+        OffsetDateTime ahora = reloj.ahora();
 
         Operacion operacion = Operacion.builder()
                 .empresa(contenedor.getEmpresa())
@@ -67,9 +94,11 @@ public class OperacionServiceImpl implements OperacionService {
                 .referenciaId(referenciaId)
                 .referenciaLineaId(referenciaLineaId)
                 .comentarios(comentarios)
+                .fechaOperacion(ahora)
                 .build();
 
         operacion = operacionRepository.save(operacion);
+        costeo.valorizar(operacion, tipoCodigo, cantidad, datos, RelojInventario.fecha(ahora));
         estadoContenedor.sincronizar(contenedor);
 
         log.info("Operacion {} creada: tipo={}, contenedor={}, cantidad={}, barcode={}",

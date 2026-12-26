@@ -14,6 +14,8 @@ public interface MermaService {
                                                  java.math.BigDecimal cantidadMerma,
                                                  String comentarios);
 
+    java.math.BigDecimal sugerir(Long empresaId, Long productoId, Long bodegaId, java.math.BigDecimal cantidad);
+
     MermaResponse obtenerPorId(Long empresaId, Long mermaId);
 
     Page<MermaResponse> listarPorEmpresa(Long empresaId, Pageable pageable);

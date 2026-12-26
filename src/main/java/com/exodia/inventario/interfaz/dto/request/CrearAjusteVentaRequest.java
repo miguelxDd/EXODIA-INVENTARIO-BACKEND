@@ -13,5 +13,12 @@ public record CrearAjusteVentaRequest(
     @Schema(description = "ID de la bodega origen") @NotNull Long bodegaId,
     @Schema(description = "ID de la venta/factura origen") @NotNull @jakarta.validation.constraints.Positive Long ventaId,
     @Schema(description = "Comentarios del ajuste") @Size(max = 2000) String comentarios,
-    @Schema(description = "Lineas del ajuste") @NotEmpty @Valid List<@NotNull AjusteVentaLineaRequest> lineas
-) {}
+    @Schema(description = "Lineas del ajuste") @NotEmpty @Valid List<@NotNull AjusteVentaLineaRequest> lineas,
+    @Valid @Schema(description = "Documento de respaldo (DTE de la venta)") DocumentoRequest documento,
+    @Schema(description = "Cliente de la venta") Long terceroId
+) {
+    public CrearAjusteVentaRequest(Long bodegaId, Long ventaId, String comentarios,
+                                   List<AjusteVentaLineaRequest> lineas) {
+        this(bodegaId, ventaId, comentarios, lineas, null, null);
+    }
+}

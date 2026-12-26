@@ -72,6 +72,7 @@ public class PickingServiceImpl implements PickingService {
     private final ApplicationEventPublisher eventPublisher;
     private final FiltroVendible filtroVendible;
     private final ReservasDeReferencia reservas;
+    private final com.exodia.inventario.aplicacion.comando.costeo.CosteoService costeo;
 
     @Override
     @Transactional
@@ -153,6 +154,7 @@ public class PickingServiceImpl implements PickingService {
         var libro = reservas.abrir(empresaId, orden.getTipoReferencia(), orden.getReferenciaId());
 
         bloquearCandidatos(orden, libro);
+        costeo.bloquear(empresaId, orden.getLineas().stream().map(PickingLinea::getProductoId).toList());
 
         for (PickingLinea linea : orden.getLineas()) {
             procesarLineaPicking(orden, linea, libro);

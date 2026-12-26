@@ -1,14 +1,12 @@
 package com.exodia.inventario.aplicacion.consulta.impl;
 
 import com.exodia.inventario.aplicacion.consulta.ReporteInventarioService;
-import com.exodia.inventario.aplicacion.consulta.StockQueryService;
 import com.exodia.inventario.domain.modelo.contenedor.Operacion;
 import com.exodia.inventario.exception.OperacionInvalidaException;
 import com.exodia.inventario.interfaz.dto.response.AuxiliarInventarioMovimientoResponse;
 import com.exodia.inventario.interfaz.dto.response.AuxiliarInventarioResponse;
 import com.exodia.inventario.interfaz.dto.response.ValorizacionActualResponse;
 import com.exodia.inventario.repository.contenedor.OperacionRepository;
-import com.exodia.inventario.repository.projection.ProductoBodegaStockProjection;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -16,7 +14,6 @@ import org.springframework.transaction.annotation.Transactional;
 import java.math.BigDecimal;
 import java.time.OffsetDateTime;
 import java.util.ArrayList;
-import java.util.Comparator;
 import java.util.List;
 
 @Service
@@ -25,7 +22,8 @@ import java.util.List;
 public class ReporteInventarioServiceImpl implements ReporteInventarioService {
 
     private final OperacionRepository operacionRepository;
-    private final StockQueryService stockQueryService;
+    private final com.exodia.inventario.repository.costeo.ExistenciasFechaRepository existencias;
+    private final com.exodia.inventario.aplicacion.comando.costeo.RelojInventario reloj;
 
     @Override
     public AuxiliarInventarioResponse generarAuxiliarInventario(Long empresaId,
@@ -144,27 +142,9 @@ public class ReporteInventarioServiceImpl implements ReporteInventarioService {
     public List<ValorizacionActualResponse> obtenerValorizacionActual(Long empresaId,
                                                                       Long bodegaId,
                                                                       Long productoId) {
-        List<ProductoBodegaStockProjection> stocks = stockQueryService
-                .obtenerStockPorProductoBodega(empresaId, bodegaId, productoId);
-
-        return stocks.stream()
-                .filter(stock -> stock.getStockCantidad() != null
-                        && stock.getStockCantidad().compareTo(BigDecimal.ZERO) > 0)
-                .map(stock -> {
-                    BigDecimal costoUnitario = stockQueryService.obtenerCostoPromedioPonderado(
-                            empresaId, stock.getProductoId(), stock.getBodegaId());
-                    BigDecimal costoTotal = stock.getStockCantidad().multiply(costoUnitario);
-                    return new ValorizacionActualResponse(
-                            stock.getProductoId(),
-                            stock.getBodegaId(),
-                            stock.getUnidadId(),
-                            stock.getStockCantidad(),
-                            costoUnitario,
-                            costoTotal);
-                })
-                .sorted(Comparator
-                        .comparing(ValorizacionActualResponse::bodegaId, Comparator.nullsLast(Long::compareTo))
-                        .thenComparing(ValorizacionActualResponse::productoId, Comparator.nullsLast(Long::compareTo)))
+        return existencias.porBodega(empresaId, reloj.hoy(), bodegaId, productoId).stream()
+                .map(e -> new ValorizacionActualResponse(e.productoId(), e.bodegaId(), e.unidadId(), e.cantidad(),
+                        e.costoUnitario(), e.cantidad().multiply(e.costoUnitario())))
                 .toList();
     }
 

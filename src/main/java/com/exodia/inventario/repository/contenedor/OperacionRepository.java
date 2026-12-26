@@ -167,28 +167,14 @@ public interface OperacionRepository extends JpaRepository<Operacion, Long> {
             @Param("bodegaId") Long bodegaId,
             @Param("fechaDesde") OffsetDateTime fechaDesde);
 
-    // ── Costo promedio ponderado por producto + bodega (native) ───────────────────
+    /** Costo vigente del libro de costos; es por empresa, no por bodega. */
     @Query(value = """
-            SELECT COALESCE(
-                SUM(sub.precio_unitario * sub.stock) / NULLIF(SUM(sub.stock), 0),
-                0
-            )
-            FROM (
-                SELECT c.precio_unitario,
-                       COALESCE(SUM(o.cantidad), 0) AS stock
-                FROM inv_contenedores c
-                LEFT JOIN inv_operaciones o ON o.contenedor_id = c.id AND o.activo = true
-                WHERE c.empresa_id = :empresaId
-                  AND c.producto_id = :productoId
-                  AND c.bodega_id = :bodegaId
-                  AND c.activo = true
-                GROUP BY c.id, c.precio_unitario
-                HAVING COALESCE(SUM(o.cantidad), 0) > 0
-            ) sub
+            SELECT COALESCE((SELECT CASE WHEN cantidad > 0 THEN importe / cantidad ELSE ultimo_costo END
+                             FROM inv_costos_producto
+                             WHERE empresa_id = :empresaId AND producto_id = :productoId), 0)
             """, nativeQuery = true)
     BigDecimal obtenerCostoPromedioPonderado(@Param("empresaId") Long empresaId,
-                                             @Param("productoId") Long productoId,
-                                             @Param("bodegaId") Long bodegaId);
+                                             @Param("productoId") Long productoId);
 
     // ── Contenedores disponibles FEFO (native) ───────────────────────────────────
     @Query(value = """

@@ -78,6 +78,9 @@ class VentaAjusteServiceTest {
     @Mock private com.exodia.inventario.repository.contenedor.LoteRepository loteRepository;
     @Mock private com.exodia.inventario.repository.contenedor.ReservaRepository reservaRepository;
 
+    @Mock private com.exodia.inventario.aplicacion.comando.costeo.CosteoService costeo;
+    @Mock private com.exodia.inventario.aplicacion.comando.RespaldoService respaldos;
+
     @InjectMocks
     private VentaAjusteServiceImpl ventaAjusteService;
 

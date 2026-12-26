@@ -20,6 +20,10 @@ public interface RecepcionMapper {
     @Mapping(source = "contenedor.codigoBarras", target = "codigoBarras")
     @Mapping(source = "unidad.id", target = "unidadId")
     @Mapping(source = "ubicacion.id", target = "ubicacionId")
+    @Mapping(source = "contenedor.numeroSerie", target = "numeroSerie")
+    @Mapping(source = "contenedor.marcaId", target = "marcaId")
+    @Mapping(source = "contenedor.origenId", target = "origenId")
+    @Mapping(source = "contenedor.infoGarantia", target = "infoGarantia")
     RecepcionLineaResponse toLineaResponse(RecepcionLinea linea);
 
     List<RecepcionLineaResponse> toLineaResponseList(List<RecepcionLinea> lineas);

@@ -39,6 +39,7 @@ public class StockController {
 
     private final StockQueryService stockQueryService;
     private final StockMapper stockMapper;
+    private final com.exodia.inventario.aplicacion.consulta.CostoQueryService costos;
 
     @GetMapping("/contenedor/{contenedorId}")
     @Operation(summary = "Stock de un contenedor", description = "Obtiene el stock total calculado de un contenedor")
@@ -110,7 +111,8 @@ public class StockController {
             @RequestParam(required = false) Long productoId) {
         List<ProductoBodegaStockProjection> projections =
                 stockQueryService.obtenerStockPorProductoBodega(empresaId, bodegaId, productoId);
-        List<ProductoBodegaStockResponse> response = stockMapper.toProductoBodegaResponseList(projections);
+        List<ProductoBodegaStockResponse> response = costos.conCostoPromedio(empresaId,
+                stockMapper.toProductoBodegaResponseList(projections));
         return ResponseEntity.ok(ApiResponse.exitoso(response));
     }
 

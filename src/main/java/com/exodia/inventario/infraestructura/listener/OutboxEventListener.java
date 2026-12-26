@@ -1,5 +1,11 @@
 package com.exodia.inventario.infraestructura.listener;
 
+import com.fasterxml.jackson.core.type.TypeReference;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import java.math.BigDecimal;
+import java.util.LinkedHashMap;
+import java.util.Map;
+
 import com.exodia.inventario.domain.evento.ConteoAplicadoEvent;
 import com.exodia.inventario.domain.evento.ConversionInventarioRealizadaEvent;
 import com.exodia.inventario.domain.evento.InventarioRecibidoEvent;
@@ -21,6 +27,8 @@ import org.springframework.transaction.event.TransactionalEventListener;
 public class OutboxEventListener {
 
     private final OutboxService outboxService;
+    private final MontoValorizado montos;
+    private final ObjectMapper objectMapper;
 
     @TransactionalEventListener(phase = TransactionPhase.BEFORE_COMMIT)
     public void onInventarioRecibido(InventarioRecibidoEvent event) {
@@ -85,6 +93,13 @@ public class OutboxEventListener {
                            Long aggregateId,
                            String eventType,
                            Object payload) {
-        outboxService.registrar(empresaId, aggregateType, aggregateId, eventType, payload, null);
+        BigDecimal monto = montos.de(payload);
+        Object cuerpo = payload;
+        if (monto != null) {
+            Map<String, Object> conMonto = objectMapper.convertValue(payload, new TypeReference<LinkedHashMap<String, Object>>() {});
+            conMonto.put("monto", monto);
+            cuerpo = conMonto;
+        }
+        outboxService.registrar(empresaId, aggregateType, aggregateId, eventType, cuerpo, null);
     }
 }

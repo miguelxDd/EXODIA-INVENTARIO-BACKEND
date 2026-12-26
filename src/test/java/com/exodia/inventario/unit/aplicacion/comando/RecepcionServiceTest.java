@@ -69,6 +69,13 @@ class RecepcionServiceTest {
     @Mock private RecepcionMapper recepcionMapper;
     @Mock private ApplicationEventPublisher eventPublisher;
 
+    @Mock private com.exodia.inventario.aplicacion.comando.costeo.CosteoService costeo;
+    @Mock private com.exodia.inventario.aplicacion.comando.RespaldoService respaldos;
+    @Mock private com.exodia.inventario.infraestructura.integracion.TerceroAdapter terceros;
+    @org.mockito.Spy private com.exodia.inventario.aplicacion.comando.costeo.ClasificadorOrigenCosto clasificador = new com.exodia.inventario.aplicacion.comando.costeo.ClasificadorOrigenCosto();
+    @Mock private com.exodia.inventario.aplicacion.comando.VerificadorCodigoLibre codigos;
+    @Mock private com.exodia.inventario.aplicacion.comando.ConfiguracionEmpresaService configuracionEmpresa;
+
     @InjectMocks
     private RecepcionServiceImpl recepcionService;
 
@@ -122,7 +129,7 @@ class RecepcionServiceTest {
             return c;
         });
         when(operacionService.crearOperacion(any(), eq(TipoOperacionCodigo.RECEPCION),
-                any(), any(), eq(TipoReferencia.RECEPCION), any(), any()))
+                any(), any(), eq(TipoReferencia.RECEPCION), any(), any(), any()))
                 .thenReturn(Operacion.builder().build());
         when(recepcionRepository.save(any(Recepcion.class))).thenAnswer(inv -> {
             Recepcion r = inv.getArgument(0);
@@ -138,7 +145,7 @@ class RecepcionServiceTest {
         assertNotNull(response);
         assertEquals("REC00000001", response.numeroRecepcion());
         verify(operacionService).crearOperacion(any(), eq(TipoOperacionCodigo.RECEPCION),
-                any(), any(), eq(TipoReferencia.RECEPCION), any(), any());
+                any(), any(), eq(TipoReferencia.RECEPCION), any(), any(), any());
         verifyNoInteractions(mermaService);
         verify(eventPublisher).publishEvent(any(Object.class));
     }
@@ -171,7 +178,7 @@ class RecepcionServiceTest {
             return c;
         });
         when(operacionService.crearOperacion(any(), eq(TipoOperacionCodigo.RECEPCION),
-                any(), any(), eq(TipoReferencia.RECEPCION), any(), any()))
+                any(), any(), eq(TipoReferencia.RECEPCION), any(), any(), any()))
                 .thenReturn(Operacion.builder().build());
         when(recepcionRepository.save(any(Recepcion.class))).thenAnswer(inv -> {
             Recepcion r = inv.getArgument(0);
@@ -215,7 +222,7 @@ class RecepcionServiceTest {
         OrigenRecepcion origen = mock(OrigenRecepcion.class);
         when(origen.tipo()).thenReturn(com.exodia.inventario.domain.enums.TipoRecepcion.ORDEN_COMPRA);
         when(origen.tipoOperacion()).thenReturn(com.exodia.inventario.domain.enums.TipoOperacionCodigo.RECEPCION);
-        when(origen.preparar(eq(1L), any())).thenReturn(9L);
+        when(origen.preparar(eq(1L), any())).thenReturn(OrigenRecepcion.Preparacion.de(9L));
         origenes.add(origen);
 
         RecepcionLineaRequest lineaReq = new RecepcionLineaRequest(
@@ -240,7 +247,7 @@ class RecepcionServiceTest {
             return c;
         });
         when(operacionService.crearOperacion(any(), eq(TipoOperacionCodigo.RECEPCION),
-                any(), any(), eq(TipoReferencia.RECEPCION), any(), any()))
+                any(), any(), eq(TipoReferencia.RECEPCION), any(), any(), any()))
                 .thenReturn(Operacion.builder().build());
         when(recepcionRepository.save(any(Recepcion.class))).thenAnswer(inv -> {
             Recepcion r = inv.getArgument(0);
@@ -256,7 +263,7 @@ class RecepcionServiceTest {
         var orden = inOrder(origen, productoAdapter, operacionService, eventPublisher);
         orden.verify(origen).preparar(1L, request);
         orden.verify(productoAdapter).verificar(eq(1L), any(), eq(java.util.Set.of(9L)));
-        orden.verify(operacionService).crearOperacion(any(), any(), any(), any(), any(), any(), any());
+        orden.verify(operacionService).crearOperacion(any(), any(), any(), any(), any(), any(), any(), any());
         orden.verify(origen).confirmar(1L, "clave-0001", request, 9L);
         orden.verify(eventPublisher).publishEvent(any(Object.class));
     }

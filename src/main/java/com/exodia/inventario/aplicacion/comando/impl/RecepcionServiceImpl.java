@@ -5,6 +5,14 @@ import com.exodia.inventario.aplicacion.comando.LoteService;
 import com.exodia.inventario.aplicacion.comando.MermaService;
 import com.exodia.inventario.aplicacion.comando.OperacionService;
 import com.exodia.inventario.aplicacion.comando.RecepcionService;
+import com.exodia.inventario.aplicacion.comando.ConfiguracionEmpresaService;
+import com.exodia.inventario.aplicacion.comando.RespaldoService;
+import com.exodia.inventario.aplicacion.comando.VerificadorCodigoLibre;
+import com.exodia.inventario.aplicacion.comando.costeo.ClasificadorOrigenCosto;
+import com.exodia.inventario.aplicacion.comando.costeo.CosteoService;
+import com.exodia.inventario.aplicacion.comando.costeo.DatosValoracion;
+import com.exodia.inventario.domain.enums.ReferenciaRespaldo;
+import com.exodia.inventario.infraestructura.integracion.TerceroAdapter;
 import com.exodia.inventario.aplicacion.comando.origen.OrigenRecepcion;
 import com.exodia.inventario.infraestructura.integracion.ProductoAdapter;
 import com.exodia.inventario.repository.extension.ConfiguracionProductoRepository;
@@ -46,6 +54,8 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.Map;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicInteger;
 
@@ -72,6 +82,12 @@ public class RecepcionServiceImpl implements RecepcionService {
     private final List<OrigenRecepcion> origenes;
     private final RecepcionMapper recepcionMapper;
     private final ApplicationEventPublisher eventPublisher;
+    private final CosteoService costeo;
+    private final RespaldoService respaldos;
+    private final TerceroAdapter terceros;
+    private final ClasificadorOrigenCosto clasificador;
+    private final VerificadorCodigoLibre codigos;
+    private final ConfiguracionEmpresaService configuracionEmpresa;
 
     @Override
     @Transactional
@@ -86,7 +102,8 @@ public class RecepcionServiceImpl implements RecepcionService {
 
         TipoRecepcion tipoRecepcion = TipoRecepcion.valueOf(request.tipoRecepcion());
         OrigenRecepcion origen = origenDe(tipoRecepcion);
-        Long proveedorRecepcion = origen.preparar(empresaId, request);
+        OrigenRecepcion.Preparacion preparacion = origen.preparar(empresaId, request);
+        Long proveedorRecepcion = preparacion.proveedorId();
 
         var proveedores = new java.util.HashSet<Long>();
         if (proveedorRecepcion != null) proveedores.add(proveedorRecepcion);
@@ -103,6 +120,11 @@ public class RecepcionServiceImpl implements RecepcionService {
                 .orElseThrow(() -> new OperacionInvalidaException(
                         "Estado DISPONIBLE no encontrado en catalogo"));
 
+        Map<Long, TerceroAdapter.Tercero> fichas = new HashMap<>();
+        var porDescribir = new java.util.HashSet<>(proveedores);
+        if (preparacion.clienteId() != null) porDescribir.add(preparacion.clienteId());
+        porDescribir.forEach(id -> terceros.describir(empresaId, id).ifPresent(t -> fichas.put(id, t)));
+
         // Generar numero de recepcion
         String numeroRecepcion = generarNumeroRecepcion(empresaId);
 
@@ -118,6 +140,13 @@ public class RecepcionServiceImpl implements RecepcionService {
 
         recepcion = recepcionRepository.save(recepcion);
 
+        request.lineas().stream()
+                .filter(l -> l.codigoBarras() != null && !Boolean.TRUE.equals(l.codigoNuevo()))
+                .map(RecepcionLineaRequest::codigoBarras).sorted()
+                .forEach(c -> contenedorRepository.findByEmpresaIdAndCodigoBarras(empresaId, c)
+                        .ifPresent(x -> contenedorRepository.findByIdForUpdate(x.getId())));
+        costeo.bloquear(empresaId, request.lineas().stream().map(RecepcionLineaRequest::productoId).toList());
+
         List<Long> contenedorIds = new ArrayList<>();
         List<Long> productoIds = new ArrayList<>();
         AtomicInteger lineaNum = new AtomicInteger(0);
@@ -125,8 +154,9 @@ public class RecepcionServiceImpl implements RecepcionService {
         for (RecepcionLineaRequest lineaReq : request.lineas()) {
             lineaNum.incrementAndGet();
             RecepcionLinea linea = procesarLinea(
-                    recepcion, empresa, bodega, estadoDisponible, lineaReq, proveedorRecepcion,
-                    origen.tipoOperacion());
+                    recepcion, empresa, bodega, estadoDisponible, lineaReq, preparacion,
+                    origen.tipoOperacion(), fichas,
+                    request.documento() == null ? null : request.documento().tipo());
             recepcion.getLineas().add(linea);
             contenedorIds.add(linea.getContenedor().getId());
             productoIds.add(lineaReq.productoId());
@@ -136,6 +166,8 @@ public class RecepcionServiceImpl implements RecepcionService {
 
         log.info("Recepcion {} creada con {} lineas en bodega {} para empresa {}",
                 numeroRecepcion, request.lineas().size(), bodega.getCodigo(), empresaId);
+
+        respaldos.registrar(empresaId, ReferenciaRespaldo.RECEPCION, recepcion.getId(), request.documento(), null);
 
         origen.confirmar(empresaId, claveComando, request, proveedorRecepcion);
 
@@ -166,8 +198,10 @@ public class RecepcionServiceImpl implements RecepcionService {
 
     private RecepcionLinea procesarLinea(Recepcion recepcion, Empresa empresa, Bodega bodega,
                                          EstadoContenedor estadoDisponible,
-                                         RecepcionLineaRequest lineaReq, Long proveedorIdHeader,
-                                         TipoOperacionCodigo tipoOperacion) {
+                                         RecepcionLineaRequest lineaReq, OrigenRecepcion.Preparacion preparacion,
+                                         TipoOperacionCodigo tipoOperacion,
+                                         Map<Long, TerceroAdapter.Tercero> fichas,
+                                         String documentoTipo) {
 
         Unidad unidad = unidadRepository.findById(lineaReq.unidadId())
                 .filter(u -> u.getEmpresa().getId().equals(empresa.getId()))
@@ -178,11 +212,19 @@ public class RecepcionServiceImpl implements RecepcionService {
                 .filter(u -> u.getBodega().getId().equals(bodega.getId()))
                 .orElseThrow(() -> new EntidadNoEncontradaException("Ubicacion", lineaReq.ubicacionId()));
 
-        Long proveedorId = lineaReq.proveedorId() != null ? lineaReq.proveedorId() : proveedorIdHeader;
+        Long proveedorId = lineaReq.proveedorId() != null ? lineaReq.proveedorId() : preparacion.proveedorId();
         BigDecimal precioUnitario = lineaReq.precioUnitario() != null
                 ? lineaReq.precioUnitario() : BigDecimal.ZERO;
+        BigDecimal precioOrigen = preparacion.costos().get(lineaReq.productoId());
+        if (precioOrigen != null && (preparacion.costoObligatorio() || precioUnitario.signum() == 0)) {
+            precioUnitario = precioOrigen;
+        }
         BigDecimal cantidadMerma = lineaReq.cantidadMerma() != null
                 ? lineaReq.cantidadMerma() : BigDecimal.ZERO;
+        if (lineaReq.cantidadMerma() == null && Boolean.TRUE.equals(lineaReq.aplicarMermaSugerida())) {
+            cantidadMerma = mermaService.sugerir(empresa.getId(), lineaReq.productoId(), bodega.getId(),
+                    lineaReq.cantidad());
+        }
 
         if (cantidadMerma.compareTo(lineaReq.cantidad()) > 0) {
             throw new OperacionInvalidaException(String.format(
@@ -225,7 +267,16 @@ public class RecepcionServiceImpl implements RecepcionService {
         boolean barcodeGenerado;
         boolean barcodeReutilizado;
 
-        if (lineaReq.codigoBarras() != null && !lineaReq.codigoBarras().isBlank()) {
+        boolean conCodigo = lineaReq.codigoBarras() != null && !lineaReq.codigoBarras().isBlank();
+        boolean codigoNuevo = Boolean.TRUE.equals(lineaReq.codigoNuevo());
+        if (codigoNuevo && !conCodigo) {
+            throw new OperacionInvalidaException("codigoNuevo requiere codigoBarras");
+        }
+        if (conCodigo && !codigoNuevo) {
+            if (Boolean.FALSE.equals(configuracionEmpresa.obtenerEntidadOCrear(empresa.getId()).getReusarCodigo())) {
+                throw new OperacionInvalidaException(
+                        "La empresa no permite reutilizar codigos de barras: deje la linea sin codigo");
+            }
             // Reutilizar contenedor existente
             contenedor = contenedorRepository
                     .findByEmpresaIdAndCodigoBarras(empresa.getId(), lineaReq.codigoBarras())
@@ -281,7 +332,8 @@ public class RecepcionServiceImpl implements RecepcionService {
             barcodeReutilizado = true;
         } else {
             // Generar nuevo contenedor con barcode
-            String barcode = barcodeService.generarBarcode(empresa.getId());
+            String barcode = codigoNuevo ? validarCodigoPropio(empresa.getId(), lineaReq.codigoBarras())
+                    : barcodeService.generarBarcode(empresa.getId());
             contenedor = Contenedor.builder()
                     .empresa(empresa)
                     .codigoBarras(barcode)
@@ -295,12 +347,21 @@ public class RecepcionServiceImpl implements RecepcionService {
                     .numeroLote(lineaReq.numeroLote())
                     .fechaVencimiento(lineaReq.fechaVencimiento() != null || lote == null
                             ? lineaReq.fechaVencimiento() : lote.getFechaVencimiento())
+                    .numeroSerie(lineaReq.numeroSerie())
+                    .marcaId(lineaReq.marcaId())
+                    .origenId(lineaReq.origenId())
+                    .infoGarantia(lineaReq.infoGarantia())
                     .estado(estadoDisponible)
                     .build();
             contenedor = contenedorRepository.save(contenedor);
-            barcodeGenerado = true;
+            barcodeGenerado = !codigoNuevo;
             barcodeReutilizado = false;
         }
+
+        // En una devolucion la contraparte es el cliente; en el resto, el proveedor.
+        Long terceroId = preparacion.clienteId() != null ? preparacion.clienteId() : proveedorId;
+        TerceroAdapter.Tercero tercero = terceroId == null ? null : fichas.get(terceroId);
+        BigDecimal costo = precioUnitario.signum() > 0 ? precioUnitario : contenedor.getPrecioUnitario();
 
         // Crear operacion RECEPCION en el kardex
         Operacion operacion = operacionService.crearOperacion(
@@ -310,7 +371,11 @@ public class RecepcionServiceImpl implements RecepcionService {
                 "Recepcion " + recepcion.getNumeroRecepcion(),
                 TipoReferencia.RECEPCION,
                 recepcion.getId(),
-                null);
+                null,
+                new DatosValoracion(costo, null,
+                        clasificador.clasificar(recepcion.getTipoRecepcion(), documentoTipo, tercero),
+                        terceroId, tercero == null ? null : tercero.nombre(),
+                        tercero == null ? null : tercero.codigoPais()));
 
         if (cantidadMerma.compareTo(BigDecimal.ZERO) > 0) {
             mermaService.registrarAutomaticaEnRecepcion(
@@ -336,6 +401,18 @@ public class RecepcionServiceImpl implements RecepcionService {
                 .barcodeReutilizado(barcodeReutilizado)
                 .operacion(operacion)
                 .build();
+    }
+
+    private String validarCodigoPropio(Long empresaId, String codigo) {
+        String prefijo = configuracionEmpresa.obtenerEntidadOCrear(empresaId).getBarcodePrefijo();
+        if (!codigo.matches("[\\x21-\\x7E]{1,100}")) {
+            throw new OperacionInvalidaException("El codigo de barras solo admite caracteres imprimibles sin espacios");
+        }
+        if (codigo.startsWith(prefijo)) {
+            throw new OperacionInvalidaException("El prefijo " + prefijo + " queda reservado a los codigos generados");
+        }
+        codigos.exigirLibreParaContenedor(empresaId, codigo);
+        return codigo;
     }
 
     private String generarNumeroRecepcion(Long empresaId) {

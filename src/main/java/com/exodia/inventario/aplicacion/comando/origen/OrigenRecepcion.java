@@ -4,6 +4,9 @@ import com.exodia.inventario.domain.enums.TipoOperacionCodigo;
 import com.exodia.inventario.domain.enums.TipoRecepcion;
 import com.exodia.inventario.interfaz.dto.request.CrearRecepcionRequest;
 
+import java.math.BigDecimal;
+import java.util.Map;
+
 /**
  * Documento de origen de una recepción. {@code preparar} valida antes de crear stock y resuelve el
  * proveedor; {@code confirmar} registra el efecto en el sistema de origen al final de la transacción.
@@ -16,10 +19,20 @@ public interface OrigenRecepcion {
         return TipoOperacionCodigo.RECEPCION;
     }
 
-    default Long preparar(Long empresaId, CrearRecepcionRequest request) {
-        return request.proveedorId();
+    default Preparacion preparar(Long empresaId, CrearRecepcionRequest request) {
+        return Preparacion.de(request.proveedorId());
     }
 
     default void confirmar(Long empresaId, String claveComando, CrearRecepcionRequest request, Long proveedorId) {
+    }
+
+    /**
+     * Proveedor o cliente del documento y costo que fija el origen por producto.
+     * Con {@code costoObligatorio} el precio escrito en la línea no lo sustituye.
+     */
+    record Preparacion(Long proveedorId, Long clienteId, Map<Long, BigDecimal> costos, boolean costoObligatorio) {
+        public static Preparacion de(Long proveedorId) {
+            return new Preparacion(proveedorId, null, Map.of(), false);
+        }
     }
 }

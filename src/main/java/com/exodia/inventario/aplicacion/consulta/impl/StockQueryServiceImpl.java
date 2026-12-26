@@ -99,7 +99,7 @@ public class StockQueryServiceImpl implements StockQueryService {
 
     @Override
     public BigDecimal obtenerCostoPromedioPonderado(Long empresaId, Long productoId, Long bodegaId) {
-        return operacionRepository.obtenerCostoPromedioPonderado(empresaId, productoId, bodegaId);
+        return operacionRepository.obtenerCostoPromedioPonderado(empresaId, productoId);
     }
 
     @Override

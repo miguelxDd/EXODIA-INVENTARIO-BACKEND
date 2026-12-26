@@ -47,13 +47,13 @@ class OrigenOrdenCompraTest {
     @Test
     void tomaElProveedorDeLaOrdenSiLaRecepcionNoLoTrae() {
         when(compras.consultarOrden(1L, 5L)).thenReturn(orden("APROBADA"));
-        assertEquals(9L, origen.preparar(1L, pedido(null, linea(11L, "3", null))));
+        assertEquals(9L, origen.preparar(1L, pedido(null, linea(11L, "3", null))).proveedorId());
     }
 
     @Test
     void aceptaOrdenParcialYProveedorCoincidente() {
         when(compras.consultarOrden(1L, 5L)).thenReturn(orden("PARCIAL"));
-        assertEquals(9L, origen.preparar(1L, pedido(9L, linea(11L, "3", 9L))));
+        assertEquals(9L, origen.preparar(1L, pedido(9L, linea(11L, "3", 9L))).proveedorId());
     }
 
     @Test

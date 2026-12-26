@@ -49,6 +49,8 @@ class ConteoFisicoServiceTest {
 
     @Mock private org.springframework.data.domain.AuditorAware<Long> auditor;
 
+    @Mock private com.exodia.inventario.aplicacion.comando.costeo.CosteoService costeo;
+
     @InjectMocks
     private ConteoFisicoServiceImpl conteoFisicoService;
 

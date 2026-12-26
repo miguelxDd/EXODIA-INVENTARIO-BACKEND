@@ -1,6 +1,5 @@
 package com.exodia.inventario.unit.aplicacion.consulta;
 
-import com.exodia.inventario.aplicacion.consulta.StockQueryService;
 import com.exodia.inventario.aplicacion.consulta.impl.ReporteInventarioServiceImpl;
 import com.exodia.inventario.domain.modelo.catalogo.Bodega;
 import com.exodia.inventario.domain.modelo.catalogo.Empresa;
@@ -13,7 +12,6 @@ import com.exodia.inventario.domain.modelo.contenedor.Operacion;
 import com.exodia.inventario.interfaz.dto.response.AuxiliarInventarioResponse;
 import com.exodia.inventario.interfaz.dto.response.ValorizacionActualResponse;
 import com.exodia.inventario.repository.contenedor.OperacionRepository;
-import com.exodia.inventario.repository.projection.ProductoBodegaStockProjection;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -34,7 +32,8 @@ import static org.mockito.Mockito.when;
 class ReporteInventarioServiceTest {
 
     @Mock private OperacionRepository operacionRepository;
-    @Mock private StockQueryService stockQueryService;
+    @Mock private com.exodia.inventario.repository.costeo.ExistenciasFechaRepository existencias;
+    @Mock private com.exodia.inventario.aplicacion.comando.costeo.RelojInventario reloj;
 
     @InjectMocks
     private ReporteInventarioServiceImpl reporteInventarioService;
@@ -72,32 +71,10 @@ class ReporteInventarioServiceTest {
 
     @Test
     void deberiaConstruirValorizacionActual() {
-        ProductoBodegaStockProjection projection = new ProductoBodegaStockProjection() {
-            @Override
-            public Long getProductoId() {
-                return 100L;
-            }
-
-            @Override
-            public Long getBodegaId() {
-                return 10L;
-            }
-
-            @Override
-            public Long getUnidadId() {
-                return 1L;
-            }
-
-            @Override
-            public BigDecimal getStockCantidad() {
-                return new BigDecimal("12");
-            }
-        };
-
-        when(stockQueryService.obtenerStockPorProductoBodega(1L, 10L, 100L))
-                .thenReturn(List.of(projection));
-        when(stockQueryService.obtenerCostoPromedioPonderado(1L, 100L, 10L))
-                .thenReturn(new BigDecimal("4.50"));
+        when(reloj.hoy()).thenReturn(java.time.LocalDate.of(2026, 3, 31));
+        when(existencias.porBodega(1L, java.time.LocalDate.of(2026, 3, 31), 10L, 100L)).thenReturn(List.of(
+                new com.exodia.inventario.repository.projection.ExistenciaCorte(100L, 10L, 1L,
+                        new BigDecimal("12"), new BigDecimal("4.50"), BigDecimal.ZERO)));
 
         List<ValorizacionActualResponse> response = reporteInventarioService
                 .obtenerValorizacionActual(1L, 10L, 100L);

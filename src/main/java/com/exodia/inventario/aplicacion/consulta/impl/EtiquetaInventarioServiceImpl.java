@@ -43,6 +43,7 @@ import static com.exodia.inventario.util.InventarioConstantes.MAX_ETIQUETAS_LOTE
 public class EtiquetaInventarioServiceImpl implements EtiquetaInventarioService {
 
     private final ContenedorRepository contenedorRepository;
+    private final com.exodia.inventario.repository.recepcion.RecepcionRepository recepcionRepository;
     private final UbicacionRepository ubicacionRepository;
     private final StockQueryService stockQueryService;
     private final List<RenderizadorEtiqueta> renderizadores;
@@ -104,7 +105,15 @@ public class EtiquetaInventarioServiceImpl implements EtiquetaInventarioService 
         SimbologiaEtiqueta simbologia = SimbologiaEtiqueta.oPorDefecto(request.simbologia());
         Set<Long> nodoIds = new LinkedHashSet<>(request.nodoIds() == null ? List.of() : request.nodoIds());
         Set<Long> ubicacionIds = new LinkedHashSet<>(request.ubicacionIds() == null ? List.of() : request.ubicacionIds());
-        if (nodoIds.size() + ubicacionIds.size() > MAX_ETIQUETAS_LOTE) {
+        Set<Long> contenedorIds = new LinkedHashSet<>(
+                request.contenedorIds() == null ? List.of() : request.contenedorIds());
+        if (request.recepcionId() != null) {
+            recepcionRepository.findById(request.recepcionId())
+                    .filter(r -> r.getEmpresa().getId().equals(empresaId))
+                    .orElseThrow(() -> new EntidadNoEncontradaException("Recepcion", request.recepcionId()))
+                    .getLineas().forEach(l -> contenedorIds.add(l.getContenedor().getId()));
+        }
+        if (nodoIds.size() + ubicacionIds.size() + contenedorIds.size() > MAX_ETIQUETAS_LOTE) {
             throw topeSuperado();
         }
         List<NodoEstructura> nodos = new ArrayList<>(nodosPorId(empresaId, nodoIds));
@@ -114,9 +123,9 @@ public class EtiquetaInventarioServiceImpl implements EtiquetaInventarioService 
         }
         nodos = new ArrayList<>(new LinkedHashSet<>(nodos));
         ubicaciones = new ArrayList<>(new LinkedHashSet<>(ubicaciones));
-        int total = nodos.size() + ubicaciones.size();
+        int total = nodos.size() + ubicaciones.size() + contenedorIds.size();
         if (total == 0) {
-            throw new OperacionInvalidaException("Indica nodos, ubicaciones o un nodo raiz");
+            throw new OperacionInvalidaException("Indica nodos, ubicaciones, contenedores, una recepcion o un nodo raiz");
         }
         if (total > MAX_ETIQUETAS_LOTE) {
             throw topeSuperado();
@@ -124,6 +133,8 @@ public class EtiquetaInventarioServiceImpl implements EtiquetaInventarioService 
         List<DisenoEtiqueta> disenos = new ArrayList<>(total);
         nodos.stream().map(this::contenidoNodo).forEach(c -> disenos.add(c.diseno(simbologia)));
         ubicaciones.stream().map(this::contenidoUbicacion).forEach(c -> disenos.add(c.diseno(simbologia)));
+        contenedorIds.stream().map(id -> contenidoContenedor(empresaId, id))
+                .forEach(c -> disenos.add(c.diseno(simbologia)));
         return constructorZpl.construirLote(disenos);
     }
 

@@ -26,6 +26,9 @@ public abstract class BaseIntegrationTest {
     protected com.exodia.inventario.infraestructura.integracion.ComprasAdapter comprasAdapter;
 
     @MockitoBean
+    protected com.exodia.inventario.infraestructura.integracion.TerceroAdapter terceroAdapter;
+
+    @MockitoBean
     private ClienteAccesos accesos;
 
     @org.springframework.beans.factory.annotation.Autowired

@@ -18,7 +18,7 @@ public class OrigenProduccion implements OrigenRecepcion {
     }
 
     @Override
-    public Long preparar(Long empresaId, CrearRecepcionRequest request) {
+    public Preparacion preparar(Long empresaId, CrearRecepcionRequest request) {
         if (request.referenciaOrigenId() == null) {
             throw new OperacionInvalidaException("Recepcion tipo PRODUCCION requiere referenciaOrigenId");
         }
@@ -26,6 +26,6 @@ public class OrigenProduccion implements OrigenRecepcion {
                 request.lineas().stream()
                         .map(l -> new ProduccionAdapter.LineaProduccion(l.productoId(), l.unidadId(), l.cantidad()))
                         .toList());
-        return request.proveedorId();
+        return Preparacion.de(request.proveedorId());
     }
 }

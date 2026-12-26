@@ -9,6 +9,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -27,7 +28,7 @@ public class OrigenOrdenCompra implements OrigenRecepcion {
     }
 
     @Override
-    public Long preparar(Long empresaId, CrearRecepcionRequest request) {
+    public Preparacion preparar(Long empresaId, CrearRecepcionRequest request) {
         if (request.referenciaOrigenId() == null) {
             throw new OperacionInvalidaException("Recepcion tipo ORDEN_COMPRA requiere referenciaOrigenId");
         }
@@ -50,7 +51,19 @@ public class OrigenOrdenCompra implements OrigenRecepcion {
                 throw new OperacionInvalidaException("El proveedor de la línea no coincide con el de la orden de compra");
             }
         }
-        return orden.proveedorId();
+        return new Preparacion(orden.proveedorId(), null, precios(orden), false);
+    }
+
+    private Map<Long, BigDecimal> precios(ComprasAdapter.OrdenCompra orden) {
+        Map<Long, BigDecimal> cantidades = new LinkedHashMap<>();
+        Map<Long, BigDecimal> importes = new LinkedHashMap<>();
+        orden.lineas().stream().filter(l -> l.precioUnitario() != null && l.saldo() != null && l.saldo().signum() > 0)
+                .forEach(l -> {
+                    cantidades.merge(l.productoId(), l.saldo(), BigDecimal::add);
+                    importes.merge(l.productoId(), l.saldo().multiply(l.precioUnitario()), BigDecimal::add);
+                });
+        cantidades.replaceAll((p, q) -> importes.get(p).divide(q, 6, RoundingMode.HALF_UP));
+        return cantidades;
     }
 
     @Override

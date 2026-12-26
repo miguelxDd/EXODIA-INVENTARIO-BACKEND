@@ -19,5 +19,18 @@ public record RecepcionLineaRequest(
     @Size(max = 100) @Schema(description = "Numero de lote") String numeroLote,
     @Schema(description = "Fecha de vencimiento") LocalDate fechaVencimiento,
     @Schema(description = "ID del proveedor de la linea (override del header)") Long proveedorId,
-    @Size(max = 100) @Schema(description = "Codigo de barras existente (para reutilizar contenedor)") String codigoBarras
-) {}
+    @Size(max = 100) @Schema(description = "Codigo de barras existente, o el propio con codigoNuevo") String codigoBarras,
+    @Schema(description = "El codigoBarras es nuevo: crea el contenedor con el") Boolean codigoNuevo,
+    @Size(max = 100) @Schema(description = "Numero de serie") String numeroSerie,
+    @Schema(description = "Marca") Long marcaId,
+    @Schema(description = "Origen o pais de fabricacion") Long origenId,
+    @Size(max = 500) @Schema(description = "Informacion de garantia") String infoGarantia,
+    @Schema(description = "Aplica la merma sugerida si no se envia cantidadMerma") Boolean aplicarMermaSugerida
+) {
+    public RecepcionLineaRequest(Long productoId, Long unidadId, Long ubicacionId, BigDecimal cantidad,
+                                 BigDecimal cantidadMerma, BigDecimal precioUnitario, String numeroLote,
+                                 LocalDate fechaVencimiento, Long proveedorId, String codigoBarras) {
+        this(productoId, unidadId, ubicacionId, cantidad, cantidadMerma, precioUnitario, numeroLote,
+                fechaVencimiento, proveedorId, codigoBarras, null, null, null, null, null, null);
+    }
+}

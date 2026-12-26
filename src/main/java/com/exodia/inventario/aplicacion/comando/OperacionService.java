@@ -1,5 +1,6 @@
 package com.exodia.inventario.aplicacion.comando;
 
+import com.exodia.inventario.aplicacion.comando.costeo.DatosValoracion;
 import com.exodia.inventario.domain.enums.TipoOperacionCodigo;
 import com.exodia.inventario.domain.enums.TipoReferencia;
 import com.exodia.inventario.domain.modelo.contenedor.Contenedor;
@@ -33,6 +34,16 @@ public interface OperacionService {
                              TipoReferencia tipoReferencia,
                              Long referenciaId,
                              Long referenciaLineaId);
+
+    /** Igual, con los datos de costo que solo conoce el caso de uso. */
+    Operacion crearOperacion(Contenedor contenedor,
+                             TipoOperacionCodigo tipoCodigo,
+                             BigDecimal cantidad,
+                             String comentarios,
+                             TipoReferencia tipoReferencia,
+                             Long referenciaId,
+                             Long referenciaLineaId,
+                             DatosValoracion datos);
 
     /**
      * Crea una operacion en el kardex sin referencia cruzada.

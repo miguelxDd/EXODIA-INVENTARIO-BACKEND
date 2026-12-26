@@ -38,6 +38,7 @@ import static org.mockito.Mockito.when;
 class EtiquetaInventarioServiceTest {
 
     @Mock private ContenedorRepository contenedorRepository;
+    @Mock private com.exodia.inventario.repository.recepcion.RecepcionRepository recepcionRepository;
     @Mock private UbicacionRepository ubicacionRepository;
     @Mock private StockQueryService stockQueryService;
     @Mock private com.exodia.inventario.repository.estructura.NodoEstructuraRepository nodoRepository;
@@ -47,7 +48,7 @@ class EtiquetaInventarioServiceTest {
     @BeforeEach
     void preparar() {
         GeneradorCodigos generador = Codigos.generador();
-        etiquetaInventarioService = new EtiquetaInventarioServiceImpl(contenedorRepository, ubicacionRepository,
+        etiquetaInventarioService = new EtiquetaInventarioServiceImpl(contenedorRepository, recepcionRepository, ubicacionRepository,
                 stockQueryService, List.of(new RenderizadorEtiquetaSvg(generador), new RenderizadorEtiquetaPng(generador)),
                 nodoRepository, new com.exodia.inventario.infraestructura.etiqueta.ConstructorZpl(List.of(
                         new com.exodia.inventario.infraestructura.etiqueta.BloqueZplCode128(),

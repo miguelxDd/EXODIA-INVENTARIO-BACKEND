@@ -20,7 +20,7 @@ class OrigenSaldoInicialTest {
         assertEquals(TipoRecepcion.SALDO_INICIAL, origen.tipo());
         assertEquals(TipoOperacionCodigo.SALDO_INICIAL, origen.tipoOperacion());
         assertEquals(1, TipoOperacionCodigo.SALDO_INICIAL.getSigno());
-        assertNull(origen.preparar(1L, new CrearRecepcionRequest(1L, "SALDO_INICIAL", null, null, null, java.util.List.of())));
+        assertNull(origen.preparar(1L, new CrearRecepcionRequest(1L, "SALDO_INICIAL", null, null, null, java.util.List.of())).proveedorId());
     }
 
     @Test

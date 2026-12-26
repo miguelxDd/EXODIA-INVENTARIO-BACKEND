@@ -20,5 +20,7 @@ public class SecurityConfig extends SeguridadApi {
     protected void autorizarConsultas(AuthorizeHttpRequestsConfigurer<HttpSecurity>.AuthorizationManagerRequestMatcherRegistry rutas) {
         rutas.requestMatchers(HttpMethod.POST, "/api/v1/ventas-ajustes")
                 .hasAnyAuthority("ROLE_inventario", "ROLE_ventas");
+        rutas.requestMatchers(HttpMethod.POST, "/api/v1/registro-control/documentos")
+                .hasAnyAuthority("ROLE_inventario", "ROLE_ventas");
     }
 }

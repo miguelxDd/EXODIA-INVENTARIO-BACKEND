@@ -59,6 +59,9 @@ public class ConfiguracionEmpresaServiceImpl implements ConfiguracionEmpresaServ
         if (request.venderVencidos() != null) {
             config.setVenderVencidos(request.venderVencidos());
         }
+        if (request.reusarCodigo() != null) {
+            config.setReusarCodigo(request.reusarCodigo());
+        }
         if (request.barcodePrefijo() != null) {
             config.setBarcodePrefijo(request.barcodePrefijo());
         }

@@ -1,0 +1,134 @@
+package com.exodia.inventario.aplicacion.comando.costeo;
+
+import com.exodia.inventario.domain.enums.ClaseCosto;
+import com.exodia.inventario.domain.enums.OrigenCosto;
+import com.exodia.inventario.domain.enums.TipoOperacionCodigo;
+import com.exodia.inventario.domain.modelo.contenedor.Operacion;
+import com.exodia.inventario.domain.politica.MetodoValuacion;
+import com.exodia.inventario.domain.vo.SaldoCosto;
+import com.exodia.inventario.exception.OperacionInvalidaException;
+import com.exodia.inventario.repository.costeo.CostoRepository;
+import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Propagation;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.math.BigDecimal;
+import java.math.RoundingMode;
+import java.util.Collection;
+import java.util.List;
+import java.util.TreeSet;
+
+import static com.exodia.inventario.domain.vo.SaldoCosto.ESCALA;
+
+/** Fija el costo de cada movimiento dentro de la transacción que lo crea. */
+@Service
+@RequiredArgsConstructor
+public class CosteoService {
+
+    private final CostoRepository costos;
+    private final List<MetodoValuacion> metodos;
+
+    /**
+     * Los casos de uso con varios productos los bloquean de una vez, ordenados y después de sus
+     * contenedores, para que dos transacciones no se crucen.
+     */
+    @Transactional(propagation = Propagation.MANDATORY)
+    public void bloquear(Long empresaId, Collection<Long> productoIds) {
+        new TreeSet<>(productoIds).forEach(p -> costos.bloquear(empresaId, p));
+    }
+
+    @Transactional(propagation = Propagation.MANDATORY)
+    public void valorizar(Operacion operacion, TipoOperacionCodigo tipo, BigDecimal cantidad,
+                          DatosValoracion datos, java.time.LocalDate fecha) {
+        long empresaId = operacion.getEmpresa().getId();
+        long productoId = operacion.getProductoId();
+        long unidadId = operacion.getUnidad().getId();
+        ClaseCosto clase = ClaseCosto.de(tipo);
+        boolean interno = clase == ClaseCosto.INTERNO;
+
+        var producto = costos.buscar(empresaId, productoId).orElseGet(() -> new CostoRepository.Producto(
+                costos.unidadBaseConfigurada(empresaId, productoId).orElse(unidadId),
+                new SaldoCosto(empresaId, productoId, BigDecimal.ZERO, BigDecimal.ZERO, BigDecimal.ZERO)));
+        BigDecimal factor = factor(empresaId, productoId, unidadId, producto.unidadBaseId(), interno);
+        BigDecimal base = cantidad.multiply(factor).setScale(ESCALA, RoundingMode.HALF_UP);
+        SaldoCosto saldo = producto.saldo();
+        MetodoValuacion metodo = metodo(empresaId);
+
+        BigDecimal importe;
+        BigDecimal movida = base;
+        OrigenCosto origen = datos.origenCosto();
+        switch (clase) {
+            case ENTRADA -> {
+                BigDecimal precio = datos.costoUnitario() != null ? datos.costoUnitario() : operacion.getPrecioUnitario();
+                var v = metodo.entrada(saldo, base, cantidad.multiply(precio).setScale(ESCALA, RoundingMode.HALF_UP));
+                importe = v.importe();
+                saldo = v.saldo();
+                if (origen == null) origen = origenPorDefecto(tipo);
+            }
+            case ENTRADA_AL_PROMEDIO -> {
+                BigDecimal costo = saldo.costoVigente();
+                if (costo.signum() == 0) costo = operacion.getPrecioUnitario().divide(factor, ESCALA, RoundingMode.HALF_UP);
+                var v = metodo.entrada(saldo, base, base.multiply(costo).setScale(ESCALA, RoundingMode.HALF_UP));
+                importe = v.importe();
+                saldo = v.saldo();
+                origen = OrigenCosto.AJUSTE;
+            }
+            case SALIDA -> {
+                var v = metodo.salida(saldo, base);
+                importe = v.importe();
+                saldo = v.saldo();
+                movida = base.negate();
+                origen = null;
+            }
+            case REVALORIZACION -> {
+                var v = metodo.revalorizacion(saldo,
+                        datos.revalorizacion() == null ? BigDecimal.ZERO : datos.revalorizacion());
+                importe = v.importe();
+                saldo = v.saldo();
+                movida = BigDecimal.ZERO;
+                origen = OrigenCosto.AJUSTE;
+            }
+            default -> {
+                movida = tipo.getSigno() < 0 ? base.negate() : base;
+                importe = movida.multiply(saldo.costoVigente()).setScale(ESCALA, RoundingMode.HALF_UP);
+                origen = null;
+            }
+        }
+        if (!interno) {
+            costos.guardarSaldo(producto.unidadBaseId(), saldo);
+        }
+        BigDecimal unitario = movida.signum() == 0 ? saldo.costoVigente()
+                : importe.divide(movida, ESCALA, RoundingMode.HALF_UP);
+        costos.insertar(new CostoRepository.Movimiento(operacion.getId(), empresaId, productoId,
+                operacion.getBodega().getId(), producto.unidadBaseId(), fecha, movida, unitario, importe,
+                saldo.cantidad(), saldo.importe(), interno, origen == null ? null : origen.name(),
+                datos.terceroId(), datos.terceroNombre(), datos.terceroPais()));
+    }
+
+    private BigDecimal factor(long empresaId, long productoId, long unidadId, long unidadBaseId, boolean interno) {
+        if (unidadId == unidadBaseId) {
+            return BigDecimal.ONE;
+        }
+        var factor = costos.factor(empresaId, productoId, unidadId, unidadBaseId);
+        if (factor.isEmpty() && !interno) {
+            throw new OperacionInvalidaException("No hay conversión a la unidad base del producto " + productoId
+                    + ": créela antes de mover esta unidad");
+        }
+        return factor.orElse(BigDecimal.ONE);
+    }
+
+    private MetodoValuacion metodo(long empresaId) {
+        var codigo = costos.metodo(empresaId);
+        return metodos.stream().filter(m -> m.metodo() == codigo).findFirst()
+                .orElseThrow(() -> new OperacionInvalidaException("Método de costeo no disponible: " + codigo));
+    }
+
+    private OrigenCosto origenPorDefecto(TipoOperacionCodigo tipo) {
+        return switch (tipo) {
+            case SALDO_INICIAL -> OrigenCosto.SALDO_INICIAL;
+            case INGRESO_PRODUCCION -> OrigenCosto.PRODUCCION;
+            default -> OrigenCosto.COMPRA_LOCAL;
+        };
+    }
+}

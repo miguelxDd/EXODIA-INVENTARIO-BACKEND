@@ -47,11 +47,13 @@ public class MermaServiceImpl implements MermaService {
     private final PoliticaDeduccionStock politicaDeduccionStock;
     private final MermaMapper mermaMapper;
     private final ApplicationEventPublisher eventPublisher;
+    private final com.exodia.inventario.aplicacion.comando.RespaldoService respaldos;
+    private final com.exodia.inventario.domain.politica.EstrategiaMermaSugerida mermaSugerida;
 
     @Override
     @Transactional
     public MermaResponse registrar(Long empresaId, CrearMermaRequest request) {
-        return registrarMerma(
+        MermaResponse merma = registrarMerma(
                 empresaId,
                 request.contenedorId(),
                 request.cantidadMerma(),
@@ -60,6 +62,15 @@ public class MermaServiceImpl implements MermaService {
                 TipoMerma.MANUAL,
                 MotivoMermaCodigo.OTRO,
                 "Merma manual");
+        respaldos.registrar(empresaId, com.exodia.inventario.domain.enums.ReferenciaRespaldo.MERMA,
+                merma.id(), request.documento(), request.terceroId());
+        return merma;
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public BigDecimal sugerir(Long empresaId, Long productoId, Long bodegaId, BigDecimal cantidad) {
+        return mermaSugerida.sugerir(buscarConfigMermaAplicable(empresaId, productoId, bodegaId), cantidad);
     }
 
     @Override

@@ -3,6 +3,7 @@ package com.exodia.inventario.aplicacion.comando.impl;
 import com.exodia.inventario.aplicacion.comando.AjusteInventarioService;
 import com.exodia.inventario.aplicacion.comando.BarcodeService;
 import com.exodia.inventario.aplicacion.comando.OperacionService;
+import com.exodia.inventario.aplicacion.comando.costeo.DatosValoracion;
 import com.exodia.inventario.aplicacion.consulta.StockQueryService;
 import com.exodia.inventario.domain.enums.TipoOperacionCodigo;
 import com.exodia.inventario.domain.enums.TipoReferencia;
@@ -53,6 +54,8 @@ public class AjusteInventarioServiceImpl implements AjusteInventarioService {
     private final AjusteMapper ajusteMapper;
     private final ApplicationEventPublisher eventPublisher;
     private final PoliticaDeduccionStock politicaDeduccionStock;
+    private final com.exodia.inventario.aplicacion.comando.costeo.CosteoService costeo;
+    private final com.exodia.inventario.aplicacion.comando.RespaldoService respaldos;
 
     @Override
     @Transactional
@@ -85,12 +88,19 @@ public class AjusteInventarioServiceImpl implements AjusteInventarioService {
         request.lineas().stream().map(AjusteLineaRequest::contenedorId).distinct().sorted()
                 .forEach(contenedorRepository::findByIdForUpdate);
 
+        costeo.bloquear(empresaId, request.lineas().stream()
+                .map(l -> contenedorRepository.findById(l.contenedorId()).orElse(null))
+                .filter(c -> c != null && c.getEmpresa().getId().equals(empresaId))
+                .map(Contenedor::getProductoId).toList());
+
         for (AjusteLineaRequest lineaReq : request.lineas()) {
             AjusteLinea linea = procesarLinea(ajuste, empresa, lineaReq);
             ajuste.getLineas().add(linea);
         }
 
         ajuste = ajusteRepository.save(ajuste);
+        respaldos.registrar(empresaId, com.exodia.inventario.domain.enums.ReferenciaRespaldo.AJUSTE,
+                ajuste.getId(), request.documento(), request.terceroId());
 
         log.info("Ajuste {} creado con {} lineas en bodega {} para empresa {}",
                 numeroAjuste, request.lineas().size(), bodega.getCodigo(), empresaId);
@@ -185,9 +195,8 @@ public class AjusteInventarioServiceImpl implements AjusteInventarioService {
             contenedor.setPrecioUnitario(lineaReq.precioNuevo());
             contenedorRepository.save(contenedor);
 
-            // Si no hubo ajuste de cantidad, registrar operacion informativa
-            if (operacion == null) {
-                operacion = operacionService.crearOperacion(
+            BigDecimal existencia = lineaReq.cantidadNueva() != null ? lineaReq.cantidadNueva() : stockActual;
+            Operacion informativa = operacionService.crearOperacion(
                         contenedor,
                         TipoOperacionCodigo.AJUSTE_INFORMATIVO,
                         BigDecimal.ONE,
@@ -196,7 +205,11 @@ public class AjusteInventarioServiceImpl implements AjusteInventarioService {
                                 + " -> " + lineaReq.precioNuevo().toPlainString(),
                         TipoReferencia.AJUSTE,
                         ajuste.getId(),
-                        null);
+                        null,
+                        DatosValoracion.revalorizar(
+                                lineaReq.precioNuevo().subtract(precioActual).multiply(existencia)));
+            if (operacion == null) {
+                operacion = informativa;
             }
         }
 

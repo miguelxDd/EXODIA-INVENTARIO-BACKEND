@@ -55,6 +55,9 @@ class AjusteInventarioServiceTest {
     @Mock private ApplicationEventPublisher eventPublisher;
     @Mock private PoliticaDeduccionStock politicaDeduccionStock;
 
+    @Mock private com.exodia.inventario.aplicacion.comando.costeo.CosteoService costeo;
+    @Mock private com.exodia.inventario.aplicacion.comando.RespaldoService respaldos;
+
     @InjectMocks
     private AjusteInventarioServiceImpl ajusteService;
 

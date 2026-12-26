@@ -22,7 +22,11 @@ public interface ComprasAdapter {
         }
     }
 
-    record LineaOrden(Long productoId, BigDecimal saldo) {}
+    record LineaOrden(Long productoId, BigDecimal saldo, BigDecimal precioUnitario) {
+        public LineaOrden(Long productoId, BigDecimal saldo) {
+            this(productoId, saldo, null);
+        }
+    }
 
     record LineaRecepcionCompra(Long productoId, BigDecimal cantidad) {}
 }

@@ -69,6 +69,8 @@ public class VentaAjusteServiceImpl implements VentaAjusteService {
     private final AjusteMapper ajusteMapper;
     private final ApplicationEventPublisher eventPublisher;
     private final SelectorStockVenta selector;
+    private final com.exodia.inventario.aplicacion.comando.costeo.CosteoService costeo;
+    private final com.exodia.inventario.aplicacion.comando.RespaldoService respaldos;
 
     @Override
     @Transactional
@@ -120,6 +122,8 @@ public class VentaAjusteServiceImpl implements VentaAjusteService {
         SelectorStockVenta.Seleccion seleccion = selector.preparar(
                 empresaId, bodega.getId(), request.ventaId(), politicaSalida, request.lineas());
 
+        costeo.bloquear(empresaId, request.lineas().stream().map(AjusteVentaLineaRequest::productoId).toList());
+
         for (AjusteVentaLineaRequest lineaReq : seleccion.lineasEnOrdenDeAsignacion()) {
             Unidad unidad = unidadRepository.findById(lineaReq.unidadId())
                     .filter(u -> u.getEmpresa().getId().equals(empresaId))
@@ -140,6 +144,8 @@ public class VentaAjusteServiceImpl implements VentaAjusteService {
         }
 
         seleccion.cerrarReservasDeLaVenta();
+        respaldos.registrar(empresaId, com.exodia.inventario.domain.enums.ReferenciaRespaldo.VENTA,
+                request.ventaId(), request.documento(), request.terceroId());
 
         ajuste = ajusteRepository.save(ajuste);
 

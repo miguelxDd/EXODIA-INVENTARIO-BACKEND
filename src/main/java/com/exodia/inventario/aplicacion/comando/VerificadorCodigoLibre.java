@@ -44,6 +44,14 @@ public class VerificadorCodigoLibre {
                 });
     }
 
+    public void exigirLibreParaContenedor(Long empresaId, String codigo) {
+        lecturas.buscar(empresaId, codigo).ifPresent(l -> ocupado(codigo, l));
+        nodoRepository.findByEmpresaIdAndCodigoBarras(empresaId, codigo)
+                .ifPresent(n -> {
+                    throw new EstructuraConflictoException("El codigo " + codigo + " pertenece a un nodo");
+                });
+    }
+
     /** Las ubicaciones solo repiten códigos entre bodegas; no pueden usar uno de nodo, bodega o lote. */
     public void exigirQueNoSeaDeNodo(Long empresaId, String codigo) {
         if (codigo == null || codigo.isBlank()) {

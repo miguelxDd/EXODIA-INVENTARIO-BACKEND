@@ -18,5 +18,9 @@ public record RecepcionLineaResponse(
     @Schema(description = "Numero de lote") String numeroLote,
     @Schema(description = "Fecha de vencimiento") LocalDate fechaVencimiento,
     @Schema(description = "Barcode fue generado") Boolean barcodeGenerado,
-    @Schema(description = "Barcode fue reutilizado") Boolean barcodeReutilizado
+    @Schema(description = "Barcode fue reutilizado") Boolean barcodeReutilizado,
+    @Schema(description = "Numero de serie") String numeroSerie,
+    @Schema(description = "Marca") Long marcaId,
+    @Schema(description = "Origen") Long origenId,
+    @Schema(description = "Garantia") String infoGarantia
 ) {}

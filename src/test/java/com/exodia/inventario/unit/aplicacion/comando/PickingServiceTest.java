@@ -69,6 +69,8 @@ class PickingServiceTest {
     @org.mockito.Spy
     private com.exodia.inventario.aplicacion.comando.salida.FiltroVendible filtroVendible = FiltrosDePrueba.vendible();
 
+    @Mock private com.exodia.inventario.aplicacion.comando.costeo.CosteoService costeo;
+
     @InjectMocks
     private PickingServiceImpl pickingService;
 

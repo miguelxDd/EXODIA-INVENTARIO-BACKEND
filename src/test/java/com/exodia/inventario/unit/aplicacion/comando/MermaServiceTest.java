@@ -52,6 +52,9 @@ class MermaServiceTest {
     @Mock private MermaMapper mermaMapper;
     @Mock private ApplicationEventPublisher eventPublisher;
 
+    @Mock private com.exodia.inventario.aplicacion.comando.RespaldoService respaldos;
+    @Mock private com.exodia.inventario.domain.politica.EstrategiaMermaSugerida mermaSugerida;
+
     @InjectMocks
     private MermaServiceImpl mermaService;
 

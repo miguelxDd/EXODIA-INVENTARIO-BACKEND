@@ -41,6 +41,8 @@ public class RecepcionController {
 
     private final RecepcionService recepcionService;
 
+    private final com.exodia.inventario.aplicacion.comando.MermaService mermas;
+
     @PostMapping
     @Operation(summary = "Crear recepcion", description = "Crea una recepcion completa con contenedores y operaciones en el kardex")
     @ApiResponses({
@@ -56,6 +58,19 @@ public class RecepcionController {
                 RecepcionResponse.class, () -> recepcionService.crear(empresaId, clave, request));
         return ResponseEntity.status(HttpStatus.CREATED)
                 .body(ApiResponse.exitoso(response, "Recepcion creada exitosamente"));
+    }
+
+    @GetMapping("/merma-sugerida")
+    @Operation(summary = "Merma sugerida al recibir", description = "Porcentaje configurado sobre la cantidad; 0 sin configuracion")
+    @ApiResponses({
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Cantidad sugerida")
+    })
+    public ResponseEntity<ApiResponse<java.math.BigDecimal>> mermaSugerida(
+            @EmpresaActual Long empresaId,
+            @RequestParam Long productoId,
+            @RequestParam(required = false) Long bodegaId,
+            @RequestParam java.math.BigDecimal cantidad) {
+        return ResponseEntity.ok(ApiResponse.exitoso(mermas.sugerir(empresaId, productoId, bodegaId, cantidad)));
     }
 
     @GetMapping("/{id}")

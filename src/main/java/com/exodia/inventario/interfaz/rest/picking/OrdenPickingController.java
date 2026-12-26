@@ -1,5 +1,9 @@
 package com.exodia.inventario.interfaz.rest.picking;
 
+import com.exodia.inventario.aplicacion.comando.RespaldoService;
+import com.exodia.inventario.domain.enums.ReferenciaRespaldo;
+import com.exodia.inventario.interfaz.dto.request.RespaldoRequest;
+
 import com.exodia.sesion.EmpresaActual;
 import com.exodia.inventario.aplicacion.comando.ComandoUnico;
 import org.springframework.web.bind.annotation.RequestHeader;
@@ -42,6 +46,8 @@ public class OrdenPickingController {
 
     private final PickingService pickingService;
 
+    private final RespaldoService respaldos;
+
     @PostMapping
     @Operation(summary = "Crear orden de picking", description = "Crea una orden de picking en estado PENDIENTE")
     @ApiResponses({
@@ -68,9 +74,17 @@ public class OrdenPickingController {
     })
     public ResponseEntity<ApiResponse<OrdenPickingResponse>> ejecutar(
             @EmpresaActual Long empresaId,
-            @PathVariable Long id) {
-        OrdenPickingResponse response = comandos.ejecutar(empresaId, "EJECUTAR_PICKING", id.toString(), id,
-                OrdenPickingResponse.class, () -> pickingService.ejecutar(empresaId, id));
+            @PathVariable Long id,
+            @Valid @RequestBody(required = false) RespaldoRequest respaldo) {
+        OrdenPickingResponse response = comandos.ejecutar(empresaId, "EJECUTAR_PICKING", id.toString(),
+                respaldo == null ? id : java.util.List.of(id, respaldo), OrdenPickingResponse.class, () -> {
+                    OrdenPickingResponse ejecutada = pickingService.ejecutar(empresaId, id);
+                    if (respaldo != null) {
+                        respaldos.registrar(empresaId, ReferenciaRespaldo.PICKING, id,
+                                respaldo.documento(), respaldo.terceroId());
+                    }
+                    return ejecutada;
+                });
         return ResponseEntity.ok(ApiResponse.exitoso(response, "Picking ejecutado exitosamente"));
     }
 

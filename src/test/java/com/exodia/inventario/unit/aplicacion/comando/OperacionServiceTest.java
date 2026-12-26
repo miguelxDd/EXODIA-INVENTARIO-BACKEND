@@ -42,6 +42,9 @@ class OperacionServiceTest {
     @Mock
     private com.exodia.inventario.aplicacion.comando.impl.ActualizadorEstadoContenedor estadoContenedor;
 
+    @Mock private com.exodia.inventario.aplicacion.comando.costeo.CosteoService costeo;
+    @org.mockito.Spy private com.exodia.inventario.aplicacion.comando.costeo.RelojInventario reloj = new com.exodia.inventario.aplicacion.comando.costeo.RelojInventario();
+
     @InjectMocks
     private OperacionServiceImpl operacionService;
 

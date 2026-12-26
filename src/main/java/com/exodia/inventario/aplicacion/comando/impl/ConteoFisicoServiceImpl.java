@@ -67,6 +67,7 @@ public class ConteoFisicoServiceImpl implements ConteoFisicoService {
     private final SelectorAlcance selectorAlcance;
     private final ExistenciasRepository existencias;
     private final AuditorAware<Long> auditor;
+    private final com.exodia.inventario.aplicacion.comando.costeo.CosteoService costeo;
 
     @Override
     @Transactional
@@ -247,6 +248,10 @@ public class ConteoFisicoServiceImpl implements ConteoFisicoService {
                 .filter(l -> l.getDiferencia().compareTo(BigDecimal.ZERO) != 0)
                 .sorted((a, b) -> a.getContenedor().getId().compareTo(b.getContenedor().getId()))
                 .toList();
+
+        lineasConDiferencia.forEach(l -> contenedorRepository.findByIdForUpdate(l.getContenedor().getId()));
+        costeo.bloquear(empresaId, lineasConDiferencia.stream()
+                .map(l -> l.getContenedor().getProductoId()).toList());
 
         for (ConteoLinea linea : lineasConDiferencia) {
             Contenedor contenedor = contenedorRepository.findByIdForUpdate(linea.getContenedor().getId())

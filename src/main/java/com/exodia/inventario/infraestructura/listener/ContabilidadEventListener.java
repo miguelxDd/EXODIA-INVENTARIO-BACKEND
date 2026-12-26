@@ -27,11 +27,12 @@ import java.math.BigDecimal;
 public class ContabilidadEventListener {
 
     private final ContabilidadAdapter contabilidadAdapter;
+    private final MontoValorizado montos;
 
     @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
     @Async
     public void onInventarioRecibido(InventarioRecibidoEvent event) {
-        notificar(event.empresaId(), "RECEPCION", event.recepcionId(), null,
+        notificar(event.empresaId(), "RECEPCION", event.recepcionId(), montos.de(event),
                 String.format("Recepcion con %d lineas en bodega %d",
                         event.totalLineas(), event.bodegaId()));
     }
@@ -39,7 +40,7 @@ public class ContabilidadEventListener {
     @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
     @Async
     public void onStockAjustado(StockAjustadoEvent event) {
-        notificar(event.empresaId(), "AJUSTE", event.ajusteId(), null,
+        notificar(event.empresaId(), "AJUSTE", event.ajusteId(), montos.de(event),
                 String.format("Ajuste contenedor %d: %s -> %s",
                         event.contenedorId(), event.cantidadAnterior(), event.cantidadNueva()));
     }
@@ -47,7 +48,7 @@ public class ContabilidadEventListener {
     @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
     @Async
     public void onTransferenciaDespachada(TransferenciaDespachadaEvent event) {
-        notificar(event.empresaId(), "TRANSFERENCIA_DESPACHO", event.transferenciaId(), null,
+        notificar(event.empresaId(), "TRANSFERENCIA_DESPACHO", event.transferenciaId(), montos.de(event),
                 String.format("Despacho bodega %d -> %d, %d contenedores",
                         event.bodegaOrigenId(), event.bodegaDestinoId(),
                         event.contenedorIds().size()));
@@ -56,7 +57,7 @@ public class ContabilidadEventListener {
     @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
     @Async
     public void onTransferenciaRecibida(TransferenciaRecibidaEvent event) {
-        notificar(event.empresaId(), "TRANSFERENCIA_RECEPCION", event.transferenciaId(), null,
+        notificar(event.empresaId(), "TRANSFERENCIA_RECEPCION", event.transferenciaId(), montos.de(event),
                 String.format("Recepcion transferencia, %d contenedores, completa=%s",
                         event.contenedorIds().size(), event.recepcionCompleta()));
     }
@@ -64,7 +65,7 @@ public class ContabilidadEventListener {
     @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
     @Async
     public void onPickingCompletado(PickingCompletadoEvent event) {
-        notificar(event.empresaId(), "PICKING", event.ordenPickingId(), null,
+        notificar(event.empresaId(), "PICKING", event.ordenPickingId(), montos.de(event),
                 String.format("Picking completado, %d lineas en bodega %d",
                         event.lineasProcesadas(), event.bodegaId()));
     }
@@ -72,7 +73,7 @@ public class ContabilidadEventListener {
     @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
     @Async
     public void onConteoAplicado(ConteoAplicadoEvent event) {
-        notificar(event.empresaId(), "CONTEO_FISICO", event.conteoId(), null,
+        notificar(event.empresaId(), "CONTEO_FISICO", event.conteoId(), montos.de(event),
                 String.format("Conteo aplicado: +%d/-%d ajustes en bodega %d",
                         event.ajustesPositivos(), event.ajustesNegativos(), event.bodegaId()));
     }
@@ -80,7 +81,7 @@ public class ContabilidadEventListener {
     @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
     @Async
     public void onMermaRegistrada(MermaRegistradaEvent event) {
-        notificar(event.empresaId(), "MERMA", event.mermaId(), null,
+        notificar(event.empresaId(), "MERMA", event.mermaId(), montos.de(event),
                 String.format("Merma registrada contenedor %d, cantidad=%s",
                         event.contenedorId(), event.cantidadMerma()));
     }
@@ -88,7 +89,7 @@ public class ContabilidadEventListener {
     @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
     @Async
     public void onMovimientoContenedor(MovimientoContenedorRealizadoEvent event) {
-        notificar(event.empresaId(), "MOVIMIENTO_INTERNO", event.contenedorId(), null,
+        notificar(event.empresaId(), "MOVIMIENTO_INTERNO", event.contenedorId(), montos.de(event),
                 String.format("Movimiento interno %d -> %d, cantidad=%s",
                         event.ubicacionOrigenId(), event.ubicacionDestinoId(), event.cantidadMovida()));
     }
@@ -96,7 +97,7 @@ public class ContabilidadEventListener {
     @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
     @Async
     public void onConversionInventario(ConversionInventarioRealizadaEvent event) {
-        notificar(event.empresaId(), "CONVERSION_INVENTARIO", event.contenedorOrigenId(), null,
+        notificar(event.empresaId(), "CONVERSION_INVENTARIO", event.contenedorOrigenId(), montos.de(event),
                 String.format("Conversion %d -> %d, origen=%s destino=%s",
                         event.unidadOrigenId(), event.unidadDestinoId(),
                         event.cantidadOrigen(), event.cantidadDestino()));
@@ -105,7 +106,7 @@ public class ContabilidadEventListener {
     @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
     @Async
     public void onVentaFacturadaAjustada(VentaFacturadaAjustadaEvent event) {
-        notificar(event.empresaId(), "VENTA_AJUSTADA", event.ajusteId(), null,
+        notificar(event.empresaId(), "VENTA_AJUSTADA", event.ajusteId(), montos.de(event),
                 String.format("Ajuste por venta %d con %d lineas reales en bodega %d",
                         event.ventaId(), event.lineasProcesadas(), event.bodegaId()));
     }

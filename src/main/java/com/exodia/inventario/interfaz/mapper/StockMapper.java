@@ -17,6 +17,7 @@ public interface StockMapper {
 
     List<ContenedorStockResponse> toResponseList(List<ContenedorStockProjection> projections);
 
+    @Mapping(target = "costoPromedio", ignore = true)
     ProductoBodegaStockResponse toResponse(ProductoBodegaStockProjection projection);
 
     List<ProductoBodegaStockResponse> toProductoBodegaResponseList(

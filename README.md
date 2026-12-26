@@ -332,6 +332,15 @@ Cobertura observada:
 Aunque la superficie REST ya es mucho mayor, la cobertura automática todavía no es total ni cubre todos los flujos end-to-end.
 Aunque la cobertura todavía no es total, el repositorio ya incluye varias pruebas de integración con `@SpringBootTest` y Testcontainers para flujos principales.
 
+## Costeo, cierre y registro de control
+
+- Costo promedio ponderado por empresa y producto en la unidad base (`MetodoValuacion`), fijado en la misma transacción del movimiento y guardado en tablas de solo inserción (`inv_costos_operacion`). Entrada al precio de la línea o de la orden de compra, salida al promedio, devolución (`DEVOLUCION` con `referenciaOrigenId` = venta) al costo de la salida original y ajuste de precio por importe. Traslados y movimientos no cambian el costo.
+- `GET /api/v1/existencias/corte?fecha=` y `POST /api/v1/cierres` (con `Idempotency-Key`, ligado a conteos aplicados; diferencias justificadas; uno por ejercicio).
+- Fuentes para Reportes: `GET /api/v1/fuentes-reporte/registro-control` e `/inventario-fisico` (`operaciones/contrato-fuentes-reporte.md`). Con `bodegaId`, el registro incluye los traslados de la bodega con correlativo 0.
+- `POST /api/v1/registro-control/documentos` adjunta una vez el DTE y el cliente a una venta, picking u otro movimiento ya registrado; mientras tanto figura como `INTERNO`.
+- Recepción: `documento`, `codigoNuevo`, datos del contenedor, `aplicarMermaSugerida` y `GET /api/v1/recepciones/merma-sugerida`. `reusarCodigo` en `/api/v1/configuracion-empresa`. Etiquetas en lote por `contenedorIds` o `recepcionId`.
+- Los eventos de inventario incluyen `monto` valorizado cuando cambian el valor.
+
 ## Limitaciones y decisiones actuales
 
 - seguridad por sesión de Accesos, permiso de Inventario y empresa verificada
