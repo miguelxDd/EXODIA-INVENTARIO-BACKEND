@@ -13,6 +13,8 @@ public interface UbicacionMapper {
     @Mapping(source = "bodega.id", target = "bodegaId")
     @Mapping(source = "tipoUbicacion", target = "tipoUbicacion")
     @Mapping(source = "tipoZona", target = "tipoZona")
+    @Mapping(source = "nodo.id", target = "nodoId")
+    @Mapping(source = "nodo.codigo", target = "nodoCodigo")
     UbicacionResponse toResponse(Ubicacion ubicacion);
 
     List<UbicacionResponse> toResponseList(List<Ubicacion> ubicaciones);

@@ -17,6 +17,10 @@ public final class InventarioConstantes {
     public static final String BARCODE_PREFIJO_DEFAULT = "INV";
     public static final int BARCODE_LONGITUD_SECUENCIA = 8;
 
+    // ── Estructura fisica y etiquetas ─────────────────────────────────────────
+    public static final int MAX_ELEMENTOS_GENERACION = 5000;
+    public static final int MAX_ETIQUETAS_LOTE = 500;
+
     // ── Escalas BigDecimal ────────────────────────────────────────────────────
     public static final int ESCALA_CANTIDAD = 6;
     public static final int ESCALA_PRECIO = 6;

@@ -27,5 +27,7 @@ public record UbicacionResponse(
     @Schema(description = "Peso maximo admisible en kilogramos") BigDecimal pesoMaximoKg,
     @Schema(description = "Admite operaciones de picking") Boolean permitePicking,
     @Schema(description = "Admite reservas de inventario") Boolean permiteReserva,
-    @Schema(description = "Puede alojar stock en cuarentena") Boolean permiteCuarentena
+    @Schema(description = "Puede alojar stock en cuarentena") Boolean permiteCuarentena,
+    @Schema(description = "Nodo de la estructura del que cuelga") Long nodoId,
+    @Schema(description = "Codigo compuesto del nodo, por ejemplo Z01-P03-E02-N4") String nodoCodigo
 ) {}

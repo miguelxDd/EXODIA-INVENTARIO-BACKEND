@@ -32,6 +32,8 @@ class UbicacionServiceTest {
     @Mock private UbicacionRepository ubicacionRepository;
     @Mock private BodegaRepository bodegaRepository;
     @Mock private UbicacionMapper ubicacionMapper;
+    @Mock private com.exodia.inventario.aplicacion.comando.UbicacionNodoAsignador asignador;
+    @Mock private com.exodia.inventario.aplicacion.comando.VerificadorCodigoLibre verificador;
 
     @InjectMocks
     private UbicacionServiceImpl ubicacionService;
@@ -137,11 +139,11 @@ class UbicacionServiceTest {
 
     private static CrearUbicacionRequest crearUbicacionRequest(Long bodegaId, String codigo, String nombre) {
         return new CrearUbicacionRequest(bodegaId, codigo, nombre, null, null,
-                null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null);
+                null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null);
     }
 
     private static UbicacionResponse ubicacionResponse() {
         return new UbicacionResponse(1L, 1L, "UB01", "Ubicacion 1", null, "GENERAL",
-                null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null);
+                null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null);
     }
 }

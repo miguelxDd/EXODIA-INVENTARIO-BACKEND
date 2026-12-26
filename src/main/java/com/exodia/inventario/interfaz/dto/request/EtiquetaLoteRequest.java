@@ -1,0 +1,16 @@
+package com.exodia.inventario.interfaz.dto.request;
+
+import com.exodia.inventario.domain.enums.SimbologiaEtiqueta;
+import io.swagger.v3.oas.annotations.media.Schema;
+
+import java.util.List;
+
+@Schema(description = "Seleccion de etiquetas para imprimir en lote: ids sueltos y/o todo lo que cuelga de un nodo")
+public record EtiquetaLoteRequest(
+        @Schema(description = "Nodos de la estructura") List<Long> nodoIds,
+        @Schema(description = "Ubicaciones") List<Long> ubicacionIds,
+        @Schema(description = "Nodo raiz: se incluyen el y todo lo que cuelga de el") Long raizNodoId,
+        @Schema(description = "Con raiz: incluir nodos; true por defecto") Boolean incluirNodos,
+        @Schema(description = "Con raiz: incluir ubicaciones; true por defecto") Boolean incluirUbicaciones,
+        @Schema(description = "CODE_128 (por defecto) o QR") SimbologiaEtiqueta simbologia
+) {}

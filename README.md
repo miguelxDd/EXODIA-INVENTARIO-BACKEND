@@ -242,14 +242,15 @@ Módulos expuestos:
 - `/api/v1/movimientos/contenedores`: `POST /{id}/mover`, `POST /{id}/enviar-standby`, `POST /{id}/sacar-standby`
 - `/api/v1/valorizacion`: `POST /foto-costo`, `GET /fotos-costo`
 - `/api/v1/reportes`: `GET /auxiliar-inventario`, `GET /auxiliar-inventario/exportar-csv`, `GET /valorizacion-actual`, `GET /valorizacion-actual/exportar-csv`
-- `/api/v1/etiquetas`: `GET /contenedores/{id}`, `GET /contenedores/{id}/zpl`, `GET /contenedores/{id}/svg`, `GET /contenedores/{id}/png`, `GET /ubicaciones/{id}`, `GET /ubicaciones/{id}/zpl`, `GET /ubicaciones/{id}/svg`, `GET /ubicaciones/{id}/png`
+- `/api/v1/etiquetas`: `GET /{contenedores|ubicaciones|nodos}/{id}` (JSON con ZPL y SVG), `/zpl`, `/svg` y `/png` de cada uno, todos con `?simbologia=CODE_128|QR` (por defecto CODE_128), y `POST /lotes/zpl` (ZPL de varias etiquetas)
+- `/api/v1/estructura` (estructura física de la bodega): `GET /bodegas/{id}/arbol?incluirInactivos=`, `GET /nodos/{id}`, `GET /nodos/{id}/ubicaciones?descendientes=`, `POST /nodos`, `PATCH /nodos/{id}`, `DELETE /nodos/{id}`, `POST /nodos/{id}/ubicaciones`, `POST /bodegas/{id}/generaciones`
 - `/api/v1/lecturas`: `GET /{codigo}` y `GET ?codigo=` (usa el parámetro si el código lleva `/`)
 
 Detalles de estos contratos:
 
 - **Idempotencia en ajuste, transferencia y conteo**: la cabecera `Idempotency-Key` es opcional para no romper clientes antiguos. Con clave, la misma clave y el mismo cuerpo devuelven el resultado guardado; la misma clave con otro cuerpo responde 409; una clave con formato inválido, 400. Sin clave, cada llamada crea un documento nuevo. Usa el mismo mecanismo (`ComandoUnico`, `inv_comandos`) que recepciones y picking.
-- **Etiquetas**: el SVG y el PNG dibujan un CODE_128 real (biblioteca `codigos`) con el texto legible debajo; el ZPL no cambia. El PNG necesita fuentes en el JRE; sin ellas se entrega solo el código de barras.
-- **Lecturas**: resuelve el código de un lector láser o de cámara a `{ tipo, id, codigo, descripcion, bodegaId?, productoId? }` con `tipo` en `CONTENEDOR`, `UBICACION`, `RECEPCION`, `TRANSFERENCIA`, `PICKING` o `CONTEO`. Cada tipo es una implementación de `ResolutorLectura` (los documentos se reconocen por el prefijo de `BarcodeService`: `REC`, `TRF`, `PKG`, `CNT`) y siempre se filtra por la empresa de la sesión; si ninguna lo reconoce, 404. Una ubicación se busca por código de barras y después por código; si dos bodegas repiten el código, gana la de menor id.
+- **Etiquetas**: el SVG y el PNG dibujan un CODE_128 o un QR reales (biblioteca `codigos`) con el código grande y legible debajo; el ZPL usa `^BC` o `^BQ` según la simbología (`BloqueZpl`, uno por simbología). Las etiquetas de nodos y ubicaciones llevan la ruta (Bodega, Zona, Pasillo, Estante, Nivel). `POST /lotes/zpl` acepta `nodoIds`, `ubicacionIds` y/o `raizNodoId` (todo lo que cuelga, con `incluirNodos` e `incluirUbicaciones`) y rechaza más de 500 etiquetas. El PNG necesita fuentes en el JRE; sin ellas se entrega solo el código de barras.
+- **Lecturas**: resuelve el código de un lector láser o de cámara a `{ tipo, id, codigo, descripcion, bodegaId?, productoId? }` con `tipo` en `CONTENEDOR`, `UBICACION`, `ZONA`, `PASILLO`, `ESTANTE`, `NIVEL`, `RECEPCION`, `TRANSFERENCIA`, `PICKING` o `CONTEO`. Cada tipo es una implementación de `ResolutorLectura` (los documentos se reconocen por el prefijo de `BarcodeService`: `REC`, `TRF`, `PKG`, `CNT`) y siempre se filtra por la empresa de la sesión; si ninguna lo reconoce, 404. Una ubicación se busca por código de barras y después por código; si dos bodegas repiten el código, gana la de menor id.
 - **Saldo inicial**: `tipoRecepcion=SALDO_INICIAL` registra saldos de apertura de una migración sin referencia de origen. Genera operaciones `SALDO_INICIAL` (signo +1, migración V417) en lugar de `RECEPCION`, de modo que el kardex distingue la carga inicial.
 
 ## Swagger y OpenAPI
@@ -347,3 +348,15 @@ El siguiente paso natural no es abrir más endpoints, sino endurecer lo ya const
 - conectar auditoría con el usuario autenticado
 - agregar tests de integración para flujos verticales
 - revisar valorización para sustituir el costo placeholder por una lógica real de costeo
+
+## Estructura física de la bodega
+
+Cada bodega tiene un árbol de nodos `ZONA`, `PASILLO`, `ESTANTE` y `NIVEL` (`inv_nodos_estructura`, V418) con segmento propio (`P03`), código compuesto desde la raíz (`Z01-P03-E02-N4`, único por bodega), código de barras (por defecto `{bodega}-{código}`, único por empresa), nombre, orden, versión y estado. Una `Ubicacion` cuelga de un nodo (`nodo_id`), normalmente un NIVEL, y sus columnas `zona`, `pasillo`, `estante` y `nivel` se derivan del nodo (segmento sin prefijo: `P03` da `03`).
+
+- **Política de jerarquía** (`PoliticaJerarquiaEstructura`): por defecto raíz → ZONA o PASILLO; ZONA → PASILLO o ESTANTE; PASILLO → ESTANTE; ESTANTE → NIVEL. Una bodega sin pasillos o con otra profundidad registra su propio bean y los servicios no cambian (`EstructuraConfig` usa `@ConditionalOnMissingBean`).
+- **Estrategia de código** (`EstrategiaCodigoEstructura`): prefijos Z, P, E y N, separador `-`, segmento en mayúsculas y alfanumérico de hasta 20 caracteres, también sustituible. El código compuesto de un nodo no se edita porque está impreso en las etiquetas; el `PATCH` cambia nombre, código de barras y orden y exige `version` (409 `INV-008` si cambió).
+- **Choques de códigos**: `FabricaNodos` es el único punto que crea nodos y `VerificadorCodigoLibre` pregunta a la cadena de `ResolutorLectura` si el código de barras ya identifica algo en la empresa (nodo, ubicación, contenedor o documento): 409 `INV-014`. Las ubicaciones, a su vez, no pueden usar un código impreso en la estructura.
+- **Desactivar** (`DELETE /nodos/{id}`): 409 `INV-014` si hay existencias, nodos hijos activos o ubicaciones activas.
+- **Ruta en texto**: una ubicación que llega con `zona`, `pasillo`, `estante` o `nivel` y sin `nodoId` (Importación) busca o crea los nodos de esa ruta; un nivel que la política no admite bajo el anterior corta la ruta y ese texto queda como llegó. Los textos originales no se reescriben.
+- **Generación masiva** (`POST /bodegas/{id}/generaciones`): `niveles` anidados con `cantidad`, `prefijo`, `desde` y `digitos` (relleno de ceros), `padreId` opcional y `ubicaciones` por hoja. Con `simular: true` devuelve el plan sin crear nada ni exigir clave; si no, `Idempotency-Key` es obligatoria (misma clave y datos devuelven el resultado anterior, otros datos 409). Lo que ya existe se respeta y se cuenta como `existentes`. Tope de 5000 elementos (nodos y ubicaciones) por llamada. El montaje de una bodega se serializa con un bloqueo asesor por bodega.
+- **Migración V418**: crea los nodos a partir de los textos distintos de cada bodega (omite los vacíos y corta la ruta donde la política por defecto no admite el nivel) y enlaza cada ubicación; no toca las columnas de texto.

@@ -1,6 +1,8 @@
 package com.exodia.inventario.aplicacion.comando.impl;
 
+import com.exodia.inventario.aplicacion.comando.UbicacionNodoAsignador;
 import com.exodia.inventario.aplicacion.comando.UbicacionService;
+import com.exodia.inventario.aplicacion.comando.VerificadorCodigoLibre;
 import com.exodia.inventario.domain.enums.TipoUbicacion;
 import com.exodia.inventario.domain.enums.TipoZona;
 import com.exodia.inventario.domain.modelo.catalogo.Bodega;
@@ -27,6 +29,8 @@ public class UbicacionServiceImpl implements UbicacionService {
     private final UbicacionRepository ubicacionRepository;
     private final BodegaRepository bodegaRepository;
     private final UbicacionMapper ubicacionMapper;
+    private final UbicacionNodoAsignador asignador;
+    private final VerificadorCodigoLibre verificador;
 
     @Override
     @Transactional
@@ -67,6 +71,14 @@ public class UbicacionServiceImpl implements UbicacionService {
                 .permiteReserva(request.permiteReserva() != null ? request.permiteReserva() : true)
                 .permiteCuarentena(request.permiteCuarentena() != null ? request.permiteCuarentena() : false)
                 .build();
+
+        verificador.exigirQueNoSeaDeNodo(empresaId, ubicacion.getCodigo());
+        verificador.exigirQueNoSeaDeNodo(empresaId, ubicacion.getCodigoBarras());
+        if (request.nodoId() != null) {
+            asignador.asignar(ubicacion, asignador.nodoDeBodega(empresaId, bodega, request.nodoId()));
+        } else if (asignador.tieneRutaEnTexto(ubicacion)) {
+            asignador.resolverRuta(bodega, ubicacion).ifPresent(ubicacion::setNodo);
+        }
 
         ubicacion = ubicacionRepository.save(ubicacion);
         log.info("Ubicacion {} creada en bodega {}", ubicacion.getCodigo(), request.bodegaId());
@@ -118,6 +130,13 @@ public class UbicacionServiceImpl implements UbicacionService {
         if (request.permiteReserva() != null) ubicacion.setPermiteReserva(request.permiteReserva());
         if (request.permiteCuarentena() != null) ubicacion.setPermiteCuarentena(request.permiteCuarentena());
 
+        verificador.exigirQueNoSeaDeNodo(empresaId, request.codigoBarras());
+        if (request.nodoId() != null) {
+            asignador.asignar(ubicacion, asignador.nodoDeBodega(empresaId, ubicacion.getBodega(), request.nodoId()));
+        } else if (cambioRutaEnTexto(request)) {
+            asignador.resolverRuta(ubicacion.getBodega(), ubicacion).ifPresent(ubicacion::setNodo);
+        }
+
         ubicacion = ubicacionRepository.save(ubicacion);
         log.info("Ubicacion {} actualizada", ubicacionId);
         return ubicacionMapper.toResponse(ubicacion);
@@ -130,6 +149,10 @@ public class UbicacionServiceImpl implements UbicacionService {
         ubicacion.setActivo(false);
         ubicacionRepository.save(ubicacion);
         log.info("Ubicacion {} desactivada", ubicacionId);
+    }
+
+    private boolean cambioRutaEnTexto(ActualizarUbicacionRequest request) {
+        return request.zona() != null || request.pasillo() != null || request.estante() != null || request.nivel() != null;
     }
 
     private Ubicacion buscarUbicacion(Long empresaId, Long ubicacionId) {

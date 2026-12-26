@@ -60,12 +60,12 @@ util/            → constantes, helpers
 | `EstadoTransferenciaCodigo` | `BORRADOR`, `CONFIRMADO`, `DESPACHADO`, `EN_TRANSITO`, `RECIBIDO_PARCIAL`, `RECIBIDO_COMPLETO`, `CANCELADO`, `CIERRE_FORZADO` |
 | `TipoReferencia` | `RECEPCION`, `TRANSFERENCIA`, `PICKING`, `AJUSTE`, `ORDEN_COMPRA`, `VENTA`, `ORDEN_PRODUCCION`, `CONTEO_FISICO` |
 
-## Tablas (30 total)
+## Tablas (31 total)
 
 - **Catálogos (9):** `inv_empresas`, `inv_bodegas`, `inv_ubicaciones`, `inv_unidades`, `inv_conversiones`, `inv_tipos_operacion`, `inv_tipos_ajuste`, `inv_estados_contenedor`, `inv_estados_transferencia`
 - **Núcleo (4):** `inv_lotes`, `inv_contenedores`, `inv_operaciones`, `inv_reservas`
 - **Flujos (11):** `inv_recepciones`, `inv_recepcion_lineas`, `inv_transferencias`, `inv_transferencia_lineas`, `inv_transferencia_contenedores`, `inv_ajustes`, `inv_ajuste_lineas`, `inv_ordenes_picking`, `inv_picking_lineas`, `inv_conteos_fisicos`, `inv_conteo_lineas`
-- **Extensiones (6):** `inv_maximos_minimos`, `inv_config_merma`, `inv_registros_merma`, `inv_fotos_costo`, `inv_secuencias_barcode`, `inv_auditoria`
+- **Extensiones (6):** `inv_maximos_minimos`, `inv_config_merma`, `inv_registros_merma`, `inv_fotos_costo`, `inv_secuencias_barcode`, `inv_auditoria`, `inv_nodos_estructura`
 
 ## Servicios clave
 
@@ -84,7 +84,8 @@ util/            → constantes, helpers
 | **Comando** | `BarcodeService` | Genera/valida códigos de barras. |
 | **Consulta** | `StockQueryService` | Consultas de stock (solo lectura, native queries). |
 | **Consulta** | `LecturaQueryService` | Resuelve códigos leídos con estrategias `ResolutorLectura` por tipo (`aplicacion/consulta/lectura/`), siempre por empresa. |
-| **Consulta** | `EtiquetaInventarioService` | Etiquetas ZPL, SVG y PNG; el dibujo con CODE_128 real vive en `infraestructura/etiqueta/` (`RenderizadorEtiqueta`, biblioteca `codigos`). |
+| **Consulta** | `EtiquetaInventarioService` | Etiquetas de contenedores, ubicaciones y nodos en ZPL, SVG y PNG con `simbologia=CODE_128|QR`, y lotes ZPL (tope 500); el dibujo vive en `infraestructura/etiqueta/` (`RenderizadorEtiqueta`, `BloqueZpl` por simbología, `ConstructorZpl`, biblioteca `codigos`). |
+| **Comando** | `EstructuraService`, `GeneracionEstructuraService`, `FabricaNodos` | Árbol físico de la bodega (`inv_nodos_estructura`, V418): zona, pasillo, estante y nivel con código y código de barras. `FabricaNodos` es el único que crea nodos; `PoliticaJerarquiaEstructura` y `EstrategiaCodigoEstructura` (domain/politica) son sustituibles; `VerificadorCodigoLibre` usa la cadena de lecturas para evitar choques de códigos; `UbicacionNodoAsignador` enlaza ubicaciones y resuelve rutas en texto. Generación masiva idempotente (tope 5000). Lecturas `ZONA`, `PASILLO`, `ESTANTE`, `NIVEL` vía `ResolutorNodoEstructura` (uno por tipo, en `EstructuraConfig`). Error propio `INV-014` (409). |
 | **Consulta** | `KardexQueryService` | Consultas de kardex/historial. |
 
 ## Archivos de referencia

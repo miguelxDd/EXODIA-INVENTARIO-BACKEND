@@ -40,6 +40,7 @@ class EtiquetaInventarioServiceTest {
     @Mock private ContenedorRepository contenedorRepository;
     @Mock private UbicacionRepository ubicacionRepository;
     @Mock private StockQueryService stockQueryService;
+    @Mock private com.exodia.inventario.repository.estructura.NodoEstructuraRepository nodoRepository;
 
     private EtiquetaInventarioServiceImpl etiquetaInventarioService;
 
@@ -47,7 +48,10 @@ class EtiquetaInventarioServiceTest {
     void preparar() {
         GeneradorCodigos generador = Codigos.generador();
         etiquetaInventarioService = new EtiquetaInventarioServiceImpl(contenedorRepository, ubicacionRepository,
-                stockQueryService, List.of(new RenderizadorEtiquetaSvg(generador), new RenderizadorEtiquetaPng(generador)));
+                stockQueryService, List.of(new RenderizadorEtiquetaSvg(generador), new RenderizadorEtiquetaPng(generador)),
+                nodoRepository, new com.exodia.inventario.infraestructura.etiqueta.ConstructorZpl(List.of(
+                        new com.exodia.inventario.infraestructura.etiqueta.BloqueZplCode128(),
+                        new com.exodia.inventario.infraestructura.etiqueta.BloqueZplQr())));
     }
 
     @Test

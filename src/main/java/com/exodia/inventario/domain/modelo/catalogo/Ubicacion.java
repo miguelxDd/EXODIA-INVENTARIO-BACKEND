@@ -3,6 +3,7 @@ package com.exodia.inventario.domain.modelo.catalogo;
 import com.exodia.inventario.domain.base.EntidadAuditable;
 import com.exodia.inventario.domain.enums.TipoUbicacion;
 import com.exodia.inventario.domain.enums.TipoZona;
+import com.exodia.inventario.domain.modelo.estructura.NodoEstructura;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -51,6 +52,10 @@ public class Ubicacion extends EntidadAuditable {
     @Column(name = "tipo_ubicacion", nullable = false, length = 30)
     @Builder.Default
     private TipoUbicacion tipoUbicacion = TipoUbicacion.GENERAL;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "nodo_id")
+    private NodoEstructura nodo;
 
     // --- Layout físico ---
 

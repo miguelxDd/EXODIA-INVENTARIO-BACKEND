@@ -6,5 +6,9 @@ public enum TipoLectura {
     RECEPCION,
     TRANSFERENCIA,
     PICKING,
-    CONTEO
+    CONTEO,
+    ZONA,
+    PASILLO,
+    ESTANTE,
+    NIVEL
 }

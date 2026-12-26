@@ -30,5 +30,6 @@ public record CrearUbicacionRequest(
     @DecimalMin("0.0") @Schema(description = "Peso maximo admisible en kilogramos") BigDecimal pesoMaximoKg,
     @Schema(description = "Admite operaciones de picking") Boolean permitePicking,
     @Schema(description = "Admite reservas de inventario") Boolean permiteReserva,
-    @Schema(description = "Puede alojar stock en cuarentena") Boolean permiteCuarentena
+    @Schema(description = "Puede alojar stock en cuarentena") Boolean permiteCuarentena,
+    @Schema(description = "Nodo de la estructura del que cuelga; sus zona, pasillo, estante y nivel se derivan de el. Sin nodo, una ruta en texto busca o crea los nodos") Long nodoId
 ) {}

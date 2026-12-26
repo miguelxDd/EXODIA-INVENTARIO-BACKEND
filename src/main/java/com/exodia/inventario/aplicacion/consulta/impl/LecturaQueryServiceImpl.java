@@ -9,6 +9,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
+import java.util.Optional;
 
 @Service
 @RequiredArgsConstructor
@@ -18,15 +19,20 @@ public class LecturaQueryServiceImpl implements LecturaQueryService {
     private final List<ResolutorLectura> resolutores;
 
     @Override
-    public LecturaResponse resolver(Long empresaId, String codigo) {
+    public Optional<LecturaResponse> buscar(Long empresaId, String codigo) {
         String limpio = codigo == null ? "" : codigo.strip();
         if (limpio.isEmpty()) {
-            throw new EntidadNoEncontradaException("Lectura", limpio);
+            return Optional.empty();
         }
         return resolutores.stream()
                 .map(r -> r.resolver(empresaId, limpio))
-                .flatMap(java.util.Optional::stream)
-                .findFirst()
-                .orElseThrow(() -> new EntidadNoEncontradaException("Lectura", limpio));
+                .flatMap(Optional::stream)
+                .findFirst();
+    }
+
+    @Override
+    public LecturaResponse resolver(Long empresaId, String codigo) {
+        return buscar(empresaId, codigo)
+                .orElseThrow(() -> new EntidadNoEncontradaException("Lectura", codigo == null ? "" : codigo.strip()));
     }
 }

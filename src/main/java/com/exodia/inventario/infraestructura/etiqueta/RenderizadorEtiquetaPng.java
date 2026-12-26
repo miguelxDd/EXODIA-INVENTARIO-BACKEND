@@ -2,7 +2,6 @@ package com.exodia.inventario.infraestructura.etiqueta;
 
 import com.exodia.codigos.FormatoImagen;
 import com.exodia.codigos.GeneradorCodigos;
-import com.exodia.codigos.Simbologia;
 import com.exodia.codigos.SolicitudCodigo;
 import com.exodia.codigos.exception.CodigoInvalidoException;
 import com.exodia.inventario.exception.OperacionInvalidaException;
@@ -38,7 +37,7 @@ public class RenderizadorEtiquetaPng implements RenderizadorEtiqueta {
 
     @Override
     public byte[] renderizar(DisenoEtiqueta diseno) {
-        byte[] codigo = generarCodigo(diseno.codigo());
+        byte[] codigo = generarCodigo(diseno);
         try {
             return componer(diseno, ImageIO.read(new ByteArrayInputStream(codigo)));
         } catch (IOException e) {
@@ -59,14 +58,14 @@ public class RenderizadorEtiquetaPng implements RenderizadorEtiqueta {
             g.fillRect(0, 0, ANCHO, alto);
             g.setColor(Color.BLACK);
             g.drawRect(1, 1, ANCHO - 3, alto - 3);
-            g.setFont(new Font(Font.MONOSPACED, Font.BOLD, 24));
+            g.setFont(new Font(Font.MONOSPACED, Font.BOLD, 28));
             g.drawString(diseno.titulo() == null ? "" : diseno.titulo(), 24, 42);
             g.setFont(new Font(Font.MONOSPACED, Font.PLAIN, 18));
             g.drawString(diseno.subtitulo() == null ? "" : diseno.subtitulo(), 24, 72);
             int xCodigo = (ANCHO - codigo.getWidth()) / 2;
             g.drawImage(codigo, xCodigo, 90, null);
             int yTexto = 90 + codigo.getHeight() + 28;
-            g.setFont(new Font(Font.MONOSPACED, Font.PLAIN, 20));
+            g.setFont(new Font(Font.MONOSPACED, Font.BOLD, 24));
             FontMetrics metricas = g.getFontMetrics();
             g.drawString(diseno.codigo(), (ANCHO - metricas.stringWidth(diseno.codigo())) / 2, yTexto);
             g.setFont(new Font(Font.MONOSPACED, Font.PLAIN, 16));
@@ -83,11 +82,12 @@ public class RenderizadorEtiquetaPng implements RenderizadorEtiqueta {
         return salida.toByteArray();
     }
 
-    private byte[] generarCodigo(String valor) {
+    private byte[] generarCodigo(DisenoEtiqueta diseno) {
         try {
-            return generador.generar(SolicitudCodigo.de(valor, Simbologia.CODE_128), FormatoImagen.PNG).contenido();
+            return generador.generar(SolicitudCodigo.de(diseno.codigo(), diseno.simbologia().getBiblioteca()),
+                    FormatoImagen.PNG).contenido();
         } catch (CodigoInvalidoException e) {
-            throw new OperacionInvalidaException("Codigo no imprimible como CODE_128: " + e.getMessage());
+            throw new OperacionInvalidaException("Codigo no imprimible como " + diseno.simbologia() + ": " + e.getMessage());
         }
     }
 }
