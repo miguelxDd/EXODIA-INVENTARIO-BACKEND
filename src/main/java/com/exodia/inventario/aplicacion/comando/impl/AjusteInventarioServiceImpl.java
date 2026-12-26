@@ -82,6 +82,9 @@ public class AjusteInventarioServiceImpl implements AjusteInventarioService {
 
         ajuste = ajusteRepository.save(ajuste);
 
+        request.lineas().stream().map(AjusteLineaRequest::contenedorId).distinct().sorted()
+                .forEach(contenedorRepository::findByIdForUpdate);
+
         for (AjusteLineaRequest lineaReq : request.lineas()) {
             AjusteLinea linea = procesarLinea(ajuste, empresa, lineaReq);
             ajuste.getLineas().add(linea);

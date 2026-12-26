@@ -144,7 +144,7 @@ class AjusteInventarioServiceTest {
         AjusteResponse response = ajusteService.crear(1L, request);
 
         assertNotNull(response);
-        verify(contenedorRepository).findByIdForUpdate(1L);
+        verify(contenedorRepository, org.mockito.Mockito.atLeastOnce()).findByIdForUpdate(1L);
     }
 
     @Test

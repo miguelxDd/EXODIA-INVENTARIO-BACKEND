@@ -1,5 +1,6 @@
 package com.exodia.inventario.aplicacion.comando;
 
+import com.exodia.inventario.interfaz.dto.request.CrearConteoAlcanceRequest;
 import com.exodia.inventario.interfaz.dto.request.CrearConteoFisicoRequest;
 import com.exodia.inventario.interfaz.dto.request.RegistrarConteoLineaRequest;
 import com.exodia.inventario.interfaz.dto.response.ConteoFisicoResponse;
@@ -9,6 +10,8 @@ import org.springframework.data.domain.Pageable;
 public interface ConteoFisicoService {
 
     ConteoFisicoResponse crear(Long empresaId, CrearConteoFisicoRequest request);
+
+    ConteoFisicoResponse crearPorAlcance(Long empresaId, CrearConteoAlcanceRequest request);
 
     ConteoFisicoResponse registrarLinea(Long empresaId, Long conteoId, RegistrarConteoLineaRequest request);
 

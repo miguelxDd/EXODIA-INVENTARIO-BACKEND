@@ -16,8 +16,13 @@ public interface LoteRepository extends JpaRepository<Lote, Long> {
 
     Optional<Lote> findByIdAndEmpresaId(Long id, Long empresaId);
 
+    @Query(value = "SELECT CAST(pg_advisory_xact_lock(hashtextextended(:clave, 0)) AS text)", nativeQuery = true)
+    String bloquearNumero(@Param("clave") String clave);
+
     Optional<Lote> findByEmpresaIdAndNumeroLoteAndProductoId(Long empresaId, String numeroLote,
                                                               Long productoId);
+
+    List<Lote> findAllByEmpresaIdAndNumeroLoteAndProductoId(Long empresaId, String numeroLote, Long productoId);
 
     List<Lote> findByEmpresaIdAndProductoId(Long empresaId, Long productoId);
 

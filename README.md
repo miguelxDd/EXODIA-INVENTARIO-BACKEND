@@ -180,7 +180,7 @@ Ejemplo:
 ```bash
 export JAVA_HOME=/ruta/a/jdk-21
 export DB_USERNAME=exodia
-export DB_PASSWORD=exodia
+export DB_PASSWORD=<tu contraseña local>
 ./mvnw spring-boot:run -Dspring-boot.run.profiles=dev
 ```
 
@@ -360,3 +360,38 @@ Cada bodega tiene un árbol de nodos `ZONA`, `PASILLO`, `ESTANTE` y `NIVEL` (`in
 - **Ruta en texto**: una ubicación que llega con `zona`, `pasillo`, `estante` o `nivel` y sin `nodoId` (Importación) busca o crea los nodos de esa ruta; un nivel que la política no admite bajo el anterior corta la ruta y ese texto queda como llegó. Los textos originales no se reescriben.
 - **Generación masiva** (`POST /bodegas/{id}/generaciones`): `niveles` anidados con `cantidad`, `prefijo`, `desde` y `digitos` (relleno de ceros), `padreId` opcional y `ubicaciones` por hoja. Con `simular: true` devuelve el plan sin crear nada ni exigir clave; si no, `Idempotency-Key` es obligatoria (misma clave y datos devuelven el resultado anterior, otros datos 409). Lo que ya existe se respeta y se cuenta como `existentes`. Tope de 5000 elementos (nodos y ubicaciones) por llamada. El montaje de una bodega se serializa con un bloqueo asesor por bodega.
 - **Migración V418**: crea los nodos a partir de los textos distintos de cada bodega (omite los vacíos y corta la ruta donde la política por defecto no admite el nivel) y enlaza cada ubicación; no toca las columnas de texto.
+
+## Alcance, trazabilidad e integridad del stock
+
+### Endpoints
+
+- `GET /api/v1/existencias/alcance?codigo=` o `?tipo=&id=`: ficha de solo lectura de `BODEGA`, `ZONA`, `PASILLO`, `ESTANTE`, `NIVEL`, `UBICACION`, `CONTENEDOR`, `LOTE` o `PRODUCTO` (producto solo por tipo e id). Paginación: `pagina`, `tamano`, `paginaProductos`, `tamanoProductos` (máximo 100). Un código o id de otra empresa es 404.
+- `GET /api/v1/lotes/{id}/trazabilidad`: origen, existencias, kardex cronológico y ventas del lote.
+- `GET /api/v1/etiquetas/{bodegas|lotes}/{id}[/zpl|/png|/svg]?simbologia=CODE_128|QR`. Los códigos son derivados: `BOD-{codigo}` y `LOT-{id de 8 dígitos}`.
+- `GET /api/v1/conciliacion` y `POST /api/v1/conciliacion/ejecuciones` (la segunda deja `inventario.conciliacion.diferencia` en el outbox si algo no cuadra). Tarea nocturna con `INVENTARIO_CONCILIACION_ENABLED=true` y `INVENTARIO_CONCILIACION_CRON`.
+- `POST /api/v1/conteos/por-alcance`: conteo de un nodo o ubicación, opcionalmente ciego; lo aplica una persona distinta de quien contó.
+
+### Salidas por venta
+
+`POST /api/v1/ventas-ajustes` admite por línea `loteId` o `numeroLote` (opcionales) y `contenedorId`. La respuesta trae `asignaciones` por línea, que suman la cantidad pedida.
+
+- Con `contenedorId` sale de ese contenedor, sea cual sea la política.
+- Sin él, un lote pedido acota la búsqueda y se reparte por FEFO o FIFO dentro del lote.
+- Con política `MANUAL` hace falta contenedor o lote; si faltan los dos: `400 INV-016` «La politica de salida es MANUAL: indica el contenedor o el lote del producto {id}».
+- Lote insuficiente o no vendible: `422 INV-015`, sin descontar nada.
+
+### Reglas de integridad
+
+- Picking, traslados automáticos y ventas no toman lotes en cuarentena o bloqueados ni vencidos (`venderVencidos` en la configuración de la empresa permite los vencidos; por defecto no).
+- Las reservas de la venta son lo primero que consume su despacho; lo que sobre se cancela. Las reservas ajenas se respetan.
+- `AGOTADO` sigue al saldo real en cada operación.
+- Toda salida bloquea sus contenedores por id antes de leer saldos.
+- En la base: el kardex es de solo inserción (no admite `UPDATE` ni `DELETE`), un disparador diferido impide el saldo negativo y el lote es único por empresa, producto y número.
+- Migración V420: fusiona lotes repetidos solo si no difieren en vencimiento, estado ni proveedor; si difieren se detiene y los lista.
+- `DB_PASSWORD` no tiene valor por defecto.
+
+### Pendiente
+
+- Validar la salida contra la venta real: hoy `VentasAdapterStub` acepta cualquier `ventaId` y, como solo hay una salida por venta, una salida manual bloquea el despacho real. Requiere identidad de servicio entre microservicios.
+- Anular una venta no libera sus reservas en Inventario; vencen por la tarea de expiración.
+

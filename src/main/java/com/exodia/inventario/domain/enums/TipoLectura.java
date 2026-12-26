@@ -10,5 +10,7 @@ public enum TipoLectura {
     ZONA,
     PASILLO,
     ESTANTE,
-    NIVEL
+    NIVEL,
+    BODEGA,
+    LOTE
 }

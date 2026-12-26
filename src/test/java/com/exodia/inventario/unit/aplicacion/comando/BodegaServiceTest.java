@@ -33,6 +33,8 @@ class BodegaServiceTest {
     @Mock private EmpresaRepository empresaRepository;
     @Mock private BodegaMapper bodegaMapper;
 
+    @Mock private com.exodia.inventario.aplicacion.comando.VerificadorCodigoLibre verificadorCodigoLibre;
+
     @InjectMocks
     private BodegaServiceImpl bodegaService;
 
@@ -166,6 +168,6 @@ class BodegaServiceTest {
 
     private static BodegaResponse bodegaResponse(String nombre) {
         return new BodegaResponse(1L, "BOD1", nombre, "Dir", "Ciudad", "Pais", false, false, null,
-                null, null, null, null, null, null, null, null, null, null, null, null, null, null);
+                null, null, null, null, null, null, null, null, null, null, null, null, null, null, "BOD-BOD1");
     }
 }

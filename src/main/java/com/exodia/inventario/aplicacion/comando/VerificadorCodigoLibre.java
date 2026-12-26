@@ -3,6 +3,7 @@ package com.exodia.inventario.aplicacion.comando;
 import com.exodia.inventario.aplicacion.consulta.LecturaQueryService;
 import com.exodia.inventario.domain.enums.TipoLectura;
 import com.exodia.inventario.domain.enums.TipoNodo;
+import com.exodia.inventario.domain.servicio.CodigosImpresos;
 import com.exodia.inventario.exception.EstructuraConflictoException;
 import com.exodia.inventario.interfaz.dto.response.LecturaResponse;
 import com.exodia.inventario.repository.estructura.NodoEstructuraRepository;
@@ -24,6 +25,13 @@ public class VerificadorCodigoLibre {
     private final LecturaQueryService lecturas;
     private final NodoEstructuraRepository nodoRepository;
 
+    private static final Set<TipoLectura> TIPOS_DERIVADOS = EnumSet.of(TipoLectura.BODEGA, TipoLectura.LOTE);
+
+    public void exigirLibreParaBodega(Long empresaId, String codigoBodega) {
+        String codigo = CodigosImpresos.bodega(codigoBodega);
+        lecturas.buscar(empresaId, codigo).ifPresent(l -> ocupado(codigo, l));
+    }
+
     public void exigirLibreParaNodo(Long empresaId, String codigoBarras, Long nodoPropioId) {
         lecturas.buscar(empresaId, codigoBarras)
                 .filter(l -> !(TIPOS_NODO.contains(l.tipo()) && l.id().equals(nodoPropioId)))
@@ -36,13 +44,13 @@ public class VerificadorCodigoLibre {
                 });
     }
 
-    /** Las ubicaciones solo repiten códigos entre bodegas; aquí se impide que usen uno impreso en la estructura. */
+    /** Las ubicaciones solo repiten códigos entre bodegas; no pueden usar uno de nodo, bodega o lote. */
     public void exigirQueNoSeaDeNodo(Long empresaId, String codigo) {
         if (codigo == null || codigo.isBlank()) {
             return;
         }
         lecturas.buscar(empresaId, codigo)
-                .filter(l -> TIPOS_NODO.contains(l.tipo()))
+                .filter(l -> TIPOS_NODO.contains(l.tipo()) || TIPOS_DERIVADOS.contains(l.tipo()))
                 .ifPresent(l -> ocupado(codigo, l));
     }
 

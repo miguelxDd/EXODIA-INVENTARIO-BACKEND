@@ -1,6 +1,7 @@
 package com.exodia.inventario.aplicacion.comando.impl;
 
 import com.exodia.inventario.aplicacion.comando.BodegaService;
+import com.exodia.inventario.aplicacion.comando.VerificadorCodigoLibre;
 import com.exodia.inventario.domain.enums.RegimenTemperatura;
 import com.exodia.inventario.domain.modelo.catalogo.Bodega;
 import com.exodia.inventario.domain.modelo.catalogo.Empresa;
@@ -26,6 +27,7 @@ public class BodegaServiceImpl implements BodegaService {
     private final BodegaRepository bodegaRepository;
     private final EmpresaRepository empresaRepository;
     private final BodegaMapper bodegaMapper;
+    private final VerificadorCodigoLibre verificadorCodigoLibre;
 
     @Override
     @Transactional
@@ -36,6 +38,8 @@ public class BodegaServiceImpl implements BodegaService {
         RegimenTemperatura regimen = request.regimenTemperatura() != null
                 ? RegimenTemperatura.valueOf(request.regimenTemperatura())
                 : null;
+
+        verificadorCodigoLibre.exigirLibreParaBodega(empresaId, request.codigo());
 
         Bodega bodega = Bodega.builder()
                 .empresa(empresa)

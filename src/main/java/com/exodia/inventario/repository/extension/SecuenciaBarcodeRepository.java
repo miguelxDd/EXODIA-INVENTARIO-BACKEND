@@ -19,4 +19,7 @@ public interface SecuenciaBarcodeRepository extends JpaRepository<SecuenciaBarco
     @Query("SELECT s FROM SecuenciaBarcode s WHERE s.empresa.id = :empresaId AND s.prefijo = :prefijo")
     Optional<SecuenciaBarcode> findByEmpresaIdAndPrefijoForUpdate(@Param("empresaId") Long empresaId,
                                                                    @Param("prefijo") String prefijo);
+
+    @Query(value = "SELECT CAST(pg_advisory_xact_lock(hashtextextended(:clave, 1)) AS text)", nativeQuery = true)
+    String bloquearAlta(@Param("clave") String clave);
 }

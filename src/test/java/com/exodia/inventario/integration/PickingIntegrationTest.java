@@ -78,7 +78,7 @@ class PickingIntegrationTest extends BaseIntegrationTest {
 
     @Test
     void deberiaEjecutarPickingFEFOYDeducirStockEnOrdenCorrecto() throws Exception {
-        // 1. Recepcionar lote A (vence 2026-06-01) - 30 unidades
+        // 1. Recepcionar lote A (vence 2031-06-01) - 30 unidades
         String recepcionLoteA = String.format("""
                 {
                     "bodegaId": %d,
@@ -90,7 +90,7 @@ class PickingIntegrationTest extends BaseIntegrationTest {
                         "cantidad": 30,
                         "precioUnitario": 10.00,
                         "numeroLote": "LOTE-A",
-                        "fechaVencimiento": "2026-06-01"
+                        "fechaVencimiento": "2031-06-01"
                     }]
                 }
                 """, bodegaId, unidadId, ubicacionId);
@@ -107,7 +107,7 @@ class PickingIntegrationTest extends BaseIntegrationTest {
         String barcodeA = objectMapper.readTree(recA.getResponse().getContentAsString())
                 .at("/datos/lineas").get(0).get("codigoBarras").asText();
 
-        // 2. Recepcionar lote B (vence 2026-12-01) - 50 unidades
+        // 2. Recepcionar lote B (vence 2031-12-01) - 50 unidades
         String recepcionLoteB = String.format("""
                 {
                     "bodegaId": %d,
@@ -119,7 +119,7 @@ class PickingIntegrationTest extends BaseIntegrationTest {
                         "cantidad": 50,
                         "precioUnitario": 12.00,
                         "numeroLote": "LOTE-B",
-                        "fechaVencimiento": "2026-12-01"
+                        "fechaVencimiento": "2031-12-01"
                     }]
                 }
                 """, bodegaId, unidadId, ubicacionId);
@@ -300,7 +300,7 @@ class PickingIntegrationTest extends BaseIntegrationTest {
     void deberiaEjecutarPickingManualConContenedorExplicito() throws Exception {
         actualizarPoliticaSalida("MANUAL");
 
-        MvcResult recepcionResult = recepcionarStock(301, 12, 11.50, "LOT-MANUAL", "2026-10-15");
+        MvcResult recepcionResult = recepcionarStock(301, 12, 11.50, "LOT-MANUAL", "2031-10-15");
         JsonNode lineaRecepcion = objectMapper.readTree(recepcionResult.getResponse().getContentAsString())
                 .at("/datos/lineas").get(0);
         Long contenedorId = lineaRecepcion.get("contenedorId").asLong();
@@ -356,7 +356,7 @@ class PickingIntegrationTest extends BaseIntegrationTest {
     void deberiaFallarPickingManualConContenedorDeOtroProducto() throws Exception {
         actualizarPoliticaSalida("MANUAL");
 
-        MvcResult recepcionResult = recepcionarStock(302, 8, 9.75, "LOT-OTRO-PROD", "2026-11-01");
+        MvcResult recepcionResult = recepcionarStock(302, 8, 9.75, "LOT-OTRO-PROD", "2031-11-01");
         Long contenedorId = objectMapper.readTree(recepcionResult.getResponse().getContentAsString())
                 .at("/datos/lineas").get(0).get("contenedorId").asLong();
 

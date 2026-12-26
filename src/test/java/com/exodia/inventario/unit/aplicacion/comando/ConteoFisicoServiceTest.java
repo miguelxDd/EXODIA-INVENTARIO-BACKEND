@@ -47,6 +47,8 @@ class ConteoFisicoServiceTest {
     @Mock private ConteoFisicoMapper conteoFisicoMapper;
     @Mock private ApplicationEventPublisher eventPublisher;
 
+    @Mock private org.springframework.data.domain.AuditorAware<Long> auditor;
+
     @InjectMocks
     private ConteoFisicoServiceImpl conteoFisicoService;
 

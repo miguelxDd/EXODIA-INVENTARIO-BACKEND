@@ -19,7 +19,6 @@ import com.exodia.inventario.domain.modelo.contenedor.Operacion;
 import com.exodia.inventario.domain.modelo.extension.ConfiguracionEmpresa;
 import com.exodia.inventario.domain.politica.PoliticaDeduccionStock;
 import com.exodia.inventario.domain.servicio.PoliticaFEFO;
-import com.exodia.inventario.exception.OperacionInvalidaException;
 import com.exodia.inventario.infraestructura.integracion.VentasAdapter;
 import com.exodia.inventario.interfaz.dto.request.AjusteVentaLineaRequest;
 import com.exodia.inventario.interfaz.dto.request.CrearAjusteVentaRequest;
@@ -28,7 +27,6 @@ import com.exodia.inventario.interfaz.mapper.AjusteMapper;
 import com.exodia.inventario.repository.ajuste.AjusteRepository;
 import com.exodia.inventario.repository.catalogo.BodegaRepository;
 import com.exodia.inventario.repository.catalogo.EmpresaRepository;
-import com.exodia.inventario.repository.catalogo.EstadoContenedorRepository;
 import com.exodia.inventario.repository.catalogo.TipoAjusteRepository;
 import com.exodia.inventario.repository.catalogo.UnidadRepository;
 import com.exodia.inventario.repository.contenedor.ContenedorRepository;
@@ -63,7 +61,6 @@ class VentaAjusteServiceTest {
     @Mock private BodegaRepository bodegaRepository;
     @Mock private TipoAjusteRepository tipoAjusteRepository;
     @Mock private UnidadRepository unidadRepository;
-    @Mock private EstadoContenedorRepository estadoContenedorRepository;
     @Mock private ContenedorRepository contenedorRepository;
     @Mock private OperacionService operacionService;
     @Mock private StockQueryService stockQueryService;
@@ -78,6 +75,9 @@ class VentaAjusteServiceTest {
     @org.mockito.Mock
     private com.exodia.inventario.infraestructura.integracion.ProductoAdapter productoAdapter;
 
+    @Mock private com.exodia.inventario.repository.contenedor.LoteRepository loteRepository;
+    @Mock private com.exodia.inventario.repository.contenedor.ReservaRepository reservaRepository;
+
     @InjectMocks
     private VentaAjusteServiceImpl ventaAjusteService;
 
@@ -88,6 +88,12 @@ class VentaAjusteServiceTest {
 
     @BeforeEach
     void setUp() {
+        org.springframework.test.util.ReflectionTestUtils.setField(ventaAjusteService, "selector",
+                new com.exodia.inventario.aplicacion.comando.salida.SelectorStockVenta(stockQueryService,
+                        contenedorRepository, loteRepository,
+                        new com.exodia.inventario.aplicacion.comando.salida.ReservasDeReferencia(reservaRepository),
+                        politicaFEFO, FiltrosDePrueba.vendible(),
+                        List.of(new com.exodia.inventario.domain.politica.OrdenSalidaFefo())));
         empresa = Empresa.builder().codigo("EMP1").nombre("Empresa").build();
         empresa.setId(1L);
 
@@ -197,9 +203,8 @@ class VentaAjusteServiceTest {
             ajuste.setId(1L);
             return ajuste;
         });
-        when(unidadRepository.findById(1L)).thenReturn(Optional.of(unidad));
 
-        assertThrows(OperacionInvalidaException.class,
+        assertThrows(com.exodia.inventario.exception.SalidaManualIncompletaException.class,
                 () -> ventaAjusteService.crear(1L, request));
     }
 }

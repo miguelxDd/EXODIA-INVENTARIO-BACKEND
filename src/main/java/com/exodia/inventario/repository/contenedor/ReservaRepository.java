@@ -1,5 +1,6 @@
 package com.exodia.inventario.repository.contenedor;
 
+import com.exodia.inventario.domain.enums.TipoReferencia;
 import com.exodia.inventario.domain.modelo.contenedor.Reserva;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
@@ -12,6 +13,9 @@ import java.util.List;
 
 @Repository
 public interface ReservaRepository extends JpaRepository<Reserva, Long> {
+
+    List<Reserva> findByEmpresaIdAndTipoReferenciaAndReferenciaIdAndEstadoIn(
+            Long empresaId, TipoReferencia tipoReferencia, Long referenciaId, List<String> estados);
 
     List<Reserva> findByContenedorIdAndEstadoIn(Long contenedorId, List<String> estados);
 

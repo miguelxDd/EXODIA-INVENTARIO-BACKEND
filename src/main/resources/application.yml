@@ -7,7 +7,7 @@ spring:
   datasource:
     url: jdbc:postgresql://localhost:5434/exodia_inventario
     username: ${DB_USERNAME:postgres}
-    password: ${DB_PASSWORD:ah18059}
+    password: ${DB_PASSWORD}
     driver-class-name: org.postgresql.Driver
     hikari:
       maximum-pool-size: 20
@@ -66,3 +66,6 @@ inventario:
     horas-expiracion-defecto: 48
   outbox:
     max-intentos: 5
+  conciliacion:
+    enabled: ${INVENTARIO_CONCILIACION_ENABLED:false}
+    cron: ${INVENTARIO_CONCILIACION_CRON:0 30 2 * * *}

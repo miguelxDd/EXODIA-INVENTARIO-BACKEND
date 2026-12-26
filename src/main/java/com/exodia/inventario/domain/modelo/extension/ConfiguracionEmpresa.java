@@ -41,6 +41,14 @@ public class ConfiguracionEmpresa extends EntidadAuditable {
     @Builder.Default
     private Integer diasAlertaVencimiento = 90;
 
+    @Column(name = "dias_alerta_critica", nullable = false)
+    @Builder.Default
+    private Integer diasAlertaCritica = 30;
+
+    @Column(name = "vender_vencidos", nullable = false)
+    @Builder.Default
+    private Boolean venderVencidos = false;
+
     @Column(name = "barcode_prefijo", nullable = false, length = 20)
     @Builder.Default
     private String barcodePrefijo = "INV";

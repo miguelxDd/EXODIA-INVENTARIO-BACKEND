@@ -15,5 +15,20 @@ public record ConteoFisicoResponse(
     @Schema(description = "Comentarios") String comentarios,
     @Schema(description = "ID del ajuste generado") Long ajusteGeneradoId,
     @Schema(description = "Lineas") List<ConteoLineaResponse> lineas,
-    @Schema(description = "Fecha de creacion") OffsetDateTime creadoEn
-) {}
+    @Schema(description = "Fecha de creacion") OffsetDateTime creadoEn,
+    @Schema(description = "Mientras este en progreso no muestra lo esperado") Boolean ciego,
+    @Schema(description = "Alcance contado, si se creo por alcance") String alcanceTipo,
+    @Schema(description = "ID del alcance") Long alcanceId
+) {
+    public ConteoFisicoResponse(Long id, String numeroConteo, Long bodegaId, String estado, OffsetDateTime fechaConteo,
+                                String comentarios, Long ajusteGeneradoId, List<ConteoLineaResponse> lineas,
+                                OffsetDateTime creadoEn) {
+        this(id, numeroConteo, bodegaId, estado, fechaConteo, comentarios, ajusteGeneradoId, lineas, creadoEn,
+                false, null, null);
+    }
+
+    public ConteoFisicoResponse sinEsperado() {
+        return new ConteoFisicoResponse(id, numeroConteo, bodegaId, estado, fechaConteo, comentarios, ajusteGeneradoId,
+                lineas.stream().map(ConteoLineaResponse::sinEsperado).toList(), creadoEn, ciego, alcanceTipo, alcanceId);
+    }
+}

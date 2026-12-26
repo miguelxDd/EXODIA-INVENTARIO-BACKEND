@@ -8,6 +8,7 @@ import org.springframework.stereotype.Component;
 
 import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.stream.Collectors;
 
@@ -45,11 +46,25 @@ public class ProductoAdapterRest implements ProductoAdapter {
         }
     }
 
+    @Override
+    public Map<Long, Ficha> describir(Long empresaId, Set<Long> productoIds) {
+        try {
+            var respuesta = catalogo.enviar(empresaId, "/api/v1/validaciones/productos",
+                    new Consulta(productoIds, Set.of()), Response.class);
+            if (!respuesta.exito() || respuesta.datos() == null) return Map.of();
+            return respuesta.datos().stream().filter(p -> p.sku() != null && p.nombre() != null)
+                    .collect(Collectors.toMap(Producto::id, p -> new Ficha(p.sku(), p.nombre())));
+        } catch (RuntimeException e) {
+            return Map.of();
+        }
+    }
+
     record Consulta(Set<Long> productos, Set<Long> proveedores) {}
 
     @JsonIgnoreProperties(ignoreUnknown = true)
     record Response(boolean exito, List<Producto> datos) {}
 
     @JsonIgnoreProperties(ignoreUnknown = true)
-    record Producto(Long id, Long unidadBaseId, Boolean manejaLote, Boolean manejaVencimiento) {}
+    record Producto(Long id, Long unidadBaseId, Boolean manejaLote, Boolean manejaVencimiento,
+                    String sku, String nombre) {}
 }

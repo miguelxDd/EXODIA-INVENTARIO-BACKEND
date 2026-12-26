@@ -33,6 +33,11 @@ abstract class EscenarioBodegaIntegrationTest extends BaseIntegrationTest {
     protected Long ubicacionId;
     protected Long unidadId;
 
+    @Override
+    protected long empresaDelEscenario() {
+        return empresaId;
+    }
+
     protected void prepararEscenario(String sufijo) {
         Empresa empresa = empresaRepository.findAll().stream()
                 .filter(e -> ("EB-" + sufijo).equals(e.getCodigo())).findFirst()

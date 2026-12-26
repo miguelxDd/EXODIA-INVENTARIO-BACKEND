@@ -5,6 +5,7 @@ import com.exodia.inventario.domain.enums.EstadoLote;
 import com.exodia.inventario.domain.modelo.catalogo.Empresa;
 import com.exodia.inventario.domain.modelo.contenedor.Lote;
 import com.exodia.inventario.exception.EntidadNoEncontradaException;
+import com.exodia.inventario.exception.OperacionInvalidaException;
 import com.exodia.inventario.interfaz.dto.request.ActualizarLoteRequest;
 import com.exodia.inventario.interfaz.dto.response.LoteResponse;
 import com.exodia.inventario.interfaz.mapper.LoteMapper;
@@ -30,7 +31,8 @@ public class LoteServiceImpl implements LoteService {
     @Transactional
     public Lote buscarOCrear(Long empresaId, Long productoId, String numeroLote,
                              LocalDate fechaVencimiento, Long proveedorId) {
-        return loteRepository.findByEmpresaIdAndNumeroLoteAndProductoId(empresaId, numeroLote, productoId)
+        loteRepository.bloquearNumero(empresaId + ":" + productoId + ":" + numeroLote);
+        Lote lote = loteRepository.findByEmpresaIdAndNumeroLoteAndProductoId(empresaId, numeroLote, productoId)
                 .orElseGet(() -> {
                     Empresa empresa = empresaRepository.findById(empresaId)
                             .orElseThrow(() -> new EntidadNoEncontradaException("Empresa", empresaId));
@@ -47,6 +49,19 @@ public class LoteServiceImpl implements LoteService {
                     log.info("Lote {} creado para producto {} empresa {}", numeroLote, productoId, empresaId);
                     return nuevo;
                 });
+        return conVencimiento(lote, fechaVencimiento);
+    }
+
+    private Lote conVencimiento(Lote lote, LocalDate fechaVencimiento) {
+        if (fechaVencimiento == null || fechaVencimiento.equals(lote.getFechaVencimiento())) {
+            return lote;
+        }
+        if (lote.getFechaVencimiento() != null) {
+            throw new OperacionInvalidaException("El lote " + lote.getNumeroLote() + " vence el "
+                    + lote.getFechaVencimiento() + ", no el " + fechaVencimiento);
+        }
+        lote.setFechaVencimiento(fechaVencimiento);
+        return loteRepository.save(lote);
     }
 
     @Override

@@ -5,8 +5,8 @@ import com.exodia.inventario.aplicacion.comando.BarcodeService;
 import com.exodia.inventario.aplicacion.comando.ConfiguracionEmpresaService;
 import com.exodia.inventario.aplicacion.comando.OperacionService;
 import com.exodia.inventario.aplicacion.comando.VentaAjusteService;
+import com.exodia.inventario.aplicacion.comando.salida.SelectorStockVenta;
 import com.exodia.inventario.aplicacion.consulta.StockQueryService;
-import com.exodia.inventario.domain.enums.EstadoContenedorCodigo;
 import com.exodia.inventario.domain.enums.TipoOperacionCodigo;
 import com.exodia.inventario.domain.enums.TipoReferencia;
 import com.exodia.inventario.domain.evento.VentaFacturadaAjustadaEvent;
@@ -14,7 +14,6 @@ import com.exodia.inventario.domain.modelo.ajuste.Ajuste;
 import com.exodia.inventario.domain.modelo.ajuste.AjusteLinea;
 import com.exodia.inventario.domain.modelo.catalogo.Bodega;
 import com.exodia.inventario.domain.modelo.catalogo.Empresa;
-import com.exodia.inventario.domain.modelo.catalogo.EstadoContenedor;
 import com.exodia.inventario.domain.modelo.catalogo.TipoAjuste;
 import com.exodia.inventario.domain.modelo.catalogo.Unidad;
 import com.exodia.inventario.domain.modelo.contenedor.Contenedor;
@@ -33,11 +32,9 @@ import com.exodia.inventario.interfaz.mapper.AjusteMapper;
 import com.exodia.inventario.repository.ajuste.AjusteRepository;
 import com.exodia.inventario.repository.catalogo.BodegaRepository;
 import com.exodia.inventario.repository.catalogo.EmpresaRepository;
-import com.exodia.inventario.repository.catalogo.EstadoContenedorRepository;
 import com.exodia.inventario.repository.catalogo.TipoAjusteRepository;
 import com.exodia.inventario.repository.catalogo.UnidadRepository;
 import com.exodia.inventario.repository.contenedor.ContenedorRepository;
-import com.exodia.inventario.repository.projection.ContenedorStockProjection;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.ApplicationEventPublisher;
@@ -61,7 +58,6 @@ public class VentaAjusteServiceImpl implements VentaAjusteService {
     private final BodegaRepository bodegaRepository;
     private final TipoAjusteRepository tipoAjusteRepository;
     private final UnidadRepository unidadRepository;
-    private final EstadoContenedorRepository estadoContenedorRepository;
     private final ContenedorRepository contenedorRepository;
     private final OperacionService operacionService;
     private final StockQueryService stockQueryService;
@@ -72,6 +68,7 @@ public class VentaAjusteServiceImpl implements VentaAjusteService {
     private final VentasAdapter ventasAdapter;
     private final AjusteMapper ajusteMapper;
     private final ApplicationEventPublisher eventPublisher;
+    private final SelectorStockVenta selector;
 
     @Override
     @Transactional
@@ -120,14 +117,14 @@ public class VentaAjusteServiceImpl implements VentaAjusteService {
         List<Long> contenedorIdsAfectados = new ArrayList<>();
         List<Long> productoIdsAfectados = new ArrayList<>();
 
-        for (AjusteVentaLineaRequest lineaReq : request.lineas()) {
+        SelectorStockVenta.Seleccion seleccion = selector.preparar(
+                empresaId, bodega.getId(), request.ventaId(), politicaSalida, request.lineas());
+
+        for (AjusteVentaLineaRequest lineaReq : seleccion.lineasEnOrdenDeAsignacion()) {
             Unidad unidad = unidadRepository.findById(lineaReq.unidadId())
                     .filter(u -> u.getEmpresa().getId().equals(empresaId))
                     .filter(u -> Boolean.TRUE.equals(u.getActivo()))
                     .orElseThrow(() -> new EntidadNoEncontradaException("Unidad", lineaReq.unidadId()));
-
-            List<PoliticaFEFO.AsignacionContenedor> asignaciones = resolverAsignaciones(
-                    empresaId, bodega.getId(), politicaSalida, lineaReq);
 
             procesarAsignaciones(
                     ajuste,
@@ -136,10 +133,13 @@ public class VentaAjusteServiceImpl implements VentaAjusteService {
                     request.ventaId(),
                     lineaReq,
                     unidad,
-                    asignaciones,
+                    seleccion,
+                    seleccion.asignar(lineaReq),
                     contenedorIdsAfectados,
                     productoIdsAfectados);
         }
+
+        seleccion.cerrarReservasDeLaVenta();
 
         ajuste = ajusteRepository.save(ajuste);
 
@@ -157,51 +157,8 @@ public class VentaAjusteServiceImpl implements VentaAjusteService {
                 productoIdsAfectados.stream().distinct().toList(),
                 contenedoresUnicos));
 
-        return ajusteMapper.toResponse(ajuste);
-    }
-
-    private List<PoliticaFEFO.AsignacionContenedor> resolverAsignaciones(Long empresaId,
-                                                                         Long bodegaId,
-                                                                         String politicaSalida,
-                                                                         AjusteVentaLineaRequest lineaReq) {
-        if ("MANUAL".equals(politicaSalida)) {
-            if (lineaReq.contenedorId() == null) {
-                throw new OperacionInvalidaException(String.format(
-                        "Politica MANUAL requiere contenedorId para producto %d",
-                        lineaReq.productoId()));
-            }
-            return List.of(new PoliticaFEFO.AsignacionContenedor(
-                    lineaReq.contenedorId(), lineaReq.cantidad()));
-        }
-
-        List<ContenedorStockProjection> disponibles = "FIFO".equals(politicaSalida)
-                ? stockQueryService.obtenerContenedoresDisponiblesFIFO(
-                        empresaId, lineaReq.productoId(), bodegaId)
-                : stockQueryService.obtenerContenedoresDisponiblesFEFO(
-                        empresaId, lineaReq.productoId(), bodegaId);
-
-        List<PoliticaFEFO.ContenedorConStock> contenedoresConStock = disponibles.stream()
-                .map(proyeccion -> new PoliticaFEFO.ContenedorConStock(
-                        proyeccion.getContenedorId(),
-                        proyeccion.getFechaVencimiento(),
-                        null,
-                        proyeccion.getCantidadDisponible()))
-                .toList();
-
-        List<PoliticaFEFO.AsignacionContenedor> asignaciones = "FIFO".equals(politicaSalida)
-                ? politicaFEFO.seleccionarContenedoresEnOrden(contenedoresConStock, lineaReq.cantidad())
-                : politicaFEFO.seleccionarContenedores(contenedoresConStock, lineaReq.cantidad());
-
-        BigDecimal totalAsignado = asignaciones.stream()
-                .map(PoliticaFEFO.AsignacionContenedor::cantidad)
-                .reduce(BigDecimal.ZERO, BigDecimal::add);
-
-        if (totalAsignado.compareTo(lineaReq.cantidad()) < 0) {
-            throw new StockInsuficienteException(
-                    lineaReq.productoId(), lineaReq.cantidad(), totalAsignado);
-        }
-
-        return asignaciones;
+        return ajusteMapper.toResponse(ajuste)
+                .conAsignaciones(ajuste.getLineas().stream().map(ajusteMapper::toAsignacion).toList());
     }
 
     private void procesarAsignaciones(Ajuste ajuste,
@@ -210,32 +167,17 @@ public class VentaAjusteServiceImpl implements VentaAjusteService {
                                       Long ventaId,
                                       AjusteVentaLineaRequest lineaReq,
                                       Unidad unidad,
+                                      SelectorStockVenta.Seleccion seleccion,
                                       List<PoliticaFEFO.AsignacionContenedor> asignaciones,
                                       List<Long> contenedorIdsAfectados,
                                       List<Long> productoIdsAfectados) {
-        List<Long> idsOrdenados = asignaciones.stream()
-                .map(PoliticaFEFO.AsignacionContenedor::contenedorId)
-                .distinct()
-                .sorted()
-                .toList();
-
-        List<Contenedor> contenedoresBloqueados = new ArrayList<>();
-        for (Long contenedorId : idsOrdenados) {
-            Contenedor contenedor = contenedorRepository.findByIdForUpdate(contenedorId)
-                    .orElseThrow(() -> new EntidadNoEncontradaException("Contenedor", contenedorId));
-            contenedoresBloqueados.add(contenedor);
-        }
-
         for (PoliticaFEFO.AsignacionContenedor asignacion : asignaciones) {
-            Contenedor contenedor = contenedoresBloqueados.stream()
-                    .filter(item -> item.getId().equals(asignacion.contenedorId()))
-                    .findFirst()
-                    .orElseThrow();
+            Contenedor contenedor = seleccion.contenedor(asignacion.contenedorId());
 
             validarContenedor(contenedor, empresa.getId(), bodegaId, lineaReq, unidad);
 
             BigDecimal stockActual = stockQueryService.obtenerStockContenedor(contenedor.getId());
-            BigDecimal stockDisponible = stockQueryService.obtenerStockDisponible(contenedor.getId());
+            BigDecimal stockDisponible = seleccion.disponible(contenedor.getId());
 
             PoliticaDeduccionStock.ResultadoValidacion resultado = politicaDeduccionStock.evaluar(
                     contenedor.getEstado().getCodigo(), stockDisponible, asignacion.cantidad());
@@ -255,16 +197,9 @@ public class VentaAjusteServiceImpl implements VentaAjusteService {
                     ventaId,
                     lineaReq.referenciaLineaId());
 
-            BigDecimal cantidadNueva = stockActual.subtract(asignacion.cantidad());
+            seleccion.consumir(contenedor.getId(), asignacion.cantidad());
 
-            if (cantidadNueva.compareTo(BigDecimal.ZERO) <= 0) {
-                EstadoContenedor estadoAgotado = estadoContenedorRepository
-                        .findByCodigo(EstadoContenedorCodigo.AGOTADO.getCodigo())
-                        .orElseThrow(() -> new OperacionInvalidaException(
-                                "Estado AGOTADO no encontrado en catalogo"));
-                contenedor.setEstado(estadoAgotado);
-                contenedorRepository.save(contenedor);
-            }
+            BigDecimal cantidadNueva = stockActual.subtract(asignacion.cantidad());
 
             AjusteLinea linea = AjusteLinea.builder()
                     .ajuste(ajuste)

@@ -41,7 +41,12 @@ public class BarcodeServiceImpl implements BarcodeService {
     public String generarBarcode(Long empresaId, String prefijo) {
         SecuenciaBarcode secuencia = secuenciaBarcodeRepository
                 .findByEmpresaIdAndPrefijoForUpdate(empresaId, prefijo)
-                .orElseGet(() -> crearSecuencia(empresaId, prefijo));
+                .orElseGet(() -> {
+                    // La primera vez no hay fila que bloquear: dos altas simultaneas chocarian.
+                    secuenciaBarcodeRepository.bloquearAlta(empresaId + ":" + prefijo);
+                    return secuenciaBarcodeRepository.findByEmpresaIdAndPrefijoForUpdate(empresaId, prefijo)
+                            .orElseGet(() -> crearSecuencia(empresaId, prefijo));
+                });
 
         // Sincronizar padding con ConfiguracionEmpresa si cambio
         ConfiguracionEmpresa config = configuracionEmpresaService.obtenerEntidadOCrear(empresaId);

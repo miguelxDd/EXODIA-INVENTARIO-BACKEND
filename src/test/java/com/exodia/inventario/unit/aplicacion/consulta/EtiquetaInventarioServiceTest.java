@@ -51,7 +51,7 @@ class EtiquetaInventarioServiceTest {
                 stockQueryService, List.of(new RenderizadorEtiquetaSvg(generador), new RenderizadorEtiquetaPng(generador)),
                 nodoRepository, new com.exodia.inventario.infraestructura.etiqueta.ConstructorZpl(List.of(
                         new com.exodia.inventario.infraestructura.etiqueta.BloqueZplCode128(),
-                        new com.exodia.inventario.infraestructura.etiqueta.BloqueZplQr())));
+                        new com.exodia.inventario.infraestructura.etiqueta.BloqueZplQr())), List.of());
     }
 
     @Test

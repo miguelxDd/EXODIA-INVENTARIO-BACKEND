@@ -10,5 +10,7 @@ public record ActualizarConfiguracionEmpresaRequest(
     @Schema(description = "Dias de alerta de vencimiento") @Min(1) Integer diasAlertaVencimiento,
     @Schema(description = "Prefijo para codigos de barras") @Size(min = 1, max = 20) String barcodePrefijo,
     @Schema(description = "Longitud del padding del barcode") @Min(1) Integer barcodeLongitudPadding,
-    @Schema(description = "Politica de salida: FEFO, FIFO o MANUAL") @Size(min = 1, max = 20) String politicaSalida
+    @Schema(description = "Politica de salida: FEFO, FIFO o MANUAL") @Size(min = 1, max = 20) String politicaSalida,
+    @Schema(description = "Dias para el semaforo critico de vencimiento") @Min(1) Integer diasAlertaCritica,
+    @Schema(description = "Permite que la seleccion automatica y las ventas tomen lotes vencidos") Boolean venderVencidos
 ) {}

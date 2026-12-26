@@ -29,6 +29,7 @@ public class OperacionServiceImpl implements OperacionService {
     private final OperacionRepository operacionRepository;
     private final TipoOperacionRepository tipoOperacionRepository;
     private final CalculadorStock calculadorStock;
+    private final ActualizadorEstadoContenedor estadoContenedor;
 
     @Override
     @Transactional
@@ -69,6 +70,7 @@ public class OperacionServiceImpl implements OperacionService {
                 .build();
 
         operacion = operacionRepository.save(operacion);
+        estadoContenedor.sincronizar(contenedor);
 
         log.info("Operacion {} creada: tipo={}, contenedor={}, cantidad={}, barcode={}",
                 operacion.getId(), tipoCodigo.getCodigo(),

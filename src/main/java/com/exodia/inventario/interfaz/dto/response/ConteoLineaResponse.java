@@ -11,5 +11,14 @@ public record ConteoLineaResponse(
     @Schema(description = "Cantidad en sistema") BigDecimal cantidadSistema,
     @Schema(description = "Cantidad contada") BigDecimal cantidadContada,
     @Schema(description = "Diferencia") BigDecimal diferencia,
-    @Schema(description = "Fue aplicado") Boolean aplicado
-) {}
+    @Schema(description = "Fue aplicado") Boolean aplicado,
+    @Schema(description = "Codigo del contenedor") String codigoBarras,
+    @Schema(description = "ID del producto") Long productoId,
+    @Schema(description = "Numero de lote") String numeroLote,
+    @Schema(description = "Ubicacion donde esta") Long ubicacionId
+) {
+    public ConteoLineaResponse sinEsperado() {
+        return new ConteoLineaResponse(id, contenedorId, null, cantidadContada, null, aplicado, codigoBarras,
+                productoId, numeroLote, ubicacionId);
+    }
+}

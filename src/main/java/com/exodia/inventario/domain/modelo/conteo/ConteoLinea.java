@@ -47,6 +47,9 @@ public class ConteoLinea extends EntidadBase {
     @Column(name = "diferencia", precision = 18, scale = 6)
     private BigDecimal diferencia;
 
+    @Column(name = "contado_por")
+    private Long contadoPor;
+
     @Column(name = "aplicado", nullable = false)
     @Builder.Default
     private Boolean aplicado = false;

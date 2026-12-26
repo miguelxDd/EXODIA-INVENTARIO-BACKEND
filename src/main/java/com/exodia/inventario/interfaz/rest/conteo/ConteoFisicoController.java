@@ -5,6 +5,7 @@ import com.exodia.inventario.aplicacion.comando.ComandoUnico;
 import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.security.access.prepost.PreAuthorize;
 import com.exodia.inventario.aplicacion.comando.ConteoFisicoService;
+import com.exodia.inventario.interfaz.dto.request.CrearConteoAlcanceRequest;
 import com.exodia.inventario.interfaz.dto.request.CrearConteoFisicoRequest;
 import com.exodia.inventario.interfaz.dto.request.RegistrarConteoLineaRequest;
 import com.exodia.inventario.interfaz.dto.response.ApiResponse;
@@ -55,6 +56,25 @@ public class ConteoFisicoController {
             @Valid @RequestBody CrearConteoFisicoRequest request) {
         ConteoFisicoResponse response = comandos.ejecutarSiHayClave(empresaId, "CONTEO", clave, request,
                 ConteoFisicoResponse.class, () -> conteoFisicoService.crear(empresaId, request));
+        return ResponseEntity.status(HttpStatus.CREATED)
+                .body(ApiResponse.exitoso(response, "Conteo fisico creado exitosamente"));
+    }
+
+    @PostMapping("/por-alcance")
+    @Operation(summary = "Crear conteo de un alcance",
+            description = "Precarga todos los contenedores con existencias; en modo ciego no devuelve lo esperado. "
+                    + "Lo aprueba un usuario distinto de quien conto")
+    @ApiResponses({
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "201", description = "Conteo creado"),
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "400", description = "Alcance vacio, demasiado grande o de varias bodegas"),
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "404", description = "Alcance no encontrado")
+    })
+    public ResponseEntity<ApiResponse<ConteoFisicoResponse>> crearPorAlcance(
+            @EmpresaActual Long empresaId,
+            @RequestHeader(value = "Idempotency-Key", required = false) String clave,
+            @Valid @RequestBody CrearConteoAlcanceRequest request) {
+        ConteoFisicoResponse response = comandos.ejecutarSiHayClave(empresaId, "CONTEO_ALCANCE", clave, request,
+                ConteoFisicoResponse.class, () -> conteoFisicoService.crearPorAlcance(empresaId, request));
         return ResponseEntity.status(HttpStatus.CREATED)
                 .body(ApiResponse.exitoso(response, "Conteo fisico creado exitosamente"));
     }

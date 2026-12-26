@@ -1,5 +1,11 @@
 package com.exodia.inventario.aplicacion.comando.impl;
 
+import com.exodia.inventario.aplicacion.consulta.alcance.Alcance;
+import com.exodia.inventario.aplicacion.consulta.alcance.SelectorAlcance;
+import com.exodia.inventario.interfaz.dto.request.CrearConteoAlcanceRequest;
+import com.exodia.inventario.repository.existencias.ExistenciasRepository;
+import com.exodia.inventario.repository.projection.ContenedorExistencia;
+import org.springframework.data.domain.AuditorAware;
 import com.exodia.inventario.aplicacion.comando.BarcodeService;
 import com.exodia.inventario.aplicacion.comando.ConteoFisicoService;
 import com.exodia.inventario.aplicacion.comando.OperacionService;
@@ -45,6 +51,8 @@ import java.util.List;
 @Slf4j
 public class ConteoFisicoServiceImpl implements ConteoFisicoService {
 
+    private static final int MAX_CONTENEDORES = 2000;
+
     private final ConteoFisicoRepository conteoFisicoRepository;
     private final EmpresaRepository empresaRepository;
     private final BodegaRepository bodegaRepository;
@@ -56,6 +64,9 @@ public class ConteoFisicoServiceImpl implements ConteoFisicoService {
     private final BarcodeService barcodeService;
     private final ConteoFisicoMapper conteoFisicoMapper;
     private final ApplicationEventPublisher eventPublisher;
+    private final SelectorAlcance selectorAlcance;
+    private final ExistenciasRepository existencias;
+    private final AuditorAware<Long> auditor;
 
     @Override
     @Transactional
@@ -82,7 +93,51 @@ public class ConteoFisicoServiceImpl implements ConteoFisicoService {
         log.info("Conteo fisico {} creado en bodega {} para empresa {}",
                 numeroConteo, bodega.getCodigo(), empresaId);
 
-        return conteoFisicoMapper.toResponse(conteo);
+        return responder(conteo);
+    }
+
+    @Override
+    @Transactional
+    public ConteoFisicoResponse crearPorAlcance(Long empresaId, CrearConteoAlcanceRequest request) {
+        Alcance alcance = selectorAlcance.resolver(empresaId, request.codigo(), request.tipo(), request.id());
+        List<ContenedorExistencia> contenidos = existencias.contenedores(
+                empresaId, alcance.filtro(), false, MAX_CONTENEDORES + 1, 0);
+        if (contenidos.isEmpty()) {
+            throw new OperacionInvalidaException("El alcance no tiene existencias que contar");
+        }
+        if (contenidos.size() > MAX_CONTENEDORES) {
+            throw new OperacionInvalidaException("El alcance supera " + MAX_CONTENEDORES
+                    + " contenedores; cuenta un nivel mas abajo");
+        }
+        long bodegaId = contenidos.getFirst().bodegaId();
+        if (contenidos.stream().anyMatch(c -> c.bodegaId() != bodegaId)) {
+            throw new OperacionInvalidaException("El alcance abarca varias bodegas; cuenta una a la vez");
+        }
+        ConteoFisico conteo = ConteoFisico.builder()
+                .empresa(empresaRepository.findById(empresaId)
+                        .orElseThrow(() -> new EntidadNoEncontradaException("Empresa", empresaId)))
+                .numeroConteo(barcodeService.generarBarcode(empresaId, "CNT"))
+                .bodega(bodegaRepository.findById(bodegaId)
+                        .orElseThrow(() -> new EntidadNoEncontradaException("Bodega", bodegaId)))
+                .comentarios(request.comentarios())
+                .ciego(request.ciego() == null || request.ciego())
+                .alcanceTipo(alcance.tipo().name())
+                .alcanceId(alcance.id())
+                .build();
+        for (ContenedorExistencia c : contenidos) {
+            conteo.getLineas().add(ConteoLinea.builder()
+                    .conteoFisico(conteo)
+                    .contenedor(contenedorRepository.getReferenceById(c.contenedorId()))
+                    .cantidadSistema(c.saldo())
+                    .build());
+        }
+        return responder(conteoFisicoRepository.save(conteo));
+    }
+
+    private ConteoFisicoResponse responder(ConteoFisico conteo) {
+        ConteoFisicoResponse respuesta = conteoFisicoMapper.toResponse(conteo);
+        return Boolean.TRUE.equals(conteo.getCiego()) && "EN_PROGRESO".equals(conteo.getEstado())
+                ? respuesta.sinEsperado() : respuesta;
     }
 
     @Override
@@ -107,32 +162,35 @@ public class ConteoFisicoServiceImpl implements ConteoFisicoService {
 
         BigDecimal cantidadSistema = stockQueryService.obtenerStockContenedor(contenedor.getId());
 
-        // Verificar si ya existe linea para este contenedor
-        boolean yaRegistrado = conteo.getLineas().stream()
-                .anyMatch(l -> l.getContenedor().getId().equals(request.contenedorId()));
-        if (yaRegistrado) {
+        ConteoLinea existente = conteo.getLineas().stream()
+                .filter(l -> l.getContenedor().getId().equals(request.contenedorId()))
+                .findFirst().orElse(null);
+        if (existente != null && existente.getCantidadContada() != null) {
             throw new OperacionInvalidaException(
                     "El contenedor " + request.contenedorId() + " ya tiene una linea en este conteo");
         }
 
         BigDecimal diferencia = request.cantidadContada().subtract(cantidadSistema);
 
-        ConteoLinea linea = ConteoLinea.builder()
-                .conteoFisico(conteo)
-                .contenedor(contenedor)
-                .cantidadSistema(cantidadSistema)
-                .cantidadContada(request.cantidadContada())
-                .diferencia(diferencia)
-                .build();
-
-        conteo.getLineas().add(linea);
+        ConteoLinea linea = existente;
+        if (linea == null) {
+            linea = ConteoLinea.builder()
+                    .conteoFisico(conteo)
+                    .contenedor(contenedor)
+                    .build();
+            conteo.getLineas().add(linea);
+        }
+        linea.setCantidadSistema(cantidadSistema);
+        linea.setCantidadContada(request.cantidadContada());
+        linea.setDiferencia(diferencia);
+        linea.setContadoPor(auditor.getCurrentAuditor().orElse(null));
         conteo = conteoFisicoRepository.save(conteo);
 
         log.info("Linea registrada en conteo {}: contenedor={}, sistema={}, contada={}, diferencia={}",
                 conteo.getNumeroConteo(), contenedor.getCodigoBarras(),
                 cantidadSistema, request.cantidadContada(), diferencia);
 
-        return conteoFisicoMapper.toResponse(conteo);
+        return responder(conteo);
     }
 
     @Override
@@ -149,6 +207,16 @@ public class ConteoFisicoServiceImpl implements ConteoFisicoService {
 
         if (conteo.getLineas().isEmpty()) {
             throw new OperacionInvalidaException("El conteo no tiene lineas registradas");
+        }
+
+        if (conteo.getLineas().stream().anyMatch(l -> l.getCantidadContada() == null)) {
+            throw new OperacionInvalidaException("Faltan contenedores por contar");
+        }
+        if (conteo.getAlcanceTipo() != null) {
+            Long aprobador = auditor.getCurrentAuditor().orElse(null);
+            if (conteo.getLineas().stream().anyMatch(l -> java.util.Objects.equals(l.getContadoPor(), aprobador))) {
+                throw new OperacionInvalidaException("Quien conto no puede aprobar este conteo");
+            }
         }
 
         // Crear ajuste automático con las diferencias
@@ -239,7 +307,7 @@ public class ConteoFisicoServiceImpl implements ConteoFisicoService {
                 conteo.getId(), empresaId, conteo.getBodega().getId(),
                 ajusteIds, ajustesPositivos, ajustesNegativos));
 
-        return conteoFisicoMapper.toResponse(conteo);
+        return responder(conteo);
     }
 
     @Override
@@ -248,14 +316,14 @@ public class ConteoFisicoServiceImpl implements ConteoFisicoService {
         ConteoFisico conteo = conteoFisicoRepository.findById(conteoId)
                 .filter(c -> c.getEmpresa().getId().equals(empresaId))
                 .orElseThrow(() -> new EntidadNoEncontradaException("ConteoFisico", conteoId));
-        return conteoFisicoMapper.toResponse(conteo);
+        return responder(conteo);
     }
 
     @Override
     @Transactional(readOnly = true)
     public Page<ConteoFisicoResponse> listarPorEmpresa(Long empresaId, Pageable pageable) {
         return conteoFisicoRepository.findByEmpresaIdOrderByCreadoEnDesc(empresaId, pageable)
-                .map(conteoFisicoMapper::toResponse);
+                .map(this::responder);
     }
 
     @Override
@@ -275,6 +343,6 @@ public class ConteoFisicoServiceImpl implements ConteoFisicoService {
 
         log.info("Conteo fisico {} cancelado", conteo.getNumeroConteo());
 
-        return conteoFisicoMapper.toResponse(conteo);
+        return responder(conteo);
     }
 }

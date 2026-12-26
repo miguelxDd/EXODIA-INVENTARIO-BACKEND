@@ -47,6 +47,18 @@ public class ConfiguracionEmpresaServiceImpl implements ConfiguracionEmpresaServ
         if (request.diasAlertaVencimiento() != null) {
             config.setDiasAlertaVencimiento(request.diasAlertaVencimiento());
         }
+        if (request.diasAlertaCritica() != null) {
+            config.setDiasAlertaCritica(request.diasAlertaCritica());
+        }
+        if (config.getDiasAlertaCritica() > config.getDiasAlertaVencimiento()) {
+            if (request.diasAlertaCritica() != null) {
+                throw new OperacionInvalidaException("Los dias criticos no pueden superar los dias de alerta");
+            }
+            config.setDiasAlertaCritica(config.getDiasAlertaVencimiento());
+        }
+        if (request.venderVencidos() != null) {
+            config.setVenderVencidos(request.venderVencidos());
+        }
         if (request.barcodePrefijo() != null) {
             config.setBarcodePrefijo(request.barcodePrefijo());
         }

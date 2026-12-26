@@ -2,7 +2,7 @@ spring:
   datasource:
     url: jdbc:postgresql://localhost:5432/exodia_inventario_test
     username: ${DB_USERNAME:postgres}
-    password: ${DB_PASSWORD:ah18059}
+    password: ${DB_PASSWORD}
   jpa:
     hibernate:
       ddl-auto: validate

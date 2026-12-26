@@ -293,7 +293,8 @@ public class RecepcionServiceImpl implements RecepcionService {
                     .precioUnitario(precioUnitario)
                     .lote(lote)
                     .numeroLote(lineaReq.numeroLote())
-                    .fechaVencimiento(lineaReq.fechaVencimiento())
+                    .fechaVencimiento(lineaReq.fechaVencimiento() != null || lote == null
+                            ? lineaReq.fechaVencimiento() : lote.getFechaVencimiento())
                     .estado(estadoDisponible)
                     .build();
             contenedor = contenedorRepository.save(contenedor);

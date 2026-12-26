@@ -36,6 +36,17 @@ public abstract class BaseIntegrationTest {
                 new Sesion(2L, empresaId, List.of(modulos), Instant.now().plusSeconds(600), null, null, false)));
     }
 
+    /** Otro usuario (id 3) de la misma empresa, con sus datos de empresa para pasar la verificación local. */
+    protected void autenticarAprobador(String token) {
+        var empresa = empresasReales.findById(empresaDelEscenario()).orElseThrow();
+        when(accesos.consultar(token)).thenReturn(Optional.of(new Sesion(3L, empresa.getId(), List.of("inventario"),
+                Instant.now().plusSeconds(600), empresa.getCodigo(), empresa.getNombre(), false)));
+    }
+
+    protected long empresaDelEscenario() {
+        return 1L;
+    }
+
     protected void autenticarEmpresa(long empresaId) {
         var empresa = empresasReales.findById(empresaId).orElse(null);
         when(accesos.consultar(TOKEN)).thenReturn(Optional.of(

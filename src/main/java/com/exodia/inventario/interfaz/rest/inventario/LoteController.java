@@ -3,7 +3,10 @@ package com.exodia.inventario.interfaz.rest.inventario;
 import com.exodia.sesion.EmpresaActual;
 import org.springframework.security.access.prepost.PreAuthorize;
 import com.exodia.inventario.aplicacion.comando.LoteService;
+import com.exodia.inventario.aplicacion.consulta.ExistenciasAlcanceQueryService;
 import com.exodia.inventario.aplicacion.consulta.LoteQueryService;
+import com.exodia.inventario.aplicacion.consulta.TrazabilidadLoteQueryService;
+import com.exodia.inventario.interfaz.dto.response.TrazabilidadLoteResponse;
 import com.exodia.inventario.interfaz.dto.request.ActualizarLoteRequest;
 import com.exodia.inventario.interfaz.dto.response.ApiResponse;
 import com.exodia.inventario.interfaz.dto.response.LoteResponse;
@@ -33,6 +36,7 @@ public class LoteController {
 
     private final LoteQueryService loteQueryService;
     private final LoteService loteService;
+    private final TrazabilidadLoteQueryService trazabilidadQueryService;
 
     @GetMapping
     @Operation(summary = "Listar lotes por empresa")
@@ -56,6 +60,22 @@ public class LoteController {
             @PathVariable Long id) {
         LoteResponse response = loteQueryService.obtenerPorId(empresaId, id);
         return ResponseEntity.ok(ApiResponse.exitoso(response));
+    }
+
+    @GetMapping("/{id}/trazabilidad")
+    @Operation(summary = "Trazabilidad de un lote",
+            description = "Origen, ubicacion actual, movimientos cronologicos y salidas por venta")
+    @ApiResponses({
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Trazabilidad"),
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "404", description = "Lote no encontrado")
+    })
+    public ResponseEntity<ApiResponse<TrazabilidadLoteResponse>> trazabilidad(
+            @EmpresaActual Long empresaId,
+            @PathVariable Long id,
+            @RequestParam(defaultValue = "0") int pagina,
+            @RequestParam(defaultValue = "100") int tamano) {
+        var movimientos = new ExistenciasAlcanceQueryService.Pagina(Math.max(pagina, 0), Math.clamp(tamano, 1, 500));
+        return ResponseEntity.ok(ApiResponse.exitoso(trazabilidadQueryService.consultar(empresaId, id, movimientos)));
     }
 
     @GetMapping("/por-producto/{productoId}")

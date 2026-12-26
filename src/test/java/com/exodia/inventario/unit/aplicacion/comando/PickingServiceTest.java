@@ -20,7 +20,6 @@ import com.exodia.inventario.interfaz.dto.response.OrdenPickingResponse;
 import com.exodia.inventario.interfaz.mapper.PickingMapper;
 import com.exodia.inventario.repository.catalogo.BodegaRepository;
 import com.exodia.inventario.repository.catalogo.EmpresaRepository;
-import com.exodia.inventario.repository.catalogo.EstadoContenedorRepository;
 import com.exodia.inventario.repository.catalogo.UnidadRepository;
 import com.exodia.inventario.repository.contenedor.ContenedorRepository;
 import com.exodia.inventario.repository.picking.OrdenPickingRepository;
@@ -51,7 +50,6 @@ class PickingServiceTest {
     @Mock private BodegaRepository bodegaRepository;
     @Mock private UnidadRepository unidadRepository;
     @Mock private ContenedorRepository contenedorRepository;
-    @Mock private EstadoContenedorRepository estadoContenedorRepository;
     @Mock private OperacionService operacionService;
     @Mock private StockQueryService stockQueryService;
     @Mock private BarcodeService barcodeService;
@@ -63,6 +61,13 @@ class PickingServiceTest {
 
     @org.mockito.Mock
     private com.exodia.inventario.infraestructura.integracion.ProductoAdapter productoAdapter;
+
+    @org.mockito.Spy
+    private com.exodia.inventario.aplicacion.comando.salida.ReservasDeReferencia reservas =
+            new com.exodia.inventario.aplicacion.comando.salida.ReservasDeReferencia(
+                    org.mockito.Mockito.mock(com.exodia.inventario.repository.contenedor.ReservaRepository.class));
+    @org.mockito.Spy
+    private com.exodia.inventario.aplicacion.comando.salida.FiltroVendible filtroVendible = FiltrosDePrueba.vendible();
 
     @InjectMocks
     private PickingServiceImpl pickingService;

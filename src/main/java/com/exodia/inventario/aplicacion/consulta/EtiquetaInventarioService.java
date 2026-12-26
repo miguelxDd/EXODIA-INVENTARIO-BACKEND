@@ -2,6 +2,7 @@ package com.exodia.inventario.aplicacion.consulta;
 
 import com.exodia.codigos.FormatoImagen;
 import com.exodia.inventario.domain.enums.SimbologiaEtiqueta;
+import com.exodia.inventario.domain.enums.TipoAlcance;
 import com.exodia.inventario.interfaz.dto.request.EtiquetaLoteRequest;
 import com.exodia.inventario.interfaz.dto.response.EtiquetaResponse;
 
@@ -22,6 +23,11 @@ public interface EtiquetaInventarioService {
     ImagenEtiqueta generarImagenNodo(Long empresaId, Long nodoId, FormatoImagen formato, SimbologiaEtiqueta simbologia);
 
     /** Etiquetas ZPL concatenadas, una por elemento, para impresoras Zebra. */
+    ImagenEtiqueta generarImagen(Long empresaId, TipoAlcance tipo, Long id, FormatoImagen formato,
+                                 SimbologiaEtiqueta simbologia);
+
+    EtiquetaResponse generarEtiqueta(Long empresaId, TipoAlcance tipo, Long id, SimbologiaEtiqueta simbologia);
+
     String generarLoteZpl(Long empresaId, EtiquetaLoteRequest request);
 
     default EtiquetaResponse generarEtiquetaContenedor(Long empresaId, Long contenedorId) {

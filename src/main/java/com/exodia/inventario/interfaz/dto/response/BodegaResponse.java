@@ -28,5 +28,6 @@ public record BodegaResponse(
     @Schema(description = "Nombre del responsable") String contactoResponsable,
     @Schema(description = "Horario de operacion") String horarioOperacion,
     @Schema(description = "Regimen de temperatura") String regimenTemperatura,
-    @Schema(description = "Tipo de operacion") String tipoOperacion
+    @Schema(description = "Tipo de operacion") String tipoOperacion,
+    @Schema(description = "Codigo impreso en la etiqueta de la bodega") String codigoBarras
 ) {}

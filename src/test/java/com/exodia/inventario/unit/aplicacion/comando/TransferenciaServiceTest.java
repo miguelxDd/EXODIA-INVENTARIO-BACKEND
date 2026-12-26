@@ -65,6 +65,9 @@ class TransferenciaServiceTest {
     @org.mockito.Mock
     private com.exodia.inventario.infraestructura.integracion.ProductoAdapter productoAdapter;
 
+    @org.mockito.Spy
+    private com.exodia.inventario.aplicacion.comando.salida.FiltroVendible filtroVendible = FiltrosDePrueba.vendible();
+
     @InjectMocks
     private TransferenciaServiceImpl transferenciaService;
 

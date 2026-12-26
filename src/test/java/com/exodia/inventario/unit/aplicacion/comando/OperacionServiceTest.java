@@ -39,6 +39,9 @@ class OperacionServiceTest {
     @Mock
     private CalculadorStock calculadorStock;
 
+    @Mock
+    private com.exodia.inventario.aplicacion.comando.impl.ActualizadorEstadoContenedor estadoContenedor;
+
     @InjectMocks
     private OperacionServiceImpl operacionService;
 

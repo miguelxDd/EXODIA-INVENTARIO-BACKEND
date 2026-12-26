@@ -1,5 +1,6 @@
 package com.exodia.inventario.aplicacion.comando.impl;
 
+import com.exodia.inventario.aplicacion.comando.salida.FiltroVendible;
 import com.exodia.inventario.infraestructura.integracion.ProductoAdapter;
 import com.exodia.inventario.aplicacion.comando.BarcodeService;
 import com.exodia.inventario.aplicacion.comando.ConfiguracionEmpresaService;
@@ -80,6 +81,7 @@ public class TransferenciaServiceImpl implements TransferenciaService {
     private final ConfiguracionEmpresaService configuracionEmpresaService;
     private final ValidadorEstadoTransferencia validadorEstado;
     private final PoliticaFEFO politicaFEFO;
+    private final FiltroVendible filtroVendible;
     private final PoliticaDeduccionStock politicaDeduccionStock;
     private final TransferenciaMapper transferenciaMapper;
     private final ApplicationEventPublisher eventPublisher;
@@ -178,7 +180,7 @@ public class TransferenciaServiceImpl implements TransferenciaService {
         List<Long> contenedorIdsAfectados = new ArrayList<>();
 
         if (transferencia.getTipoTransferencia() == TipoTransferencia.POR_PRODUCTO) {
-            // Resolver contenedores via FEFO para cada linea
+            bloquearCandidatos(transferencia, empresaId);
             for (TransferenciaLinea linea : transferencia.getLineas()) {
                 List<TransferenciaContenedor> asignados = resolverContenedoresFEFO(
                         transferencia, linea, empresaId, estadoEnTransito);
@@ -214,6 +216,19 @@ public class TransferenciaServiceImpl implements TransferenciaService {
                 contenedorIdsAfectados));
 
         return transferenciaMapper.toResponse(transferencia);
+    }
+
+    private void bloquearCandidatos(Transferencia transferencia, Long empresaId) {
+        String politica = configuracionEmpresaService.obtenerEntidadOCrear(empresaId).getPoliticaSalida();
+        Long bodegaId = transferencia.getBodegaOrigen().getId();
+        var ids = new java.util.TreeSet<Long>();
+        for (TransferenciaLinea linea : transferencia.getLineas()) {
+            ("FIFO".equals(politica)
+                    ? stockQueryService.obtenerContenedoresDisponiblesFIFO(empresaId, linea.getProductoId(), bodegaId)
+                    : stockQueryService.obtenerContenedoresDisponiblesFEFO(empresaId, linea.getProductoId(), bodegaId))
+                    .forEach(d -> ids.add(d.getContenedorId()));
+        }
+        ids.forEach(contenedorRepository::findByIdForUpdate);
     }
 
     // ── Recibir (EN_TRANSITO -> RECIBIDO_PARCIAL / RECIBIDO_COMPLETO) ────────
@@ -428,7 +443,7 @@ public class TransferenciaServiceImpl implements TransferenciaService {
                         transferencia.getBodegaOrigen().getId());
 
         // Convertir a formato PoliticaFEFO
-        List<PoliticaFEFO.ContenedorConStock> contenedoresConStock = disponibles.stream()
+        List<PoliticaFEFO.ContenedorConStock> contenedoresConStock = filtroVendible.filtrar(empresaId, disponibles).stream()
                 .map(p -> new PoliticaFEFO.ContenedorConStock(
                         p.getContenedorId(), p.getFechaVencimiento(),
                         null, p.getCantidadDisponible()))

@@ -13,5 +13,7 @@ public record ConfiguracionEmpresaResponse(
     @Schema(description = "Prefijo para codigos de barras") String barcodePrefijo,
     @Schema(description = "Longitud del padding del barcode") Integer barcodeLongitudPadding,
     @Schema(description = "Politica de salida") String politicaSalida,
-    @Schema(description = "Fecha de modificacion") OffsetDateTime modificadoEn
+    @Schema(description = "Fecha de modificacion") OffsetDateTime modificadoEn,
+    @Schema(description = "Dias para el semaforo critico de vencimiento") Integer diasAlertaCritica,
+    @Schema(description = "Se permite vender lotes vencidos") Boolean venderVencidos
 ) {}

@@ -60,6 +60,16 @@ public class ConteoFisico extends EntidadAuditable {
     @JoinColumn(name = "ajuste_generado_id")
     private Ajuste ajusteGenerado;
 
+    @Column(name = "ciego", nullable = false)
+    @Builder.Default
+    private Boolean ciego = false;
+
+    @Column(name = "alcance_tipo", length = 20)
+    private String alcanceTipo;
+
+    @Column(name = "alcance_id")
+    private Long alcanceId;
+
     @OneToMany(mappedBy = "conteoFisico", cascade = CascadeType.ALL, orphanRemoval = true)
     @Builder.Default
     private List<ConteoLinea> lineas = new ArrayList<>();

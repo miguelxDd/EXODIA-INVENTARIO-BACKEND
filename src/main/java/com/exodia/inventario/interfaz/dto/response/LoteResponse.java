@@ -15,5 +15,6 @@ public record LoteResponse(
         String notas,
         Boolean activo,
         OffsetDateTime creadoEn,
-        OffsetDateTime modificadoEn
+        OffsetDateTime modificadoEn,
+        String codigoBarras
 ) {}
