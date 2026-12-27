@@ -465,6 +465,35 @@ Cada bodega tiene un árbol de nodos `ZONA`, `PASILLO`, `ESTANTE` y `NIVEL` (`in
 - Anular una venta no libera sus reservas en Inventario; vencen por la tarea de expiración.
 
 
+## Almacén configurable
+
+Los tipos de zona y de ubicación son una lista fija del sistema. Cada empresa los activa o desactiva, les pone su nombre y su orden (`GET|PUT /api/v1/config-almacen`, con `version`) y elige por bodega las ubicaciones de recibo, merma, despacho y cuarentena (`.../bodegas/{id}/ubicaciones-defecto`). Sin elección se usa la primera ubicación activa que corresponda. Un tipo desactivado no se ofrece en altas; lo existente sigue funcionando.
+
+| Zona | Despacha | Reserva | Además |
+|---|---|---|---|
+| GENERAL o sin zona, PICKING, RESERVA, BULK | Sí | Sí | El picking desempata PICKING, general, RESERVA, BULK |
+| RECIBO | No | No | Destino de la recepción sin `ubicacionId` |
+| CUARENTENA | No | No | Entrar o salir exige motivo |
+| DEVOLUCIONES, MERMA | No | No | MERMA recibe los apartados |
+| DESPACHO | Sí | Sí | |
+
+- `permiteReserva=false` impide reservar; un lote o contenedor en cuarentena solo entra a zona CUARENTENA o a una ubicación con `permiteCuarentena`; `maximoContenedores` rechaza el ingreso (peso y volumen son informativos).
+- `prioridadZona`: `DESEMPATE` (manda el vencimiento) o `ZONA_PRIMERO`.
+- Merma: `GET /mermas/evaluacion`, `POST /mermas/apartar` (con `Idempotency-Key`), `GET /mermas/apartados` y la baja con `POST /mermas`. Con `mermaExigeApartar` no hay baja sin apartado.
+- Ubicaciones: la ruta en texto solo crea nodos con `crearNodos:true`; `PATCH` vacía campos con `limpiar`; `POST /ubicaciones/vista-previa` y `GET /ubicaciones/buscar`.
+- Etiquetas: `GET /etiquetas/bodegas/{id}/todas[/zpl]`, `POST /etiquetas/{ubicaciones|nodos}/{id}/reemplazar` y `.../historial`. Escanear un código reemplazado responde 410.
+
+| Código | HTTP | Causa |
+|---|---|---|
+| INV-040 | 422 | La ruta crearía nodos (`nodosFaltantes`) |
+| INV-041 | 410 | Etiqueta reemplazada (`codigoNuevo`) |
+| INV-042 | 409 | El tipo no se puede desactivar |
+| INV-043 | 422 | Tipo desactivado o retirado |
+| INV-044 | 422 | Falta el motivo de cuarentena |
+| INV-045 | 422 | Capacidad superada |
+| INV-046 | 422 | La empresa exige apartar antes de la baja |
+| INV-047 | 422 | La ubicación no admite reserva o stock en cuarentena |
+
 ## Cambio de unidad base
 
 Catálogo orquesta el cambio e Inventario participa en `/api/v1/inventario/cambios-unidad` (administrador con `inventario`): `POST /simulacion`, `PUT /{cambioId}`, `POST /{cambioId}/aplicar`, `POST /{cambioId}/finalizar`, `DELETE /{cambioId}` y `GET /{cambioId}`.
