@@ -96,6 +96,44 @@ class VentaRealIntegrationTest extends EscenarioCoberturaBase {
         assertStock(contenedor, 8);
     }
 
+    private long publicarLineas(String lineas) {
+        long id = nuevoProducto();
+        VENTAS.put(String.valueOf(id), new Venta(empresa, """
+                {"exito": true, "datos": {"id": %d, "numero": "VE-%d", "estado": "CONFIRMADA", "bodegaId": %d,
+                 "lineas": [%s]}}
+                """.formatted(id, id, bodega, lineas)));
+        return id;
+    }
+
+    @Test
+    void laVentaPorPresentacionSeComparaEnUnidadBase() throws Exception {
+        long producto = nuevoProducto();
+        long contenedor = recibir(producto, unidad, ubicacion, 50);
+        long venta = publicarLineas("""
+                {"productoId": %d, "unidadId": null, "presentacionId": 7, "cantidad": 3.0000, "factor": 10,
+                 "cantidadBase": 30.000000, "unidadBaseId": %d}""".formatted(producto, unidad));
+
+        assertTrue(enviar(post("/api/v1/ventas-ajustes"), salida(venta, producto, 3), 409)
+                .get("mensaje").asText().contains("vendido 30 y pedido 3"));
+        enviar(post("/api/v1/ventas-ajustes"), salida(venta, producto, 30), 201);
+        assertStock(contenedor, 20);
+    }
+
+    @Test
+    void unKitSaleConSusComponentesCongeladosEnUnidadBase() throws Exception {
+        long tornillo = nuevoProducto();
+        long contenedor = recibir(tornillo, unidad, ubicacion, 10);
+        long kit = nuevoProducto();
+        long venta = publicarLineas("""
+                {"productoId": %d, "unidadId": %d, "cantidad": 2, "cantidadBase": 2, "unidadBaseId": %d,
+                 "componentes": [{"productoId": %d, "unidadBaseId": %d, "cantidadBase": 6, "unidadId": %d,
+                                  "cantidad": 6}]}""".formatted(kit, unidad, unidad, tornillo, unidad, unidad));
+
+        enviar(post("/api/v1/ventas-ajustes"), salida(venta, kit, 2), 409);
+        enviar(post("/api/v1/ventas-ajustes"), salida(venta, tornillo, 6), 201);
+        assertStock(contenedor, 4);
+    }
+
     @Test
     void elPickingDeVentaTambienSeValida() throws Exception {
         long producto = nuevoProducto();
