@@ -47,6 +47,7 @@ class MaximoMinimoServiceTest {
     private com.exodia.inventario.infraestructura.integracion.ProductoAdapter productoAdapter;
 
         @Mock private com.exodia.inventario.aplicacion.comando.unidad.LocalizadorUnidad unidades;
+    @Mock private com.exodia.inventario.aplicacion.comando.unidad.BloqueoProducto bloqueoProducto;
     @InjectMocks
     private MaximoMinimoServiceImpl maximoMinimoService;
 

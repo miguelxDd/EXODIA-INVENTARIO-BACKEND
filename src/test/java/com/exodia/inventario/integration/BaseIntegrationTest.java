@@ -55,6 +55,12 @@ public abstract class BaseIntegrationTest {
         return 1L;
     }
 
+    protected void autenticarAdministrador(long empresaId) {
+        var empresa = empresasReales.findById(empresaId).orElseThrow();
+        when(accesos.consultar(TOKEN)).thenReturn(Optional.of(new Sesion(1L, empresaId, List.of("inventario"),
+                Instant.now().plusSeconds(600), empresa.getCodigo(), empresa.getNombre(), true)));
+    }
+
     protected void autenticarEmpresa(long empresaId) {
         var empresa = empresasReales.findById(empresaId).orElse(null);
         when(accesos.consultar(TOKEN)).thenReturn(Optional.of(

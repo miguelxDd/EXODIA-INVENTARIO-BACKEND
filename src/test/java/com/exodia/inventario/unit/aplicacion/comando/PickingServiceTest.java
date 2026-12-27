@@ -74,6 +74,7 @@ class PickingServiceTest {
     @Mock private com.exodia.inventario.aplicacion.consulta.Rotulos rotulos;
 
         @Mock private com.exodia.inventario.aplicacion.comando.unidad.LocalizadorUnidad unidades;
+    @Mock private com.exodia.inventario.aplicacion.comando.unidad.BloqueoProducto bloqueoProducto;
     @InjectMocks
     private PickingServiceImpl pickingService;
 

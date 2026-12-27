@@ -1,5 +1,6 @@
 package com.exodia.inventario.aplicacion.comando.impl;
 
+import com.exodia.inventario.aplicacion.comando.unidad.BloqueoProducto;
 import com.exodia.inventario.aplicacion.consulta.Rotulos;
 
 import com.exodia.inventario.infraestructura.integracion.ProductoAdapter;
@@ -54,6 +55,7 @@ public class VentaAjusteServiceImpl implements VentaAjusteService {
 
     private static final String TIPO_AJUSTE_VENTA_FACTURADA = "VENTA_FACTURADA";
 
+    private final BloqueoProducto bloqueoProducto;
     private final ProductoAdapter productoAdapter;
     private final AjusteRepository ajusteRepository;
     private final EmpresaRepository empresaRepository;
@@ -78,6 +80,8 @@ public class VentaAjusteServiceImpl implements VentaAjusteService {
     @Override
     @Transactional
     public AjusteResponse crear(Long empresaId, CrearAjusteVentaRequest request) {
+        bloqueoProducto.exigirLibre(empresaId,
+                request.lineas().stream().map(AjusteVentaLineaRequest::productoId).toList());
         productoAdapter.verificar(empresaId, request.lineas().stream()
                 .map(l -> ProductoAdapter.Referencia.deSalida(l.productoId(), l.unidadId()))
                 .toList(), java.util.Set.of());

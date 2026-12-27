@@ -20,6 +20,8 @@ public interface MaximoMinimoRepository extends JpaRepository<MaximoMinimo, Long
                                                                     Long productoId,
                                                                     Long bodegaId);
 
+    List<MaximoMinimo> findByEmpresaIdAndProductoId(Long empresaId, Long productoId);
+
     @Query("""
             SELECT m FROM MaximoMinimo m
             WHERE m.empresa.id = :empresaId AND m.activo = true

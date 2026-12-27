@@ -68,6 +68,10 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler(org.springframework.dao.DataIntegrityViolationException.class)
     public ResponseEntity<ApiResponse<Void>> integridad(org.springframework.dao.DataIntegrityViolationException ex) {
+        var cambio = candadoDeCambioUnidad(ex);
+        if (cambio != null) {
+            return manejarInventarioException(cambio);
+        }
         if (ex.getMostSpecificCause() instanceof java.sql.SQLException sql && "23505".equals(sql.getSQLState())) {
             return conflicto();
         }
@@ -85,6 +89,11 @@ public class GlobalExceptionHandler {
         return ResponseEntity.badRequest().body(ApiResponse.error("INV-400", "La petición no tiene un formato válido"));
     }
 
+    @ExceptionHandler(org.springframework.security.access.AccessDeniedException.class)
+    public ResponseEntity<ApiResponse<Void>> manejarAccesoDenegado(org.springframework.security.access.AccessDeniedException ex) {
+        return manejarInventarioException(new com.exodia.inventario.exception.AccesoDenegadoException());
+    }
+
     @ExceptionHandler(Exception.class)
     public ResponseEntity<ApiResponse<Void>> manejarExcepcionGeneral(Exception ex) {
         if (ex instanceof org.springframework.web.ErrorResponse error && error.getStatusCode().is4xxClientError()) {
@@ -96,9 +105,25 @@ public class GlobalExceptionHandler {
             };
             return ResponseEntity.status(estado).headers(error.getHeaders()).body(ApiResponse.error("INV-" + estado, mensaje));
         }
+        var cambio = candadoDeCambioUnidad(ex);
+        if (cambio != null) {
+            return manejarInventarioException(cambio);
+        }
         log.error("Error interno no controlado", ex);
         return ResponseEntity
             .status(HttpStatus.INTERNAL_SERVER_ERROR)
             .body(ApiResponse.error("INV-500", "Error interno del servidor"));
+    }
+
+    /** El disparador de V452 cierra la carrera que la política de la aplicación no ve. */
+    private static InventarioException candadoDeCambioUnidad(Throwable error) {
+        for (Throwable causa = error; causa != null; causa = causa.getCause()) {
+            if (causa instanceof java.sql.SQLException sql && "EXCU1".equals(sql.getSQLState())) {
+                var numero = java.util.regex.Pattern.compile("CU-\\d+").matcher(sql.getMessage());
+                return new com.exodia.inventario.exception.ProductoEnCambioUnidadException(
+                        numero.find() ? numero.group() : "CU", null);
+            }
+        }
+        return null;
     }
 }

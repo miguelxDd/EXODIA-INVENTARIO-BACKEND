@@ -138,6 +138,10 @@ public class CierreInventarioService {
         if (Math.abs(ChronoUnit.DAYS.between(corte, conteo.fecha())) > DIAS_DE_CONTEO) {
             throw new OperacionInvalidaException("El conteo " + id + " no es del cierre: se hizo el " + conteo.fecha());
         }
+        cierres.cambioDeUnidadPosterior(empresaId, id, corte).ifPresent(numero -> {
+            throw new OperacionInvalidaException("El conteo es anterior al cambio de unidad " + numero
+                    + " y la fecha de corte es posterior: cuente de nuevo en la unidad vigente");
+        });
         if (conteo.usado()) {
             throw new CierreConflictoException("El conteo " + id + " ya está en otro cierre");
         }

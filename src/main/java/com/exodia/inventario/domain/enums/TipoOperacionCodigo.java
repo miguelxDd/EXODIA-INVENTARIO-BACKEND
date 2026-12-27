@@ -22,7 +22,9 @@ public enum TipoOperacionCodigo {
     MERMA("MERMA", -1),
     AJUSTE_VENTA("AJUSTE_VENTA", -1),
     CONTEO_POSITIVO("CONTEO_POSITIVO", 1),
-    CONTEO_NEGATIVO("CONTEO_NEGATIVO", -1);
+    CONTEO_NEGATIVO("CONTEO_NEGATIVO", -1),
+    SALIDA_CAMBIO_UNIDAD("SALIDA_CAMBIO_UNIDAD", -1),
+    ENTRADA_CAMBIO_UNIDAD("ENTRADA_CAMBIO_UNIDAD", 1);
 
     private final String codigo;
     private final int signo;

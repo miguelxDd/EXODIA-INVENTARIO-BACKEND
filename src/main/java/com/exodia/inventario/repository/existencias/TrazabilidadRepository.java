@@ -70,7 +70,8 @@ public class TrazabilidadRepository {
                 JOIN inv_contenedores c ON c.id = o.contenedor_id
                 JOIN inv_tipos_operacion t ON t.id = o.tipo_operacion_id
                 WHERE o.empresa_id = ? AND c.lote_id = ? AND o.activo
-                  AND t.codigo NOT IN ('SALIDA_MOVIMIENTO', 'ENTRADA_MOVIMIENTO')
+                  AND t.codigo NOT IN ('SALIDA_MOVIMIENTO', 'ENTRADA_MOVIMIENTO',
+                                       'SALIDA_CAMBIO_UNIDAD', 'ENTRADA_CAMBIO_UNIDAD')
                 """, (rs, i) -> new EntradasSalidas(rs.getBigDecimal(1), rs.getBigDecimal(2)), empresaId, loteId);
     }
 

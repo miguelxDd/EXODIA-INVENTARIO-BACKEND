@@ -20,6 +20,12 @@ public class Rotulos {
         return ficha == null ? "producto " + productoId : "producto " + ficha.sku() + " · " + ficha.nombre();
     }
 
+    /** {@code SKU · nombre}; vacío si Catálogo no lo describe: en ese caso no se muestra el id. */
+    public java.util.Optional<String> ficha(Long empresaId, Long productoId) {
+        return java.util.Optional.ofNullable(productos.describir(empresaId, Set.of(productoId)).get(productoId))
+                .map(f -> f.sku() + " · " + f.nombre());
+    }
+
     public String unidad(Long empresaId, Long unidadId) {
         return unidades.findById(unidadId)
                 .filter(u -> u.getEmpresa().getId().equals(empresaId))

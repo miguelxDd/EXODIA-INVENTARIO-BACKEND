@@ -1,5 +1,6 @@
 package com.exodia.inventario.aplicacion.comando.impl;
 
+import com.exodia.inventario.aplicacion.comando.unidad.BloqueoProducto;
 import com.exodia.inventario.infraestructura.integracion.ProductoAdapter;
 import com.exodia.inventario.aplicacion.comando.ConfiguracionProductoService;
 import com.exodia.inventario.domain.modelo.catalogo.Empresa;
@@ -26,6 +27,7 @@ import java.util.List;
 @Slf4j
 public class ConfiguracionProductoServiceImpl implements ConfiguracionProductoService {
 
+    private final BloqueoProducto bloqueoProducto;
     private final ProductoAdapter productoAdapter;
     private final ConfiguracionProductoRepository configuracionProductoRepository;
     private final EmpresaRepository empresaRepository;
@@ -44,6 +46,7 @@ public class ConfiguracionProductoServiceImpl implements ConfiguracionProductoSe
     @Override
     @Transactional
     public ConfiguracionProductoResponse crear(Long empresaId, CrearConfiguracionProductoRequest request) {
+        bloqueoProducto.exigirLibre(empresaId, List.of(request.productoId()));
         productoAdapter.verificarProducto(empresaId, request.productoId(), request.unidadBaseId());
         Empresa empresa = empresaRepository.findById(empresaId)
                 .orElseThrow(() -> new EntidadNoEncontradaException("Empresa", empresaId));
@@ -83,6 +86,7 @@ public class ConfiguracionProductoServiceImpl implements ConfiguracionProductoSe
     @Transactional
     public ConfiguracionProductoResponse actualizar(Long empresaId, Long productoId,
                                                       ActualizarConfiguracionProductoRequest request) {
+        bloqueoProducto.exigirLibre(empresaId, List.of(productoId));
         ConfiguracionProducto config = configuracionProductoRepository
                 .findByEmpresaIdAndProductoId(empresaId, productoId)
                 .filter(c -> Boolean.TRUE.equals(c.getActivo()))

@@ -12,6 +12,12 @@ public record Equivalencia(BigDecimal numerador, BigDecimal denominador) {
         return new Equivalencia(denominador, numerador);
     }
 
+    /** Encadena esta conversión con la siguiente sin redondear entre medias. */
+    public Equivalencia por(Equivalencia siguiente) {
+        return new Equivalencia(numerador.multiply(siguiente.numerador),
+                denominador.multiply(siguiente.denominador));
+    }
+
     public BigDecimal convertir(BigDecimal cantidad, int escala) {
         return cantidad.multiply(numerador).divide(denominador, escala, RoundingMode.HALF_UP);
     }

@@ -15,7 +15,8 @@ public enum TipoReferencia {
     ORDEN_COMPRA("ORDEN_COMPRA"),
     VENTA("VENTA"),
     ORDEN_PRODUCCION("ORDEN_PRODUCCION"),
-    CONTEO_FISICO("CONTEO_FISICO");
+    CONTEO_FISICO("CONTEO_FISICO"),
+    CAMBIO_UNIDAD("CAMBIO_UNIDAD");
 
     private final String codigo;
 }

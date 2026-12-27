@@ -53,6 +53,19 @@ public class CierreRepository {
                 rs.getDate(3).toLocalDate(), rs.getLong(4), rs.getBoolean(5))).stream().findFirst();
     }
 
+    /** Cambio aplicado después del conteo, sobre algo contado, que la fecha de corte ya incluye. */
+    public Optional<String> cambioDeUnidadPosterior(long empresaId, long conteoId, LocalDate corte) {
+        return jdbc.queryForList("""
+                SELECT u.numero FROM inv_cambios_unidad u
+                JOIN inv_conteos_fisicos k ON k.id = :c AND k.empresa_id = u.empresa_id
+                WHERE u.empresa_id = :e AND u.aplicado_en > k.modificado_en
+                  AND (u.aplicado_en AT TIME ZONE 'America/El_Salvador')::date <= :f
+                  AND EXISTS (SELECT 1 FROM inv_conteo_lineas l JOIN inv_contenedores n ON n.id = l.contenedor_id
+                              WHERE l.conteo_fisico_id = k.id AND n.producto_id = u.producto_id)
+                ORDER BY u.aplicado_en
+                """, Map.of("e", empresaId, "c", conteoId, "f", corte), String.class).stream().findFirst();
+    }
+
     public List<Long> productosConCosto(long empresaId) {
         return jdbc.queryForList("SELECT producto_id FROM inv_costos_producto WHERE empresa_id = :e",
                 Map.of("e", empresaId), Long.class);

@@ -1,5 +1,6 @@
 package com.exodia.inventario.aplicacion.comando.impl;
 
+import com.exodia.inventario.aplicacion.comando.unidad.BloqueoProducto;
 import com.exodia.inventario.aplicacion.comando.salida.FiltroVendible;
 import com.exodia.inventario.infraestructura.integracion.ProductoAdapter;
 import com.exodia.inventario.aplicacion.comando.BarcodeService;
@@ -68,6 +69,7 @@ import java.util.List;
 @Slf4j
 public class TransferenciaServiceImpl implements TransferenciaService {
 
+    private final BloqueoProducto bloqueoProducto;
     private final ProductoAdapter productoAdapter;
     private final TransferenciaRepository transferenciaRepository;
     private final EmpresaRepository empresaRepository;
@@ -95,6 +97,8 @@ public class TransferenciaServiceImpl implements TransferenciaService {
     @Override
     @Transactional
     public TransferenciaResponse crear(Long empresaId, CrearTransferenciaRequest request) {
+        bloqueoProducto.exigirLibre(empresaId,
+                request.lineas().stream().map(l -> l.productoId()).toList());
         productoAdapter.verificar(empresaId, referencias(request.lineas()), java.util.Set.of());
         Empresa empresa = buscarEmpresa(empresaId);
 
@@ -395,6 +399,7 @@ public class TransferenciaServiceImpl implements TransferenciaService {
     @Transactional
     public TransferenciaResponse reemplazarLineas(Long empresaId, Long transferenciaId,
                                                   List<TransferenciaLineaRequest> lineas) {
+        bloqueoProducto.exigirLibre(empresaId, lineas.stream().map(l -> l.productoId()).toList());
         Transferencia transferencia = buscarParaModificar(empresaId, transferenciaId);
         String estado = transferencia.getEstadoTransferencia().getCodigo();
         if (!EstadoTransferenciaCodigo.BORRADOR.getCodigo().equals(estado)) {

@@ -1,5 +1,6 @@
 package com.exodia.inventario.aplicacion.comando.impl;
 
+import com.exodia.inventario.aplicacion.comando.unidad.BloqueoProducto;
 import com.exodia.inventario.aplicacion.consulta.Rotulos;
 
 import com.exodia.inventario.aplicacion.comando.salida.ReservasDeReferencia;
@@ -53,6 +54,7 @@ import java.util.List;
 @Slf4j
 public class PickingServiceImpl implements PickingService {
 
+    private final BloqueoProducto bloqueoProducto;
     private final ProductoAdapter productoAdapter;
     private final OrdenPickingRepository ordenPickingRepository;
     private final EmpresaRepository empresaRepository;
@@ -77,6 +79,8 @@ public class PickingServiceImpl implements PickingService {
     @Override
     @Transactional
     public OrdenPickingResponse crear(Long empresaId, CrearOrdenPickingRequest request) {
+        bloqueoProducto.exigirLibre(empresaId,
+                request.lineas().stream().map(l -> l.productoId()).toList());
         productoAdapter.verificar(empresaId, request.lineas().stream()
                 .map(l -> request.tipoReferencia() == TipoReferencia.VENTA
                         ? ProductoAdapter.Referencia.deSalida(l.productoId(), l.unidadId())

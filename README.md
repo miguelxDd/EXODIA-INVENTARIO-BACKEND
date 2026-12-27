@@ -412,3 +412,11 @@ Cada bodega tiene un árbol de nodos `ZONA`, `PASILLO`, `ESTANTE` y `NIVEL` (`in
 - Validar la salida contra la venta real: hoy `VentasAdapterStub` acepta cualquier `ventaId` y, como solo hay una salida por venta, una salida manual bloquea el despacho real. Requiere identidad de servicio entre microservicios.
 - Anular una venta no libera sus reservas en Inventario; vencen por la tarea de expiración.
 
+
+## Cambio de unidad base
+
+Catálogo orquesta el cambio e Inventario participa en `/api/v1/inventario/cambios-unidad` (administrador con `inventario`): `POST /simulacion`, `PUT /{cambioId}`, `POST /{cambioId}/aplicar`, `POST /{cambioId}/finalizar`, `DELETE /{cambioId}` y `GET /{cambioId}`.
+
+- Mientras el cambio está `BLOQUEADO` o `APLICADO` no se crean documentos ni movimientos ni reservas del producto (`INV-036`); el disparador de V452 cubre las carreras.
+- `aplicar` saca todo con `SALIDA_CAMBIO_UNIDAD` y lo vuelve a entrar con `ENTRADA_CAMBIO_UNIDAD` por el mismo importe: cambia la cantidad y el costo unitario, no el valor.
+- Los reportes de entradas y salidas deben excluir esos dos tipos de sus totales y conservarlos en el saldo.

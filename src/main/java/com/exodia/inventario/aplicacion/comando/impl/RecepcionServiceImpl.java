@@ -1,5 +1,6 @@
 package com.exodia.inventario.aplicacion.comando.impl;
 
+import com.exodia.inventario.aplicacion.comando.unidad.BloqueoProducto;
 import com.exodia.inventario.aplicacion.comando.BarcodeService;
 import com.exodia.inventario.aplicacion.comando.LoteService;
 import com.exodia.inventario.aplicacion.comando.MermaService;
@@ -66,6 +67,7 @@ public class RecepcionServiceImpl implements RecepcionService {
 
     private static final OrigenRecepcion SIN_ORIGEN = () -> null;
 
+    private final BloqueoProducto bloqueoProducto;
     private final RecepcionRepository recepcionRepository;
     private final EmpresaRepository empresaRepository;
     private final BodegaRepository bodegaRepository;
@@ -91,17 +93,20 @@ public class RecepcionServiceImpl implements RecepcionService {
 
     @Override
     @Transactional
-    public RecepcionResponse crear(Long empresaId, String claveComando, CrearRecepcionRequest request) {
+    public RecepcionResponse crear(Long empresaId, String claveComando, CrearRecepcionRequest pedido) {
         Empresa empresa = empresaRepository.findById(empresaId)
                 .orElseThrow(() -> new EntidadNoEncontradaException("Empresa", empresaId));
 
-        Bodega bodega = bodegaRepository.findById(request.bodegaId())
+        Bodega bodega = bodegaRepository.findById(pedido.bodegaId())
                 .filter(b -> b.getEmpresa().getId().equals(empresaId))
                 .filter(b -> Boolean.TRUE.equals(b.getActivo()))
-                .orElseThrow(() -> new EntidadNoEncontradaException("Bodega", request.bodegaId()));
+                .orElseThrow(() -> new EntidadNoEncontradaException("Bodega", pedido.bodegaId()));
 
-        TipoRecepcion tipoRecepcion = TipoRecepcion.valueOf(request.tipoRecepcion());
+        TipoRecepcion tipoRecepcion = TipoRecepcion.valueOf(pedido.tipoRecepcion());
         OrigenRecepcion origen = origenDe(tipoRecepcion);
+        bloqueoProducto.exigirLibre(empresaId,
+                pedido.lineas().stream().map(RecepcionLineaRequest::productoId).toList());
+        CrearRecepcionRequest request = origen.normalizar(empresaId, pedido);
         OrigenRecepcion.Preparacion preparacion = origen.preparar(empresaId, request);
         Long proveedorRecepcion = preparacion.proveedorId();
 

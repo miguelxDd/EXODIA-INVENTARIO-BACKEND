@@ -1,5 +1,6 @@
 package com.exodia.inventario.aplicacion.comando.impl;
 
+import com.exodia.inventario.aplicacion.comando.unidad.BloqueoProducto;
 import com.exodia.inventario.aplicacion.consulta.alcance.Alcance;
 import com.exodia.inventario.aplicacion.consulta.alcance.SelectorAlcance;
 import com.exodia.inventario.interfaz.dto.request.CrearConteoAlcanceRequest;
@@ -53,6 +54,7 @@ public class ConteoFisicoServiceImpl implements ConteoFisicoService {
 
     private static final int MAX_CONTENEDORES = 2000;
 
+    private final BloqueoProducto bloqueoProducto;
     private final ConteoFisicoRepository conteoFisicoRepository;
     private final EmpresaRepository empresaRepository;
     private final BodegaRepository bodegaRepository;
@@ -111,6 +113,7 @@ public class ConteoFisicoServiceImpl implements ConteoFisicoService {
                     + " contenedores; cuenta un nivel mas abajo");
         }
         long bodegaId = contenidos.getFirst().bodegaId();
+        bloqueoProducto.exigirLibre(empresaId, contenidos.stream().map(ContenedorExistencia::productoId).toList());
         if (contenidos.stream().anyMatch(c -> c.bodegaId() != bodegaId)) {
             throw new OperacionInvalidaException("El alcance abarca varias bodegas; cuenta una a la vez");
         }
@@ -161,6 +164,7 @@ public class ConteoFisicoServiceImpl implements ConteoFisicoService {
                 .filter(c -> c.getBodega().getId().equals(bodegaIdConteo))
                 .orElseThrow(() -> new EntidadNoEncontradaException("Contenedor", request.contenedorId()));
 
+        bloqueoProducto.exigirLibre(empresaId, List.of(contenedor.getProductoId()));
         BigDecimal cantidadSistema = stockQueryService.obtenerStockContenedor(contenedor.getId());
 
         ConteoLinea existente = conteo.getLineas().stream()

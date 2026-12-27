@@ -51,6 +51,7 @@ class ConteoFisicoServiceTest {
 
     @Mock private com.exodia.inventario.aplicacion.comando.costeo.CosteoService costeo;
 
+    @Mock private com.exodia.inventario.aplicacion.comando.unidad.BloqueoProducto bloqueoProducto;
     @InjectMocks
     private ConteoFisicoServiceImpl conteoFisicoService;
 

@@ -1,5 +1,6 @@
 package com.exodia.inventario.aplicacion.consulta.impl;
 
+import com.exodia.inventario.domain.enums.TipoOperacionCodigo;
 import com.exodia.inventario.aplicacion.consulta.ReporteInventarioService;
 import com.exodia.inventario.domain.modelo.contenedor.Operacion;
 import com.exodia.inventario.exception.OperacionInvalidaException;
@@ -58,7 +59,9 @@ public class ReporteInventarioServiceImpl implements ReporteInventarioService {
             saldoCantidad = saldoCantidad.add(operacion.getCantidad());
             saldoValor = saldoValor.add(valorMovimiento);
 
-            if (operacion.getCantidad().compareTo(BigDecimal.ZERO) > 0) {
+            if (esCambioDeUnidad(operacion)) {
+                // No es una entrada ni una salida comercial: solo mueve el saldo.
+            } else if (operacion.getCantidad().compareTo(BigDecimal.ZERO) > 0) {
                 totalEntradas = totalEntradas.add(operacion.getCantidad());
             } else if (operacion.getCantidad().compareTo(BigDecimal.ZERO) < 0) {
                 totalSalidas = totalSalidas.add(operacion.getCantidad().abs());
@@ -169,6 +172,12 @@ public class ReporteInventarioServiceImpl implements ReporteInventarioService {
             throw new OperacionInvalidaException(
                     "fechaHasta no puede ser menor que fechaDesde");
         }
+    }
+
+    private static boolean esCambioDeUnidad(Operacion operacion) {
+        String tipo = operacion.getTipoOperacion().getCodigo();
+        return TipoOperacionCodigo.SALIDA_CAMBIO_UNIDAD.getCodigo().equals(tipo)
+                || TipoOperacionCodigo.ENTRADA_CAMBIO_UNIDAD.getCodigo().equals(tipo);
     }
 
     private BigDecimal valorSeguro(BigDecimal valor) {

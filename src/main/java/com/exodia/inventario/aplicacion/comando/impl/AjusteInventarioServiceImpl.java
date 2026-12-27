@@ -1,5 +1,6 @@
 package com.exodia.inventario.aplicacion.comando.impl;
 
+import com.exodia.inventario.aplicacion.comando.unidad.BloqueoProducto;
 import com.exodia.inventario.aplicacion.comando.AjusteInventarioService;
 import com.exodia.inventario.aplicacion.comando.BarcodeService;
 import com.exodia.inventario.aplicacion.comando.OperacionService;
@@ -45,6 +46,7 @@ import java.math.BigDecimal;
 @Slf4j
 public class AjusteInventarioServiceImpl implements AjusteInventarioService {
 
+    private final BloqueoProducto bloqueoProducto;
     private final AjusteRepository ajusteRepository;
     private final EmpresaRepository empresaRepository;
     private final BodegaRepository bodegaRepository;
@@ -63,6 +65,8 @@ public class AjusteInventarioServiceImpl implements AjusteInventarioService {
     @Override
     @Transactional
     public AjusteResponse crear(Long empresaId, CrearAjusteRequest request) {
+        bloqueoProducto.exigirLibre(empresaId, contenedorRepository.productosDe(empresaId,
+                request.lineas().stream().map(AjusteLineaRequest::contenedorId).toList()));
         Empresa empresa = empresaRepository.findById(empresaId)
                 .orElseThrow(() -> new EntidadNoEncontradaException("Empresa", empresaId));
 

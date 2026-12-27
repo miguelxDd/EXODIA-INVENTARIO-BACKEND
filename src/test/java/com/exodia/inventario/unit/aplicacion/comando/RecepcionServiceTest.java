@@ -77,6 +77,7 @@ class RecepcionServiceTest {
     @Mock private com.exodia.inventario.aplicacion.comando.ConfiguracionEmpresaService configuracionEmpresa;
 
         @Mock private com.exodia.inventario.aplicacion.comando.unidad.LocalizadorUnidad unidades;
+    @Mock private com.exodia.inventario.aplicacion.comando.unidad.BloqueoProducto bloqueoProducto;
     @InjectMocks
     private RecepcionServiceImpl recepcionService;
 
@@ -260,6 +261,8 @@ class RecepcionServiceTest {
         when(recepcionMapper.toResponse(any(Recepcion.class)))
                 .thenReturn(new RecepcionResponse(1L, "REC00000001", 1L, "ORDEN_COMPRA",
                         null, null, "CONFIRMADO", null, List.of(), null));
+
+        when(origen.normalizar(1L, request)).thenReturn(request);
 
         recepcionService.crear(1L, "clave-0001", request);
 

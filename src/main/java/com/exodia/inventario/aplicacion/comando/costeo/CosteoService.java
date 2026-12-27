@@ -92,6 +92,12 @@ public class CosteoService {
                 movida = BigDecimal.ZERO;
                 origen = OrigenCosto.AJUSTE;
             }
+            case CAMBIO_UNIDAD -> {
+                movida = tipo.getSigno() < 0 ? base.negate() : base;
+                importe = tipo.getSigno() < 0 ? datos.importe().negate() : datos.importe();
+                saldo = saldo.con(saldo.cantidad().add(movida), saldo.importe().add(importe));
+                origen = OrigenCosto.CAMBIO_UNIDAD;
+            }
             default -> {
                 movida = tipo.getSigno() < 0 ? base.negate() : base;
                 importe = movida.multiply(saldo.costoVigente()).setScale(ESCALA, RoundingMode.HALF_UP);

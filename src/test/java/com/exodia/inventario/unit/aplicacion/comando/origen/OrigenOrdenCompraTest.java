@@ -28,6 +28,7 @@ import static org.mockito.Mockito.when;
 class OrigenOrdenCompraTest {
 
     @Mock private ComprasAdapter compras;
+    @Mock private com.exodia.inventario.aplicacion.consulta.Rotulos rotulos;
     @InjectMocks private OrigenOrdenCompra origen;
 
     private static RecepcionLineaRequest linea(long producto, String cantidad, Long proveedor) {

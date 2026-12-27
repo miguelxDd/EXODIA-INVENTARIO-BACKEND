@@ -19,6 +19,11 @@ public interface OrigenRecepcion {
         return TipoOperacionCodigo.RECEPCION;
     }
 
+    /** Ajusta las líneas antes de validarlas, sin cambiar lo que dijo el usuario en la huella del comando. */
+    default CrearRecepcionRequest normalizar(Long empresaId, CrearRecepcionRequest request) {
+        return request;
+    }
+
     default Preparacion preparar(Long empresaId, CrearRecepcionRequest request) {
         return Preparacion.de(request.proveedorId());
     }

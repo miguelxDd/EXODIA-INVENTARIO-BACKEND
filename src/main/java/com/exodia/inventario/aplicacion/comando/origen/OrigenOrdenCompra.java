@@ -1,5 +1,6 @@
 package com.exodia.inventario.aplicacion.comando.origen;
 
+import com.exodia.inventario.aplicacion.consulta.Rotulos;
 import com.exodia.inventario.domain.enums.TipoRecepcion;
 import com.exodia.inventario.exception.OperacionInvalidaException;
 import com.exodia.inventario.infraestructura.integracion.ComprasAdapter;
@@ -21,6 +22,7 @@ import java.util.stream.Collectors;
 @RequiredArgsConstructor
 public class OrigenOrdenCompra implements OrigenRecepcion {
     private final ComprasAdapter compras;
+    private final Rotulos rotulos;
 
     @Override
     public TipoRecepcion tipo() {
@@ -34,7 +36,7 @@ public class OrigenOrdenCompra implements OrigenRecepcion {
         }
         var orden = compras.consultarOrden(empresaId, request.referenciaOrigenId());
         if (!orden.admiteRecepciones()) {
-            throw new OperacionInvalidaException("La orden de compra " + orden.id() + " está en estado "
+            throw new OperacionInvalidaException(documento(orden) + " está en estado "
                     + orden.estado() + " y no admite recepciones");
         }
         if (request.proveedorId() != null && !request.proveedorId().equals(orden.proveedorId())) {
@@ -45,21 +47,32 @@ public class OrigenOrdenCompra implements OrigenRecepcion {
         Map<Long, Long> unidadesBase = orden.lineas().stream().filter(l -> l.unidadBaseId() != null)
                 .collect(Collectors.toMap(ComprasAdapter.LineaOrden::productoId,
                         ComprasAdapter.LineaOrden::unidadBaseId, (a, b) -> a));
+        int numeroLinea = 0;
         for (RecepcionLineaRequest linea : request.lineas()) {
+            numeroLinea++;
             if (!productos.contains(linea.productoId())) {
-                throw new OperacionInvalidaException("El producto " + linea.productoId()
-                        + " no pertenece a la orden de compra " + orden.id());
+                throw new OperacionInvalidaException(producto(empresaId, linea, numeroLinea) + " no pertenece a "
+                        + (orden.numero() == null ? "la orden de compra" : "la orden de compra " + orden.numero()));
             }
             Long unidadBase = unidadesBase.get(linea.productoId());
             if (unidadBase != null && !unidadBase.equals(linea.unidadId())) {
-                throw new OperacionInvalidaException("El producto " + linea.productoId()
-                        + " de la orden de compra se recibe en su unidad base (id=" + unidadBase + ")");
+                throw new OperacionInvalidaException(producto(empresaId, linea, numeroLinea)
+                        + " se recibe en su unidad base: " + rotulos.unidad(empresaId, unidadBase));
             }
             if (linea.proveedorId() != null && !linea.proveedorId().equals(orden.proveedorId())) {
                 throw new OperacionInvalidaException("El proveedor de la línea no coincide con el de la orden de compra");
             }
         }
         return new Preparacion(orden.proveedorId(), null, precios(orden), false);
+    }
+
+    private static String documento(ComprasAdapter.OrdenCompra orden) {
+        return orden.numero() == null ? "La orden de compra" : "La orden de compra " + orden.numero();
+    }
+
+    private String producto(Long empresaId, RecepcionLineaRequest linea, int numeroLinea) {
+        return rotulos.ficha(empresaId, linea.productoId()).map(f -> "El producto " + f)
+                .orElse("El producto de la línea " + numeroLinea);
     }
 
     private Map<Long, BigDecimal> precios(ComprasAdapter.OrdenCompra orden) {

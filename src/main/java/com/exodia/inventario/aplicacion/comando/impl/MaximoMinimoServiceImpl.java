@@ -1,5 +1,6 @@
 package com.exodia.inventario.aplicacion.comando.impl;
 
+import com.exodia.inventario.aplicacion.comando.unidad.BloqueoProducto;
 import com.exodia.inventario.infraestructura.integracion.ProductoAdapter;
 import com.exodia.inventario.aplicacion.comando.MaximoMinimoService;
 import com.exodia.inventario.domain.modelo.catalogo.Bodega;
@@ -31,6 +32,7 @@ import java.util.List;
 @Slf4j
 public class MaximoMinimoServiceImpl implements MaximoMinimoService {
 
+    private final BloqueoProducto bloqueoProducto;
     private final ProductoAdapter productoAdapter;
     private final MaximoMinimoRepository maximoMinimoRepository;
     private final EmpresaRepository empresaRepository;
@@ -42,6 +44,7 @@ public class MaximoMinimoServiceImpl implements MaximoMinimoService {
     @Override
     @Transactional
     public MaximoMinimoResponse crear(Long empresaId, CrearMaximoMinimoRequest request) {
+        bloqueoProducto.exigirLibre(empresaId, List.of(request.productoId()));
         productoAdapter.verificarProducto(empresaId, request.productoId(), request.unidadId());
         Empresa empresa = empresaRepository.findById(empresaId)
                 .orElseThrow(() -> new EntidadNoEncontradaException("Empresa", empresaId));
@@ -118,6 +121,7 @@ public class MaximoMinimoServiceImpl implements MaximoMinimoService {
                 .filter(m -> Boolean.TRUE.equals(m.getActivo()))
                 .orElseThrow(() -> new EntidadNoEncontradaException("MaximoMinimo", id));
 
+        bloqueoProducto.exigirLibre(empresaId, List.of(maxMin.getProductoId()));
         if (request.stockMinimo() != null) {
             maxMin.setStockMinimo(request.stockMinimo());
         }

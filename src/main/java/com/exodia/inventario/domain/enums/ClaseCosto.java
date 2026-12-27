@@ -1,7 +1,7 @@
 package com.exodia.inventario.domain.enums;
 
 public enum ClaseCosto {
-    ENTRADA, ENTRADA_AL_PROMEDIO, SALIDA, REVALORIZACION, INTERNO;
+    ENTRADA, ENTRADA_AL_PROMEDIO, SALIDA, REVALORIZACION, INTERNO, CAMBIO_UNIDAD;
 
     public static ClaseCosto de(TipoOperacionCodigo tipo) {
         return switch (tipo) {
@@ -11,6 +11,7 @@ public enum ClaseCosto {
             case AJUSTE_INFORMATIVO -> REVALORIZACION;
             case SALIDA_TRANSFERENCIA, ENTRADA_TRANSFERENCIA, SALIDA_MOVIMIENTO, ENTRADA_MOVIMIENTO,
                  SALIDA_CONVERSION, ENTRADA_CONVERSION -> INTERNO;
+            case SALIDA_CAMBIO_UNIDAD, ENTRADA_CAMBIO_UNIDAD -> CAMBIO_UNIDAD;
         };
     }
 }

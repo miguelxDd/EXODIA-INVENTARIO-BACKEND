@@ -16,7 +16,11 @@ public interface ComprasAdapter {
     void registrarRecepcion(Long empresaId, Long ordenCompraId, String claveComando,
                             Long proveedorId, List<LineaRecepcionCompra> lineas);
 
-    record OrdenCompra(Long id, Long proveedorId, String estado, List<LineaOrden> lineas) {
+    record OrdenCompra(Long id, Long proveedorId, String estado, List<LineaOrden> lineas, String numero) {
+        public OrdenCompra(Long id, Long proveedorId, String estado, List<LineaOrden> lineas) {
+            this(id, proveedorId, estado, lineas, null);
+        }
+
         public boolean admiteRecepciones() {
             return "APROBADA".equals(estado) || "PARCIAL".equals(estado);
         }
