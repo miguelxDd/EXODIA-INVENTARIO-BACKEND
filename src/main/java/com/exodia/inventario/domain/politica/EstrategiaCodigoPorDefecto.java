@@ -1,5 +1,6 @@
 package com.exodia.inventario.domain.politica;
 
+import com.exodia.inventario.domain.servicio.CodigosImpresos;
 import com.exodia.inventario.domain.enums.TipoNodo;
 
 public class EstrategiaCodigoPorDefecto implements EstrategiaCodigoEstructura {
@@ -49,7 +50,7 @@ public class EstrategiaCodigoPorDefecto implements EstrategiaCodigoEstructura {
 
     @Override
     public String codigoBarras(String codigoBodega, String codigoCompleto) {
-        return codigoBodega + SEPARADOR + codigoCompleto;
+        return CodigosImpresos.enBodega(codigoBodega, codigoCompleto);
     }
 
     private String normalizar(String valor) {

@@ -19,9 +19,10 @@ public class ResolutorBodega implements ResolutorLectura {
 
     @Override
     public Optional<LecturaResponse> resolver(Long empresaId, String codigo) {
-        return CodigosImpresos.codigoDeBodega(codigo)
-                .flatMap(c -> bodegaRepository.findByEmpresaIdAndCodigo(empresaId, c))
+        return CodigosImpresos.codigosDeBodega(codigo).stream()
+                .flatMap(c -> bodegaRepository.findByEmpresaIdAndCodigo(empresaId, c).stream())
                 .filter(b -> Boolean.TRUE.equals(b.getActivo()))
+                .findFirst()
                 .map(b -> new LecturaResponse(TipoLectura.BODEGA, b.getId(), codigo,
                         "Bodega " + b.getNombre(), b.getId(), null));
     }

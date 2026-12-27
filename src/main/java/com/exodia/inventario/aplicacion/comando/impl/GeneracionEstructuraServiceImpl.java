@@ -1,5 +1,6 @@
 package com.exodia.inventario.aplicacion.comando.impl;
 
+import com.exodia.inventario.domain.servicio.CodigosImpresos;
 import com.exodia.inventario.aplicacion.comando.FabricaNodos;
 import com.exodia.inventario.aplicacion.comando.GeneracionEstructuraService;
 import com.exodia.inventario.aplicacion.comando.UbicacionNodoAsignador;
@@ -136,7 +137,7 @@ public class GeneracionEstructuraServiceImpl implements GeneracionEstructuraServ
                 boolean existe = codigos.contains(codigo);
                 if (!simular && !existe) {
                     Ubicacion ubicacion = Ubicacion.builder().bodega(bodega).codigo(codigo).nombre(codigo)
-                            .codigoBarras(bodega.getCodigo() + "-" + codigo).tipoUbicacion(tipo).tipoZona(tipoZona)
+                            .codigoBarras(CodigosImpresos.enBodega(bodega.getCodigo(), codigo)).tipoUbicacion(tipo).tipoZona(tipoZona)
                             .ambiente(patron.ambiente()).posicion(posicion).build();
                     asignador.asignar(ubicacion, hoja.nodo());
                     ubicacionRepository.save(ubicacion);

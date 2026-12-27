@@ -25,6 +25,27 @@ class LecturaEtiquetaIntegrationTest extends EscenarioBodegaIntegrationTest {
     }
 
     @Test
+    void unaBodegaQueYaTraeElPrefijoNoLoDuplicaYSigueLeyendoLaEtiquetaAnterior() throws Exception {
+        String creada = mockMvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders
+                        .post("/api/v1/bodegas").header("Authorization", AUTORIZACION).contentType("application/json")
+                        .content("{\"codigo\":\"BOD-SEC\",\"nombre\":\"Secundaria\"}"))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.datos.codigoBarras").value("BOD-SEC"))
+                .andReturn().getResponse().getContentAsString();
+        long id = json.readTree(creada).at("/datos/id").asLong();
+        for (String leido : new String[]{"BOD-SEC", "BOD-BOD-SEC"}) {
+            mockMvc.perform(get("/api/v1/lecturas").param("codigo", leido).header("Authorization", AUTORIZACION))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.datos.tipo").value("BODEGA"))
+                    .andExpect(jsonPath("$.datos.id").value(id));
+        }
+        mockMvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders
+                        .post("/api/v1/bodegas").header("Authorization", AUTORIZACION).contentType("application/json")
+                        .content("{\"codigo\":\"SEC\",\"nombre\":\"Choca\"}"))
+                .andExpect(status().isConflict());
+    }
+
+    @Test
     void resuelveCadaTipoDeCodigoDeLaEmpresaDeLaSesion() throws Exception {
         JsonNode recepcion = recepcionar("MANUAL", 800, 10);
         long contenedorId = recepcion.at("/lineas/0/contenedorId").asLong();

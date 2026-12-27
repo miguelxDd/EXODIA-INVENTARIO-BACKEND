@@ -1,5 +1,6 @@
 package com.exodia.inventario.aplicacion.comando.impl;
 
+import com.exodia.inventario.domain.servicio.CodigosImpresos;
 import com.exodia.inventario.aplicacion.comando.EstructuraService;
 import com.exodia.inventario.aplicacion.comando.FabricaNodos;
 import com.exodia.inventario.aplicacion.comando.UbicacionService;
@@ -114,7 +115,7 @@ public class EstructuraServiceImpl implements EstructuraService {
                     + " caracteres; indica uno mas corto");
         }
         String barras = request.codigoBarras() != null && !request.codigoBarras().isBlank()
-                ? request.codigoBarras().strip() : nodo.getBodega().getCodigo() + "-" + codigo;
+                ? request.codigoBarras().strip() : CodigosImpresos.enBodega(nodo.getBodega().getCodigo(), codigo);
         return ubicacionService.crear(empresaId, new CrearUbicacionRequest(
                 nodo.getBodega().getId(), codigo,
                 request.nombre() != null && !request.nombre().isBlank() ? request.nombre().strip() : codigo,

@@ -1,5 +1,6 @@
 package com.exodia.inventario.domain.servicio;
 
+import java.util.List;
 import java.util.Optional;
 import java.util.regex.Pattern;
 
@@ -16,15 +17,21 @@ public final class CodigosImpresos {
     }
 
     public static String bodega(String codigoBodega) {
-        return BODEGA + codigoBodega;
+        return codigoBodega.startsWith(BODEGA) ? codigoBodega : BODEGA + codigoBodega;
+    }
+
+    public static String enBodega(String codigoBodega, String codigo) {
+        String prefijo = codigoBodega + "-";
+        return codigo.startsWith(prefijo) ? codigo : prefijo + codigo;
     }
 
     public static String lote(Long loteId) {
         return loteId == null ? null : String.format("LOT-%08d", loteId);
     }
 
-    public static Optional<String> codigoDeBodega(String leido) {
-        return leido.startsWith(BODEGA) ? Optional.of(leido.substring(BODEGA.length())) : Optional.empty();
+    /** Primero sin prefijo: así siguen leyéndose las etiquetas impresas como BOD-BOD-… */
+    public static List<String> codigosDeBodega(String leido) {
+        return leido.startsWith(BODEGA) ? List.of(leido.substring(BODEGA.length()), leido) : List.of();
     }
 
     public static Optional<Long> idDeLote(String leido) {

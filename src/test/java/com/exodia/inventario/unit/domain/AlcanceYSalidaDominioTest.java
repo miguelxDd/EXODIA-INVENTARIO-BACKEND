@@ -30,6 +30,11 @@ class AlcanceYSalidaDominioTest {
     @Test
     void losCodigosDeBodegaYLoteNoChocan() {
         assertEquals("BOD-CENTRAL", CodigosImpresos.bodega("CENTRAL"));
+        assertEquals("BOD-SECUNDARIA", CodigosImpresos.bodega("BOD-SECUNDARIA"));
+        assertEquals(java.util.List.of("BOD-SECUNDARIA", "BOD-BOD-SECUNDARIA"),
+                CodigosImpresos.codigosDeBodega("BOD-BOD-SECUNDARIA"));
+        assertEquals("BOD-CENTRAL-Z01", CodigosImpresos.enBodega("BOD-CENTRAL", "Z01"));
+        assertEquals("BOD-CENTRAL-A1", CodigosImpresos.enBodega("BOD-CENTRAL", "BOD-CENTRAL-A1"));
         assertEquals("LOT-00000042", CodigosImpresos.lote(42L));
     }
 }
