@@ -18,6 +18,7 @@ import com.exodia.inventario.exception.OperacionInvalidaException;
 import com.exodia.inventario.infraestructura.etiqueta.ConstructorZpl;
 import com.exodia.inventario.infraestructura.etiqueta.DisenoEtiqueta;
 import com.exodia.inventario.infraestructura.etiqueta.RenderizadorEtiqueta;
+import com.exodia.inventario.infraestructura.integracion.ProductoAdapter;
 import com.exodia.inventario.interfaz.dto.request.EtiquetaLoteRequest;
 import com.exodia.inventario.interfaz.dto.response.EtiquetaResponse;
 import com.exodia.inventario.repository.catalogo.UbicacionRepository;
@@ -33,7 +34,9 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
+import java.util.stream.Collectors;
 
 import static com.exodia.inventario.util.InventarioConstantes.MAX_ETIQUETAS_LOTE;
 
@@ -50,6 +53,7 @@ public class EtiquetaInventarioServiceImpl implements EtiquetaInventarioService 
     private final NodoEstructuraRepository nodoRepository;
     private final ConstructorZpl constructorZpl;
     private final List<FuenteEtiqueta> fuentes;
+    private final ProductoAdapter productos;
 
     @Override
     public ImagenEtiqueta generarImagenContenedor(Long empresaId, Long contenedorId, FormatoImagen formato,
@@ -133,8 +137,9 @@ public class EtiquetaInventarioServiceImpl implements EtiquetaInventarioService 
         List<DisenoEtiqueta> disenos = new ArrayList<>(total);
         nodos.stream().map(this::contenidoNodo).forEach(c -> disenos.add(c.diseno(simbologia)));
         ubicaciones.stream().map(this::contenidoUbicacion).forEach(c -> disenos.add(c.diseno(simbologia)));
-        contenedorIds.stream().map(id -> contenidoContenedor(empresaId, id))
-                .forEach(c -> disenos.add(c.diseno(simbologia)));
+        List<Contenedor> contenedores = contenedorIds.stream().map(id -> buscarContenedor(empresaId, id)).toList();
+        var fichas = fichas(empresaId, contenedores);
+        contenedores.forEach(c -> disenos.add(contenidoContenedor(empresaId, c, fichas).diseno(simbologia)));
         return constructorZpl.construirLote(disenos);
     }
 
@@ -191,21 +196,39 @@ public class EtiquetaInventarioServiceImpl implements EtiquetaInventarioService 
     }
 
     private ContenidoEtiqueta contenidoContenedor(Long empresaId, Long contenedorId) {
-        Contenedor contenedor = contenedorRepository.findById(contenedorId)
+        Contenedor contenedor = buscarContenedor(empresaId, contenedorId);
+        return contenidoContenedor(empresaId, contenedor, fichas(empresaId, List.of(contenedor)));
+    }
+
+    private Contenedor buscarContenedor(Long empresaId, Long contenedorId) {
+        return contenedorRepository.findById(contenedorId)
                 .filter(c -> c.getEmpresa().getId().equals(empresaId))
                 .filter(c -> Boolean.TRUE.equals(c.getActivo()))
                 .orElseThrow(() -> new EntidadNoEncontradaException("Contenedor", contenedorId));
+    }
 
+    private Map<Long, ProductoAdapter.Ficha> fichas(Long empresaId, List<Contenedor> contenedores) {
+        if (contenedores.isEmpty()) return Map.of();
+        return productos.describir(empresaId,
+                contenedores.stream().map(Contenedor::getProductoId).collect(Collectors.toSet()));
+    }
+
+    private ContenidoEtiqueta contenidoContenedor(Long empresaId, Contenedor contenedor,
+                                                  Map<Long, ProductoAdapter.Ficha> fichas) {
         String codigoBarras = contenedor.getCodigoBarras();
-        BigDecimal stock = stockQueryService.obtenerStockContenedorPorEmpresa(empresaId, contenedorId);
+        BigDecimal stock = stockQueryService.obtenerStockContenedorPorEmpresa(empresaId, contenedor.getId());
 
         List<String> detalles = new ArrayList<>();
-        detalles.add("Producto: " + contenedor.getProductoId());
+        var ficha = fichas.get(contenedor.getProductoId());
+        String producto = ficha == null ? "" : ficha.sku() + " - " + ficha.nombre();
+        if (ficha != null) {
+            detalles.add("Producto: " + producto);
+        }
         detalles.add("Bodega: " + contenedor.getBodega().getCodigo());
         if (contenedor.getUbicacion() != null) {
             detalles.add("Ubicacion: " + contenedor.getUbicacion().getCodigo());
         }
-        detalles.add("Unidad: " + contenedor.getUnidad().getAbreviatura());
+        detalles.add("Unidad: " + contenedor.getUnidad().getNombre());
         detalles.add("Stock: " + formatearDecimal(stock));
         if (contenedor.getNumeroLote() != null && !contenedor.getNumeroLote().isBlank()) {
             detalles.add("Lote: " + contenedor.getNumeroLote());
@@ -214,7 +237,7 @@ public class EtiquetaInventarioServiceImpl implements EtiquetaInventarioService 
             detalles.add("Vence: " + contenedor.getFechaVencimiento());
         }
         return new ContenidoEtiqueta("CONTENEDOR", contenedor.getId(), codigoBarras, codigoBarras,
-                "Prod " + contenedor.getProductoId(), detalles);
+                producto, detalles);
     }
 
     private Ubicacion buscarUbicacion(Long empresaId, Long ubicacionId) {

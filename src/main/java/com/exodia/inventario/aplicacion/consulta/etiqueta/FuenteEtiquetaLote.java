@@ -29,9 +29,11 @@ public class FuenteEtiquetaLote implements FuenteEtiqueta {
         Lote lote = lotes.findByIdAndEmpresaId(id, empresaId)
                 .orElseThrow(() -> new EntidadNoEncontradaException("Lote", id));
         var ficha = productos.describir(empresaId, Set.of(lote.getProductoId())).get(lote.getProductoId());
-        String producto = ficha == null ? "Producto " + lote.getProductoId() : ficha.sku() + " " + ficha.nombre();
+        String producto = ficha == null ? "" : ficha.sku() + " - " + ficha.nombre();
         var detalles = new ArrayList<String>();
-        detalles.add("Producto: " + producto);
+        if (ficha != null) {
+            detalles.add("Producto: " + producto);
+        }
         detalles.add("Lote: " + lote.getNumeroLote());
         detalles.add("Vence: " + (lote.getFechaVencimiento() == null ? "sin fecha" : lote.getFechaVencimiento()));
         return new ContenidoEtiqueta(tipo().name(), id, CodigosImpresos.lote(id), "Lote " + lote.getNumeroLote(),

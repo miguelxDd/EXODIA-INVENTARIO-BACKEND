@@ -9,6 +9,7 @@ import com.exodia.inventario.domain.modelo.catalogo.EstadoContenedor;
 import com.exodia.inventario.domain.modelo.catalogo.Ubicacion;
 import com.exodia.inventario.domain.modelo.catalogo.Unidad;
 import com.exodia.inventario.domain.modelo.contenedor.Contenedor;
+import com.exodia.inventario.infraestructura.integracion.ProductoAdapter;
 import com.exodia.inventario.interfaz.dto.response.EtiquetaResponse;
 import com.exodia.inventario.repository.catalogo.UbicacionRepository;
 import com.exodia.inventario.repository.contenedor.ContenedorRepository;
@@ -27,9 +28,12 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.when;
 
@@ -42,6 +46,7 @@ class EtiquetaInventarioServiceTest {
     @Mock private UbicacionRepository ubicacionRepository;
     @Mock private StockQueryService stockQueryService;
     @Mock private com.exodia.inventario.repository.estructura.NodoEstructuraRepository nodoRepository;
+    @Mock private ProductoAdapter productos;
 
     private EtiquetaInventarioServiceImpl etiquetaInventarioService;
 
@@ -52,7 +57,7 @@ class EtiquetaInventarioServiceTest {
                 stockQueryService, List.of(new RenderizadorEtiquetaSvg(generador), new RenderizadorEtiquetaPng(generador)),
                 nodoRepository, new com.exodia.inventario.infraestructura.etiqueta.ConstructorZpl(List.of(
                         new com.exodia.inventario.infraestructura.etiqueta.BloqueZplCode128(),
-                        new com.exodia.inventario.infraestructura.etiqueta.BloqueZplQr())), List.of());
+                        new com.exodia.inventario.infraestructura.etiqueta.BloqueZplQr())), List.of(), productos);
     }
 
     @Test
@@ -95,6 +100,9 @@ class EtiquetaInventarioServiceTest {
         when(stockQueryService.obtenerStockContenedorPorEmpresa(1L, 99L))
                 .thenReturn(new BigDecimal("12.500"));
 
+        when(productos.describir(1L, Set.of(100L)))
+                .thenReturn(Map.of(100L, new ProductoAdapter.Ficha("CLV-1", "Clavos de acero")));
+
         EtiquetaResponse response = etiquetaInventarioService.generarEtiquetaContenedor(1L, 99L);
 
         assertEquals("CONTENEDOR", response.tipoEtiqueta());
@@ -103,6 +111,24 @@ class EtiquetaInventarioServiceTest {
         assertTrue(response.svgVistaPrevia().contains(">INV000123</text>"));
         assertTrue(response.svgVistaPrevia().split("<rect").length > 20);
         assertTrue(response.detalles().contains("Stock: 12.5"));
+        assertEquals("CLV-1 - Clavos de acero", response.subtitulo());
+        assertTrue(response.detalles().contains("Producto: CLV-1 - Clavos de acero"));
+        assertTrue(response.detalles().contains("Unidad: Unidad"));
+        assertTrue(response.zpl().contains("^FDCLV-1 - Clavos de acero^FS"));
+        sinIds(response, "100");
+
+        when(productos.describir(1L, Set.of(100L))).thenReturn(Map.of());
+        EtiquetaResponse sinCatalogo = etiquetaInventarioService.generarEtiquetaContenedor(1L, 99L);
+        assertEquals("", sinCatalogo.subtitulo());
+        assertEquals("INV000123", sinCatalogo.codigoBarras());
+        assertFalse(sinCatalogo.detalles().stream().anyMatch(d -> d.startsWith("Producto")));
+        sinIds(sinCatalogo, "100");
+    }
+
+    private static void sinIds(EtiquetaResponse etiqueta, String productoId) {
+        String textos = etiqueta.titulo() + "|" + etiqueta.subtitulo() + "|" + String.join("|", etiqueta.detalles());
+        assertFalse(textos.matches("(?s).*(?<![\\d.-])" + productoId + "(?![\\d.]).*"), textos);
+        assertFalse(textos.contains("Prod "), textos);
     }
 
     @Test
