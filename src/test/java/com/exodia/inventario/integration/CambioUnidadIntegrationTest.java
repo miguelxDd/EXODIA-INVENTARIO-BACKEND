@@ -1,6 +1,7 @@
 package com.exodia.inventario.integration;
 
 import com.exodia.inventario.aplicacion.comando.costeo.RelojInventario;
+import com.exodia.inventario.infraestructura.integracion.ProductoAdapter;
 import com.fasterxml.jackson.databind.JsonNode;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Tag;
@@ -16,6 +17,8 @@ import java.sql.Connection;
 import java.time.OffsetDateTime;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.TimeUnit;
@@ -150,12 +153,16 @@ class CambioUnidadIntegrationTest extends EscenarioCoberturaBase {
         UUID cambio = UUID.randomUUID();
         JsonNode preparado = preparar(cambio, aLibras(producto));
         assertEquals("BLOQUEADO", preparado.get("estado").asText());
-        String numeroCambio = preparado.get("numero").asText();
-        assertTrue(numeroCambio.matches("CU-\\d{6}"), numeroCambio);
-        assertEquals(numeroCambio, preparar(cambio, aLibras(producto)).get("numero").asText());
+        assertTrue(preparado.get("numero").isNull(), preparado.toString());
+        assertTrue(preparar(cambio, aLibras(producto)).get("numero").isNull());
+        assertTrue(obtener(RUTA + "/" + cambio).get("numero").isNull());
 
         JsonNode aplicado = aplicar(cambio);
         assertEquals("APLICADO", aplicado.get("estado").asText());
+        String numeroCambio = aplicado.get("numero").asText();
+        assertTrue(numeroCambio.matches("CU-\\d{6}"), numeroCambio);
+        assertEquals(numeroCambio, aplicar(cambio).get("numero").asText());
+        assertEquals(numeroCambio, obtener(RUTA + "/" + cambio).get("numero").asText());
         // Respuesta perdida: GET dice lo mismo y repetir no vuelve a mover nada.
         assertEquals(aplicado.get("resumen"), obtener(RUTA + "/" + cambio).get("resumen"));
         assertEquals(aplicado.get("resumen"), aplicar(cambio).get("resumen"));
@@ -200,8 +207,10 @@ class CambioUnidadIntegrationTest extends EscenarioCoberturaBase {
     void mientrasEstaRetenidoNoSeMueveNada() throws Exception {
         long producto = nuevoProducto();
         long contenedor = recibir(producto, kg, ubicacion, 10);
+        doReturn(Map.of(producto, new ProductoAdapter.Ficha("CLV-1", "Clavos")))
+                .when(productoAdapter).describir(empresa, Set.of(producto));
         UUID cambio = UUID.randomUUID();
-        String numeroCambio = preparar(cambio, aLibras(producto)).get("numero").asText();
+        preparar(cambio, aLibras(producto));
 
         var rechazados = new ArrayList<MvcResult>();
         rechazados.add(llamar(post("/api/v1/recepciones"), """
@@ -226,8 +235,13 @@ class CambioUnidadIntegrationTest extends EscenarioCoberturaBase {
         for (MvcResult resultado : rechazados) {
             String respuesta = resultado.getResponse().getContentAsString();
             assertEquals(409, resultado.getResponse().getStatus(), respuesta);
-            assertTrue(respuesta.contains("Producto en cambio de unidad (" + numeroCambio + ")"), respuesta);
+            assertTrue(respuesta.contains("Producto en cambio de unidad (en preparación)"), respuesta);
         }
+        // La ruta del disparador no conoce la ficha; la de la aplicación sí.
+        assertTrue(rechazados.get(0).getResponse().getContentAsString()
+                .contains("(en preparación): CLV-1 · Clavos"), rechazados.get(0).getResponse()
+                .getContentAsString());
+
         igual("10", saldo(contenedor));
 
         liberar(cambio, 200);
@@ -235,6 +249,18 @@ class CambioUnidadIntegrationTest extends EscenarioCoberturaBase {
         assertEquals("LIBERADO", obtener(RUTA + "/" + cambio).get("estado").asText());
         recibir(producto, kg, ubicacion, 1);
         datos(llamar(post(RUTA + "/" + cambio + "/aplicar"), null, null), 409);
+
+        UUID otro = UUID.randomUUID();
+        preparar(otro, aLibras(producto));
+        String numeroCambio = aplicar(otro).get("numero").asText();
+        for (MvcResult resultado : List.of(
+                llamar(post("/api/v1/ventas-ajustes"), venta(producto, lb, 1), UUID.randomUUID().toString()),
+                llamar(post("/api/v1/mermas"), "{\"contenedorId\": %d, \"cantidadMerma\": 1}".formatted(contenedor),
+                        null))) {
+            String respuesta = resultado.getResponse().getContentAsString();
+            assertEquals(409, resultado.getResponse().getStatus(), respuesta);
+            assertTrue(respuesta.contains("Producto en cambio de unidad (" + numeroCambio + ")"), respuesta);
+        }
     }
 
     @Test
@@ -283,7 +309,7 @@ class CambioUnidadIntegrationTest extends EscenarioCoberturaBase {
         recibir(activo, kg, ubicacion, 3);
         UUID primero = UUID.randomUUID();
         preparar(primero, aLibras(activo));
-        esperaBloqueo(activo, aLibras(activo), "CAMBIO_ACTIVO", "CU-");
+        esperaBloqueo(activo, aLibras(activo), "CAMBIO_ACTIVO", "en preparación");
         liberar(primero, 200);
     }
 
@@ -379,6 +405,37 @@ class CambioUnidadIntegrationTest extends EscenarioCoberturaBase {
                 {"ejercicio": %d, "fechaCorte": "%s", "conteoIds": [%d]}
                 """.formatted(hoy.getYear(), hoy, conteo), 400);
         assertTrue(error.toString().contains("anterior al cambio de unidad CU-"), error.toString());
+    }
+
+    @Test
+    void cadaEmpresaNumeraSoloLoAplicadoSinHuecos() throws Exception {
+        for (long otra : new long[] {7603L, 7604L}) {
+            empresa = otra;
+            jdbc.update("INSERT INTO inv_empresas (id, codigo, nombre) VALUES (?, ?, ?) ON CONFLICT DO NOTHING",
+                    otra, "COB-" + otra, "Empresa " + otra);
+            autenticarAdministrador(otra);
+            bodega = crearBodega();
+            ubicacion = crearUbicacion(bodega, "GENERAL", true);
+            unidades();
+            long producto = nuevoProducto();
+            recibir(producto, kg, ubicacion, 10);
+            for (int i = 0; i < 2; i++) {
+                UUID cancelado = UUID.randomUUID();
+                preparar(cancelado, aLibras(producto));
+                liberar(cancelado, 200);
+            }
+            UUID cambio = UUID.randomUUID();
+            preparar(cambio, aLibras(producto));
+            assertEquals("CU-000001", aplicar(cambio).get("numero").asText());
+            assertEquals("CU-000001", aplicar(cambio).get("numero").asText());
+            enviar(post(RUTA + "/" + cambio + "/finalizar"), null, 200);
+
+            long segundo = nuevoProducto();
+            recibir(segundo, kg, ubicacion, 10);
+            UUID siguiente = UUID.randomUUID();
+            preparar(siguiente, aLibras(segundo));
+            assertEquals("CU-000002", aplicar(siguiente).get("numero").asText());
+        }
     }
 
     @Test

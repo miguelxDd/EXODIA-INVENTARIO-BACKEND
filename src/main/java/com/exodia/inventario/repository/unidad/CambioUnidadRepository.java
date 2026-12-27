@@ -23,10 +23,16 @@ public class CambioUnidadRepository implements HistorialCambiosUnidad {
 
     public record CambioUnidad(long id, UUID cambioId, long productoId, long unidadAnteriorId, long unidadNuevaId,
                                Equivalencia factor, int decimales, String numero, EstadoCambioUnidad estado,
-                               String huella, String resultado) {}
+                               String huella, String resultado) {
+
+        public CambioUnidad conNumero(String asignado) {
+            return new CambioUnidad(id, cambioId, productoId, unidadAnteriorId, unidadNuevaId, factor, decimales,
+                    asignado, estado, huella, resultado);
+        }
+    }
 
     public record Nuevo(long empresaId, UUID cambioId, long productoId, long unidadAnteriorId, long unidadNuevaId,
-                        Equivalencia factor, int decimales, long consecutivo, String numero, String huella,
+                        Equivalencia factor, int decimales, String huella,
                         String resultado, Long usuario) {}
 
     /** Espera a las transacciones que ya movieron el producto y retiene a las que lleguen. */
@@ -35,7 +41,7 @@ public class CambioUnidadRepository implements HistorialCambiosUnidad {
                 Map.of("clave", "inv-bloqueo:" + empresaId + ":" + productoId), rs -> null);
     }
 
-    /** Número del cambio que retiene el producto; si está libre, queda tomado el candado compartido. */
+    /** Número del cambio que retiene el producto, o «en preparación» mientras no lo tiene; si está libre, queda tomado el candado compartido. */
     public Optional<String> retenidoPor(long empresaId, long productoId) {
         return Optional.ofNullable(jdbc.queryForObject("SELECT inv_candado_producto(:e, :p)",
                 Map.of("e", empresaId, "p", productoId), String.class));
@@ -63,7 +69,7 @@ public class CambioUnidadRepository implements HistorialCambiosUnidad {
 
     public Optional<String> cambioActivo(long empresaId, long productoId) {
         return jdbc.queryForList("""
-                SELECT numero FROM inv_cambios_unidad
+                SELECT COALESCE(numero, 'en preparación') FROM inv_cambios_unidad
                 WHERE empresa_id = :e AND producto_id = :p AND estado IN ('BLOQUEADO', 'APLICADO')
                 """, Map.of("e", empresaId, "p", productoId), String.class).stream().findFirst();
     }
@@ -78,15 +84,20 @@ public class CambioUnidadRepository implements HistorialCambiosUnidad {
     public void insertar(Nuevo n) {
         jdbc.update("""
                 INSERT INTO inv_cambios_unidad (empresa_id, cambio_id, producto_id, unidad_anterior_id,
-                    unidad_nueva_id, factor_numerador, factor_denominador, decimales, consecutivo, numero, estado,
-                    huella, resultado, creado_por, modificado_por)
-                VALUES (:e, :c, :p, :ua, :un, :fn, :fd, :d, :cn, :n, 'BLOQUEADO', :h, :r, :u, :u)
+                    unidad_nueva_id, factor_numerador, factor_denominador, decimales, estado, huella, resultado,
+                    creado_por, modificado_por)
+                VALUES (:e, :c, :p, :ua, :un, :fn, :fd, :d, 'BLOQUEADO', :h, :r, :u, :u)
                 """, new MapSqlParameterSource("e", n.empresaId()).addValue("c", n.cambioId())
                 .addValue("p", n.productoId()).addValue("ua", n.unidadAnteriorId())
                 .addValue("un", n.unidadNuevaId()).addValue("fn", n.factor().numerador())
                 .addValue("fd", n.factor().denominador()).addValue("d", n.decimales())
-                .addValue("cn", n.consecutivo()).addValue("n", n.numero()).addValue("h", n.huella())
+                .addValue("h", n.huella())
                 .addValue("r", n.resultado()).addValue("u", n.usuario(), Types.BIGINT));
+    }
+
+    public void numerar(long id, long consecutivo, String numero) {
+        jdbc.update("UPDATE inv_cambios_unidad SET consecutivo = :c, numero = :n WHERE id = :id",
+                Map.of("id", id, "c", consecutivo, "n", numero));
     }
 
     public void cambiarEstado(long id, EstadoCambioUnidad estado, String resultado, Long usuario) {

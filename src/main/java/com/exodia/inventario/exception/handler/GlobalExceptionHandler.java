@@ -119,9 +119,9 @@ public class GlobalExceptionHandler {
     private static InventarioException candadoDeCambioUnidad(Throwable error) {
         for (Throwable causa = error; causa != null; causa = causa.getCause()) {
             if (causa instanceof java.sql.SQLException sql && "EXCU1".equals(sql.getSQLState())) {
-                var numero = java.util.regex.Pattern.compile("CU-\\d+").matcher(sql.getMessage());
+                var numero = java.util.regex.Pattern.compile("\\((CU-\\d+|en preparación)\\)").matcher(sql.getMessage());
                 return new com.exodia.inventario.exception.ProductoEnCambioUnidadException(
-                        numero.find() ? numero.group() : "CU", null);
+                        numero.find() ? numero.group(1) : "en preparación", null);
             }
         }
         return null;

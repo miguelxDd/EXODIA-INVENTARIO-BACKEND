@@ -418,5 +418,6 @@ Cada bodega tiene un árbol de nodos `ZONA`, `PASILLO`, `ESTANTE` y `NIVEL` (`in
 Catálogo orquesta el cambio e Inventario participa en `/api/v1/inventario/cambios-unidad` (administrador con `inventario`): `POST /simulacion`, `PUT /{cambioId}`, `POST /{cambioId}/aplicar`, `POST /{cambioId}/finalizar`, `DELETE /{cambioId}` y `GET /{cambioId}`.
 
 - Mientras el cambio está `BLOQUEADO` o `APLICADO` no se crean documentos ni movimientos ni reservas del producto (`INV-036`); el disparador de V452 cubre las carreras.
+- El número `CU-` se asigna al aplicar: antes `numero` es nulo y los cambios cancelados no dejan huecos.
 - `aplicar` saca todo con `SALIDA_CAMBIO_UNIDAD` y lo vuelve a entrar con `ENTRADA_CAMBIO_UNIDAD` por el mismo importe: cambia la cantidad y el costo unitario, no el valor.
 - Los reportes de entradas y salidas deben excluir esos dos tipos de sus totales y conservarlos en el saldo.

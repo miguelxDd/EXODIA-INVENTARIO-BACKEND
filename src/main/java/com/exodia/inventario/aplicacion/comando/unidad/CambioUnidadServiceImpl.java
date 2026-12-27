@@ -85,13 +85,10 @@ public class CambioUnidadServiceImpl implements CambioUnidadService {
             return new CambioUnidadResponse(cambioId, EstadoCambioUnidad.RECHAZADO.name(), null, bloqueos,
                     plan.resumen());
         }
-        long consecutivo = cambios.siguienteConsecutivo(empresaId);
-        String numero = "CU-%06d".formatted(consecutivo);
         cambios.insertar(new CambioUnidadRepository.Nuevo(empresaId, cambioId, datos.productoId(),
-                datos.unidadAnteriorId(), datos.unidadNuevaId(), datos.factor(), datos.decimales(), consecutivo,
-                numero, huella, escribir(plan.resumen()), usuario()));
-        log.info("Cambio de unidad {} preparado en la empresa {}", numero, empresaId);
-        return new CambioUnidadResponse(cambioId, EstadoCambioUnidad.BLOQUEADO.name(), numero, List.of(),
+                datos.unidadAnteriorId(), datos.unidadNuevaId(), datos.factor(), datos.decimales(), huella, escribir(plan.resumen()), usuario()));
+        log.info("Cambio de unidad {} preparado en la empresa {}", cambioId, empresaId);
+        return new CambioUnidadResponse(cambioId, EstadoCambioUnidad.BLOQUEADO.name(), null, List.of(),
                 plan.resumen());
     }
 
@@ -103,7 +100,7 @@ public class CambioUnidadServiceImpl implements CambioUnidadService {
             return respuesta(cambio);
         }
         if (cambio.estado() != EstadoCambioUnidad.BLOQUEADO) {
-            throw new CambioUnidadConflictoException("El cambio " + cambio.numero() + " fue liberado sin aplicarse");
+            throw new CambioUnidadConflictoException("El cambio de unidad fue liberado sin aplicarse");
         }
         cambios.bloquearProducto(empresaId, cambio.productoId());
         List<Contenedor> delProducto = contenedores.bloquearDelProducto(empresaId, cambio.productoId());
@@ -114,9 +111,12 @@ public class CambioUnidadServiceImpl implements CambioUnidadService {
         var plan = planificador.planificar(datos, delProducto);
         var bloqueos = revisar(datos, plan);
         if (!bloqueos.isEmpty()) {
-            throw new CambioUnidadConflictoException("El cambio " + cambio.numero() + " está bloqueado: "
+            throw new CambioUnidadConflictoException("El cambio de unidad está bloqueado: "
                     + bloqueos.stream().map(BloqueoCambio::mensaje).collect(Collectors.joining("; ")));
         }
+        long consecutivo = cambios.siguienteConsecutivo(empresaId);
+        cambio = cambio.conNumero("CU-%06d".formatted(consecutivo));
+        cambios.numerar(cambio.id(), consecutivo, cambio.numero());
         ejecutor.ejecutar(empresaId, cambio, plan, unidad(empresaId, cambio.unidadNuevaId()), usuario());
         cambios.cambiarEstado(cambio.id(), EstadoCambioUnidad.APLICADO, escribir(plan.resumen()), usuario());
         log.info("Cambio de unidad {} aplicado en la empresa {}", cambio.numero(), empresaId);
@@ -131,8 +131,8 @@ public class CambioUnidadServiceImpl implements CambioUnidadService {
         if (cambio.estado() == EstadoCambioUnidad.APLICADO) {
             cambios.cambiarEstado(cambio.id(), EstadoCambioUnidad.FINALIZADO, null, usuario());
         } else if (cambio.estado() != EstadoCambioUnidad.FINALIZADO) {
-            throw new CambioUnidadConflictoException("Solo se finaliza un cambio aplicado; " + cambio.numero()
-                    + " está " + cambio.estado());
+            throw new CambioUnidadConflictoException("Solo se finaliza un cambio aplicado; este está "
+                    + cambio.estado());
         }
         return consultar(empresaId, cambioId);
     }
@@ -169,7 +169,7 @@ public class CambioUnidadServiceImpl implements CambioUnidadService {
 
     private CambioUnidadResponse repetido(CambioUnidad previo, String huella) {
         if (!previo.huella().equals(huella)) {
-            throw new CambioUnidadConflictoException("El cambio " + previo.numero() + " se creó con otros datos");
+            throw new CambioUnidadConflictoException("El cambio de unidad se creó con otros datos");
         }
         return respuesta(previo);
     }
@@ -201,7 +201,7 @@ public class CambioUnidadServiceImpl implements CambioUnidadService {
     private List<BloqueoCambio> bloqueos(PlanificadorCambioUnidad.Datos datos, PlanCambioUnidad plan) {
         var bloqueos = new ArrayList<BloqueoCambio>();
         cambios.cambioActivo(datos.empresaId(), datos.productoId()).ifPresent(numero -> bloqueos.add(
-                new BloqueoCambio("CAMBIO_ACTIVO", numero, "El cambio de unidad " + numero + " sigue abierto")));
+                new BloqueoCambio("CAMBIO_ACTIVO", numero, "Hay un cambio de unidad abierto (" + numero + ")")));
         bloqueos.addAll(revisar(datos, plan));
         if (bloqueos.isEmpty()) {
             return bloqueos;
