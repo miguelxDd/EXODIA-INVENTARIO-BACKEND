@@ -53,6 +53,12 @@ logging:
   pattern:
     level: "%5p [%X{correlacion:-}]"
 
+exodia:
+  mensajeria:
+    enabled: ${MENSAJERIA_ENABLED:false}
+    outbox:
+      tabla: public.inv_outbox
+
 management:
   endpoints:
     web:

@@ -23,8 +23,11 @@ public class ProductoAdapterRest implements ProductoAdapter {
 
     private final UnidadRepository unidades;
 
-    public ProductoAdapterRest(ClientesInternos clientes, UnidadRepository unidades) {
+    private final FichasProducto fichas;
+
+    public ProductoAdapterRest(ClientesInternos clientes, UnidadRepository unidades, FichasProducto fichas) {
         this.unidades = unidades;
+        this.fichas = fichas;
         catalogo = clientes.para("catalogo");
     }
 
@@ -39,6 +42,7 @@ public class ProductoAdapterRest implements ProductoAdapter {
                     || productos.put(p.id(), p) != null) throw noDisponible();
         }
         if (!productos.keySet().equals(ids)) throw noDisponible();
+        productos.values().forEach(p -> fichas.recordar(empresaId, p.id(), p.sku(), p.nombre()));
         for (Referencia linea : lineas) {
             Producto p = productos.get(linea.productoId());
             if (linea.salidaPorVenta() && "KIT".equals(p.tipo())) {
@@ -90,6 +94,7 @@ public class ProductoAdapterRest implements ProductoAdapter {
         try {
             var respuesta = validar(empresaId, new Consulta(productoIds, Set.of()));
             if (!respuesta.exito() || respuesta.datos() == null) return Map.of();
+            respuesta.datos().forEach(p -> fichas.recordar(empresaId, p.id(), p.sku(), p.nombre()));
             return respuesta.datos().stream().filter(p -> p.sku() != null && p.nombre() != null)
                     .collect(Collectors.toMap(Producto::id, p -> new Ficha(p.sku(), p.nombre())));
         } catch (RuntimeException e) {

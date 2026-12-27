@@ -1,0 +1,70 @@
+package com.exodia.inventario.infraestructura.integracion;
+
+import com.exodia.mensajeria.EventoIntegracion;
+import com.exodia.mensajeria.outbox.OutboxEventos;
+import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Component;
+
+import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+
+/** Eventos que Notificaciones atiende; se anotan en la transacción del cambio que los origina. */
+@Component
+@RequiredArgsConstructor
+public class EventosNotificaciones {
+    private final OutboxEventos outbox;
+    private final FichasProducto fichas;
+    private final ProductoAdapter productos;
+
+    public void stockBajoMinimo(Long empresaId, Long productoId, Long bodegaId, String bodega,
+                                BigDecimal existencia, BigDecimal minimo, String unidad) {
+        var datos = producto(empresaId, productoId);
+        datos.put("bodegaId", bodegaId);
+        datos.put("bodega", bodega);
+        datos.put("existencia", numero(existencia));
+        datos.put("minimo", numero(minimo));
+        datos.put("unidad", unidad);
+        publicar("inventario.stock.bajo-minimo", empresaId, datos);
+    }
+
+    public void lotePorVencer(Long empresaId, Long productoId, Long loteId, String lote, String bodega,
+                              LocalDate vence, long diasRestantes, BigDecimal cantidad, String unidad) {
+        var datos = producto(empresaId, productoId);
+        datos.put("loteId", loteId);
+        datos.put("lote", lote);
+        if (bodega != null) datos.put("bodega", bodega);
+        datos.put("fechaVencimiento", vence.toString());
+        datos.put("diasRestantes", diasRestantes);
+        if (cantidad != null) datos.put("cantidad", numero(cantidad));
+        if (unidad != null) datos.put("unidad", unidad);
+        publicar("inventario.lote.por-vencer", empresaId, datos);
+    }
+
+    public void diferenciaConciliacion(Long empresaId, int totalDiferencias, List<?> diferencias) {
+        publicar("inventario.conciliacion.diferencia", empresaId,
+                Map.of("totalDiferencias", totalDiferencias, "diferencias", diferencias));
+    }
+
+    private Map<String, Object> producto(Long empresaId, Long productoId) {
+        var ficha = fichas.buscar(empresaId, productoId)
+                .or(() -> java.util.Optional.ofNullable(productos.describir(empresaId, Set.of(productoId))
+                        .get(productoId)));
+        var datos = new LinkedHashMap<String, Object>();
+        datos.put("productoId", productoId);
+        datos.put("producto", ficha.map(ProductoAdapter.Ficha::nombre).orElse("Producto n.º " + productoId));
+        ficha.map(ProductoAdapter.Ficha::sku).ifPresent(sku -> datos.put("sku", sku));
+        return datos;
+    }
+
+    private static BigDecimal numero(BigDecimal valor) {
+        return new BigDecimal(valor.stripTrailingZeros().toPlainString());
+    }
+
+    private void publicar(String tipo, Long empresaId, Map<String, Object> datos) {
+        outbox.guardar(EventoIntegracion.nuevo(tipo, empresaId, "inventario", datos));
+    }
+}

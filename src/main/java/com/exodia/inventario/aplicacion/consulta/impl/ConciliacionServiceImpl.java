@@ -2,6 +2,7 @@ package com.exodia.inventario.aplicacion.consulta.impl;
 
 import com.exodia.inventario.aplicacion.consulta.ConciliacionService;
 import com.exodia.inventario.aplicacion.consulta.conciliacion.ReglaCuadre;
+import com.exodia.inventario.infraestructura.integracion.EventosNotificaciones;
 import com.exodia.inventario.infraestructura.integracion.OutboxService;
 import com.exodia.inventario.interfaz.dto.response.ConciliacionResponse;
 import lombok.RequiredArgsConstructor;
@@ -25,6 +26,7 @@ public class ConciliacionServiceImpl implements ConciliacionService {
 
     private final List<ReglaCuadre> reglas;
     private final OutboxService outbox;
+    private final EventosNotificaciones eventos;
     private final JdbcTemplate jdbc;
 
     @Override
@@ -39,11 +41,13 @@ public class ConciliacionServiceImpl implements ConciliacionService {
         var resultado = evaluar(empresaId);
         if (!resultado.cuadra()) {
             var diferencias = resultado.diferencias();
+            var primeras = diferencias.subList(0, Math.min(diferencias.size(), TOPE_EN_EVENTO));
             outbox.registrar(empresaId, "Conciliacion", empresaId, "inventario.conciliacion.diferencia",
                     Map.of("empresaId", empresaId,
                             "totalDiferencias", resultado.totalDiferencias(),
-                            "diferencias", diferencias.subList(0, Math.min(diferencias.size(), TOPE_EN_EVENTO))),
+                            "diferencias", primeras),
                     null);
+            eventos.diferenciaConciliacion(empresaId, resultado.totalDiferencias(), primeras);
         }
         return resultado;
     }
