@@ -1,5 +1,8 @@
 package com.exodia.inventario.domain.modelo.contenedor;
 
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
+
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.ArrayList;
@@ -93,6 +96,10 @@ public class Contenedor extends EntidadAuditable {
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "estado_id", nullable = false)
     private EstadoContenedor estado;
+
+    @JdbcTypeCode(SqlTypes.CHAR)
+    @Column(length = 18, updatable = false)
+    private String sscc;
 
     @OneToMany(mappedBy = "contenedor", fetch = FetchType.LAZY)
     @Builder.Default

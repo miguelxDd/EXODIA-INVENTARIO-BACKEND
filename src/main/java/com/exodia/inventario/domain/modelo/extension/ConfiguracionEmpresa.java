@@ -68,4 +68,8 @@ public class ConfiguracionEmpresa extends EntidadAuditable {
     @Column(name = "reservar_traslados", nullable = false)
     @Builder.Default
     private Boolean reservarTraslados = false;
+
+    @Column(name = "qr_como_enlace", nullable = false)
+    @Builder.Default
+    private Boolean qrComoEnlace = true;
 }

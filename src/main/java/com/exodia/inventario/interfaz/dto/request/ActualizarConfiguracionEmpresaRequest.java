@@ -14,12 +14,13 @@ public record ActualizarConfiguracionEmpresaRequest(
     @Schema(description = "Dias para el semaforo critico de vencimiento") @Min(1) Integer diasAlertaCritica,
     @Schema(description = "Permite que la seleccion automatica y las ventas tomen lotes vencidos") Boolean venderVencidos,
     @Schema(description = "Permite recibir de nuevo sobre un codigo de barras existente") Boolean reusarCodigo,
-    @Schema(description = "Aparta el stock de origen al confirmar un traslado") Boolean reservarTraslados
+    @Schema(description = "Aparta el stock de origen al confirmar un traslado") Boolean reservarTraslados,
+    @Schema(description = "Los QR de las etiquetas llevan el enlace al ERP") Boolean qrComoEnlace
 ) {
     public ActualizarConfiguracionEmpresaRequest(Integer expiracionReservaHoras, Integer diasAlertaVencimiento,
             String barcodePrefijo, Integer barcodeLongitudPadding, String politicaSalida,
             Integer diasAlertaCritica, Boolean venderVencidos) {
         this(expiracionReservaHoras, diasAlertaVencimiento, barcodePrefijo, barcodeLongitudPadding, politicaSalida,
-                diasAlertaCritica, venderVencidos, null, null);
+                diasAlertaCritica, venderVencidos, null, null, null);
     }
 }

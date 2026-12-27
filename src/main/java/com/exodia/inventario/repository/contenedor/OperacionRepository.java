@@ -114,7 +114,7 @@ public interface OperacionRepository extends JpaRepository<Operacion, Long>,
     // ── Contenedores disponibles FEFO (native) ───────────────────────────────────
     @Query(value = """
             SELECT
-                c.id AS contenedorId, c.codigo_barras AS codigoBarras,
+                c.id AS contenedorId, c.codigo_barras AS codigoBarras, c.sscc AS sscc,
                 c.producto_id AS productoId, c.proveedor_id AS proveedorId,
                 c.unidad_id AS unidadId, c.bodega_id AS bodegaId,
                 c.ubicacion_id AS ubicacionId, c.precio_unitario AS precioUnitario,
@@ -155,7 +155,7 @@ public interface OperacionRepository extends JpaRepository<Operacion, Long>,
     // ── Contenedores proximos a vencer (native) ──────────────────────────────────
     @Query(value = """
             SELECT
-                c.id AS contenedorId, c.codigo_barras AS codigoBarras,
+                c.id AS contenedorId, c.codigo_barras AS codigoBarras, c.sscc AS sscc,
                 c.producto_id AS productoId, c.proveedor_id AS proveedorId,
                 c.unidad_id AS unidadId, c.bodega_id AS bodegaId,
                 c.ubicacion_id AS ubicacionId, c.precio_unitario AS precioUnitario,
@@ -188,7 +188,7 @@ public interface OperacionRepository extends JpaRepository<Operacion, Long>,
     // ── Contenedores disponibles FIFO (native) ───────────────────────────────────
     @Query(value = """
             SELECT
-                c.id AS contenedorId, c.codigo_barras AS codigoBarras,
+                c.id AS contenedorId, c.codigo_barras AS codigoBarras, c.sscc AS sscc,
                 c.producto_id AS productoId, c.proveedor_id AS proveedorId,
                 c.unidad_id AS unidadId, c.bodega_id AS bodegaId,
                 c.ubicacion_id AS ubicacionId, c.precio_unitario AS precioUnitario,

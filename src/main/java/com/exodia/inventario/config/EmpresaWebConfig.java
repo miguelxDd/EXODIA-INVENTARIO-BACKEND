@@ -1,6 +1,7 @@
 package com.exodia.inventario.config;
 
 import com.exodia.inventario.aplicacion.comando.EmpresaInventario;
+import com.exodia.inventario.aplicacion.comando.ProyeccionGs1;
 import com.exodia.sesion.Sesion;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
@@ -15,6 +16,7 @@ import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
 @RequiredArgsConstructor
 public class EmpresaWebConfig implements WebMvcConfigurer {
     private final EmpresaInventario empresas;
+    private final ProyeccionGs1 gs1;
 
     @Override
     public void addInterceptors(InterceptorRegistry registro) {
@@ -27,6 +29,7 @@ public class EmpresaWebConfig implements WebMvcConfigurer {
                     return false;
                 }
                 empresas.verificar(sesion);
+                gs1.sincronizar(sesion.empresaId());
                 return true;
             }
         }).addPathPatterns("/api/**");

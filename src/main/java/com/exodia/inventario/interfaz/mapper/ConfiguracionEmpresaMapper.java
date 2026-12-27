@@ -9,5 +9,6 @@ import org.mapstruct.Mapping;
 public interface ConfiguracionEmpresaMapper {
 
     @Mapping(source = "empresa.id", target = "empresaId")
+    @Mapping(source = "empresa.prefijoGs1", target = "prefijoGs1")
     ConfiguracionEmpresaResponse toResponse(ConfiguracionEmpresa config);
 }

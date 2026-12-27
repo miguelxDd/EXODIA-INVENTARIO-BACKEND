@@ -82,6 +82,7 @@ public class TransferenciaServiceImpl implements TransferenciaService {
     private final OperacionService operacionService;
     private final StockQueryService stockQueryService;
     private final BarcodeService barcodeService;
+    private final com.exodia.inventario.aplicacion.comando.AsignadorSscc asignadorSscc;
     private final ConfiguracionEmpresaService configuracionEmpresaService;
     private final ValidadorEstadoTransferencia validadorEstado;
     private final PoliticaFEFO politicaFEFO;
@@ -316,6 +317,7 @@ public class TransferenciaServiceImpl implements TransferenciaService {
                         .fechaVencimiento(contenedorOrigen.getFechaVencimiento())
                         .estado(estadoDisponible)
                         .build();
+                asignadorSscc.asignar(contenedorDestino);
                 contenedorDestino = contenedorRepository.save(contenedorDestino);
             }
 

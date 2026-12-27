@@ -18,6 +18,8 @@ public interface ContenedorRepository extends JpaRepository<Contenedor, Long>,
 
     Optional<Contenedor> findByEmpresaIdAndCodigoBarras(Long empresaId, String codigoBarras);
 
+    Optional<Contenedor> findByEmpresaIdAndSscc(Long empresaId, String sscc);
+
     boolean existsByEmpresaIdAndCodigoBarras(Long empresaId, String codigoBarras);
 
     /** Sin cargar las entidades, para no dejarlas leídas antes de bloquearlas. */

@@ -40,6 +40,7 @@ public class ConversionInventarioServiceImpl implements ConversionInventarioServ
     private final StockQueryService stockQueryService;
     private final OperacionService operacionService;
     private final BarcodeService barcodeService;
+    private final com.exodia.inventario.aplicacion.comando.AsignadorSscc asignadorSscc;
     private final ApplicationEventPublisher eventPublisher;
 
     @Override
@@ -136,6 +137,7 @@ public class ConversionInventarioServiceImpl implements ConversionInventarioServ
                     .infoGarantia(contenedorOrigen.getInfoGarantia())
                     .estado(contenedorOrigen.getEstado())
                     .build();
+            asignadorSscc.asignar(contenedorDestino);
             contenedorDestino = contenedorRepository.save(contenedorDestino);
         }
 

@@ -55,6 +55,7 @@ class TransferenciaServiceTest {
     @Mock private OperacionService operacionService;
     @Mock private StockQueryService stockQueryService;
     @Mock private BarcodeService barcodeService;
+    @Mock private com.exodia.inventario.aplicacion.comando.AsignadorSscc asignadorSscc;
     @Mock private ConfiguracionEmpresaService configuracionEmpresaService;
     @Mock private ValidadorEstadoTransferencia validadorEstadoTransferencia;
     @Mock private PoliticaFEFO politicaFEFO;

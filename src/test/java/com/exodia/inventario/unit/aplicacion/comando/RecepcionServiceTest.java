@@ -61,6 +61,7 @@ class RecepcionServiceTest {
     @Mock private EstadoContenedorRepository estadoContenedorRepository;
     @Mock private OperacionService operacionService;
     @Mock private BarcodeService barcodeService;
+    @Mock private com.exodia.inventario.aplicacion.comando.AsignadorSscc asignadorSscc;
     @Mock private LoteService loteService;
     @Mock private MermaService mermaService;
     @Mock private ConfiguracionProductoRepository configuracionProductoRepository;

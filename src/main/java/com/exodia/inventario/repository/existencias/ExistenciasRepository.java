@@ -24,7 +24,7 @@ public class ExistenciasRepository {
     static final String CONTENEDORES = """
             cont AS (
                 SELECT c.id, c.codigo_barras, c.producto_id, c.unidad_id, c.bodega_id, c.ubicacion_id, c.lote_id,
-                       c.numero_lote, c.fecha_vencimiento, c.creado_en, c.precio_unitario, ec.codigo AS estado,
+                       c.numero_lote, c.fecha_vencimiento, c.creado_en, c.precio_unitario, c.sscc, ec.codigo AS estado,
                        (ec.permite_picking AND (l.id IS NULL OR l.estado = 'ACTIVO')
                         AND (c.fecha_vencimiento IS NULL OR c.fecha_vencimiento >= :hoy)) AS vendible,
                        COALESCE(k.saldo, 0) AS saldo, COALESCE(r.reservado, 0) AS reservado
@@ -161,7 +161,7 @@ public class ExistenciasRepository {
                 rs.getString("numero_lote"), fecha(rs, "fecha_vencimiento"), rs.getString("estado"),
                 rs.getBoolean("vendible"), rs.getBigDecimal("saldo"), rs.getBigDecimal("reservado"),
                 rs.getLong("bodega_id"), rs.getLong("ubicacion_id"), rs.getString("ubicacion_codigo"),
-                rs.getString("nodo_codigo"), rs.getLong("filas")));
+                rs.getString("nodo_codigo"), rs.getLong("filas"), rs.getString("sscc")));
     }
 
     public List<SaldoUbicacion> saldosPorUbicacion(Long empresaId, FiltroExistencias filtro) {

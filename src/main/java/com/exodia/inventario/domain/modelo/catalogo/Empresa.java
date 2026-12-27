@@ -35,6 +35,9 @@ public class Empresa extends EntidadBase {
     @Column(name = "nit", length = 50)
     private String nit;
 
+    @Column(name = "prefijo_gs1", insertable = false, updatable = false, length = 11)
+    private String prefijoGs1;
+
     @Column(name = "activo", nullable = false)
     @Builder.Default
     private Boolean activo = true;

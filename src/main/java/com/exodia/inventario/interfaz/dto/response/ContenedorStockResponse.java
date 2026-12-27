@@ -20,5 +20,6 @@ public record ContenedorStockResponse(
     @Schema(description = "Estado del contenedor") String estadoCodigo,
     @Schema(description = "Stock total") BigDecimal stockCantidad,
     @Schema(description = "Cantidad reservada") BigDecimal cantidadReservada,
-    @Schema(description = "Cantidad disponible") BigDecimal cantidadDisponible
+    @Schema(description = "Cantidad disponible") BigDecimal cantidadDisponible,
+    @Schema(description = "SSCC") String sscc
 ) {}

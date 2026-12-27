@@ -77,6 +77,7 @@ public class RecepcionServiceImpl implements RecepcionService {
     private final EstadoContenedorRepository estadoContenedorRepository;
     private final OperacionService operacionService;
     private final BarcodeService barcodeService;
+    private final com.exodia.inventario.aplicacion.comando.AsignadorSscc asignadorSscc;
     private final LoteService loteService;
     private final MermaService mermaService;
     private final ConfiguracionProductoRepository configuracionProductoRepository;
@@ -358,6 +359,7 @@ public class RecepcionServiceImpl implements RecepcionService {
                     .infoGarantia(lineaReq.infoGarantia())
                     .estado(estadoDisponible)
                     .build();
+            asignadorSscc.asignar(contenedor);
             contenedor = contenedorRepository.save(contenedor);
             barcodeGenerado = !codigoNuevo;
             barcodeReutilizado = false;

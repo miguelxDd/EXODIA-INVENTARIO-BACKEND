@@ -9,5 +9,5 @@ public record ContenedorAlcanceResponse(Long contenedorId, String codigoBarras, 
                                         Long loteId, String numeroLote, LocalDate fechaVencimiento,
                                         SemaforoVencimiento semaforo, String estado, BigDecimal saldo,
                                         BigDecimal reservado, BigDecimal disponible, Long bodegaId, Long ubicacionId,
-                                        String ubicacionCodigo, String nodoCodigo) {
+                                        String ubicacionCodigo, String nodoCodigo, String sscc) {
 }

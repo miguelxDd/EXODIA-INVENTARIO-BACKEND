@@ -65,6 +65,9 @@ public class ConfiguracionEmpresaServiceImpl implements ConfiguracionEmpresaServ
         if (request.reservarTraslados() != null) {
             config.setReservarTraslados(request.reservarTraslados());
         }
+        if (request.qrComoEnlace() != null) {
+            config.setQrComoEnlace(request.qrComoEnlace());
+        }
         if (request.barcodePrefijo() != null) {
             config.setBarcodePrefijo(request.barcodePrefijo());
         }

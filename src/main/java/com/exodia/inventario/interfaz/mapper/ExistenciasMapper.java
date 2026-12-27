@@ -27,7 +27,7 @@ public class ExistenciasMapper {
         return new ContenedorAlcanceResponse(c.contenedorId(), c.codigoBarras(), c.productoId(), c.unidadId(),
                 c.loteId(), c.numeroLote(), c.fechaVencimiento(), vencimiento.evaluar(c.fechaVencimiento()),
                 c.estado(), c.saldo(), c.reservado(), disponible, c.bodegaId(), c.ubicacionId(), c.ubicacionCodigo(),
-                c.nodoCodigo());
+                c.nodoCodigo(), c.sscc());
     }
 
     public MovimientoAlcanceResponse movimiento(MovimientoExistencia m) {
