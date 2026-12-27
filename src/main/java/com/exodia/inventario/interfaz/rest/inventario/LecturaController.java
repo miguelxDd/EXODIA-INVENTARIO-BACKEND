@@ -27,10 +27,12 @@ public class LecturaController {
 
     @GetMapping("/{codigo:.+}")
     @Operation(summary = "Resolver un codigo leido",
-            description = "Identifica a que entidad de Inventario de la empresa de la sesion pertenece el codigo")
+            description = "Identifica a que entidad de Inventario de la empresa de la sesion pertenece el codigo. "
+                    + "Acepta tambien el enlace de un QR, un SSCC y lecturas GS1 (usa el parametro si traen barras o GS)")
     @ApiResponses({
             @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Entidad identificada"),
-            @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "404", description = "El codigo no es de Inventario")
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "404", description = "El codigo no es de Inventario"),
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "400", description = "Cadena GS1 mal formada")
     })
     public ResponseEntity<ApiResponse<LecturaResponse>> resolverPorRuta(
             @EmpresaActual Long empresaId,
@@ -43,7 +45,8 @@ public class LecturaController {
             description = "Igual que la consulta por ruta; sirve para codigos con barra inclinada")
     @ApiResponses({
             @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Entidad identificada"),
-            @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "404", description = "El codigo no es de Inventario")
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "404", description = "El codigo no es de Inventario"),
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "400", description = "Cadena GS1 mal formada")
     })
     public ResponseEntity<ApiResponse<LecturaResponse>> resolverPorParametro(
             @EmpresaActual Long empresaId,

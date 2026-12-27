@@ -1,6 +1,7 @@
 package com.exodia.inventario.unit.aplicacion.consulta;
 
 import com.exodia.inventario.aplicacion.consulta.impl.LecturaQueryServiceImpl;
+import com.exodia.inventario.aplicacion.consulta.lectura.LectorEscaneo;
 import com.exodia.inventario.aplicacion.consulta.lectura.ResolutorLectura;
 import com.exodia.inventario.aplicacion.consulta.lectura.ResolutorUbicacion;
 import com.exodia.inventario.domain.enums.TipoLectura;
@@ -31,7 +32,7 @@ class LecturaQueryServiceTest {
         ResolutorLectura ninguno = (e, c) -> Optional.empty();
         ResolutorLectura contenedor = (e, c) -> "ABC".equals(c) ? Optional.of(lectura(TipoLectura.CONTENEDOR)) : Optional.empty();
         ResolutorLectura ubicacion = (e, c) -> Optional.of(lectura(TipoLectura.UBICACION));
-        var servicio = new LecturaQueryServiceImpl(List.of(ninguno, contenedor, ubicacion));
+        var servicio = new LecturaQueryServiceImpl(List.of(ninguno, contenedor, ubicacion), Mockito.mock(LectorEscaneo.class));
 
         assertEquals(TipoLectura.CONTENEDOR, servicio.resolver(1L, "  ABC ").tipo());
         assertEquals(TipoLectura.UBICACION, servicio.resolver(1L, "otro").tipo());
@@ -39,7 +40,7 @@ class LecturaQueryServiceTest {
 
     @Test
     void sinResolutorQueLoReconozcaEsNoEncontrado() {
-        var servicio = new LecturaQueryServiceImpl(List.of((e, c) -> Optional.empty()));
+        var servicio = new LecturaQueryServiceImpl(List.of((e, c) -> Optional.empty()), Mockito.mock(LectorEscaneo.class));
         assertThrows(EntidadNoEncontradaException.class, () -> servicio.resolver(1L, "NADA"));
         assertThrows(EntidadNoEncontradaException.class, () -> servicio.resolver(1L, "  "));
         assertThrows(EntidadNoEncontradaException.class, () -> servicio.resolver(1L, null));

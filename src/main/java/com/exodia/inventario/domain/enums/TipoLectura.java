@@ -12,5 +12,6 @@ public enum TipoLectura {
     ESTANTE,
     NIVEL,
     BODEGA,
-    LOTE
+    LOTE,
+    PRODUCTO
 }

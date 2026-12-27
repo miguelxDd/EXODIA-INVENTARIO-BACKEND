@@ -244,16 +244,27 @@ Módulos expuestos:
 - `/api/v1/movimientos/contenedores`: `POST /{id}/mover`, `POST /{id}/enviar-standby`, `POST /{id}/sacar-standby`
 - `/api/v1/valorizacion`: `POST /foto-costo`, `GET /fotos-costo`
 - `/api/v1/reportes`: `GET /auxiliar-inventario`, `GET /auxiliar-inventario/exportar-csv`, `GET /valorizacion-actual`, `GET /valorizacion-actual/exportar-csv`
-- `/api/v1/etiquetas`: `GET /{contenedores|ubicaciones|nodos}/{id}` (JSON con ZPL y SVG), `/zpl`, `/svg` y `/png` de cada uno, todos con `?simbologia=CODE_128|QR` (por defecto CODE_128), y `POST /lotes/zpl` (ZPL de varias etiquetas)
+- `/api/v1/etiquetas`: `GET /{contenedores|ubicaciones|nodos}/{id}` (JSON con ZPL y SVG), `/zpl`, `/svg` y `/png` de cada uno, con `?simbologia=CODE_128|QR` (por defecto CODE_128) y las de GS1 en contenedores y lotes (ver «Códigos GS1 y enlaces QR»), y `POST /lotes/zpl` (ZPL de varias etiquetas)
 - `/api/v1/estructura` (estructura física de la bodega): `GET /bodegas/{id}/arbol?incluirInactivos=`, `GET /nodos/{id}`, `GET /nodos/{id}/ubicaciones?descendientes=`, `POST /nodos`, `PATCH /nodos/{id}`, `DELETE /nodos/{id}`, `POST /nodos/{id}/ubicaciones`, `POST /bodegas/{id}/generaciones`
-- `/api/v1/lecturas`: `GET /{codigo}` y `GET ?codigo=` (usa el parámetro si el código lleva `/`)
+- `/api/v1/lecturas`: `GET /{codigo}` y `GET ?codigo=` (usa el parámetro si el código lleva `/`); reconoce también enlaces de QR, SSCC y lecturas GS1
 
 Detalles de estos contratos:
 
 - **Idempotencia en ajuste, transferencia y conteo**: la cabecera `Idempotency-Key` es opcional para no romper clientes antiguos. Con clave, la misma clave y el mismo cuerpo devuelven el resultado guardado; la misma clave con otro cuerpo responde 409; una clave con formato inválido, 400. Sin clave, cada llamada crea un documento nuevo. Usa el mismo mecanismo (`ComandoUnico`, `inv_comandos`) que recepciones y picking.
-- **Etiquetas**: el SVG y el PNG dibujan un CODE_128 o un QR reales (biblioteca `codigos`) con el código grande y legible debajo; el ZPL usa `^BC` o `^BQ` según la simbología (`BloqueZpl`, uno por simbología). Las etiquetas de nodos y ubicaciones llevan la ruta (Bodega, Zona, Pasillo, Estante, Nivel). `POST /lotes/zpl` acepta `nodoIds`, `ubicacionIds` y/o `raizNodoId` (todo lo que cuelga, con `incluirNodos` e `incluirUbicaciones`) y rechaza más de 500 etiquetas. El PNG necesita fuentes en el JRE; sin ellas se entrega solo el código de barras.
+- **Etiquetas**: se componen con las plantillas de la biblioteca `codigos`, que dibujan el mismo diseño en ZPL, SVG y PNG (`CompositorEtiquetas` traduce los datos de Inventario e `ImpresorEtiquetas` imprime). El ZPL sale en ASCII, sin acentos. Un Code 128 largo ensancha la etiqueta. Las etiquetas de nodos y ubicaciones llevan la ruta (Bodega, Zona, Pasillo, Estante, Nivel). `POST /lotes/zpl` acepta `nodoIds`, `ubicacionIds` y/o `raizNodoId` (todo lo que cuelga, con `incluirNodos` e `incluirUbicaciones`) y rechaza más de 500 etiquetas. El PNG necesita fuentes en el JRE; sin ellas sale sin textos.
 - **Lecturas**: resuelve el código de un lector láser o de cámara a `{ tipo, id, codigo, descripcion, bodegaId?, productoId? }` con `tipo` en `CONTENEDOR`, `UBICACION`, `ZONA`, `PASILLO`, `ESTANTE`, `NIVEL`, `RECEPCION`, `TRANSFERENCIA`, `PICKING` o `CONTEO`. Cada tipo es una implementación de `ResolutorLectura` (los documentos se reconocen por el prefijo de `BarcodeService`: `REC`, `TRF`, `PKG`, `CNT`) y siempre se filtra por la empresa de la sesión; si ninguna lo reconoce, 404. Una ubicación se busca por código de barras y después por código; si dos bodegas repiten el código, gana la de menor id.
 - **Saldo inicial**: `tipoRecepcion=SALDO_INICIAL` registra saldos de apertura de una migración sin referencia de origen. Genera operaciones `SALDO_INICIAL` (signo +1, migración V417) en lugar de `RECEPCION`, de modo que el kardex distingue la carga inicial.
+
+## Códigos GS1 y enlaces QR
+
+EXODIA siempre lee GS1 y solo genera SSCC con un prefijo GS1 registrado.
+
+- **Prefijo GS1**: se registra en Configuración. Inventario lo copia en `inv_empresas` desde `GET /interno/v1/empresas/{id}` con `CONFIGURACION_URL` y `EMPRESAS_TOKEN`, como mucho una vez por minuto y empresa (`inventario.gs1.vigencia`). Sin token o sin respuesta se conserva la copia anterior.
+- **SSCC**: cada contenedor nuevo de una empresa con prefijo recibe uno (`inv_contenedores.sscc`, serie en `inv_secuencias_sscc`). Los creados antes de registrar el prefijo no tienen. Si la serie ya no cabe en el SSCC, el contenedor se crea sin él y se registra el error.
+- **Simbologías** (contenedores y lotes): `GS1_128`, `ITF_14` y `GS1_DATA_MATRIX` codifican GTIN, vencimiento y lote con el `gtin14` de Catálogo. Sin GTIN responden 422 `INV-038`.
+- **Plantillas** (contenedores y lotes): `?plantilla=lote-gs1` (con `GS1_128` o `GS1_DATA_MATRIX`) y `?plantilla=logistica-gs1` (solo contenedores). Sin SSCC responde 422 `INV-039`; el GTIN del contenido es opcional en la logística.
+- **QR como enlace**: con `EXODIA_ENLACE_BASE` (HTTPS, o HTTP en `localhost`) los QR de contenedor, ubicación, nodo, lote y rangos llevan `<base>/e/<código>?em=<empresa>`. `qrComoEnlace` de `/api/v1/configuracion-empresa` lo apaga; las empresas anteriores a V456 lo tienen apagado.
+- **Lecturas**: `GET /api/v1/lecturas?codigo=` acepta el código interno, el enlace de un QR (el de otra empresa es 404), un SSCC (contenedor, con lote, vencimiento y saldo) y una cadena GS1 con (01) o (02): devuelve `LOTE` si el lote ya existe y `PRODUCTO` si no, con GTIN, lote, vencimiento, cantidad y serie. Catálogo resuelve el GTIN.
 
 ## Unidades
 
