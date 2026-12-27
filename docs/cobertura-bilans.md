@@ -197,7 +197,7 @@ Comparación punto por punto de [`baseDeERPdeMigracion.md`](../baseDeERPdeMigrac
 | Id | Funcionalidad de Bilans | § | Estado | En EXODIA (comprobado en el código) | Qué falta | Dueño |
 |---|---|---|---|---|---|---|
 | X01 | Configurar mínimo y máximo por producto, unidad y bodega (alta, edición, baja, detalle) | 15 | Completo | `/api/v1/maximos-minimos` | — | Inventario |
-| X02 | Releer el stock de una configuración o de todas a demanda | 15, 20.8 | Parcial | `RecalculoMaxMinJob` nocturno y `MaxMinAlertListener` por evento | No hay endpoint para refrescar. | Inventario |
+| X02 | Releer el stock de una configuración o de todas a demanda | 15, 20.8 | Parcial | `RecalculoMaxMinJob` nocturno y `VigilanteStockMinimo` al confirmar cada movimiento | No hay endpoint para refrescar. | Inventario |
 | X03 | Estado bajo / en promedio / exceso y filtro por estado | 15 | Falta | Enum `EstadoStock` sin uso; la respuesta no trae estado | Calcular y filtrar el estado. | Inventario |
 | X04 | Tablero de todas las configuraciones con estadísticas | 20.8 | Parcial | La lista exige `bodegaId` | Lista general, filtros y conteos por estado. | Inventario |
 | X05 | Exportar el reporte de máximos y mínimos | 15 | Falta | No existe | PDF/XLSX. | Reportes |

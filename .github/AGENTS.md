@@ -632,8 +632,6 @@ Cualquier transición inválida lanza `EstadoTransferenciaException` (`INV-005`)
 | `TransferenciaDespachadadEvent` | TransferenciaService | transferenciaId, bodegaOrigen, bodegaDestino |
 | `TransferenciaRecibidaEvent` | TransferenciaService | transferenciaId, contenedoresRecibidos |
 | `PickingCompletadoEvent` | PickingService | ordenPickingId, líneasProcesadas |
-| `StockBajoMinimoEvent` | MaximosMinimosService | productoId, bodegaId, stockActual, minimo |
-| `ContenedorPorVencerEvent` | ExpirationAlertJob | contenedorId, fechaVencimiento, diasRestantes |
 | `ConteoAplicadoEvent` | ConteoFisicoService | conteoId, ajustesGenerados |
 
 ### 13.2. Reglas de eventos
@@ -649,7 +647,7 @@ Cualquier transición inválida lanza `EstadoTransferenciaException` (`INV-005`)
 | Listener | Evento | Acción | Fase |
 |----------|--------|--------|------|
 | `AuditoriaEventListener` | Todos | Registra en `inv_auditoria` | WITHIN TX |
-| `MaxMinAlertListener` | InventarioRecibido, StockAjustado | Recalcula máx/mín | AFTER COMMIT |
+| `VigilanteStockMinimo` | Todo movimiento (`OperacionService`) | Revisa mínimos y anota el aviso en la misma transacción | BEFORE COMMIT |
 | `ContabilidadIntegrationListener` | InventarioRecibido, StockAjustado | Publica a contabilidad | AFTER COMMIT |
 
 ---
