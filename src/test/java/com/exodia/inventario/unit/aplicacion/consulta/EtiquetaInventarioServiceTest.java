@@ -14,10 +14,12 @@ import com.exodia.inventario.interfaz.dto.response.EtiquetaResponse;
 import com.exodia.inventario.repository.catalogo.UbicacionRepository;
 import com.exodia.inventario.repository.contenedor.ContenedorRepository;
 import com.exodia.codigos.FormatoImagen;
-import com.exodia.codigos.GeneradorCodigos;
 import com.exodia.codigos.estandar.Codigos;
-import com.exodia.inventario.infraestructura.etiqueta.RenderizadorEtiquetaPng;
-import com.exodia.inventario.infraestructura.etiqueta.RenderizadorEtiquetaSvg;
+import com.exodia.inventario.aplicacion.consulta.etiqueta.CompositorEtiquetas;
+import com.exodia.inventario.aplicacion.consulta.etiqueta.EnlaceQr;
+import com.exodia.inventario.infraestructura.etiqueta.ImpresorEtiquetas;
+import com.exodia.inventario.repository.catalogo.EmpresaRepository;
+import com.exodia.inventario.repository.extension.ConfiguracionEmpresaRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
@@ -47,17 +49,17 @@ class EtiquetaInventarioServiceTest {
     @Mock private StockQueryService stockQueryService;
     @Mock private com.exodia.inventario.repository.estructura.NodoEstructuraRepository nodoRepository;
     @Mock private ProductoAdapter productos;
+    @Mock private EmpresaRepository empresas;
+    @Mock private ConfiguracionEmpresaRepository configuraciones;
 
     private EtiquetaInventarioServiceImpl etiquetaInventarioService;
 
     @BeforeEach
     void preparar() {
-        GeneradorCodigos generador = Codigos.generador();
-        etiquetaInventarioService = new EtiquetaInventarioServiceImpl(contenedorRepository, recepcionRepository, ubicacionRepository,
-                stockQueryService, List.of(new RenderizadorEtiquetaSvg(generador), new RenderizadorEtiquetaPng(generador)),
-                nodoRepository, new com.exodia.inventario.infraestructura.etiqueta.ConstructorZpl(List.of(
-                        new com.exodia.inventario.infraestructura.etiqueta.BloqueZplCode128(),
-                        new com.exodia.inventario.infraestructura.etiqueta.BloqueZplQr())), List.of(), productos);
+        var compositor = new CompositorEtiquetas(productos, new EnlaceQr("", empresas, configuraciones));
+        etiquetaInventarioService = new EtiquetaInventarioServiceImpl(contenedorRepository, recepcionRepository,
+                ubicacionRepository, stockQueryService, nodoRepository, compositor,
+                new ImpresorEtiquetas(Codigos.componedorEtiquetas()), List.of(), productos);
     }
 
     @Test

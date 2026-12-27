@@ -1,5 +1,7 @@
 package com.exodia.inventario.infraestructura.integracion;
 
+import java.util.Optional;
+
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -21,7 +23,20 @@ public interface ProductoAdapter {
                 com.exodia.sesion.correlacion.Correlacion.obtener());
     }
 
+    /** GTIN-14 del producto en Catálogo; vacío si no tiene. */
+    default Optional<String> gtin(Long empresaId, Long productoId) {
+        return Optional.empty();
+    }
+
+    /** Producto, o presentación suya, que Catálogo identifica con ese código. */
+    default Optional<Identificado> porCodigo(Long empresaId, String codigo) {
+        return Optional.empty();
+    }
+
     record Ficha(String sku, String nombre) {
+    }
+
+    record Identificado(Long productoId, String sku, String nombre, Long presentacionId) {
     }
 
     record Referencia(Long productoId, Long unidadId, boolean recepcion, boolean tieneLote, boolean tieneVencimiento,

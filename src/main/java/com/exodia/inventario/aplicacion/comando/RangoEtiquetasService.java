@@ -1,14 +1,14 @@
 package com.exodia.inventario.aplicacion.comando;
 
 import com.exodia.inventario.aplicacion.consulta.etiqueta.ContenidoEtiqueta;
-import com.exodia.inventario.domain.enums.SimbologiaEtiqueta;
-import com.exodia.inventario.infraestructura.etiqueta.ConstructorZpl;
 import com.exodia.inventario.interfaz.dto.request.RangoEtiquetasRequest;
 import com.exodia.inventario.interfaz.dto.response.RangoEtiquetasResponse;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import com.exodia.inventario.aplicacion.consulta.etiqueta.CompositorEtiquetas;
+import com.exodia.inventario.infraestructura.etiqueta.ImpresorEtiquetas;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -18,7 +18,8 @@ import java.util.List;
 public class RangoEtiquetasService {
 
     private final BarcodeService barcodes;
-    private final ConstructorZpl zpl;
+    private final CompositorEtiquetas compositor;
+    private final ImpresorEtiquetas impresor;
 
     @Transactional
     public RangoEtiquetasResponse reservar(Long empresaId, RangoEtiquetasRequest request) {
@@ -29,10 +30,10 @@ public class RangoEtiquetasService {
                 codigos.add(codigo);
             }
         }
-        var simbologia = SimbologiaEtiqueta.oPorDefecto(request.simbologia());
-        var disenos = codigos.stream()
-                .map(c -> new ContenidoEtiqueta("RANGO", null, c, c, "", List.of()).diseno(simbologia))
+        var sesion = compositor.sesion(empresaId, request.simbologia(), null);
+        var etiquetas = codigos.stream()
+                .map(c -> sesion.componer(new ContenidoEtiqueta("RANGO", null, c, c, "", List.of())).etiqueta())
                 .toList();
-        return new RangoEtiquetasResponse(codigos.getFirst(), codigos.getLast(), codigos, zpl.construirLote(disenos));
+        return new RangoEtiquetasResponse(codigos.getFirst(), codigos.getLast(), codigos, impresor.zpl(etiquetas));
     }
 }

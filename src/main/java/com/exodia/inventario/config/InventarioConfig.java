@@ -10,7 +10,7 @@ import com.exodia.inventario.domain.servicio.ReglasConversion;
 import com.exodia.inventario.domain.servicio.PoliticaFEFO;
 import com.exodia.inventario.domain.servicio.ValidadorEstadoTransferencia;
 import com.exodia.codigos.estandar.Codigos;
-import com.exodia.codigos.GeneradorCodigos;
+import com.exodia.codigos.etiqueta.ComponedorEtiquetas;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.scheduling.annotation.EnableAsync;
@@ -26,8 +26,8 @@ import org.springframework.scheduling.annotation.EnableScheduling;
 public class InventarioConfig {
 
     @Bean
-    public GeneradorCodigos generadorCodigos() {
-        return Codigos.generador();
+    public ComponedorEtiquetas componedorEtiquetas() {
+        return Codigos.componedorEtiquetas();
     }
 
     @Bean

@@ -1,5 +1,7 @@
 package com.exodia.inventario.interfaz.rest.reportes;
 
+import com.exodia.inventario.domain.enums.PlantillaGs1;
+import com.exodia.inventario.exception.OperacionInvalidaException;
 import com.exodia.codigos.FormatoImagen;
 import com.exodia.inventario.aplicacion.consulta.EtiquetaInventarioService;
 import com.exodia.inventario.aplicacion.consulta.ImagenEtiqueta;
@@ -28,7 +30,7 @@ import org.springframework.web.bind.annotation.RestController;
 @PreAuthorize("hasAuthority('ROLE_inventario')")
 @RequestMapping("/api/v1/etiquetas")
 @RequiredArgsConstructor
-@Tag(name = "Etiquetas", description = "Etiquetas de contenedores, ubicaciones y nodos de la estructura, en JSON, SVG, PNG y ZPL con CODE_128 o QR")
+@Tag(name = "Etiquetas", description = "Etiquetas de contenedores, ubicaciones y nodos de la estructura, en JSON, SVG, PNG y ZPL con Code 128, QR o GS1")
 public class EtiquetaController {
 
     private static final String SVG = "image/svg+xml";
@@ -36,46 +38,53 @@ public class EtiquetaController {
     private final EtiquetaInventarioService etiquetas;
 
     @GetMapping("/contenedores/{id}")
-    @Operation(summary = "Generar etiqueta de contenedor", description = "Incluye el ZPL y la vista previa SVG; simbologia CODE_128 (por defecto) o QR")
+    @Operation(summary = "Generar etiqueta de contenedor", description = "Incluye el ZPL y la vista previa SVG; CODE_128 (por defecto), QR, GS1_128, ITF_14 o GS1_DATA_MATRIX; plantilla lote-gs1 o logistica-gs1")
     @ApiResponses({
             @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Etiqueta"),
             @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "400", description = "Simbologia invalida o codigo no imprimible"),
-            @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "404", description = "Contenedor no encontrado")
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "404", description = "Contenedor no encontrado"),
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "422", description = "Sin GTIN (INV-038) o sin SSCC (INV-039)")
     })
     public ResponseEntity<ApiResponse<EtiquetaResponse>> etiquetaContenedor(
             @EmpresaActual Long empresaId,
             @PathVariable Long id,
-            @RequestParam(defaultValue = "CODE_128") SimbologiaEtiqueta simbologia) {
-        return ResponseEntity.ok(ApiResponse.exitoso(etiquetas.generarEtiquetaContenedor(empresaId, id, simbologia)));
+            @RequestParam(required = false) SimbologiaEtiqueta simbologia,
+            @RequestParam(required = false) String plantilla) {
+        return ResponseEntity.ok(ApiResponse.exitoso(etiquetas.generarEtiquetaContenedor(empresaId, id, simbologia, plantillaDe(plantilla))));
     }
 
     @GetMapping(value = "/contenedores/{id}/zpl", produces = MediaType.TEXT_PLAIN_VALUE)
     @Operation(summary = "Exportar etiqueta de contenedor en ZPL")
     @ApiResponses({
             @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "ZPL"),
-            @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "404", description = "Contenedor no encontrado")
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "404", description = "Contenedor no encontrado"),
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "422", description = "Sin GTIN (INV-038) o sin SSCC (INV-039)")
     })
     public ResponseEntity<String> etiquetaContenedorZpl(
             @EmpresaActual Long empresaId,
             @PathVariable Long id,
-            @RequestParam(defaultValue = "CODE_128") SimbologiaEtiqueta simbologia) {
+            @RequestParam(required = false) SimbologiaEtiqueta simbologia,
+            @RequestParam(required = false) String plantilla) {
         return ResponseEntity.ok()
                 .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=contenedor-" + id + ".zpl")
                 .contentType(MediaType.TEXT_PLAIN)
-                .body(etiquetas.generarEtiquetaContenedor(empresaId, id, simbologia).zpl());
+                .body(etiquetas.generarEtiquetaContenedor(empresaId, id, simbologia, plantillaDe(plantilla)).zpl());
     }
 
     @GetMapping(value = "/contenedores/{id}/png", produces = MediaType.IMAGE_PNG_VALUE)
     @Operation(summary = "Exportar etiqueta PNG de contenedor")
     @ApiResponses({
             @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Imagen PNG"),
-            @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "404", description = "Contenedor no encontrado")
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "404", description = "Contenedor no encontrado"),
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "422", description = "Sin GTIN (INV-038) o sin SSCC (INV-039)")
     })
     public ResponseEntity<byte[]> etiquetaContenedorPng(
             @EmpresaActual Long empresaId,
             @PathVariable Long id,
-            @RequestParam(defaultValue = "CODE_128") SimbologiaEtiqueta simbologia) {
-        ImagenEtiqueta imagen = etiquetas.generarImagenContenedor(empresaId, id, FormatoImagen.PNG, simbologia);
+            @RequestParam(required = false) SimbologiaEtiqueta simbologia,
+            @RequestParam(required = false) String plantilla) {
+        ImagenEtiqueta imagen = etiquetas.generarImagenContenedor(empresaId, id, FormatoImagen.PNG, simbologia,
+                plantillaDe(plantilla));
         return ResponseEntity.ok().contentType(MediaType.IMAGE_PNG).body(imagen.contenido());
     }
 
@@ -83,14 +92,16 @@ public class EtiquetaController {
     @Operation(summary = "Exportar etiqueta SVG de contenedor")
     @ApiResponses({
             @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Imagen SVG"),
-            @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "404", description = "Contenedor no encontrado")
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "404", description = "Contenedor no encontrado"),
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "422", description = "Sin GTIN (INV-038) o sin SSCC (INV-039)")
     })
     public ResponseEntity<String> etiquetaContenedorSvg(
             @EmpresaActual Long empresaId,
             @PathVariable Long id,
-            @RequestParam(defaultValue = "CODE_128") SimbologiaEtiqueta simbologia) {
+            @RequestParam(required = false) SimbologiaEtiqueta simbologia,
+            @RequestParam(required = false) String plantilla) {
         return ResponseEntity.ok().contentType(MediaType.parseMediaType(SVG))
-                .body(etiquetas.generarEtiquetaContenedor(empresaId, id, simbologia).svgVistaPrevia());
+                .body(etiquetas.generarEtiquetaContenedor(empresaId, id, simbologia, plantillaDe(plantilla)).svgVistaPrevia());
     }
 
     @GetMapping("/ubicaciones/{id}")
@@ -207,6 +218,12 @@ public class EtiquetaController {
             @RequestParam(defaultValue = "CODE_128") SimbologiaEtiqueta simbologia) {
         return ResponseEntity.ok().contentType(MediaType.parseMediaType(SVG))
                 .body(etiquetas.generarEtiquetaNodo(empresaId, id, simbologia).svgVistaPrevia());
+    }
+
+    static PlantillaGs1 plantillaDe(String parametro) {
+        if (parametro == null || parametro.isBlank()) return null;
+        return PlantillaGs1.de(parametro)
+                .orElseThrow(() -> new OperacionInvalidaException("Plantilla no admitida: " + parametro));
     }
 
     @PostMapping(value = "/lotes/zpl", produces = MediaType.TEXT_PLAIN_VALUE)

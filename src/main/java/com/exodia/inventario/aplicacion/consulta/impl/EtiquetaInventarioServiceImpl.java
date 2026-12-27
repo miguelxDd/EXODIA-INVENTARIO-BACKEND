@@ -15,9 +15,6 @@ import com.exodia.inventario.domain.servicio.ArbolEstructura;
 import com.exodia.inventario.domain.servicio.RutaEstructura;
 import com.exodia.inventario.exception.EntidadNoEncontradaException;
 import com.exodia.inventario.exception.OperacionInvalidaException;
-import com.exodia.inventario.infraestructura.etiqueta.ConstructorZpl;
-import com.exodia.inventario.infraestructura.etiqueta.DisenoEtiqueta;
-import com.exodia.inventario.infraestructura.etiqueta.RenderizadorEtiqueta;
 import com.exodia.inventario.infraestructura.integracion.ProductoAdapter;
 import com.exodia.inventario.interfaz.dto.request.EtiquetaLoteRequest;
 import com.exodia.inventario.interfaz.dto.response.EtiquetaResponse;
@@ -28,6 +25,10 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import com.exodia.codigos.etiqueta.Etiqueta;
+import com.exodia.inventario.aplicacion.consulta.etiqueta.CompositorEtiquetas;
+import com.exodia.inventario.domain.enums.PlantillaGs1;
+import com.exodia.inventario.infraestructura.etiqueta.ImpresorEtiquetas;
 import java.math.BigDecimal;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
@@ -49,54 +50,56 @@ public class EtiquetaInventarioServiceImpl implements EtiquetaInventarioService 
     private final com.exodia.inventario.repository.recepcion.RecepcionRepository recepcionRepository;
     private final UbicacionRepository ubicacionRepository;
     private final StockQueryService stockQueryService;
-    private final List<RenderizadorEtiqueta> renderizadores;
     private final NodoEstructuraRepository nodoRepository;
-    private final ConstructorZpl constructorZpl;
+    private final CompositorEtiquetas compositor;
+    private final ImpresorEtiquetas impresor;
     private final List<FuenteEtiqueta> fuentes;
     private final ProductoAdapter productos;
 
     @Override
     public ImagenEtiqueta generarImagenContenedor(Long empresaId, Long contenedorId, FormatoImagen formato,
-                                                  SimbologiaEtiqueta simbologia) {
-        return imagen(contenidoContenedor(empresaId, contenedorId), formato, simbologia);
+                                                  SimbologiaEtiqueta simbologia, PlantillaGs1 plantilla) {
+        return imagen(empresaId, contenidoContenedor(empresaId, contenedorId), formato, simbologia, plantilla);
     }
 
     @Override
     public ImagenEtiqueta generarImagenUbicacion(Long empresaId, Long ubicacionId, FormatoImagen formato,
                                                  SimbologiaEtiqueta simbologia) {
-        return imagen(contenidoUbicacion(buscarUbicacion(empresaId, ubicacionId)), formato, simbologia);
+        return imagen(empresaId, contenidoUbicacion(buscarUbicacion(empresaId, ubicacionId)), formato, simbologia, null);
     }
 
     @Override
     public ImagenEtiqueta generarImagenNodo(Long empresaId, Long nodoId, FormatoImagen formato,
                                             SimbologiaEtiqueta simbologia) {
-        return imagen(contenidoNodo(buscarNodo(empresaId, nodoId)), formato, simbologia);
+        return imagen(empresaId, contenidoNodo(buscarNodo(empresaId, nodoId)), formato, simbologia, null);
     }
 
     @Override
-    public EtiquetaResponse generarEtiquetaContenedor(Long empresaId, Long contenedorId, SimbologiaEtiqueta simbologia) {
-        return respuesta(contenidoContenedor(empresaId, contenedorId), simbologia);
+    public EtiquetaResponse generarEtiquetaContenedor(Long empresaId, Long contenedorId, SimbologiaEtiqueta simbologia,
+                                                      PlantillaGs1 plantilla) {
+        return respuesta(empresaId, contenidoContenedor(empresaId, contenedorId), simbologia, plantilla);
     }
 
     @Override
     public EtiquetaResponse generarEtiquetaUbicacion(Long empresaId, Long ubicacionId, SimbologiaEtiqueta simbologia) {
-        return respuesta(contenidoUbicacion(buscarUbicacion(empresaId, ubicacionId)), simbologia);
+        return respuesta(empresaId, contenidoUbicacion(buscarUbicacion(empresaId, ubicacionId)), simbologia, null);
     }
 
     @Override
     public EtiquetaResponse generarEtiquetaNodo(Long empresaId, Long nodoId, SimbologiaEtiqueta simbologia) {
-        return respuesta(contenidoNodo(buscarNodo(empresaId, nodoId)), simbologia);
+        return respuesta(empresaId, contenidoNodo(buscarNodo(empresaId, nodoId)), simbologia, null);
     }
 
     @Override
     public ImagenEtiqueta generarImagen(Long empresaId, TipoAlcance tipo, Long id, FormatoImagen formato,
-                                        SimbologiaEtiqueta simbologia) {
-        return imagen(fuente(tipo).contenido(empresaId, id), formato, simbologia);
+                                        SimbologiaEtiqueta simbologia, PlantillaGs1 plantilla) {
+        return imagen(empresaId, fuente(tipo).contenido(empresaId, id), formato, simbologia, plantilla);
     }
 
     @Override
-    public EtiquetaResponse generarEtiqueta(Long empresaId, TipoAlcance tipo, Long id, SimbologiaEtiqueta simbologia) {
-        return respuesta(fuente(tipo).contenido(empresaId, id), simbologia);
+    public EtiquetaResponse generarEtiqueta(Long empresaId, TipoAlcance tipo, Long id, SimbologiaEtiqueta simbologia,
+                                            PlantillaGs1 plantilla) {
+        return respuesta(empresaId, fuente(tipo).contenido(empresaId, id), simbologia, plantilla);
     }
 
     private FuenteEtiqueta fuente(TipoAlcance tipo) {
@@ -106,7 +109,6 @@ public class EtiquetaInventarioServiceImpl implements EtiquetaInventarioService 
 
     @Override
     public String generarLoteZpl(Long empresaId, EtiquetaLoteRequest request) {
-        SimbologiaEtiqueta simbologia = SimbologiaEtiqueta.oPorDefecto(request.simbologia());
         Set<Long> nodoIds = new LinkedHashSet<>(request.nodoIds() == null ? List.of() : request.nodoIds());
         Set<Long> ubicacionIds = new LinkedHashSet<>(request.ubicacionIds() == null ? List.of() : request.ubicacionIds());
         Set<Long> contenedorIds = new LinkedHashSet<>(
@@ -134,13 +136,14 @@ public class EtiquetaInventarioServiceImpl implements EtiquetaInventarioService 
         if (total > MAX_ETIQUETAS_LOTE) {
             throw topeSuperado();
         }
-        List<DisenoEtiqueta> disenos = new ArrayList<>(total);
-        nodos.stream().map(this::contenidoNodo).forEach(c -> disenos.add(c.diseno(simbologia)));
-        ubicaciones.stream().map(this::contenidoUbicacion).forEach(c -> disenos.add(c.diseno(simbologia)));
+        var sesion = compositor.sesion(empresaId, request.simbologia(), null);
+        List<Etiqueta> etiquetas = new ArrayList<>(total);
+        nodos.stream().map(this::contenidoNodo).forEach(c -> etiquetas.add(sesion.componer(c).etiqueta()));
+        ubicaciones.stream().map(this::contenidoUbicacion).forEach(c -> etiquetas.add(sesion.componer(c).etiqueta()));
         List<Contenedor> contenedores = contenedorIds.stream().map(id -> buscarContenedor(empresaId, id)).toList();
         var fichas = fichas(empresaId, contenedores);
-        contenedores.forEach(c -> disenos.add(contenidoContenedor(empresaId, c, fichas).diseno(simbologia)));
-        return constructorZpl.construirLote(disenos);
+        contenedores.forEach(c -> etiquetas.add(sesion.componer(contenidoContenedor(empresaId, c, fichas)).etiqueta()));
+        return impresor.zpl(etiquetas);
     }
 
     private OperacionInvalidaException topeSuperado() {
@@ -177,22 +180,21 @@ public class EtiquetaInventarioServiceImpl implements EtiquetaInventarioService 
         return ids.stream().map(id -> buscarUbicacion(empresaId, id)).toList();
     }
 
-    private ImagenEtiqueta imagen(ContenidoEtiqueta contenido, FormatoImagen formato, SimbologiaEtiqueta simbologia) {
-        byte[] bytes = renderizador(formato).renderizar(contenido.diseno(SimbologiaEtiqueta.oPorDefecto(simbologia)));
-        return new ImagenEtiqueta(bytes, formato.mediaType());
+    private ImagenEtiqueta imagen(Long empresaId, ContenidoEtiqueta contenido, FormatoImagen formato,
+                                  SimbologiaEtiqueta simbologia, PlantillaGs1 plantilla) {
+        var compuesta = compositor.sesion(empresaId, simbologia, plantilla).componer(contenido);
+        return new ImagenEtiqueta(impresor.imagen(compuesta.etiqueta(), formato), formato.mediaType());
     }
 
-    private RenderizadorEtiqueta renderizador(FormatoImagen formato) {
-        return renderizadores.stream().filter(r -> r.formato() == formato).findFirst()
-                .orElseThrow(() -> new OperacionInvalidaException("Formato de etiqueta no admitido: " + formato));
-    }
-
-    private EtiquetaResponse respuesta(ContenidoEtiqueta contenido, SimbologiaEtiqueta simbologia) {
-        DisenoEtiqueta diseno = contenido.diseno(SimbologiaEtiqueta.oPorDefecto(simbologia));
+    private EtiquetaResponse respuesta(Long empresaId, ContenidoEtiqueta contenido, SimbologiaEtiqueta simbologia,
+                                       PlantillaGs1 plantilla) {
+        var compuesta = compositor.sesion(empresaId, simbologia, plantilla).componer(contenido);
+        var logistica = contenido.trazable() == null ? null : contenido.trazable().logistica();
         return new EtiquetaResponse(contenido.tipo(), contenido.id(), contenido.codigoBarras(), contenido.titulo(),
-                contenido.subtitulo(), List.copyOf(contenido.detalles()), constructorZpl.construir(diseno),
-                new String(renderizador(FormatoImagen.SVG).renderizar(diseno), StandardCharsets.UTF_8),
-                diseno.simbologia().name());
+                contenido.subtitulo(), List.copyOf(contenido.detalles()), impresor.zpl(compuesta.etiqueta()),
+                new String(impresor.imagen(compuesta.etiqueta(), FormatoImagen.SVG), StandardCharsets.UTF_8),
+                compuesta.simbologia().name(), compuesta.valorCodificado(),
+                logistica == null ? null : logistica.sscc(), plantilla == null ? null : plantilla.parametro());
     }
 
     private ContenidoEtiqueta contenidoContenedor(Long empresaId, Long contenedorId) {
@@ -236,8 +238,13 @@ public class EtiquetaInventarioServiceImpl implements EtiquetaInventarioService 
         if (contenedor.getFechaVencimiento() != null) {
             detalles.add("Vence: " + contenedor.getFechaVencimiento());
         }
+        var destino = contenedor.getBodega().getNombre()
+                + (contenedor.getUbicacion() == null ? "" : " - " + contenedor.getUbicacion().getCodigo());
+        var trazable = new ContenidoEtiqueta.Trazable(contenedor.getProductoId(), producto, contenedor.getNumeroLote(),
+                contenedor.getFechaVencimiento(), new ContenidoEtiqueta.Logistica(contenedor.getSscc(), stock,
+                contenedor.getEmpresa().getNombre(), destino));
         return new ContenidoEtiqueta("CONTENEDOR", contenedor.getId(), codigoBarras, codigoBarras,
-                producto, detalles);
+                producto, detalles, true, trazable);
     }
 
     private Ubicacion buscarUbicacion(Long empresaId, Long ubicacionId) {

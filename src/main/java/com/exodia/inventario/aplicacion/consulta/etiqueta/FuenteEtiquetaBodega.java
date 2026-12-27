@@ -32,6 +32,6 @@ public class FuenteEtiquetaBodega implements FuenteEtiqueta {
             detalles.add("Direccion: " + bodega.getDireccion());
         }
         return new ContenidoEtiqueta(tipo().name(), id, CodigosImpresos.bodega(bodega.getCodigo()), bodega.getCodigo(),
-                bodega.getNombre(), detalles);
+                bodega.getNombre(), detalles, false, null);
     }
 }

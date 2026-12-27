@@ -10,6 +10,7 @@ import com.exodia.sesion.correlacion.Correlacion;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import org.springframework.stereotype.Component;
 
+import java.util.Optional;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -96,7 +97,40 @@ public class ProductoAdapterRest implements ProductoAdapter {
         }
     }
 
+    @Override
+    public Optional<String> gtin(Long empresaId, Long productoId) {
+        return ficha(empresaId, "/api/v1/productos/{id}", productoId).map(ProductoCatalogo::gtin14);
+    }
+
+    @Override
+    public Optional<Identificado> porCodigo(Long empresaId, String codigo) {
+        return ficha(empresaId, "/api/v1/productos/por-codigo/{codigo}", codigo)
+                .map(p -> new Identificado(p.id(), p.sku(), p.nombre(), p.presentacionId() != null ? p.presentacionId()
+                        : p.presentacion() == null ? null : p.presentacion().id()));
+    }
+
+    private Optional<ProductoCatalogo> ficha(Long empresaId, String ruta, Object variable) {
+        try {
+            var respuesta = catalogo.get(ruta, variable).empresa(empresaId).ejecutar(RespuestaProducto.class);
+            if (!respuesta.exito() || respuesta.datos() == null || respuesta.datos().id() == null) throw noDisponible();
+            return Optional.of(respuesta.datos());
+        } catch (FalloRemoto e) {
+            if (e.estado() == 404) return Optional.empty();
+            throw e;
+        }
+    }
+
     record Consulta(Set<Long> productos, Set<Long> proveedores) {}
+
+    @JsonIgnoreProperties(ignoreUnknown = true)
+    record RespuestaProducto(boolean exito, ProductoCatalogo datos) {}
+
+    @JsonIgnoreProperties(ignoreUnknown = true)
+    record ProductoCatalogo(Long id, String sku, String nombre, String gtin14, Long presentacionId,
+                            Presentacion presentacion) {}
+
+    @JsonIgnoreProperties(ignoreUnknown = true)
+    record Presentacion(Long id) {}
 
     @JsonIgnoreProperties(ignoreUnknown = true)
     record Response(boolean exito, List<Producto> datos) {}

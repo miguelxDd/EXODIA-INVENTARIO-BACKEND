@@ -12,7 +12,7 @@ public record EtiquetaLoteRequest(
         @Schema(description = "Nodo raiz: se incluyen el y todo lo que cuelga de el") Long raizNodoId,
         @Schema(description = "Con raiz: incluir nodos; true por defecto") Boolean incluirNodos,
         @Schema(description = "Con raiz: incluir ubicaciones; true por defecto") Boolean incluirUbicaciones,
-        @Schema(description = "CODE_128 (por defecto) o QR") SimbologiaEtiqueta simbologia,
+        @Schema(description = "CODE_128 (por defecto) o QR; los contenedores admiten ademas GS1_128, ITF_14 y GS1_DATA_MATRIX") SimbologiaEtiqueta simbologia,
         @Schema(description = "Contenedores") List<Long> contenedorIds,
         @Schema(description = "Todos los contenedores de una recepcion") Long recepcionId
 ) {

@@ -37,6 +37,7 @@ public class FuenteEtiquetaLote implements FuenteEtiqueta {
         detalles.add("Lote: " + lote.getNumeroLote());
         detalles.add("Vence: " + (lote.getFechaVencimiento() == null ? "sin fecha" : lote.getFechaVencimiento()));
         return new ContenidoEtiqueta(tipo().name(), id, CodigosImpresos.lote(id), "Lote " + lote.getNumeroLote(),
-                producto, detalles);
+                producto, detalles, true, new ContenidoEtiqueta.Trazable(lote.getProductoId(), producto,
+                lote.getNumeroLote(), lote.getFechaVencimiento(), null));
     }
 }
