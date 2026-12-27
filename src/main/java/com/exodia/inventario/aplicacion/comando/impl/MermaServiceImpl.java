@@ -1,5 +1,10 @@
 package com.exodia.inventario.aplicacion.comando.impl;
 
+import com.exodia.inventario.aplicacion.comando.merma.LimitesMerma;
+import com.exodia.inventario.aplicacion.comando.merma.ApartadosPendientes;
+import com.exodia.inventario.aplicacion.comando.merma.LocalizadorContenedor;
+import com.exodia.inventario.aplicacion.comando.almacen.CatalogoTiposAlmacen;
+import com.exodia.inventario.exception.ApartadoRequeridoException;
 import com.exodia.inventario.aplicacion.comando.ConfiguracionEmpresaService;
 import com.exodia.inventario.domain.politica.PoliticaOrdenSalida;
 import com.exodia.inventario.interfaz.dto.request.CrearMermaPorProductoRequest;
@@ -29,8 +34,6 @@ import com.exodia.inventario.interfaz.dto.request.CrearMermaRequest;
 import com.exodia.inventario.interfaz.dto.response.MermaResponse;
 import com.exodia.inventario.interfaz.mapper.MermaMapper;
 import com.exodia.inventario.repository.contenedor.ContenedorRepository;
-import com.exodia.inventario.repository.extension.ConfigMermaRepository;
-import com.exodia.inventario.repository.extension.ConfiguracionProductoRepository;
 import com.exodia.inventario.repository.extension.RegistroMermaRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -49,9 +52,11 @@ import java.time.OffsetDateTime;
 public class MermaServiceImpl implements MermaService {
 
     private final RegistroMermaRepository registroMermaRepository;
-    private final ConfigMermaRepository configMermaRepository;
-    private final ConfiguracionProductoRepository configuracionProductoRepository;
     private final ContenedorRepository contenedorRepository;
+    private final LimitesMerma limites;
+    private final ApartadosPendientes apartados;
+    private final CatalogoTiposAlmacen catalogo;
+    private final LocalizadorContenedor localizador;
     private final BodegaRepository bodegaRepository;
     private final ConfiguracionEmpresaService configuracionEmpresaService;
     private final List<PoliticaOrdenSalida> ordenes;
@@ -68,7 +73,7 @@ public class MermaServiceImpl implements MermaService {
     public MermaResponse registrar(Long empresaId, CrearMermaRequest request) {
         MermaResponse merma = registrarMerma(
                 empresaId,
-                request.contenedorId(),
+                localizador.id(empresaId, request.contenedorId(), request.codigoBarras()),
                 request.cantidadMerma(),
                 request.motivoCodigo(),
                 request.comentarios(),
@@ -83,7 +88,7 @@ public class MermaServiceImpl implements MermaService {
     @Override
     @Transactional(readOnly = true)
     public BigDecimal sugerir(Long empresaId, Long productoId, Long bodegaId, BigDecimal cantidad) {
-        return mermaSugerida.sugerir(buscarConfigMermaAplicable(empresaId, productoId, bodegaId), cantidad);
+        return mermaSugerida.sugerir(limites.aplicable(empresaId, productoId, bodegaId), cantidad);
     }
 
     @Override
@@ -108,22 +113,32 @@ public class MermaServiceImpl implements MermaService {
         List<Contenedor> candidatos = ids.stream()
                 .map(id -> (simular ? contenedorRepository.findById(id) : contenedorRepository.findByIdForUpdate(id))
                         .orElseThrow(() -> new EntidadNoEncontradaException("Contenedor", id)))
+                .filter(c -> deLoPedido(c, request))
                 .sorted(orden.orden())
                 .toList();
+        boolean exigeApartar = catalogo.mermaExigeApartar(empresaId);
 
         var disponibles = new LinkedHashMap<Contenedor, BigDecimal>();
         for (Contenedor contenedor : candidatos) {
             BigDecimal disponible = stockQueryService.obtenerStockDisponible(contenedor.getId());
+            if (exigeApartar) {
+                disponible = disponible.min(apartados.de(contenedor.getId()));
+            }
             if (disponible.signum() > 0) {
                 disponibles.put(contenedor, disponible);
             }
         }
         BigDecimal total = disponibles.values().stream().reduce(BigDecimal.ZERO, BigDecimal::add);
         if (total.compareTo(request.cantidad()) < 0) {
+            if (exigeApartar) {
+                throw new ApartadoRequeridoException();
+            }
             throw new StockInsuficienteException(request.productoId(), request.cantidad(), total);
         }
-        ConfigMerma configMerma = validarLimites(empresaId, request.productoId(), request.bodegaId(),
-                request.cantidad(), total);
+        // Lo apartado ya pasó los límites al apartarse.
+        ConfigMerma configMerma = exigeApartar
+                ? limites.aplicable(empresaId, request.productoId(), request.bodegaId())
+                : limites.validar(empresaId, request.productoId(), request.bodegaId(), request.cantidad(), total);
         MotivoMermaCodigo motivo = request.motivoCodigo() != null ? request.motivoCodigo() : MotivoMermaCodigo.OTRO;
 
         var asignaciones = new ArrayList<MermaPorProductoResponse.Asignacion>();
@@ -133,6 +148,7 @@ public class MermaServiceImpl implements MermaService {
             Contenedor contenedor = entrada.getKey();
             BigDecimal parte = restante.min(entrada.getValue());
             restante = restante.subtract(parte);
+            if (!simular) apartados.darDeBaja(contenedor.getId(), parte);
             Long mermaId = simular ? null : aplicar(contenedor, parte, configMerma,
                     tipo(configMerma, TipoMerma.MANUAL), motivo, request.comentarios(), "Merma por producto").getId();
             asignaciones.add(new MermaPorProductoResponse.Asignacion(contenedor.getId(), contenedor.getCodigoBarras(),
@@ -202,25 +218,26 @@ public class MermaServiceImpl implements MermaService {
                     contenedor.getId(), cantidadMerma, stockDisponible);
         }
 
-        ConfigMerma configMerma = validarLimites(empresaId, contenedor.getProductoId(),
-                contenedor.getBodega() != null ? contenedor.getBodega().getId() : null,
-                cantidadMerma, stockDisponible);
+        Long bodegaId = contenedor.getBodega() != null ? contenedor.getBodega().getId() : null;
+        BigDecimal apartado = apartados.de(contenedor.getId());
+        boolean yaApartado = apartado.compareTo(cantidadMerma) >= 0;
+        if (tipoMermaPorDefecto == TipoMerma.MANUAL && !yaApartado && catalogo.mermaExigeApartar(empresaId)) {
+            throw new ApartadoRequeridoException();
+        }
+        ConfigMerma configMerma = yaApartado
+                ? limites.aplicable(empresaId, contenedor.getProductoId(), bodegaId)
+                : limites.validar(empresaId, contenedor.getProductoId(), bodegaId, cantidadMerma, stockDisponible);
+        if (motivoSolicitado == null) {
+            motivoSolicitado = apartados.motivo(contenedor.getId()).orElse(null);
+        }
+        if (apartado.signum() > 0) {
+            apartados.darDeBaja(contenedor.getId(), cantidadMerma);
+        }
 
         return mermaMapper.toResponse(aplicar(contenedor, cantidadMerma, configMerma,
                 tipo(configMerma, tipoMermaPorDefecto),
                 motivoSolicitado != null ? motivoSolicitado : motivoPorDefecto,
                 comentarios, descripcionOperacion));
-    }
-
-    private ConfigMerma validarLimites(Long empresaId, Long productoId, Long bodegaId,
-                                       BigDecimal cantidadMerma, BigDecimal stockDisponible) {
-        ConfigMerma configMerma = buscarConfigMermaAplicable(empresaId, productoId, bodegaId);
-        if (configMerma != null) {
-            validarMermaContraConfig(configMerma, cantidadMerma, stockDisponible, empresaId, productoId, bodegaId);
-        } else {
-            validarToleranciaProducto(empresaId, productoId, cantidadMerma, stockDisponible);
-        }
-        return configMerma;
     }
 
     private TipoMerma tipo(ConfigMerma configMerma, TipoMerma porDefecto) {
@@ -278,65 +295,9 @@ public class MermaServiceImpl implements MermaService {
         return descripcion + ": " + comentarios;
     }
 
-    private ConfigMerma buscarConfigMermaAplicable(Long empresaId, Long productoId, Long bodegaId) {
-        // Buscar config especifica (empresa+producto+bodega)
-        return configMermaRepository.findFirstByEmpresaIdAndActivoTrueAndProductoIdAndBodegaIdOrderByIdAsc(
-                        empresaId, productoId, bodegaId)
-                // Fallback: config por producto sin bodega
-                .or(() -> configMermaRepository.findFirstByEmpresaIdAndActivoTrueAndProductoIdAndBodegaIdOrderByIdAsc(
-                        empresaId, productoId, null))
-                // Fallback: config global de empresa
-                .or(() -> configMermaRepository.findFirstByEmpresaIdAndActivoTrueAndProductoIdAndBodegaIdOrderByIdAsc(
-                        empresaId, null, null))
-                .orElse(null);
-    }
-
-    private void validarMermaContraConfig(ConfigMerma config, BigDecimal cantidadMerma,
-                                            BigDecimal stockDisponible,
-                                            Long empresaId, Long productoId, Long bodegaId) {
-        if (config.getPorcentajeMerma() != null && stockDisponible.compareTo(BigDecimal.ZERO) > 0) {
-            BigDecimal limitePorc = stockDisponible.multiply(config.getPorcentajeMerma())
-                    .divide(BigDecimal.valueOf(100), 6, java.math.RoundingMode.HALF_UP);
-            if (cantidadMerma.compareTo(limitePorc) > 0) {
-                throw new OperacionInvalidaException(String.format(
-                        "Merma (%s) excede el porcentaje configurado (%s%% = %s) para config %d",
-                        cantidadMerma, config.getPorcentajeMerma(), limitePorc, config.getId()));
-            }
-        }
-        if (config.getCantidadFijaMerma() != null) {
-            if (cantidadMerma.compareTo(config.getCantidadFijaMerma()) > 0) {
-                throw new OperacionInvalidaException(String.format(
-                        "Merma (%s) excede la cantidad fija configurada (%s) para config %d",
-                        cantidadMerma, config.getCantidadFijaMerma(), config.getId()));
-            }
-        }
-        // Validar frecuencia: si hay frecuenciaDias, no permitir merma si ya se registro una en ese periodo
-        if (config.getFrecuenciaDias() != null && config.getFrecuenciaDias() > 0) {
-            OffsetDateTime desde = OffsetDateTime.now().minusDays(config.getFrecuenciaDias());
-            registroMermaRepository.findUltimaMermaDentroDeVentana(empresaId, productoId, bodegaId, desde)
-                    .ifPresent(ultimaMerma -> {
-                        throw new OperacionInvalidaException(String.format(
-                                "Ya se registro merma para producto %d dentro de los ultimos %d dias (ultima: %s)",
-                                productoId, config.getFrecuenciaDias(), ultimaMerma.getCreadoEn()));
-                    });
-        }
-    }
-
-    private void validarToleranciaProducto(Long empresaId, Long productoId,
-                                            BigDecimal cantidadMerma, BigDecimal stockDisponible) {
-        configuracionProductoRepository.findByEmpresaIdAndProductoId(empresaId, productoId)
-                .ifPresent(configProd -> {
-                    if (configProd.getToleranciaMerma() != null
-                            && configProd.getToleranciaMerma().compareTo(BigDecimal.ZERO) > 0
-                            && stockDisponible.compareTo(BigDecimal.ZERO) > 0) {
-                        BigDecimal limite = stockDisponible.multiply(configProd.getToleranciaMerma())
-                                .divide(BigDecimal.valueOf(100), 6, java.math.RoundingMode.HALF_UP);
-                        if (cantidadMerma.compareTo(limite) > 0) {
-                            throw new OperacionInvalidaException(String.format(
-                                    "Merma (%s) excede la tolerancia del producto (%s%% = %s)",
-                                    cantidadMerma, configProd.getToleranciaMerma(), limite));
-                        }
-                    }
-                });
+    private static boolean deLoPedido(Contenedor c, CrearMermaPorProductoRequest request) {
+        return (request.loteId() == null || c.getLote() != null && request.loteId().equals(c.getLote().getId()))
+                && (request.numeroLote() == null || request.numeroLote().equalsIgnoreCase(c.getNumeroLote()))
+                && (request.ubicacionId() == null || request.ubicacionId().equals(c.getUbicacion().getId()));
     }
 }

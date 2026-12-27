@@ -114,8 +114,20 @@ public class ConfigMermaServiceImpl implements ConfigMermaService {
             config.setFrecuenciaDias(request.frecuenciaDias());
         }
 
-        config = configMermaRepository.save(config);
-        return configMermaMapper.toResponse(config);
+        if (request.limpiar() != null) {
+            request.limpiar().forEach(campo -> limpiar(config, campo));
+        }
+
+        return configMermaMapper.toResponse(configMermaRepository.save(config));
+    }
+
+    private static void limpiar(ConfigMerma config, String campo) {
+        switch (campo) {
+            case "porcentajeMerma" -> config.setPorcentajeMerma(null);
+            case "cantidadFijaMerma" -> config.setCantidadFijaMerma(null);
+            case "frecuenciaDias" -> config.setFrecuenciaDias(null);
+            default -> throw new OperacionInvalidaException("No se puede vaciar el campo " + campo);
+        }
     }
 
     @Override

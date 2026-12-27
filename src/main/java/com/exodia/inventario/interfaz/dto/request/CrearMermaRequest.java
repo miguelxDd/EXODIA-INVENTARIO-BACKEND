@@ -9,15 +9,21 @@ import java.math.BigDecimal;
 
 @Schema(description = "Peticion para registrar una merma manual")
 public record CrearMermaRequest(
-    @Schema(description = "ID del contenedor") @NotNull Long contenedorId,
+    @Schema(description = "ID del contenedor; vacio si se envia codigoBarras") Long contenedorId,
     @Schema(description = "Cantidad de merma") @NotNull @Positive BigDecimal cantidadMerma,
     @Schema(description = "Motivo estructurado de la merma") MotivoMermaCodigo motivoCodigo,
     @Schema(description = "Comentarios") String comentarios,
     @jakarta.validation.Valid @Schema(description = "Documento de respaldo") DocumentoRequest documento,
-    @Schema(description = "Cliente o proveedor relacionado") Long terceroId
+    @Schema(description = "Cliente o proveedor relacionado") Long terceroId,
+    @Schema(description = "Codigo de barras o SSCC leido") String codigoBarras
 ) {
     public CrearMermaRequest(Long contenedorId, java.math.BigDecimal cantidadMerma, MotivoMermaCodigo motivoCodigo,
+                             String comentarios, DocumentoRequest documento, Long terceroId) {
+        this(contenedorId, cantidadMerma, motivoCodigo, comentarios, documento, terceroId, null);
+    }
+
+    public CrearMermaRequest(Long contenedorId, java.math.BigDecimal cantidadMerma, MotivoMermaCodigo motivoCodigo,
                              String comentarios) {
-        this(contenedorId, cantidadMerma, motivoCodigo, comentarios, null, null);
+        this(contenedorId, cantidadMerma, motivoCodigo, comentarios, null, null, null);
     }
 }

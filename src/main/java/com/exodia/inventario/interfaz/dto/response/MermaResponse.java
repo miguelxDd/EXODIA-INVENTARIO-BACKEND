@@ -15,5 +15,11 @@ public record MermaResponse(
     @Schema(description = "Comentarios") String comentarios,
     @Schema(description = "ID de la operacion generada") Long operacionId,
     @Schema(description = "Fecha de creacion") OffsetDateTime creadoEn,
-    @Schema(description = "Unidad de la cantidad") Long unidadId
+    @Schema(description = "Unidad de la cantidad") Long unidadId,
+    @Schema(description = "Codigo de barras del contenedor") String contenedorCodigo,
+    @Schema(description = "Producto") Long productoId,
+    @Schema(description = "Bodega") Long bodegaId,
+    @Schema(description = "Ubicacion de la que salio") Long ubicacionId,
+    @Schema(description = "Codigo de la ubicacion") String ubicacionCodigo,
+    @Schema(description = "Numero de lote") String numeroLote
 ) {}

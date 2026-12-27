@@ -18,7 +18,7 @@ public interface RegistroMermaRepository extends JpaRepository<RegistroMerma, Lo
     @Query("SELECT r FROM RegistroMerma r WHERE r.empresa.id = :empresaId "
             + "AND r.contenedor.productoId = :productoId "
             + "AND (:bodegaId IS NULL OR r.contenedor.bodega.id = :bodegaId) "
-            + "AND r.creadoEn >= :desde ORDER BY r.creadoEn DESC")
+            + "AND r.creadoEn >= :desde ORDER BY r.creadoEn DESC LIMIT 1")
     Optional<RegistroMerma> findUltimaMermaDentroDeVentana(Long empresaId, Long productoId,
                                                             Long bodegaId, OffsetDateTime desde);
 }

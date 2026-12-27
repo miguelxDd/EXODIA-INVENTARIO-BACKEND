@@ -11,7 +11,7 @@ public record CrearConfigMermaRequest(
     @Schema(description = "ID del producto (opcional, null = aplica a todos)") Long productoId,
     @Schema(description = "ID de la bodega (opcional, null = aplica a todas)") Long bodegaId,
     @Schema(description = "Tipo de merma") @NotNull TipoMerma tipoMerma,
-    @Schema(description = "Porcentaje de merma permitido") BigDecimal porcentajeMerma,
-    @Schema(description = "Cantidad fija de merma permitida") BigDecimal cantidadFijaMerma,
-    @Schema(description = "Frecuencia en dias para revision") Integer frecuenciaDias
+    @jakarta.validation.constraints.DecimalMin("0") @jakarta.validation.constraints.DecimalMax("100") @Schema(description = "Porcentaje de merma permitido") BigDecimal porcentajeMerma,
+    @jakarta.validation.constraints.PositiveOrZero @Schema(description = "Cantidad fija de merma permitida") BigDecimal cantidadFijaMerma,
+    @jakarta.validation.constraints.PositiveOrZero @Schema(description = "Frecuencia en dias para revision") Integer frecuenciaDias
 ) {}

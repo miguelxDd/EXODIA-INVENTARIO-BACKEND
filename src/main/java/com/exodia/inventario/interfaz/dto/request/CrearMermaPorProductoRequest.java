@@ -15,5 +15,13 @@ public record CrearMermaPorProductoRequest(
     @Schema(description = "Cantidad total de merma") @NotNull @Positive BigDecimal cantidad,
     @Schema(description = "Motivo estructurado") MotivoMermaCodigo motivoCodigo,
     @Schema(description = "Comentarios") String comentarios,
-    @Schema(description = "Si es true devuelve el reparto sin descontar ni exigir Idempotency-Key") Boolean simular
-) {}
+    @Schema(description = "Si es true devuelve el reparto sin descontar ni exigir Idempotency-Key") Boolean simular,
+    @Schema(description = "Solo este lote") Long loteId,
+    @Schema(description = "Solo este numero de lote") String numeroLote,
+    @Schema(description = "Solo lo que esta en esta ubicacion") Long ubicacionId
+) {
+    public CrearMermaPorProductoRequest(Long productoId, Long bodegaId, Long unidadId, java.math.BigDecimal cantidad,
+                                        MotivoMermaCodigo motivoCodigo, String comentarios, Boolean simular) {
+        this(productoId, bodegaId, unidadId, cantidad, motivoCodigo, comentarios, simular, null, null, null);
+    }
+}

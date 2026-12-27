@@ -55,6 +55,9 @@ class MermaServiceTest {
     @Mock private com.exodia.inventario.aplicacion.comando.RespaldoService respaldos;
     @Mock private com.exodia.inventario.domain.politica.EstrategiaMermaSugerida mermaSugerida;
 
+    @Mock private com.exodia.inventario.aplicacion.comando.merma.ApartadosPendientes apartados;
+    @Mock private com.exodia.inventario.aplicacion.comando.almacen.CatalogoTiposAlmacen catalogo;
+    @Mock private com.exodia.inventario.aplicacion.comando.merma.LocalizadorContenedor localizador;
     @InjectMocks
     private MermaServiceImpl mermaService;
 
@@ -62,6 +65,16 @@ class MermaServiceTest {
 
     @BeforeEach
     void setUp() {
+        org.springframework.test.util.ReflectionTestUtils.setField(mermaService, "limites",
+                new com.exodia.inventario.aplicacion.comando.merma.LimitesMerma(configMermaRepository,
+                        configuracionProductoRepository, registroMermaRepository));
+        org.mockito.Mockito.lenient().when(apartados.de(org.mockito.ArgumentMatchers.any()))
+                .thenReturn(java.math.BigDecimal.ZERO);
+        org.mockito.Mockito.lenient().when(apartados.motivo(org.mockito.ArgumentMatchers.any()))
+                .thenReturn(java.util.Optional.empty());
+        org.mockito.Mockito.lenient().when(localizador.id(org.mockito.ArgumentMatchers.any(),
+                org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.any()))
+                .thenAnswer(i -> i.getArgument(1));
         Empresa empresa = Empresa.builder().codigo("EMP1").nombre("Test").build();
         empresa.setId(1L);
 
@@ -95,7 +108,7 @@ class MermaServiceTest {
         });
         when(mermaMapper.toResponse(any(RegistroMerma.class)))
                 .thenReturn(new MermaResponse(1L, 1L, new BigDecimal("2"),
-                        "MANUAL", "ROTURA", "Merma test", 1L, null, 1L));
+                        "MANUAL", "ROTURA", "Merma test", 1L, null, 1L, null, null, null, null, null, null));
 
         MermaResponse response = mermaService.registrar(1L, request);
 
@@ -134,7 +147,7 @@ class MermaServiceTest {
         });
         when(mermaMapper.toResponse(any(RegistroMerma.class)))
                 .thenReturn(new MermaResponse(2L, 1L, new BigDecimal("1"),
-                        "AUTOMATICA", "RECEPCION", "Recepcion REC0001", 1L, null, 1L));
+                        "AUTOMATICA", "RECEPCION", "Recepcion REC0001", 1L, null, 1L, null, null, null, null, null, null));
 
         MermaResponse response = mermaService.registrarAutomaticaEnRecepcion(
                 1L, 1L, new BigDecimal("1"), "Recepcion REC0001");

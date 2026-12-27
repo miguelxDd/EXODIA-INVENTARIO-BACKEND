@@ -1,5 +1,10 @@
 package com.exodia.inventario.interfaz.rest.extension;
 
+import com.exodia.inventario.aplicacion.comando.ApartadoMermaService;
+import com.exodia.inventario.interfaz.dto.request.ApartarMermaRequest;
+import com.exodia.inventario.interfaz.dto.response.ApartadoMermaResponse;
+import com.exodia.inventario.interfaz.dto.response.EvaluacionMermaResponse;
+import org.springframework.web.bind.annotation.RequestParam;
 import com.exodia.sesion.EmpresaActual;
 import org.springframework.security.access.prepost.PreAuthorize;
 import com.exodia.inventario.aplicacion.comando.ComandoUnico;
@@ -38,6 +43,8 @@ public class MermaController {
 
     private final ComandoUnico comandos;
 
+    private final ApartadoMermaService apartados;
+
     @PostMapping
     @Operation(summary = "Registrar merma", description = "Registra una merma manual sobre un contenedor")
     @ApiResponses({
@@ -47,8 +54,10 @@ public class MermaController {
     })
     public ResponseEntity<ApiResponse<MermaResponse>> registrar(
             @EmpresaActual Long empresaId,
+            @RequestHeader(value = "Idempotency-Key", required = false) String clave,
             @Valid @RequestBody CrearMermaRequest request) {
-        MermaResponse response = mermaService.registrar(empresaId, request);
+        MermaResponse response = comandos.ejecutarSiHayClave(empresaId, "MERMA", clave, request,
+                MermaResponse.class, () -> mermaService.registrar(empresaId, request));
         return ResponseEntity.status(HttpStatus.CREATED)
                 .body(ApiResponse.exitoso(response, "Merma registrada exitosamente"));
     }
@@ -76,6 +85,51 @@ public class MermaController {
                 MermaPorProductoResponse.class, () -> mermaService.registrarPorProducto(empresaId, request));
         return ResponseEntity.status(HttpStatus.CREATED)
                 .body(ApiResponse.exitoso(response, "Merma registrada exitosamente"));
+    }
+
+    @PostMapping("/apartar")
+    @Operation(summary = "Apartar en la zona de merma",
+            description = "Mueve la cantidad a la zona de merma sin darla de baja todavia; exige Idempotency-Key")
+    @ApiResponses({
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "201", description = "Apartado"),
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "400", description = "Datos invalidos, sin zona de merma o sin Idempotency-Key"),
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "404", description = "Contenedor o ubicacion no encontrados"),
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "409", description = "Clave repetida con otros datos"),
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "422", description = "Stock insuficiente o capacidad superada")
+    })
+    public ResponseEntity<ApiResponse<ApartadoMermaResponse>> apartar(
+            @EmpresaActual Long empresaId,
+            @RequestHeader(value = "Idempotency-Key", required = false) String clave,
+            @Valid @RequestBody ApartarMermaRequest request) {
+        ApartadoMermaResponse response = comandos.ejecutar(empresaId, "MERMA_APARTADO", clave, request,
+                ApartadoMermaResponse.class, () -> apartados.apartar(empresaId, request));
+        return ResponseEntity.status(HttpStatus.CREATED)
+                .body(ApiResponse.exitoso(response, "Stock apartado en merma"));
+    }
+
+    @GetMapping("/apartados")
+    @Operation(summary = "Apartados pendientes", description = "Stock en la zona de merma que aun no se da de baja")
+    @ApiResponses({
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Apartados")
+    })
+    public ResponseEntity<ApiResponse<java.util.List<ApartadoMermaResponse>>> apartados(
+            @EmpresaActual Long empresaId,
+            @RequestParam(required = false) Long bodegaId) {
+        return ResponseEntity.ok(ApiResponse.exitoso(apartados.pendientes(empresaId, bodegaId)));
+    }
+
+    @GetMapping("/evaluacion")
+    @Operation(summary = "Evaluar antes de registrar",
+            description = "Disponible, limites y ubicacion de merma de un contenedor, por id o codigo leido")
+    @ApiResponses({
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Evaluacion"),
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "404", description = "Contenedor no encontrado")
+    })
+    public ResponseEntity<ApiResponse<EvaluacionMermaResponse>> evaluar(
+            @EmpresaActual Long empresaId,
+            @RequestParam(required = false) Long contenedorId,
+            @RequestParam(required = false) String codigoBarras) {
+        return ResponseEntity.ok(ApiResponse.exitoso(apartados.evaluar(empresaId, contenedorId, codigoBarras)));
     }
 
     @GetMapping("/{id}")

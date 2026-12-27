@@ -12,5 +12,11 @@ public interface MermaMapper {
     @Mapping(source = "motivoCodigo", target = "motivoCodigo")
     @Mapping(source = "operacion.id", target = "operacionId")
     @Mapping(source = "unidad.id", target = "unidadId")
+    @Mapping(source = "contenedor.codigoBarras", target = "contenedorCodigo")
+    @Mapping(source = "contenedor.productoId", target = "productoId")
+    @Mapping(source = "contenedor.bodega.id", target = "bodegaId")
+    @Mapping(source = "contenedor.ubicacion.id", target = "ubicacionId")
+    @Mapping(source = "contenedor.ubicacion.codigo", target = "ubicacionCodigo")
+    @Mapping(source = "contenedor.numeroLote", target = "numeroLote")
     MermaResponse toResponse(RegistroMerma registro);
 }
