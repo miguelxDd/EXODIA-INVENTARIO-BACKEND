@@ -1,5 +1,15 @@
 package com.exodia.inventario.aplicacion.comando.impl;
 
+import com.exodia.inventario.aplicacion.comando.ConfiguracionEmpresaService;
+import com.exodia.inventario.domain.politica.PoliticaOrdenSalida;
+import com.exodia.inventario.interfaz.dto.request.CrearMermaPorProductoRequest;
+import com.exodia.inventario.interfaz.dto.response.MermaPorProductoResponse;
+import com.exodia.inventario.repository.catalogo.BodegaRepository;
+import com.exodia.inventario.repository.projection.ContenedorStockProjection;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+
 import com.exodia.inventario.aplicacion.comando.MermaService;
 import com.exodia.inventario.aplicacion.comando.OperacionService;
 import com.exodia.inventario.domain.enums.MotivoMermaCodigo;
@@ -42,6 +52,9 @@ public class MermaServiceImpl implements MermaService {
     private final ConfigMermaRepository configMermaRepository;
     private final ConfiguracionProductoRepository configuracionProductoRepository;
     private final ContenedorRepository contenedorRepository;
+    private final BodegaRepository bodegaRepository;
+    private final ConfiguracionEmpresaService configuracionEmpresaService;
+    private final List<PoliticaOrdenSalida> ordenes;
     private final OperacionService operacionService;
     private final StockQueryService stockQueryService;
     private final PoliticaDeduccionStock politicaDeduccionStock;
@@ -60,6 +73,62 @@ public class MermaServiceImpl implements MermaService {
                 TipoMerma.MANUAL,
                 MotivoMermaCodigo.OTRO,
                 "Merma manual");
+    }
+
+    @Override
+    @Transactional
+    public MermaPorProductoResponse registrarPorProducto(Long empresaId, CrearMermaPorProductoRequest request) {
+        boolean simular = Boolean.TRUE.equals(request.simular());
+        bodegaRepository.findById(request.bodegaId())
+                .filter(b -> b.getEmpresa().getId().equals(empresaId))
+                .orElseThrow(() -> new EntidadNoEncontradaException("Bodega", request.bodegaId()));
+        String politica = configuracionEmpresaService.obtenerEntidadOCrear(empresaId).getPoliticaSalida();
+        PoliticaOrdenSalida orden = ordenes.stream()
+                .filter(o -> o.codigo().equals("FIFO".equals(politica) ? "FIFO" : "FEFO"))
+                .findFirst()
+                .orElseThrow(() -> new OperacionInvalidaException("Politica de salida no admitida: " + politica));
+
+        List<Long> ids = stockQueryService.obtenerContenedoresDisponiblesFEFO(
+                        empresaId, request.productoId(), request.bodegaId(), request.unidadId()).stream()
+                .map(ContenedorStockProjection::getContenedorId)
+                .sorted()
+                .toList();
+        // Se bloquea por id antes de leer saldos para que dos salidas no se crucen.
+        List<Contenedor> candidatos = ids.stream()
+                .map(id -> (simular ? contenedorRepository.findById(id) : contenedorRepository.findByIdForUpdate(id))
+                        .orElseThrow(() -> new EntidadNoEncontradaException("Contenedor", id)))
+                .sorted(orden.orden())
+                .toList();
+
+        var disponibles = new LinkedHashMap<Contenedor, BigDecimal>();
+        for (Contenedor contenedor : candidatos) {
+            BigDecimal disponible = stockQueryService.obtenerStockDisponible(contenedor.getId());
+            if (disponible.signum() > 0) {
+                disponibles.put(contenedor, disponible);
+            }
+        }
+        BigDecimal total = disponibles.values().stream().reduce(BigDecimal.ZERO, BigDecimal::add);
+        if (total.compareTo(request.cantidad()) < 0) {
+            throw new StockInsuficienteException(request.productoId(), request.cantidad(), total);
+        }
+        ConfigMerma configMerma = validarLimites(empresaId, request.productoId(), request.bodegaId(),
+                request.cantidad(), total);
+        MotivoMermaCodigo motivo = request.motivoCodigo() != null ? request.motivoCodigo() : MotivoMermaCodigo.OTRO;
+
+        var asignaciones = new ArrayList<MermaPorProductoResponse.Asignacion>();
+        BigDecimal restante = request.cantidad();
+        for (var entrada : disponibles.entrySet()) {
+            if (restante.signum() == 0) break;
+            Contenedor contenedor = entrada.getKey();
+            BigDecimal parte = restante.min(entrada.getValue());
+            restante = restante.subtract(parte);
+            Long mermaId = simular ? null : aplicar(contenedor, parte, configMerma,
+                    tipo(configMerma, TipoMerma.MANUAL), motivo, request.comentarios(), "Merma por producto").getId();
+            asignaciones.add(new MermaPorProductoResponse.Asignacion(contenedor.getId(), contenedor.getCodigoBarras(),
+                    entrada.getValue(), parte, mermaId));
+        }
+        return new MermaPorProductoResponse(simular, request.productoId(), request.bodegaId(), request.unidadId(),
+                request.cantidad(), asignaciones);
     }
 
     @Override
@@ -122,26 +191,35 @@ public class MermaServiceImpl implements MermaService {
                     contenedor.getId(), cantidadMerma, stockDisponible);
         }
 
-        ConfigMerma configMerma = buscarConfigMermaAplicable(
-                empresaId, contenedor.getProductoId(),
-                contenedor.getBodega() != null ? contenedor.getBodega().getId() : null);
+        ConfigMerma configMerma = validarLimites(empresaId, contenedor.getProductoId(),
+                contenedor.getBodega() != null ? contenedor.getBodega().getId() : null,
+                cantidadMerma, stockDisponible);
 
+        return mermaMapper.toResponse(aplicar(contenedor, cantidadMerma, configMerma,
+                tipo(configMerma, tipoMermaPorDefecto),
+                motivoSolicitado != null ? motivoSolicitado : motivoPorDefecto,
+                comentarios, descripcionOperacion));
+    }
+
+    private ConfigMerma validarLimites(Long empresaId, Long productoId, Long bodegaId,
+                                       BigDecimal cantidadMerma, BigDecimal stockDisponible) {
+        ConfigMerma configMerma = buscarConfigMermaAplicable(empresaId, productoId, bodegaId);
         if (configMerma != null) {
-            validarMermaContraConfig(configMerma, cantidadMerma, stockDisponible,
-                    empresaId, contenedor.getProductoId(),
-                    contenedor.getBodega() != null ? contenedor.getBodega().getId() : null);
+            validarMermaContraConfig(configMerma, cantidadMerma, stockDisponible, empresaId, productoId, bodegaId);
         } else {
-            validarToleranciaProducto(empresaId, contenedor.getProductoId(),
-                    cantidadMerma, stockDisponible);
+            validarToleranciaProducto(empresaId, productoId, cantidadMerma, stockDisponible);
         }
+        return configMerma;
+    }
 
-        TipoMerma tipoMermaResuelto = configMerma != null && configMerma.getTipoMerma() != null
-                ? configMerma.getTipoMerma()
-                : tipoMermaPorDefecto;
-        MotivoMermaCodigo motivoResuelto = motivoSolicitado != null
-                ? motivoSolicitado
-                : motivoPorDefecto;
+    private TipoMerma tipo(ConfigMerma configMerma, TipoMerma porDefecto) {
+        return configMerma != null && configMerma.getTipoMerma() != null ? configMerma.getTipoMerma() : porDefecto;
+    }
 
+    private RegistroMerma aplicar(Contenedor contenedor, BigDecimal cantidadMerma, ConfigMerma configMerma,
+                                  TipoMerma tipoMermaResuelto, MotivoMermaCodigo motivoResuelto,
+                                  String comentarios, String descripcionOperacion) {
+        Long empresaId = contenedor.getEmpresa().getId();
         Operacion operacion = operacionService.crearOperacion(
                 contenedor,
                 TipoOperacionCodigo.MERMA,
@@ -173,7 +251,7 @@ public class MermaServiceImpl implements MermaService {
                 cantidadMerma,
                 tipoMermaResuelto.name()));
 
-        return mermaMapper.toResponse(registro);
+        return registro;
     }
 
     private String construirDescripcionOperacion(String descripcionBase,

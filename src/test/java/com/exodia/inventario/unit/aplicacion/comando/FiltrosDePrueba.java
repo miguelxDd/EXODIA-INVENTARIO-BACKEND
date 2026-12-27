@@ -13,6 +13,7 @@ final class FiltrosDePrueba {
     static FiltroVendible vendible() {
         return new FiltroVendible(mock(ContenedorRepository.class),
                 mock(ConfiguracionEmpresaService.class, i -> ConfiguracionEmpresa.builder().build()),
-                new PoliticaLoteVendiblePorDefecto());
+                new PoliticaLoteVendiblePorDefecto(),
+                new com.exodia.inventario.domain.politica.PoliticaUbicacionDespachablePorDefecto());
     }
 }

@@ -16,12 +16,26 @@ public interface ProductoAdapter {
         return Map.of();
     }
 
+    default Long unidadBase(Long empresaId, Long productoId) {
+        throw new com.exodia.sesion.ClienteErp.Fallo(503);
+    }
+
     record Ficha(String sku, String nombre) {
     }
 
-    record Referencia(Long productoId, Long unidadId, boolean recepcion, boolean tieneLote, boolean tieneVencimiento) {
+    record Referencia(Long productoId, Long unidadId, boolean recepcion, boolean tieneLote, boolean tieneVencimiento,
+                      boolean salidaPorVenta) {
         public Referencia(Long productoId, Long unidadId) {
-            this(productoId, unidadId, false, false, false);
+            this(productoId, unidadId, false, false, false, false);
+        }
+
+        public Referencia(Long productoId, Long unidadId, boolean recepcion, boolean tieneLote,
+                          boolean tieneVencimiento) {
+            this(productoId, unidadId, recepcion, tieneLote, tieneVencimiento, false);
+        }
+
+        public static Referencia deSalida(Long productoId, Long unidadId) {
+            return new Referencia(productoId, unidadId, false, false, false, true);
         }
     }
 }

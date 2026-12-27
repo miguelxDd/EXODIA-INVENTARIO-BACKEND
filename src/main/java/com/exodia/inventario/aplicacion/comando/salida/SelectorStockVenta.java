@@ -1,5 +1,7 @@
 package com.exodia.inventario.aplicacion.comando.salida;
 
+import com.exodia.inventario.aplicacion.consulta.Rotulos;
+
 import com.exodia.inventario.aplicacion.consulta.StockQueryService;
 import com.exodia.inventario.domain.enums.TipoReferencia;
 import com.exodia.inventario.domain.modelo.contenedor.Contenedor;
@@ -48,6 +50,7 @@ public class SelectorStockVenta {
     private final ReservasDeReferencia reservas;
     private final PoliticaFEFO politicaFEFO;
     private final FiltroVendible filtro;
+    private final Rotulos rotulos;
     private final List<PoliticaOrdenSalida> ordenes;
 
     public Seleccion preparar(Long empresaId, Long bodegaId, Long ventaId, String politica,
@@ -61,15 +64,15 @@ public class SelectorStockVenta {
         var libro = reservas.abrir(empresaId, TipoReferencia.VENTA, ventaId);
 
         var candidatos = new TreeSet<Long>();
-        var porProducto = new HashMap<Long, List<Long>>();
+        var porProducto = new HashMap<Clave, List<Long>>();
         for (AjusteVentaLineaRequest linea : lineas) {
             if (linea.contenedorId() != null) {
                 candidatos.add(linea.contenedorId());
             } else if (MANUAL.equals(politica) && !lotes.containsKey(linea)) {
-                throw new SalidaManualIncompletaException(linea.productoId());
+                throw new SalidaManualIncompletaException(rotulos.producto(empresaId, linea.productoId()));
             } else {
-                var ids = porProducto.computeIfAbsent(linea.productoId(), producto -> disponibles(
-                        empresaId, producto, bodegaId, politica).stream()
+                var ids = porProducto.computeIfAbsent(Clave.de(linea), clave -> disponibles(
+                        empresaId, clave, bodegaId, politica).stream()
                         .map(ContenedorStockProjection::getContenedorId).collect(Collectors.toList()));
                 libro.contenedores(linea.productoId(), bodegaId).stream()
                         .filter(id -> !ids.contains(id))
@@ -88,11 +91,19 @@ public class SelectorStockVenta {
         return new Seleccion(empresaId, politica, lineas, lotes, porProducto, bloqueados, libro);
     }
 
-    private List<ContenedorStockProjection> disponibles(Long empresaId, Long productoId, Long bodegaId,
+    private record Clave(Long productoId, Long unidadId) {
+        static Clave de(AjusteVentaLineaRequest linea) {
+            return new Clave(linea.productoId(), linea.unidadId());
+        }
+    }
+
+    private List<ContenedorStockProjection> disponibles(Long empresaId, Clave clave, Long bodegaId,
                                                         String politica) {
         return "FIFO".equals(politica)
-                ? stockQueryService.obtenerContenedoresDisponiblesFIFO(empresaId, productoId, bodegaId)
-                : stockQueryService.obtenerContenedoresDisponiblesFEFO(empresaId, productoId, bodegaId);
+                ? stockQueryService.obtenerContenedoresDisponiblesFIFO(
+                        empresaId, clave.productoId(), bodegaId, clave.unidadId())
+                : stockQueryService.obtenerContenedoresDisponiblesFEFO(
+                        empresaId, clave.productoId(), bodegaId, clave.unidadId());
     }
 
     private Set<Long> resolverLotes(Long empresaId, AjusteVentaLineaRequest linea) {
@@ -102,8 +113,8 @@ public class SelectorStockVenta {
                     .orElseThrow(() -> new EntidadNoEncontradaException("Lote", linea.loteId()));
             if (!lote.getProductoId().equals(linea.productoId())
                     || linea.numeroLote() != null && !linea.numeroLote().equals(lote.getNumeroLote())) {
-                throw new OperacionInvalidaException("El lote " + lote.getNumeroLote()
-                        + " no corresponde al producto " + linea.productoId() + " o al numero de lote pedido");
+                throw new OperacionInvalidaException("El lote " + lote.getNumeroLote() + " no corresponde al "
+                        + rotulos.producto(empresaId, linea.productoId()) + " o al numero de lote pedido");
             }
             encontrados = List.of(lote);
         } else {
@@ -122,12 +133,12 @@ public class SelectorStockVenta {
         private final String politica;
         private final List<AjusteVentaLineaRequest> lineas;
         private final Map<AjusteVentaLineaRequest, Set<Long>> lotes;
-        private final Map<Long, List<Long>> porProducto;
+        private final Map<Clave, List<Long>> porProducto;
         private final Map<Long, Contenedor> bloqueados;
         private final ReservasDeReferencia.Libro libro;
 
         private Seleccion(Long empresaId, String politica, List<AjusteVentaLineaRequest> lineas,
-                          Map<AjusteVentaLineaRequest, Set<Long>> lotes, Map<Long, List<Long>> porProducto,
+                          Map<AjusteVentaLineaRequest, Set<Long>> lotes, Map<Clave, List<Long>> porProducto,
                           Map<Long, Contenedor> bloqueados, ReservasDeReferencia.Libro libro) {
             this.empresaId = empresaId;
             this.politica = politica;
@@ -169,8 +180,9 @@ public class SelectorStockVenta {
                 return List.of(new PoliticaFEFO.AsignacionContenedor(linea.contenedorId(), linea.cantidad()));
             }
 
-            List<Contenedor> candidatos = porProducto.get(linea.productoId()).stream()
+            List<Contenedor> candidatos = porProducto.get(Clave.de(linea)).stream()
                     .map(bloqueados::get)
+                    .filter(c -> c.getUnidad().getId().equals(linea.unidadId()))
                     .filter(c -> pedidos == null || c.getLote() != null && pedidos.contains(c.getLote().getId()))
                     .filter(c -> Boolean.TRUE.equals(c.getEstado().getPermitePicking()))
                     .sorted(orden().orden())
@@ -192,12 +204,14 @@ public class SelectorStockVenta {
                     .reduce(BigDecimal.ZERO, BigDecimal::add);
             if (total.compareTo(linea.cantidad()) < 0) {
                 if (pedidos == null) {
-                    throw new StockInsuficienteException(linea.productoId(), linea.cantidad(), total);
+                    throw StockInsuficienteException.deProducto(rotulos.producto(empresaId, linea.productoId())
+                            + " en " + rotulos.unidad(empresaId, linea.unidadId()), linea.cantidad(), total);
                 }
                 throw new LoteNoDisponibleException(String.format(
-                        "El lote %s del producto %d no alcanza en la bodega: solicitado %s, disponible %s%s",
+                        "El lote %s del %s no alcanza en la bodega: solicitado %s, disponible %s%s",
                         linea.numeroLote() != null ? linea.numeroLote() : "con id " + linea.loteId(),
-                        linea.productoId(), linea.cantidad().toPlainString(), total.toPlainString(),
+                        rotulos.producto(empresaId, linea.productoId()), linea.cantidad().toPlainString(),
+                        total.toPlainString(),
                         motivos.isEmpty() ? "" : " (" + motivos.getFirst() + ")"));
             }
             return asignaciones;

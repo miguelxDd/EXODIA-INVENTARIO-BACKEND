@@ -26,7 +26,7 @@ public interface AjusteMapper {
     @Mapping(source = "contenedor.numeroLote", target = "numeroLote")
     @Mapping(source = "contenedor.fechaVencimiento", target = "fechaVencimiento")
     @Mapping(expression = "java(linea.getCantidadAjuste().negate())", target = "cantidad")
-    @Mapping(source = "contenedor.unidad.id", target = "unidadId")
+    @Mapping(source = "operacion.unidad.id", target = "unidadId")
     AsignacionSalidaResponse toAsignacion(AjusteLinea linea);
 
     @Mapping(source = "contenedor.id", target = "contenedorId")

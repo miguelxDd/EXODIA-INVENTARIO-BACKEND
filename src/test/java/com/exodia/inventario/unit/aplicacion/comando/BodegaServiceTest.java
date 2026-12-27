@@ -35,6 +35,11 @@ class BodegaServiceTest {
 
     @Mock private com.exodia.inventario.aplicacion.comando.VerificadorCodigoLibre verificadorCodigoLibre;
 
+    @Mock
+
+    private com.exodia.inventario.aplicacion.comando.InicializadorBodega inicializador;
+
+
     @InjectMocks
     private BodegaServiceImpl bodegaService;
 
@@ -163,7 +168,7 @@ class BodegaServiceTest {
 
     private static ActualizarBodegaRequest actualizarBodegaRequest(String nombre) {
         return new ActualizarBodegaRequest(nombre, null, null, null, null, null,
-                null, null, null, null, null, null, null, null, null, null, null, null, null, null);
+                null, null, null, null, null, null, null, null, null, null, null, null, null, null, null);
     }
 
     private static BodegaResponse bodegaResponse(String nombre) {

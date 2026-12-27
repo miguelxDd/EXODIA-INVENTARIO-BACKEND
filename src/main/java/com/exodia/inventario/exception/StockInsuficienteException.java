@@ -14,4 +14,13 @@ public class StockInsuficienteException extends InventarioException {
             )
         );
     }
+
+    private StockInsuficienteException(String mensaje) {
+        super("INV-001", 422, mensaje);
+    }
+
+    public static StockInsuficienteException deProducto(String producto, BigDecimal solicitada, BigDecimal disponible) {
+        return new StockInsuficienteException("Stock insuficiente del " + producto + ": solicitada="
+                + solicitada.toPlainString() + ", disponible=" + disponible.toPlainString());
+    }
 }

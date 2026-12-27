@@ -1,28 +1,27 @@
 package com.exodia.inventario.aplicacion.comando.impl;
 
+import com.exodia.inventario.aplicacion.consulta.Rotulos;
+
 import com.exodia.inventario.aplicacion.comando.salida.ReservasDeReferencia;
 import com.exodia.inventario.aplicacion.comando.salida.FiltroVendible;
+import com.exodia.inventario.aplicacion.comando.salida.SurtidorPicking;
+import com.exodia.inventario.aplicacion.comando.salida.ValidadorVentaPicking;
 import com.exodia.inventario.infraestructura.integracion.ProductoAdapter;
 import com.exodia.inventario.aplicacion.comando.BarcodeService;
 import com.exodia.inventario.aplicacion.comando.ConfiguracionEmpresaService;
-import com.exodia.inventario.aplicacion.comando.OperacionService;
 import com.exodia.inventario.aplicacion.comando.PickingService;
 import com.exodia.inventario.aplicacion.consulta.StockQueryService;
 import com.exodia.inventario.infraestructura.integracion.ProduccionAdapter;
 import com.exodia.inventario.infraestructura.integracion.VentasAdapter;
-import com.exodia.inventario.domain.enums.TipoOperacionCodigo;
 import com.exodia.inventario.domain.enums.TipoReferencia;
 import com.exodia.inventario.domain.evento.PickingCompletadoEvent;
 import com.exodia.inventario.domain.modelo.catalogo.Bodega;
 import com.exodia.inventario.domain.modelo.catalogo.Empresa;
 import com.exodia.inventario.domain.modelo.catalogo.Unidad;
 import com.exodia.inventario.domain.modelo.contenedor.Contenedor;
-import com.exodia.inventario.domain.modelo.contenedor.Operacion;
 import com.exodia.inventario.domain.modelo.extension.ConfiguracionEmpresa;
 import com.exodia.inventario.domain.modelo.picking.OrdenPicking;
-import com.exodia.inventario.domain.modelo.picking.PickingLineaAsignacion;
 import com.exodia.inventario.domain.modelo.picking.PickingLinea;
-import com.exodia.inventario.domain.politica.PoliticaDeduccionStock;
 import com.exodia.inventario.domain.servicio.PoliticaFEFO;
 import com.exodia.inventario.exception.EntidadNoEncontradaException;
 import com.exodia.inventario.exception.OperacionInvalidaException;
@@ -60,12 +59,13 @@ public class PickingServiceImpl implements PickingService {
     private final BodegaRepository bodegaRepository;
     private final UnidadRepository unidadRepository;
     private final ContenedorRepository contenedorRepository;
-    private final OperacionService operacionService;
     private final StockQueryService stockQueryService;
     private final BarcodeService barcodeService;
     private final ConfiguracionEmpresaService configuracionEmpresaService;
     private final PoliticaFEFO politicaFEFO;
-    private final PoliticaDeduccionStock politicaDeduccionStock;
+    private final SurtidorPicking surtidor;
+    private final Rotulos rotulos;
+    private final ValidadorVentaPicking validadorVenta;
     private final VentasAdapter ventasAdapter;
     private final ProduccionAdapter produccionAdapter;
     private final PickingMapper pickingMapper;
@@ -77,7 +77,9 @@ public class PickingServiceImpl implements PickingService {
     @Transactional
     public OrdenPickingResponse crear(Long empresaId, CrearOrdenPickingRequest request) {
         productoAdapter.verificar(empresaId, request.lineas().stream()
-                .map(l -> new ProductoAdapter.Referencia(l.productoId(), l.unidadId()))
+                .map(l -> request.tipoReferencia() == TipoReferencia.VENTA
+                        ? ProductoAdapter.Referencia.deSalida(l.productoId(), l.unidadId())
+                        : new ProductoAdapter.Referencia(l.productoId(), l.unidadId()))
                 .toList(), java.util.Set.of());
         Empresa empresa = empresaRepository.findById(empresaId)
                 .orElseThrow(() -> new EntidadNoEncontradaException("Empresa", empresaId));
@@ -137,7 +139,7 @@ public class PickingServiceImpl implements PickingService {
     @Override
     @Transactional
     public OrdenPickingResponse ejecutar(Long empresaId, Long ordenId) {
-        OrdenPicking orden = ordenPickingRepository.findById(ordenId)
+        OrdenPicking orden = ordenPickingRepository.findByIdForUpdate(ordenId)
                 .filter(o -> o.getEmpresa().getId().equals(empresaId))
                 .orElseThrow(() -> new EntidadNoEncontradaException("OrdenPicking", ordenId));
 
@@ -146,6 +148,9 @@ public class PickingServiceImpl implements PickingService {
                     "Solo se puede ejecutar una orden en estado PENDIENTE, actual: " + orden.getEstado());
         }
 
+        if (orden.getTipoReferencia() == TipoReferencia.VENTA) {
+            validadorVenta.exigir(orden);
+        }
         orden.setEstado("EN_PROCESO");
 
         int lineasProcesadas = 0;
@@ -197,7 +202,7 @@ public class PickingServiceImpl implements PickingService {
     @Override
     @Transactional
     public OrdenPickingResponse cancelar(Long empresaId, Long ordenId) {
-        OrdenPicking orden = ordenPickingRepository.findById(ordenId)
+        OrdenPicking orden = ordenPickingRepository.findByIdForUpdate(ordenId)
                 .filter(o -> o.getEmpresa().getId().equals(empresaId))
                 .orElseThrow(() -> new EntidadNoEncontradaException("OrdenPicking", ordenId));
 
@@ -221,24 +226,27 @@ public class PickingServiceImpl implements PickingService {
         String politica = configuracionEmpresaService.obtenerEntidadOCrear(empresaId).getPoliticaSalida();
         var ids = new java.util.TreeSet<Long>();
         for (PickingLinea linea : orden.getLineas()) {
-            if ("MANUAL".equals(politica)) {
-                if (linea.getContenedorId() != null) {
-                    ids.add(linea.getContenedorId());
-                }
+            if (linea.getContenedorId() != null) {
+                ids.add(linea.getContenedorId());
                 continue;
             }
-            disponibles(politica, empresaId, linea.getProductoId(), bodegaId)
+            if ("MANUAL".equals(politica)) {
+                continue;
+            }
+            disponibles(politica, empresaId, linea, bodegaId)
                     .forEach(d -> ids.add(d.getContenedorId()));
             ids.addAll(libro.contenedores(linea.getProductoId(), bodegaId));
         }
         ids.forEach(contenedorRepository::findByIdForUpdate);
     }
 
-    private List<ContenedorStockProjection> disponibles(String politica, Long empresaId, Long productoId,
+    private List<ContenedorStockProjection> disponibles(String politica, Long empresaId, PickingLinea linea,
                                                         Long bodegaId) {
+        Long productoId = linea.getProductoId();
+        Long unidadId = linea.getUnidad().getId();
         return "FIFO".equals(politica)
-                ? stockQueryService.obtenerContenedoresDisponiblesFIFO(empresaId, productoId, bodegaId)
-                : stockQueryService.obtenerContenedoresDisponiblesFEFO(empresaId, productoId, bodegaId);
+                ? stockQueryService.obtenerContenedoresDisponiblesFIFO(empresaId, productoId, bodegaId, unidadId)
+                : stockQueryService.obtenerContenedoresDisponiblesFEFO(empresaId, productoId, bodegaId, unidadId);
     }
 
     private void procesarLineaPicking(OrdenPicking orden, PickingLinea linea, ReservasDeReferencia.Libro libro) {
@@ -249,13 +257,13 @@ public class PickingServiceImpl implements PickingService {
         ConfiguracionEmpresa configEmpresa = configuracionEmpresaService.obtenerEntidadOCrear(empresaId);
         String politica = configEmpresa.getPoliticaSalida();
 
-        if ("MANUAL".equals(politica)) {
+        if ("MANUAL".equals(politica) || linea.getContenedorId() != null) {
             procesarLineaManual(orden, linea, libro);
             return;
         }
 
         // Obtener contenedores disponibles segun politica
-        List<ContenedorStockProjection> disponibles = disponibles(politica, empresaId, linea.getProductoId(), bodegaId);
+        List<ContenedorStockProjection> disponibles = disponibles(politica, empresaId, linea, bodegaId);
 
         List<PoliticaFEFO.ContenedorConStock> contenedoresConStock = new ArrayList<>(
                 filtroVendible.filtrar(empresaId, disponibles).stream()
@@ -265,7 +273,7 @@ public class PickingServiceImpl implements PickingService {
 
         List<PoliticaFEFO.AsignacionContenedor> asignaciones;
         if (!libro.vacio()) {
-            agregarReservadosPorCompleto(contenedoresConStock, libro, empresaId, linea.getProductoId(), bodegaId);
+            agregarReservadosPorCompleto(contenedoresConStock, libro, empresaId, linea, bodegaId);
             asignaciones = libro.asignar(contenedoresConStock, linea.getCantidadSolicitada(), politicaFEFO);
         } else {
             // FIFO: respetar orden del query (creado_en ASC). FEFO: reordenar por vencimiento.
@@ -279,8 +287,9 @@ public class PickingServiceImpl implements PickingService {
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
 
         if (totalAsignado.compareTo(linea.getCantidadSolicitada()) < 0) {
-            throw new StockInsuficienteException(
-                    linea.getProductoId(), linea.getCantidadSolicitada(), totalAsignado);
+            throw StockInsuficienteException.deProducto(rotulos.producto(empresaId, linea.getProductoId())
+                    + " en " + rotulos.unidad(empresaId, linea.getUnidad().getId()),
+                    linea.getCantidadSolicitada(), totalAsignado);
         }
 
         procesarAsignaciones(orden, linea, asignaciones, libro);
@@ -288,12 +297,13 @@ public class PickingServiceImpl implements PickingService {
 
     private void agregarReservadosPorCompleto(List<PoliticaFEFO.ContenedorConStock> candidatos,
                                               ReservasDeReferencia.Libro libro, Long empresaId,
-                                              Long productoId, Long bodegaId) {
-        for (Long id : libro.contenedores(productoId, bodegaId)) {
+                                              PickingLinea linea, Long bodegaId) {
+        for (Long id : libro.contenedores(linea.getProductoId(), bodegaId)) {
             if (candidatos.stream().anyMatch(c -> c.id().equals(id))) {
                 continue;
             }
             contenedorRepository.findById(id)
+                    .filter(c -> c.getUnidad().getId().equals(linea.getUnidad().getId()))
                     .filter(c -> filtroVendible.impedimento(empresaId, c).isEmpty())
                     .ifPresent(c -> candidatos.add(new PoliticaFEFO.ContenedorConStock(id, c.getFechaVencimiento(), null,
                             stockQueryService.obtenerStockDisponible(id).add(libro.pendienteEn(id)))));
@@ -305,9 +315,8 @@ public class PickingServiceImpl implements PickingService {
      */
     private void procesarLineaManual(OrdenPicking orden, PickingLinea linea, ReservasDeReferencia.Libro libro) {
         if (linea.getContenedorId() == null) {
-            throw new OperacionInvalidaException(String.format(
-                    "Politica MANUAL requiere contenedorId en la linea de producto %d",
-                    linea.getProductoId()));
+            throw new OperacionInvalidaException("Politica MANUAL requiere contenedorId en la linea del "
+                    + rotulos.producto(orden.getEmpresa().getId(), linea.getProductoId()));
         }
 
         List<PoliticaFEFO.AsignacionContenedor> asignaciones = List.of(
@@ -328,9 +337,6 @@ public class PickingServiceImpl implements PickingService {
                 .sorted()
                 .toList();
 
-        Long empresaId = orden.getEmpresa().getId();
-        Long bodegaId = orden.getBodega().getId();
-
         // Adquirir locks pesimistas en orden
         List<Contenedor> contenedoresLocked = new ArrayList<>();
         for (Long id : idsOrdenados) {
@@ -339,75 +345,12 @@ public class PickingServiceImpl implements PickingService {
             contenedoresLocked.add(c);
         }
 
-        linea.getAsignaciones().clear();
-        linea.setCantidadPickeada(BigDecimal.ZERO);
-        linea.setContenedor(null);
-        linea.setOperacion(null);
-
-        // Procesar asignaciones
         for (PoliticaFEFO.AsignacionContenedor asignacion : asignaciones) {
             Contenedor contenedor = contenedoresLocked.stream()
                     .filter(c -> c.getId().equals(asignacion.contenedorId()))
                     .findFirst()
                     .orElseThrow();
-
-            // Validar que el contenedor pertenece a la empresa, bodega y producto correctos
-            if (!contenedor.getEmpresa().getId().equals(empresaId)) {
-                throw new OperacionInvalidaException(String.format(
-                        "Contenedor %d no pertenece a la empresa %d", contenedor.getId(), empresaId));
-            }
-            if (!contenedor.getBodega().getId().equals(bodegaId)) {
-                throw new OperacionInvalidaException(String.format(
-                        "Contenedor %d esta en bodega %d, no en la bodega de la orden %d",
-                        contenedor.getId(), contenedor.getBodega().getId(), bodegaId));
-            }
-            if (!contenedor.getProductoId().equals(linea.getProductoId())) {
-                throw new OperacionInvalidaException(String.format(
-                        "Contenedor %d es de producto %d, no coincide con producto %d de la linea",
-                        contenedor.getId(), contenedor.getProductoId(), linea.getProductoId()));
-            }
-            if (!contenedor.getUnidad().getId().equals(linea.getUnidad().getId())) {
-                throw new OperacionInvalidaException(String.format(
-                        "Contenedor %d tiene unidad %d, no coincide con unidad %d de la linea",
-                        contenedor.getId(), contenedor.getUnidad().getId(), linea.getUnidad().getId()));
-            }
-
-            // Validar stock disponible con lock
-            filtroVendible.exigir(empresaId, contenedor);
-            BigDecimal stockDisponible = stockQueryService.obtenerStockDisponible(contenedor.getId())
-                    .add(libro.pendienteEn(contenedor.getId()));
-
-            PoliticaDeduccionStock.ResultadoValidacion resultado = politicaDeduccionStock.evaluar(
-                    contenedor.getEstado().getCodigo(), stockDisponible, asignacion.cantidad());
-
-            if (!resultado.valido()) {
-                throw new StockInsuficienteException(
-                        contenedor.getId(), asignacion.cantidad(), stockDisponible);
-            }
-
-            Operacion operacion = operacionService.crearOperacion(
-                    contenedor,
-                    TipoOperacionCodigo.PICKING,
-                    asignacion.cantidad(),
-                    "Picking " + orden.getNumeroOrden(),
-                    TipoReferencia.PICKING,
-                    orden.getId(),
-                    linea.getId());
-
-            linea.getAsignaciones().add(PickingLineaAsignacion.builder()
-                    .pickingLinea(linea)
-                    .contenedor(contenedor)
-                    .operacion(operacion)
-                    .cantidadPickeada(asignacion.cantidad())
-                    .build());
-            linea.setCantidadPickeada(linea.getCantidadPickeada().add(asignacion.cantidad()));
-            libro.consumir(contenedor.getId(), asignacion.cantidad());
-        }
-
-        if (linea.getAsignaciones().size() == 1) {
-            PickingLineaAsignacion unicaAsignacion = linea.getAsignaciones().get(0);
-            linea.setContenedor(unicaAsignacion.getContenedor());
-            linea.setOperacion(unicaAsignacion.getOperacion());
+            surtidor.surtir(orden, linea, contenedor, asignacion.cantidad(), libro);
         }
     }
 
@@ -420,6 +363,7 @@ public class PickingServiceImpl implements PickingService {
             ventasAdapter.validarPedidoDespachable(
                     empresaId,
                     request.referenciaId(),
+                    request.bodegaId(),
                     request.lineas().stream()
                             .map(linea -> new VentasAdapter.LineaVentaSolicitud(
                                     linea.productoId(),

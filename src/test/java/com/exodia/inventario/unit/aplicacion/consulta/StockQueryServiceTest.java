@@ -70,8 +70,9 @@ class StockQueryServiceTest {
 
     @Test
     void deberiaObtenerStockPorProductoYBodega() {
-        when(operacionRepository.obtenerStockPorProductoYBodega(1L, 100L, 1L))
-                .thenReturn(new BigDecimal("200"));
+        ProductoBodegaStockProjection saldo = mock(ProductoBodegaStockProjection.class);
+        when(saldo.getStockCantidad()).thenReturn(new BigDecimal("200"));
+        when(operacionRepository.findStockPorProductoYBodega(1L, 1L, 100L)).thenReturn(List.of(saldo));
 
         BigDecimal stock = stockQueryService.obtenerStockPorProductoYBodega(1L, 100L, 1L);
 
@@ -110,11 +111,11 @@ class StockQueryServiceTest {
     void deberiaObtenerContenedoresFEFO() {
         ContenedorStockProjection mockProjection = mock(ContenedorStockProjection.class);
 
-        when(operacionRepository.findContenedoresDisponiblesFEFO(1L, 100L, 1L))
+        when(operacionRepository.findContenedoresDisponiblesFEFO(1L, 100L, 1L, null))
                 .thenReturn(List.of(mockProjection));
 
         List<ContenedorStockProjection> resultado = stockQueryService
-                .obtenerContenedoresDisponiblesFEFO(1L, 100L, 1L);
+                .obtenerContenedoresDisponiblesFEFO(1L, 100L, 1L, null);
 
         assertEquals(1, resultado.size());
     }

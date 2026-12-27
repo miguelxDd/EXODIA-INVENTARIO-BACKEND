@@ -1,11 +1,16 @@
 package com.exodia.inventario.aplicacion.comando;
 
+import com.exodia.inventario.interfaz.dto.request.CrearMermaPorProductoRequest;
+import com.exodia.inventario.interfaz.dto.response.MermaPorProductoResponse;
+
 import com.exodia.inventario.interfaz.dto.request.CrearMermaRequest;
 import com.exodia.inventario.interfaz.dto.response.MermaResponse;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 
 public interface MermaService {
+
+    MermaPorProductoResponse registrarPorProducto(Long empresaId, CrearMermaPorProductoRequest request);
 
     MermaResponse registrar(Long empresaId, CrearMermaRequest request);
 

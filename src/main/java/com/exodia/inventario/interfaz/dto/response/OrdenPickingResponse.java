@@ -13,7 +13,8 @@ public record OrdenPickingResponse(
     @Schema(description = "Tipo de picking") String tipoPicking,
     @Schema(description = "Tipo de referencia") String tipoReferencia,
     @Schema(description = "ID de referencia") Long referenciaId,
-    @Schema(description = "Estado") String estado,
+    @Schema(description = "Estado: PENDIENTE, PARCIAL, COMPLETADO, CERRADO o CANCELADO") String estado,
+    @Schema(description = "Motivo del cierre manual") String motivoCierre,
     @Schema(description = "Comentarios") String comentarios,
     @Schema(description = "Lineas") List<PickingLineaResponse> lineas,
     @Schema(description = "Fecha de creacion") OffsetDateTime creadoEn

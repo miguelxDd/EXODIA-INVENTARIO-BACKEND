@@ -51,6 +51,9 @@ public interface StockQueryService {
      */
     BigDecimal obtenerStockPorProductoYBodega(Long empresaId, Long productoId, Long bodegaId);
 
+    /** Suma solo lo que está en la unidad dada o se puede convertir a ella. */
+    BigDecimal obtenerStockPorProductoYBodegaEnUnidad(Long empresaId, Long productoId, Long bodegaId, Long unidadId);
+
     /**
      * Consulta consolidada de stock con filtros opcionales, paginada.
      *
@@ -93,7 +96,8 @@ public interface StockQueryService {
      */
     List<ContenedorStockProjection> obtenerContenedoresDisponiblesFEFO(Long empresaId,
                                                                        Long productoId,
-                                                                       Long bodegaId);
+                                                                       Long bodegaId,
+                                                               Long unidadId);
 
     /**
      * Obtiene contenedores disponibles ordenados por FIFO para picking.
@@ -105,7 +109,8 @@ public interface StockQueryService {
      */
     List<ContenedorStockProjection> obtenerContenedoresDisponiblesFIFO(Long empresaId,
                                                                        Long productoId,
-                                                                       Long bodegaId);
+                                                                       Long bodegaId,
+                                                               Long unidadId);
 
     /**
      * Obtiene contenedores proximos a vencer segun diasAlertaVencimiento de ConfiguracionEmpresa.
@@ -142,4 +147,8 @@ public interface StockQueryService {
      * @return stock disponible
      */
     BigDecimal obtenerStockDisponible(Long contenedorId);
+
+    /** FEFO con los mismos impedimentos que aplica una salida real. */
+    List<ContenedorStockProjection> obtenerContenedoresVendiblesFEFO(Long empresaId, Long productoId,
+                                                                    Long bodegaId, Long unidadId);
 }

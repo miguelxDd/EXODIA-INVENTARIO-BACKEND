@@ -3,6 +3,7 @@ package com.exodia.inventario.aplicacion.comando.salida;
 import com.exodia.inventario.aplicacion.comando.ConfiguracionEmpresaService;
 import com.exodia.inventario.domain.modelo.contenedor.Contenedor;
 import com.exodia.inventario.domain.politica.PoliticaLoteVendible;
+import com.exodia.inventario.domain.politica.PoliticaUbicacionDespachable;
 import com.exodia.inventario.exception.LoteNoDisponibleException;
 import com.exodia.inventario.repository.contenedor.ContenedorRepository;
 import com.exodia.inventario.repository.projection.ContenedorStockProjection;
@@ -21,11 +22,13 @@ public class FiltroVendible {
     private final ContenedorRepository contenedorRepository;
     private final ConfiguracionEmpresaService configuracionEmpresaService;
     private final PoliticaLoteVendible politica;
+    private final PoliticaUbicacionDespachable ubicaciones;
 
     public Optional<String> impedimento(Long empresaId, Contenedor contenedor) {
         boolean venderVencidos = Boolean.TRUE.equals(
                 configuracionEmpresaService.obtenerEntidadOCrear(empresaId).getVenderVencidos());
-        return politica.impedimento(contenedor, LocalDate.now(), venderVencidos);
+        return ubicaciones.impedimento(contenedor)
+                .or(() -> politica.impedimento(contenedor, LocalDate.now(), venderVencidos));
     }
 
     public void exigir(Long empresaId, Contenedor contenedor) {

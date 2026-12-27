@@ -77,6 +77,7 @@ class VentaAjusteServiceTest {
 
     @Mock private com.exodia.inventario.repository.contenedor.LoteRepository loteRepository;
     @Mock private com.exodia.inventario.repository.contenedor.ReservaRepository reservaRepository;
+    @Mock private com.exodia.inventario.aplicacion.consulta.Rotulos rotulos;
 
     @InjectMocks
     private VentaAjusteServiceImpl ventaAjusteService;
@@ -92,7 +93,7 @@ class VentaAjusteServiceTest {
                 new com.exodia.inventario.aplicacion.comando.salida.SelectorStockVenta(stockQueryService,
                         contenedorRepository, loteRepository,
                         new com.exodia.inventario.aplicacion.comando.salida.ReservasDeReferencia(reservaRepository),
-                        politicaFEFO, FiltrosDePrueba.vendible(),
+                        politicaFEFO, FiltrosDePrueba.vendible(), rotulos,
                         List.of(new com.exodia.inventario.domain.politica.OrdenSalidaFefo())));
         empresa = Empresa.builder().codigo("EMP1").nombre("Empresa").build();
         empresa.setId(1L);
@@ -141,7 +142,7 @@ class VentaAjusteServiceTest {
         when(empresaRepository.findById(1L)).thenReturn(Optional.of(empresa));
         when(bodegaRepository.findById(1L)).thenReturn(Optional.of(bodega));
         when(tipoAjusteRepository.findByCodigo("VENTA_FACTURADA")).thenReturn(Optional.of(tipoAjuste));
-        doNothing().when(ventasAdapter).validarVentaFacturada(eq(1L), eq(900L), any());
+        doNothing().when(ventasAdapter).validarVentaFacturada(eq(1L), eq(900L), any(), any());
         when(configuracionEmpresaService.obtenerEntidadOCrear(1L)).thenReturn(configuracion);
         when(barcodeService.generarBarcode(1L, "VTA")).thenReturn("VTA00000001");
         when(unidadRepository.findById(1L)).thenReturn(Optional.of(unidad));
@@ -172,7 +173,7 @@ class VentaAjusteServiceTest {
 
         assertNotNull(response);
         assertEquals("VTA00000001", response.numeroAjuste());
-        verify(ventasAdapter).validarVentaFacturada(eq(1L), eq(900L), any());
+        verify(ventasAdapter).validarVentaFacturada(eq(1L), eq(900L), any(), any());
         verify(eventPublisher).publishEvent(any(VentaFacturadaAjustadaEvent.class));
     }
 
@@ -195,7 +196,7 @@ class VentaAjusteServiceTest {
         when(empresaRepository.findById(1L)).thenReturn(Optional.of(empresa));
         when(bodegaRepository.findById(1L)).thenReturn(Optional.of(bodega));
         when(tipoAjusteRepository.findByCodigo("VENTA_FACTURADA")).thenReturn(Optional.of(tipoAjuste));
-        doNothing().when(ventasAdapter).validarVentaFacturada(eq(1L), eq(900L), any());
+        doNothing().when(ventasAdapter).validarVentaFacturada(eq(1L), eq(900L), any(), any());
         when(configuracionEmpresaService.obtenerEntidadOCrear(1L)).thenReturn(configuracion);
         when(barcodeService.generarBarcode(1L, "VTA")).thenReturn("VTA00000001");
         when(ajusteRepository.save(any(Ajuste.class))).thenAnswer(inv -> {

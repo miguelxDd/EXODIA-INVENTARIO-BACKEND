@@ -35,17 +35,6 @@ public interface OperacionRepository extends JpaRepository<Operacion, Long> {
     BigDecimal obtenerStockPorBarcode(@Param("empresaId") Long empresaId,
                                       @Param("codigoBarras") String codigoBarras);
 
-    // ── Stock por producto y bodega (JPQL) ───────────────────────────────────────
-    @Query("""
-            SELECT COALESCE(SUM(o.cantidad), 0)
-            FROM Operacion o
-            WHERE o.productoId = :productoId AND o.bodega.id = :bodegaId
-              AND o.empresa.id = :empresaId AND o.activo = true
-            """)
-    BigDecimal obtenerStockPorProductoYBodega(@Param("empresaId") Long empresaId,
-                                              @Param("productoId") Long productoId,
-                                              @Param("bodegaId") Long bodegaId);
-
     // ── Stock consolidado (native, paginado) ─────────────────────────────────────
     @Query(value = """
             SELECT
@@ -207,9 +196,14 @@ public interface OperacionRepository extends JpaRepository<Operacion, Long> {
                 ), 0) AS cantidadReservada
             FROM inv_contenedores c
             JOIN inv_estados_contenedor ec ON ec.id = c.estado_id
+            JOIN inv_ubicaciones u ON u.id = c.ubicacion_id
+            JOIN inv_bodegas b ON b.id = c.bodega_id
             LEFT JOIN inv_operaciones o ON o.contenedor_id = c.id AND o.activo = true
             WHERE c.empresa_id = :empresaId AND c.producto_id = :productoId
               AND c.bodega_id = :bodegaId AND ec.permite_picking = true AND c.activo = true
+              AND (CAST(:unidadId AS BIGINT) IS NULL OR c.unidad_id = :unidadId)
+              AND u.permite_picking = true AND u.tipo_ubicacion <> 'STANDBY'
+              AND b.ubicacion_standby_id IS DISTINCT FROM u.id
             GROUP BY c.id, c.codigo_barras, c.producto_id, c.proveedor_id, c.unidad_id,
                      c.bodega_id, c.ubicacion_id, c.precio_unitario, c.numero_lote,
                      c.fecha_vencimiento, ec.codigo
@@ -223,7 +217,8 @@ public interface OperacionRepository extends JpaRepository<Operacion, Long> {
     List<ContenedorStockProjection> findContenedoresDisponiblesFEFO(
             @Param("empresaId") Long empresaId,
             @Param("productoId") Long productoId,
-            @Param("bodegaId") Long bodegaId);
+            @Param("bodegaId") Long bodegaId,
+            @Param("unidadId") Long unidadId);
 
     // ── Contenedores proximos a vencer (native) ──────────────────────────────────
     @Query(value = """
@@ -275,9 +270,14 @@ public interface OperacionRepository extends JpaRepository<Operacion, Long> {
                 ), 0) AS cantidadReservada
             FROM inv_contenedores c
             JOIN inv_estados_contenedor ec ON ec.id = c.estado_id
+            JOIN inv_ubicaciones u ON u.id = c.ubicacion_id
+            JOIN inv_bodegas b ON b.id = c.bodega_id
             LEFT JOIN inv_operaciones o ON o.contenedor_id = c.id AND o.activo = true
             WHERE c.empresa_id = :empresaId AND c.producto_id = :productoId
               AND c.bodega_id = :bodegaId AND ec.permite_picking = true AND c.activo = true
+              AND (CAST(:unidadId AS BIGINT) IS NULL OR c.unidad_id = :unidadId)
+              AND u.permite_picking = true AND u.tipo_ubicacion <> 'STANDBY'
+              AND b.ubicacion_standby_id IS DISTINCT FROM u.id
             GROUP BY c.id, c.codigo_barras, c.producto_id, c.proveedor_id, c.unidad_id,
                      c.bodega_id, c.ubicacion_id, c.precio_unitario, c.numero_lote,
                      c.fecha_vencimiento, ec.codigo
@@ -290,5 +290,6 @@ public interface OperacionRepository extends JpaRepository<Operacion, Long> {
     List<ContenedorStockProjection> findContenedoresDisponiblesFIFO(
             @Param("empresaId") Long empresaId,
             @Param("productoId") Long productoId,
-            @Param("bodegaId") Long bodegaId);
+            @Param("bodegaId") Long bodegaId,
+            @Param("unidadId") Long unidadId);
 }
