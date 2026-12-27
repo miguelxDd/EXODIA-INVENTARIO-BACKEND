@@ -138,6 +138,9 @@ public class MaximoMinimoServiceImpl implements MaximoMinimoService {
         }
 
         maxMin = maximoMinimoRepository.save(maxMin);
+        if (request.stockMinimo() != null) {
+            maximoMinimoRepository.rearmarAviso(maxMin.getId());
+        }
         return conSaldo(empresaId, maxMin);
     }
 

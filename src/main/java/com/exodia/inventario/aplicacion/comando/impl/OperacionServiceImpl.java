@@ -1,6 +1,7 @@
 package com.exodia.inventario.aplicacion.comando.impl;
 
 import com.exodia.inventario.aplicacion.comando.OperacionService;
+import com.exodia.inventario.aplicacion.comando.VigilanteStockMinimo;
 import com.exodia.inventario.aplicacion.comando.costeo.CosteoService;
 import com.exodia.inventario.aplicacion.comando.costeo.DatosValoracion;
 import com.exodia.inventario.aplicacion.comando.costeo.RelojInventario;
@@ -38,6 +39,7 @@ public class OperacionServiceImpl implements OperacionService {
     private final ActualizadorEstadoContenedor estadoContenedor;
     private final CosteoService costeo;
     private final RelojInventario reloj;
+    private final VigilanteStockMinimo minimos;
 
     @Override
     @Transactional
@@ -100,6 +102,7 @@ public class OperacionServiceImpl implements OperacionService {
         operacion = operacionRepository.save(operacion);
         costeo.valorizar(operacion, tipoCodigo, cantidad, datos, RelojInventario.fecha(ahora));
         estadoContenedor.sincronizar(contenedor);
+        minimos.anotar(contenedor.getEmpresa().getId(), contenedor.getBodega().getId(), contenedor.getProductoId());
 
         log.info("Operacion {} creada: tipo={}, contenedor={}, cantidad={}, barcode={}",
                 operacion.getId(), tipoCodigo.getCodigo(),

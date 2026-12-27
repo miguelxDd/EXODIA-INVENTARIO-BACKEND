@@ -19,7 +19,7 @@ public class RecalculoMaxMinJob {
     public void recalcularStockMaxMin() {
         log.info("Iniciando recalculo nocturno de maximos/minimos");
         for (Long empresaId : maximoMinimoRepository.empresasConReglas()) {
-            recalculo.recalcular(empresaId, null, null, true);
+            recalculo.recalcular(empresaId, null, null);
         }
     }
 }

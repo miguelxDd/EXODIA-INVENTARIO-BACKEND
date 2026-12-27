@@ -99,7 +99,7 @@ public class MaximoMinimoController {
             @EmpresaActual Long empresaId,
             @RequestParam(required = false) Long bodegaId,
             @RequestParam(required = false) Long productoId) {
-        recalculo.recalcular(empresaId, bodegaId, productoId, false);
+        recalculo.recalcular(empresaId, bodegaId, productoId);
         return ResponseEntity.ok(ApiResponse.exitoso(
                 maximoMinimoService.listar(empresaId, bodegaId, productoId, null), "Stock releido"));
     }

@@ -1,11 +1,11 @@
 package com.exodia.inventario.aplicacion.comando;
 
-import com.exodia.inventario.domain.evento.StockBajoMinimoEvent;
+import com.exodia.inventario.domain.modelo.catalogo.Unidad;
 import com.exodia.inventario.domain.modelo.extension.MaximoMinimo;
+import com.exodia.inventario.infraestructura.integracion.EventosNotificaciones;
 import com.exodia.inventario.repository.extension.MaximoMinimoRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -19,26 +19,32 @@ public class RecalculoMaximoMinimo {
 
     private final MaximoMinimoRepository reglas;
     private final SaldoMaximoMinimo saldos;
-    private final ApplicationEventPublisher eventos;
+    private final EventosNotificaciones eventos;
 
-    /** Con {@code avisarSiempre} en falso solo avisa lo que acaba de quedar bajo el mínimo. */
+    /** Avisa una sola vez al cruzar el mínimo y se rearma cuando el saldo vuelve a alcanzarlo. */
     @Transactional
-    public void recalcular(Long empresaId, Long bodegaId, Long productoId, boolean avisarSiempre) {
-        reglas.bloquearRecalculo("maxmin:" + empresaId);
+    public void recalcular(Long empresaId, Long bodegaId, Long productoId) {
+        // El saldo se lee después del bloqueo: así ve lo confirmado por quien lo tenía.
+        var bloqueadas = reglas.bloquear(empresaId, bodegaId, productoId);
+        if (bloqueadas.isEmpty()) return;
         var actuales = saldos.de(empresaId, bodegaId, productoId);
-        int alertas = 0;
-        for (MaximoMinimo regla : reglas.buscar(empresaId, bodegaId, productoId)) {
+        for (MaximoMinimo regla : bloqueadas) {
             BigDecimal saldo = actuales.de(regla);
-            boolean debajo = saldo.compareTo(regla.getStockMinimo()) < 0;
-            boolean yaEstaba = regla.getStockActualCalculado() != null
-                    && regla.getStockActualCalculado().compareTo(regla.getStockMinimo()) < 0;
             reglas.guardarVerificacion(regla.getId(), saldo, OffsetDateTime.now());
-            if (debajo && (avisarSiempre || !yaEstaba)) {
-                eventos.publishEvent(new StockBajoMinimoEvent(empresaId, regla.getProductoId(),
-                        regla.getBodega().getId(), saldo, regla.getStockMinimo()));
-                alertas++;
+            if (saldo.compareTo(regla.getStockMinimo()) >= 0) {
+                reglas.rearmarAviso(regla.getId());
+            } else if (reglas.marcarAvisado(regla.getId()) == 1) {
+                log.warn("Stock bajo minimo: empresa={}, producto={}, bodega={}, actual={}, minimo={}", empresaId,
+                        regla.getProductoId(), regla.getBodega().getId(), saldo, regla.getStockMinimo());
+                eventos.stockBajoMinimo(empresaId, regla.getProductoId(), regla.getBodega().getId(),
+                        regla.getBodega().getNombre(), saldo, regla.getStockMinimo(),
+                        simbolo(regla.getUnidad()));
             }
         }
-        log.info("Maximos/minimos verificados en la empresa {}: {} alertas", empresaId, alertas);
+    }
+
+    private static String simbolo(Unidad unidad) {
+        return unidad.getAbreviatura() == null || unidad.getAbreviatura().isBlank()
+                ? unidad.getCodigo() : unidad.getAbreviatura();
     }
 }
