@@ -62,7 +62,7 @@ class UbicacionNodoAsignadorTest {
 
     @Test
     void rutaCompletaCreaUnNodoPorNivelYDevuelveElMasProfundo() {
-        Optional<NodoEstructura> nodo = asignador.resolverRuta(bodega, ubicacion("A", "01", "02", "3"));
+        Optional<NodoEstructura> nodo = asignador.resolverRuta(bodega, ubicacion("A", "01", "02", "3"), true);
 
         assertEquals(List.of("ZONA:ZA", "PASILLO:P01", "ESTANTE:E02", "NIVEL:N3"), creados);
         assertEquals(TipoNodo.NIVEL, nodo.orElseThrow().getTipo());
@@ -70,18 +70,18 @@ class UbicacionNodoAsignadorTest {
 
     @Test
     void nivelesVaciosSeOmitenSiLaPoliticaLoPermite() {
-        asignador.resolverRuta(bodega, ubicacion("A", null, " ", "3"));
+        asignador.resolverRuta(bodega, ubicacion("A", null, " ", "3"), true);
         assertEquals(List.of("ZONA:ZA"), creados);
 
         creados.clear();
-        asignador.resolverRuta(bodega, ubicacion("A", null, "02", "3"));
+        asignador.resolverRuta(bodega, ubicacion("A", null, "02", "3"), true);
         assertEquals(List.of("ZONA:ZA", "ESTANTE:E02", "NIVEL:N3"), creados);
     }
 
     @Test
     void rutaSinPasoValidoNoCreaNada() {
-        assertTrue(asignador.resolverRuta(bodega, ubicacion(null, null, null, "3")).isEmpty());
-        assertTrue(asignador.resolverRuta(bodega, ubicacion("--", null, null, null)).isEmpty());
+        assertTrue(asignador.resolverRuta(bodega, ubicacion(null, null, null, "3"), true).isEmpty());
+        assertTrue(asignador.resolverRuta(bodega, ubicacion("--", null, null, null), true).isEmpty());
         assertTrue(creados.isEmpty());
     }
 

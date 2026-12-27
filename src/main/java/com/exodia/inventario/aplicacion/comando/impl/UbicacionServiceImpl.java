@@ -1,5 +1,12 @@
 package com.exodia.inventario.aplicacion.comando.impl;
 
+import com.exodia.inventario.aplicacion.comando.VaciadoUbicacion;
+import com.exodia.inventario.domain.modelo.estructura.NodoEstructura;
+import com.exodia.inventario.domain.servicio.SugerenciaUbicacion;
+import com.exodia.inventario.domain.servicio.CodigosImpresos;
+import com.exodia.inventario.domain.servicio.RutaEstructura;
+import com.exodia.inventario.exception.OperacionInvalidaException;
+import com.exodia.inventario.interfaz.dto.response.VistaPreviaUbicacionResponse;
 import com.exodia.inventario.aplicacion.comando.UbicacionNodoAsignador;
 import com.exodia.inventario.aplicacion.comando.UbicacionService;
 import com.exodia.inventario.aplicacion.comando.VerificadorCodigoLibre;
@@ -34,16 +41,49 @@ public class UbicacionServiceImpl implements UbicacionService {
     private final VerificadorCodigoLibre verificador;
     private final VerificadorUso<Ubicacion> usoUbicacion;
     private final com.exodia.inventario.aplicacion.comando.almacen.CambioDeZona cambioDeZona;
+    private final VaciadoUbicacion vaciado;
     private final com.exodia.inventario.aplicacion.comando.almacen.CatalogoTiposAlmacen catalogo;
 
     @Override
     @Transactional
     public UbicacionResponse crear(Long empresaId, CrearUbicacionRequest request) {
-        Bodega bodega = bodegaRepository.findById(request.bodegaId())
+        Bodega bodega = bodegaActiva(empresaId, request.bodegaId());
+        Ubicacion ubicacion = armar(empresaId, bodega, request);
+
+        verificador.exigirQueNoSeaDeNodo(empresaId, ubicacion.getCodigo());
+        verificador.exigirQueNoSeaDeNodo(empresaId, ubicacion.getCodigoBarras());
+        if (ubicacion.getNodo() == null && asignador.tieneRutaEnTexto(ubicacion)) {
+            asignador.resolverRuta(bodega, ubicacion, Boolean.TRUE.equals(request.crearNodos()))
+                    .ifPresent(ubicacion::setNodo);
+        }
+
+        ubicacion = ubicacionRepository.save(ubicacion);
+        log.info("Ubicacion {} creada en bodega {}", ubicacion.getCodigo(), request.bodegaId());
+        return ubicacionMapper.toResponse(ubicacion);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public VistaPreviaUbicacionResponse vistaPrevia(Long empresaId, CrearUbicacionRequest request) {
+        Bodega bodega = bodegaActiva(empresaId, request.bodegaId());
+        Ubicacion ubicacion = armar(empresaId, bodega, request);
+        boolean sinNodo = ubicacion.getNodo() == null;
+        NodoEstructura nodo = sinNodo ? asignador.nodoExistente(bodega, ubicacion).orElse(null) : ubicacion.getNodo();
+        return new VistaPreviaUbicacionResponse(ubicacion.getCodigo(), ubicacion.getNombre(),
+                ubicacion.getCodigoBarras(),
+                ubicacionRepository.existsByBodegaIdAndCodigo(bodega.getId(), ubicacion.getCodigo()),
+                nodo == null ? null : nodo.getId(), nodo == null ? null : RutaEstructura.legible(nodo),
+                sinNodo ? asignador.nodosPorCrear(bodega, ubicacion) : List.of());
+    }
+
+    private Bodega bodegaActiva(Long empresaId, Long bodegaId) {
+        return bodegaRepository.findById(bodegaId)
                 .filter(b -> b.getEmpresa().getId().equals(empresaId))
                 .filter(b -> Boolean.TRUE.equals(b.getActivo()))
-                .orElseThrow(() -> new EntidadNoEncontradaException("Bodega", request.bodegaId()));
+                .orElseThrow(() -> new EntidadNoEncontradaException("Bodega", bodegaId));
+    }
 
+    private Ubicacion armar(Long empresaId, Bodega bodega, CrearUbicacionRequest request) {
         TipoUbicacion tipo = request.tipoUbicacion() != null
                 ? TipoUbicacion.valueOf(request.tipoUbicacion())
                 : TipoUbicacion.GENERAL;
@@ -55,11 +95,20 @@ public class UbicacionServiceImpl implements UbicacionService {
         catalogo.exigirDisponible(empresaId, tipo);
         catalogo.exigirDisponible(empresaId, tipoZona);
 
+        NodoEstructura nodo = request.nodoId() == null ? null
+                : asignador.nodoDeBodega(empresaId, bodega, request.nodoId());
+        String codigo = SugerenciaUbicacion.codigo(request.codigo(), nodo, request.posicion());
+        String nombre = request.nombre() != null && !request.nombre().isBlank() ? request.nombre().strip() : codigo;
+        String barras = request.codigoBarras();
+        if ((request.codigo() == null || request.codigo().isBlank()) && (barras == null || barras.isBlank())) {
+            barras = CodigosImpresos.enBodega(bodega.getCodigo(), codigo);
+        }
+
         Ubicacion ubicacion = Ubicacion.builder()
                 .bodega(bodega)
-                .codigo(request.codigo())
-                .nombre(request.nombre())
-                .codigoBarras(request.codigoBarras())
+                .codigo(codigo)
+                .nombre(nombre)
+                .codigoBarras(barras)
                 .tipoUbicacion(tipo)
                 .zona(request.zona())
                 .subzona(request.subzona())
@@ -79,18 +128,10 @@ public class UbicacionServiceImpl implements UbicacionService {
                 .permiteCuarentena(request.permiteCuarentena() != null ? request.permiteCuarentena() : false)
                 .maximoContenedores(request.maximoContenedores())
                 .build();
-
-        verificador.exigirQueNoSeaDeNodo(empresaId, ubicacion.getCodigo());
-        verificador.exigirQueNoSeaDeNodo(empresaId, ubicacion.getCodigoBarras());
-        if (request.nodoId() != null) {
-            asignador.asignar(ubicacion, asignador.nodoDeBodega(empresaId, bodega, request.nodoId()));
-        } else if (asignador.tieneRutaEnTexto(ubicacion)) {
-            asignador.resolverRuta(bodega, ubicacion).ifPresent(ubicacion::setNodo);
+        if (nodo != null) {
+            asignador.asignar(ubicacion, nodo);
         }
-
-        ubicacion = ubicacionRepository.save(ubicacion);
-        log.info("Ubicacion {} creada en bodega {}", ubicacion.getCodigo(), request.bodegaId());
-        return ubicacionMapper.toResponse(ubicacion);
+        return ubicacion;
     }
 
     @Override
@@ -117,6 +158,8 @@ public class UbicacionServiceImpl implements UbicacionService {
     @Transactional
     public UbicacionResponse actualizar(Long empresaId, Long ubicacionId, ActualizarUbicacionRequest request) {
         Ubicacion ubicacion = buscarUbicacion(empresaId, ubicacionId);
+        exigirSinContradiccion(request);
+        String rutaAnterior = ruta(ubicacion);
 
         if (request.nombre() != null) ubicacion.setNombre(request.nombre());
         if (request.codigoBarras() != null) ubicacion.setCodigoBarras(request.codigoBarras());
@@ -156,9 +199,11 @@ public class UbicacionServiceImpl implements UbicacionService {
         verificador.exigirQueNoSeaDeNodo(empresaId, request.codigoBarras());
         if (request.nodoId() != null) {
             asignador.asignar(ubicacion, asignador.nodoDeBodega(empresaId, ubicacion.getBodega(), request.nodoId()));
-        } else if (cambioRutaEnTexto(request)) {
-            asignador.resolverRuta(ubicacion.getBodega(), ubicacion).ifPresent(ubicacion::setNodo);
+        } else if (!rutaAnterior.equals(ruta(ubicacion))) {
+            asignador.resolverRuta(ubicacion.getBodega(), ubicacion, Boolean.TRUE.equals(request.crearNodos()))
+                    .ifPresent(ubicacion::setNodo);
         }
+        vaciado.vaciar(ubicacion, request.limpiar());
 
         ubicacion = ubicacionRepository.save(ubicacion);
         log.info("Ubicacion {} actualizada", ubicacionId);
@@ -175,8 +220,33 @@ public class UbicacionServiceImpl implements UbicacionService {
         log.info("Ubicacion {} desactivada", ubicacionId);
     }
 
-    private boolean cambioRutaEnTexto(ActualizarUbicacionRequest request) {
-        return request.zona() != null || request.pasillo() != null || request.estante() != null || request.nivel() != null;
+    private static String ruta(Ubicacion u) {
+        return String.join("/", String.valueOf(u.getZona()), String.valueOf(u.getPasillo()),
+                String.valueOf(u.getEstante()), String.valueOf(u.getNivel()));
+    }
+
+    private static void exigirSinContradiccion(ActualizarUbicacionRequest r) {
+        if (r.limpiar() == null) return;
+        var enviados = new java.util.HashMap<String, Object>();
+        enviados.put("codigoBarras", r.codigoBarras());
+        enviados.put("zona", r.zona());
+        enviados.put("subzona", r.subzona());
+        enviados.put("pasillo", r.pasillo());
+        enviados.put("estante", r.estante());
+        enviados.put("nivel", r.nivel());
+        enviados.put("posicion", r.posicion());
+        enviados.put("tipoZona", r.tipoZona());
+        enviados.put("ambiente", r.ambiente());
+        enviados.put("anchoCm", r.anchoCm());
+        enviados.put("altoCm", r.altoCm());
+        enviados.put("profundidadCm", r.profundidadCm());
+        enviados.put("volumenMaximoM3", r.volumenMaximoM3());
+        enviados.put("pesoMaximoKg", r.pesoMaximoKg());
+        enviados.put("maximoContenedores", r.maximoContenedores());
+        enviados.put("nodoId", r.nodoId());
+        r.limpiar().stream().filter(c -> enviados.get(c) != null).findFirst().ifPresent(c -> {
+            throw new OperacionInvalidaException("El campo " + c + " no puede enviarse y vaciarse a la vez");
+        });
     }
 
     private Ubicacion buscarUbicacion(Long empresaId, Long ubicacionId) {

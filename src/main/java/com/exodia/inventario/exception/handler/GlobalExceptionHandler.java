@@ -24,6 +24,13 @@ public class GlobalExceptionHandler {
         return error(ex.getHttpStatus(), ex.getCodigoError(), ex.getMessage());
     }
 
+    @ExceptionHandler(com.exodia.inventario.exception.NodosFaltantesException.class)
+    public ResponseEntity<ProblemaApi> nodosFaltantes(com.exodia.inventario.exception.NodosFaltantesException ex) {
+        return problema(ex.getHttpStatus(), ex.getCodigoError(), ex.getMessage())
+                .con("nodosFaltantes", ex.getNodos())
+                .respuesta();
+    }
+
     @ExceptionHandler(MethodArgumentNotValidException.class)
     public ResponseEntity<ProblemaApi> manejarValidacion(MethodArgumentNotValidException ex) {
         var campos = ex.getBindingResult().getFieldErrors().stream()

@@ -38,6 +38,7 @@ class UbicacionServiceTest {
     @Mock private com.exodia.inventario.aplicacion.comando.almacen.CatalogoTiposAlmacen catalogo;
 
     @Mock private com.exodia.inventario.aplicacion.comando.almacen.CambioDeZona cambioDeZona;
+    @Mock private com.exodia.inventario.aplicacion.comando.VaciadoUbicacion vaciado;
     @InjectMocks
     private UbicacionServiceImpl ubicacionService;
 
@@ -147,6 +148,6 @@ class UbicacionServiceTest {
 
     private static UbicacionResponse ubicacionResponse() {
         return new UbicacionResponse(1L, 1L, "UB01", "Ubicacion 1", null, "GENERAL",
-                null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null);
+                null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null);
     }
 }

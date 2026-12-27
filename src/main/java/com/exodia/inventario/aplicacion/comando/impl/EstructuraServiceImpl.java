@@ -1,5 +1,6 @@
 package com.exodia.inventario.aplicacion.comando.impl;
 
+import com.exodia.inventario.domain.servicio.SugerenciaUbicacion;
 import com.exodia.inventario.domain.servicio.CodigosImpresos;
 import com.exodia.inventario.aplicacion.comando.EstructuraService;
 import com.exodia.inventario.aplicacion.comando.FabricaNodos;
@@ -33,7 +34,6 @@ import java.util.List;
 @RequiredArgsConstructor
 public class EstructuraServiceImpl implements EstructuraService {
 
-    private static final int MAX_CODIGO_UBICACION = 50;
 
     private final NodoEstructuraRepository nodoRepository;
     private final BodegaRepository bodegaRepository;
@@ -103,17 +103,7 @@ public class EstructuraServiceImpl implements EstructuraService {
     @Transactional
     public UbicacionResponse crearUbicacion(Long empresaId, Long nodoId, CrearUbicacionEnNodoRequest request) {
         NodoEstructura nodo = nodoActivo(empresaId, nodoId);
-        String codigo = request.codigo() != null && !request.codigo().isBlank() ? request.codigo().strip() : null;
-        if (codigo == null) {
-            if (request.posicion() == null || request.posicion().isBlank()) {
-                throw new OperacionInvalidaException("Indica el codigo o la posicion de la ubicacion");
-            }
-            codigo = nodo.getCodigo() + "-" + request.posicion().strip();
-        }
-        if (codigo.length() > MAX_CODIGO_UBICACION) {
-            throw new OperacionInvalidaException("El codigo " + codigo + " supera " + MAX_CODIGO_UBICACION
-                    + " caracteres; indica uno mas corto");
-        }
+        String codigo = SugerenciaUbicacion.codigo(request.codigo(), nodo, request.posicion());
         String barras = request.codigoBarras() != null && !request.codigoBarras().isBlank()
                 ? request.codigoBarras().strip() : CodigosImpresos.enBodega(nodo.getBodega().getCodigo(), codigo);
         return ubicacionService.crear(empresaId, new CrearUbicacionRequest(

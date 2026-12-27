@@ -28,5 +28,11 @@ public record ActualizarUbicacionRequest(
     @Schema(description = "Admite reservas de inventario") Boolean permiteReserva,
     @Schema(description = "Puede alojar stock en cuarentena") Boolean permiteCuarentena,
     @Schema(description = "Mueve la ubicacion a este nodo de la estructura") Long nodoId,
-    @jakarta.validation.constraints.Positive @Schema(description = "Contenedores con existencias que admite") Integer maximoContenedores
-) {}
+    @jakarta.validation.constraints.Positive @Schema(description = "Contenedores con existencias que admite") Integer maximoContenedores,
+    @Schema(description = "Campos a vaciar; vaciar un nivel vacia los que cuelgan de el") java.util.Set<String> limpiar,
+    @Schema(description = "Confirma crear los nodos que falten de la ruta en texto") Boolean crearNodos
+) {
+    public ActualizarUbicacionRequest(String nombre, String codigoBarras, String tipoUbicacion, String zona, String subzona, String pasillo, String estante, String nivel, String posicion, String tipoZona, String ambiente, BigDecimal anchoCm, BigDecimal altoCm, BigDecimal profundidadCm, BigDecimal volumenMaximoM3, BigDecimal pesoMaximoKg, Boolean permitePicking, Boolean permiteReserva, Boolean permiteCuarentena, Long nodoId, Integer maximoContenedores) {
+        this(nombre, codigoBarras, tipoUbicacion, zona, subzona, pasillo, estante, nivel, posicion, tipoZona, ambiente, anchoCm, altoCm, profundidadCm, volumenMaximoM3, pesoMaximoKg, permitePicking, permiteReserva, permiteCuarentena, nodoId, maximoContenedores, null, null);
+    }
+}

@@ -1,5 +1,12 @@
 package com.exodia.inventario.interfaz.rest.catalogo;
 
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.web.PageableDefault;
+import com.exodia.inventario.aplicacion.consulta.BusquedaUbicacionService;
+import com.exodia.inventario.domain.enums.TipoUbicacion;
+import com.exodia.inventario.domain.enums.TipoZona;
+import com.exodia.inventario.interfaz.dto.response.PaginaResponse;
+import com.exodia.inventario.interfaz.dto.response.VistaPreviaUbicacionResponse;
 import com.exodia.sesion.EmpresaActual;
 import org.springframework.security.access.prepost.PreAuthorize;
 import com.exodia.inventario.aplicacion.comando.UbicacionService;
@@ -34,6 +41,7 @@ import java.util.List;
 public class UbicacionController {
 
     private final UbicacionService ubicacionService;
+    private final BusquedaUbicacionService busqueda;
 
     @PostMapping
     @Operation(summary = "Crear ubicacion", description = "Crea una nueva ubicacion en una bodega")
@@ -48,6 +56,37 @@ public class UbicacionController {
         UbicacionResponse response = ubicacionService.crear(empresaId, request);
         return ResponseEntity.status(HttpStatus.CREATED)
                 .body(ApiResponse.exitoso(response, "Ubicacion creada exitosamente"));
+    }
+
+    @PostMapping("/vista-previa")
+    @Operation(summary = "Vista previa de una ubicacion",
+            description = "Codigo sugerido, codigo de barras y nodos que crearia, sin guardar nada")
+    @ApiResponses({
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Vista previa"),
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "400", description = "Falta el codigo o el nodo y la posicion"),
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "404", description = "Bodega o nodo no encontrado")
+    })
+    public ResponseEntity<ApiResponse<VistaPreviaUbicacionResponse>> vistaPrevia(
+            @EmpresaActual Long empresaId,
+            @Valid @RequestBody CrearUbicacionRequest request) {
+        return ResponseEntity.ok(ApiResponse.exitoso(ubicacionService.vistaPrevia(empresaId, request)));
+    }
+
+    @GetMapping("/buscar")
+    @Operation(summary = "Buscar ubicaciones",
+            description = "Paginada, por codigo, nombre, codigo de barras, ruta o nodo, tipo y zona")
+    @ApiResponses({
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Pagina de ubicaciones")
+    })
+    public ResponseEntity<ApiResponse<PaginaResponse<UbicacionResponse>>> buscar(
+            @EmpresaActual Long empresaId,
+            @RequestParam(required = false) String texto,
+            @RequestParam(required = false) Long bodegaId,
+            @RequestParam(required = false) TipoUbicacion tipoUbicacion,
+            @RequestParam(required = false) TipoZona tipoZona,
+            @PageableDefault(size = 20, sort = "codigo") Pageable pageable) {
+        return ResponseEntity.ok(ApiResponse.exitoso(PaginaResponse.de(
+                busqueda.buscar(empresaId, texto, bodegaId, tipoUbicacion, tipoZona, pageable))));
     }
 
     @GetMapping("/{id}")

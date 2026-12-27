@@ -15,6 +15,7 @@ public interface UbicacionMapper {
     @Mapping(source = "tipoZona", target = "tipoZona")
     @Mapping(source = "nodo.id", target = "nodoId")
     @Mapping(source = "nodo.codigo", target = "nodoCodigo")
+    @Mapping(target = "ruta", expression = "java(ubicacion.getNodo() == null ? null : com.exodia.inventario.domain.servicio.RutaEstructura.legible(ubicacion.getNodo()))")
     UbicacionResponse toResponse(Ubicacion ubicacion);
 
     List<UbicacionResponse> toResponseList(List<Ubicacion> ubicaciones);

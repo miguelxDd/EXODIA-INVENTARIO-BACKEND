@@ -20,4 +20,7 @@ public interface UbicacionService {
     UbicacionResponse actualizar(Long empresaId, Long ubicacionId, ActualizarUbicacionRequest request);
 
     void desactivar(Long empresaId, Long ubicacionId);
+
+    com.exodia.inventario.interfaz.dto.response.VistaPreviaUbicacionResponse vistaPrevia(Long empresaId,
+            com.exodia.inventario.interfaz.dto.request.CrearUbicacionRequest request);
 }

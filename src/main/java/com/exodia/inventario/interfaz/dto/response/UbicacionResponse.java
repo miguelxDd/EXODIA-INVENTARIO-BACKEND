@@ -30,5 +30,6 @@ public record UbicacionResponse(
     @Schema(description = "Puede alojar stock en cuarentena") Boolean permiteCuarentena,
     @Schema(description = "Nodo de la estructura del que cuelga") Long nodoId,
     @Schema(description = "Codigo compuesto del nodo, por ejemplo Z01-P03-E02-N4") String nodoCodigo,
-    @Schema(description = "Contenedores con existencias que admite; vacio sin limite") Integer maximoContenedores
+    @Schema(description = "Contenedores con existencias que admite; vacio sin limite") Integer maximoContenedores,
+    @Schema(description = "Ruta legible del nodo") String ruta
 ) {}

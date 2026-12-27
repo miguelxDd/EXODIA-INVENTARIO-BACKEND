@@ -217,7 +217,7 @@ class EstructuraFisicaIntegrationTest extends EscenarioBodegaIntegrationTest {
     void ubicacionConRutaEnTextoBuscaOCreaLosNodos() throws Exception {
         String zona = unico("T");
         String cuerpo = """
-                {"bodegaId":%d,"codigo":"%s","nombre":"Texto","zona":"%s","pasillo":"01","estante":"02","nivel":"3"}""";
+                {"bodegaId":%d,"codigo":"%s","nombre":"Texto","zona":"%s","pasillo":"01","estante":"02","nivel":"3","crearNodos":true}""";
         JsonNode primera = datos(enviar(post("/api/v1/ubicaciones"),
                 cuerpo.formatted(bodegaId, unico("UT1"), zona)).andExpect(status().isCreated()));
         JsonNode segunda = datos(enviar(post("/api/v1/ubicaciones"),

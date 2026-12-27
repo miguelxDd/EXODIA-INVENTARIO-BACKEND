@@ -1,5 +1,7 @@
 package com.exodia.inventario.aplicacion.comando;
 
+import com.exodia.inventario.exception.NodosFaltantesException;
+import com.exodia.inventario.interfaz.dto.response.NodoPorCrearResponse;
 import com.exodia.inventario.domain.enums.TipoNodo;
 import com.exodia.inventario.domain.modelo.catalogo.Bodega;
 import com.exodia.inventario.domain.modelo.catalogo.Ubicacion;
@@ -13,6 +15,8 @@ import com.exodia.inventario.repository.estructura.NodoEstructuraRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Optional;
 
 /** Une cada ubicación con su nodo y mantiene derivadas las columnas de texto zona, pasillo, estante y nivel. */
@@ -48,29 +52,77 @@ public class UbicacionNodoAsignador {
         }
     }
 
-    /**
-     * Busca o crea los nodos de la ruta en texto, de zona a nivel, y devuelve el más profundo.
-     * Un nivel que la política no admite bajo el anterior corta la ruta y su texto queda como llegó.
-     */
-    public Optional<NodoEstructura> resolverRuta(Bodega bodega, Ubicacion ubicacion) {
+    /** Devuelve el nodo más profundo de la ruta en texto; solo crea los que falten si se pide. */
+    public Optional<NodoEstructura> resolverRuta(Bodega bodega, Ubicacion ubicacion, boolean crearNodos) {
+        List<Paso> pasos = pasos(ubicacion);
+        if (!crearNodos) {
+            List<NodoPorCrearResponse> faltantes = faltantes(bodega, pasos);
+            if (!faltantes.isEmpty()) {
+                throw new NodosFaltantesException(faltantes);
+            }
+        }
         NodoEstructura actual = null;
+        for (Paso paso : pasos) {
+            actual = fabrica.obtenerOCrear(bodega, actual, paso.tipo(), paso.segmento(), paso.valor());
+        }
+        return Optional.ofNullable(actual);
+    }
+
+    public List<NodoPorCrearResponse> nodosPorCrear(Bodega bodega, Ubicacion ubicacion) {
+        return faltantes(bodega, pasos(ubicacion));
+    }
+
+    /** El nodo más profundo de la ruta que ya existe. */
+    public Optional<NodoEstructura> nodoExistente(Bodega bodega, Ubicacion ubicacion) {
+        String codigo = null;
+        NodoEstructura ultimo = null;
+        for (Paso paso : pasos(ubicacion)) {
+            codigo = estrategia.codigoCompleto(codigo, paso.segmento());
+            var nodo = activo(bodega, codigo, paso.tipo());
+            if (nodo.isEmpty()) break;
+            ultimo = nodo.get();
+        }
+        return Optional.ofNullable(ultimo);
+    }
+
+    private record Paso(TipoNodo tipo, String segmento, String valor) {
+    }
+
+    /** Un nivel que la política no admite bajo el anterior corta la ruta y su texto queda como llegó. */
+    private List<Paso> pasos(Ubicacion ubicacion) {
+        List<Paso> pasos = new ArrayList<>();
         for (TipoNodo tipo : TipoNodo.values()) {
             String valor = texto(ubicacion, tipo);
             if (valor == null || valor.isBlank()) {
                 continue;
             }
-            if (!politica.permite(actual == null ? null : actual.getTipo(), tipo)) {
+            if (!politica.permite(pasos.isEmpty() ? null : pasos.getLast().tipo(), tipo)) {
                 break;
             }
-            String segmento;
             try {
-                segmento = estrategia.segmento(tipo, valor);
+                pasos.add(new Paso(tipo, estrategia.segmento(tipo, valor), valor.strip()));
             } catch (IllegalArgumentException e) {
-                continue;
+                // Un texto sin letras ni números no describe ningún nodo.
             }
-            actual = fabrica.obtenerOCrear(bodega, actual, tipo, segmento, valor.strip());
         }
-        return Optional.ofNullable(actual);
+        return pasos;
+    }
+
+    private List<NodoPorCrearResponse> faltantes(Bodega bodega, List<Paso> pasos) {
+        List<NodoPorCrearResponse> faltantes = new ArrayList<>();
+        String codigo = null;
+        for (Paso paso : pasos) {
+            codigo = estrategia.codigoCompleto(codigo, paso.segmento());
+            if (activo(bodega, codigo, paso.tipo()).isEmpty()) {
+                faltantes.add(new NodoPorCrearResponse(paso.tipo().name(), codigo, paso.segmento()));
+            }
+        }
+        return faltantes;
+    }
+
+    private Optional<NodoEstructura> activo(Bodega bodega, String codigo, TipoNodo tipo) {
+        return nodoRepository.findByEmpresaIdAndBodegaIdAndCodigo(bodega.getEmpresa().getId(), bodega.getId(), codigo)
+                .filter(n -> n.getTipo() == tipo && Boolean.TRUE.equals(n.getActivo()));
     }
 
     public boolean tieneRutaEnTexto(Ubicacion ubicacion) {

@@ -4,15 +4,14 @@ import java.math.BigDecimal;
 
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.DecimalMin;
-import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 
 @Schema(description = "Datos para crear una ubicacion")
 public record CrearUbicacionRequest(
     @NotNull @Schema(description = "ID de la bodega") Long bodegaId,
-    @NotBlank @Size(max = 50) @Schema(description = "Codigo unico de la ubicacion") String codigo,
-    @NotBlank @Size(max = 200) @Schema(description = "Nombre de la ubicacion") String nombre,
+    @Size(max = 50) @Schema(description = "Codigo unico; vacio se sugiere con el nodo y la posicion") String codigo,
+    @Size(max = 200) @Schema(description = "Nombre; vacio usa el codigo sugerido") String nombre,
     @Size(max = 100) @Schema(description = "Codigo de barras de la ubicacion") String codigoBarras,
     @Schema(description = "Tipo de ubicacion: GENERAL, STANDBY, TEMPORAL, RECEPCION, PRODUCCION") String tipoUbicacion,
     @Size(max = 30) @Schema(description = "Zona de almacenamiento") String zona,
@@ -32,9 +31,14 @@ public record CrearUbicacionRequest(
     @Schema(description = "Admite reservas de inventario") Boolean permiteReserva,
     @Schema(description = "Puede alojar stock en cuarentena") Boolean permiteCuarentena,
     @Schema(description = "Nodo de la estructura del que cuelga; sus zona, pasillo, estante y nivel se derivan de el. Sin nodo, una ruta en texto busca o crea los nodos") Long nodoId,
-    @jakarta.validation.constraints.Positive @Schema(description = "Contenedores con existencias que admite") Integer maximoContenedores
+    @jakarta.validation.constraints.Positive @Schema(description = "Contenedores con existencias que admite") Integer maximoContenedores,
+    @Schema(description = "Confirma crear los nodos que falten de la ruta en texto") Boolean crearNodos
 ) {
     public CrearUbicacionRequest(Long bodegaId, String codigo, String nombre, String codigoBarras, String tipoUbicacion, String zona, String subzona, String pasillo, String estante, String nivel, String posicion, String tipoZona, String ambiente, BigDecimal anchoCm, BigDecimal altoCm, BigDecimal profundidadCm, BigDecimal volumenMaximoM3, BigDecimal pesoMaximoKg, Boolean permitePicking, Boolean permiteReserva, Boolean permiteCuarentena, Long nodoId) {
-        this(bodegaId, codigo, nombre, codigoBarras, tipoUbicacion, zona, subzona, pasillo, estante, nivel, posicion, tipoZona, ambiente, anchoCm, altoCm, profundidadCm, volumenMaximoM3, pesoMaximoKg, permitePicking, permiteReserva, permiteCuarentena, nodoId, null);
+        this(bodegaId, codigo, nombre, codigoBarras, tipoUbicacion, zona, subzona, pasillo, estante, nivel, posicion, tipoZona, ambiente, anchoCm, altoCm, profundidadCm, volumenMaximoM3, pesoMaximoKg, permitePicking, permiteReserva, permiteCuarentena, nodoId, null, null);
+    }
+
+    public CrearUbicacionRequest(Long bodegaId, String codigo, String nombre, String codigoBarras, String tipoUbicacion, String zona, String subzona, String pasillo, String estante, String nivel, String posicion, String tipoZona, String ambiente, BigDecimal anchoCm, BigDecimal altoCm, BigDecimal profundidadCm, BigDecimal volumenMaximoM3, BigDecimal pesoMaximoKg, Boolean permitePicking, Boolean permiteReserva, Boolean permiteCuarentena, Long nodoId, Integer maximoContenedores) {
+        this(bodegaId, codigo, nombre, codigoBarras, tipoUbicacion, zona, subzona, pasillo, estante, nivel, posicion, tipoZona, ambiente, anchoCm, altoCm, profundidadCm, volumenMaximoM3, pesoMaximoKg, permitePicking, permiteReserva, permiteCuarentena, nodoId, maximoContenedores, null);
     }
 }

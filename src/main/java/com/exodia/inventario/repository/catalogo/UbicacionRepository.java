@@ -11,7 +11,10 @@ import java.util.List;
 import java.util.Optional;
 
 @Repository
-public interface UbicacionRepository extends JpaRepository<Ubicacion, Long> {
+public interface UbicacionRepository extends JpaRepository<Ubicacion, Long>,
+        org.springframework.data.jpa.repository.JpaSpecificationExecutor<Ubicacion> {
+
+    boolean existsByBodegaIdAndCodigo(Long bodegaId, String codigo);
 
     List<Ubicacion> findByBodegaIdAndActivoTrue(Long bodegaId);
 
