@@ -50,6 +50,7 @@ public class SelectorStockVenta {
     private final ReservasDeReferencia reservas;
     private final PoliticaFEFO politicaFEFO;
     private final FiltroVendible filtro;
+    private final OrdenPorZona ordenPorZona;
     private final Rotulos rotulos;
     private final List<PoliticaOrdenSalida> ordenes;
 
@@ -187,6 +188,7 @@ public class SelectorStockVenta {
                     .filter(c -> Boolean.TRUE.equals(c.getEstado().getPermitePicking()))
                     .sorted(orden().orden())
                     .toList();
+            candidatos = ordenPorZona.ordenar(empresaId, candidatos, c -> c, orden().codigo());
             var motivos = new ArrayList<String>();
             var conStock = new ArrayList<PoliticaFEFO.ContenedorConStock>();
             for (Contenedor c : candidatos) {

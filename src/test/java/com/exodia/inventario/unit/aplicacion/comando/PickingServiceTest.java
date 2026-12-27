@@ -75,6 +75,7 @@ class PickingServiceTest {
 
         @Mock private com.exodia.inventario.aplicacion.comando.unidad.LocalizadorUnidad unidades;
     @Mock private com.exodia.inventario.aplicacion.comando.unidad.BloqueoProducto bloqueoProducto;
+    @org.mockito.Spy private com.exodia.inventario.aplicacion.comando.salida.OrdenPorZona ordenPorZona = FiltrosDePrueba.sinZonas();
     @InjectMocks
     private PickingServiceImpl pickingService;
 

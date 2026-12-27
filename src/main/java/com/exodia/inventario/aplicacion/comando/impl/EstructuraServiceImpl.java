@@ -122,7 +122,7 @@ public class EstructuraServiceImpl implements EstructuraService {
                 barras, request.tipoUbicacion(), null, null, null, null, null, request.posicion(),
                 request.tipoZona(), request.ambiente(), request.anchoCm(), request.altoCm(), request.profundidadCm(),
                 request.volumenMaximoM3(), request.pesoMaximoKg(), request.permitePicking(), request.permiteReserva(),
-                request.permiteCuarentena(), nodoId));
+                request.permiteCuarentena(), nodoId, request.maximoContenedores()));
     }
 
     private NodoEstructura nodoActivo(Long empresaId, Long nodoId) {

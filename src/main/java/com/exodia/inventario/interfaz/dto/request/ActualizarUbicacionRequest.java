@@ -27,5 +27,6 @@ public record ActualizarUbicacionRequest(
     @Schema(description = "Admite operaciones de picking") Boolean permitePicking,
     @Schema(description = "Admite reservas de inventario") Boolean permiteReserva,
     @Schema(description = "Puede alojar stock en cuarentena") Boolean permiteCuarentena,
-    @Schema(description = "Mueve la ubicacion a este nodo de la estructura") Long nodoId
+    @Schema(description = "Mueve la ubicacion a este nodo de la estructura") Long nodoId,
+    @jakarta.validation.constraints.Positive @Schema(description = "Contenedores con existencias que admite") Integer maximoContenedores
 ) {}

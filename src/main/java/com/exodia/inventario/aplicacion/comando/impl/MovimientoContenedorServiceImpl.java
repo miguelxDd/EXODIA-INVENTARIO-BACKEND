@@ -1,5 +1,7 @@
 package com.exodia.inventario.aplicacion.comando.impl;
 
+import com.exodia.inventario.aplicacion.comando.ingreso.GuardiaIngreso;
+import com.exodia.inventario.aplicacion.comando.ingreso.Ingreso;
 import com.exodia.inventario.aplicacion.comando.MovimientoContenedorService;
 import com.exodia.inventario.aplicacion.comando.OperacionService;
 import com.exodia.inventario.aplicacion.consulta.StockQueryService;
@@ -39,6 +41,7 @@ public class MovimientoContenedorServiceImpl implements MovimientoContenedorServ
     private final StockQueryService stockQueryService;
     private final OperacionService operacionService;
     private final ApplicationEventPublisher eventPublisher;
+    private final GuardiaIngreso guardia;
 
     @Override
     @Transactional
@@ -120,6 +123,8 @@ public class MovimientoContenedorServiceImpl implements MovimientoContenedorServ
                     "No se puede mover el contenedor %s porque tiene %s unidades reservadas activas",
                     contenedor.getCodigoBarras(), cantidadReservada.toPlainString()));
         }
+
+        guardia.exigir(new Ingreso(contenedor, contenedor.getUbicacion(), ubicacionDestino, comentarios));
 
         String comentarioBase = comentarios != null && !comentarios.isBlank()
                 ? comentarios

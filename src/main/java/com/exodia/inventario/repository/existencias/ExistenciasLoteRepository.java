@@ -1,5 +1,6 @@
 package com.exodia.inventario.repository.existencias;
 
+import com.exodia.inventario.domain.politica.almacen.PoliticaZonas;
 import com.exodia.inventario.repository.projection.ExistenciaLote;
 import com.exodia.inventario.repository.projection.FiltroPorLote;
 import com.exodia.inventario.repository.projection.TotalExistenciaLote;
@@ -17,6 +18,7 @@ import java.util.List;
 public class ExistenciasLoteRepository {
 
     private final NamedParameterJdbcTemplate jdbc;
+    private final PoliticaZonas zonas;
 
     public List<ExistenciaLote> buscar(Long empresaId, FiltroPorLote filtro, LocalDate hoy, int limite, long salto) {
         var parametros = parametros(empresaId, filtro, hoy).addValue("limite", limite).addValue("salto", salto);
@@ -79,9 +81,10 @@ public class ExistenciasLoteRepository {
                 """.formatted(grupos);
     }
 
-    private static MapSqlParameterSource parametros(Long empresaId, FiltroPorLote filtro, LocalDate hoy) {
+    private MapSqlParameterSource parametros(Long empresaId, FiltroPorLote filtro, LocalDate hoy) {
         return new MapSqlParameterSource("empresaId", empresaId)
                 .addValue("hoy", hoy)
+                .addValue("zonasSinDespacho", zonas.sinDespacho().stream().map(Enum::name).toList())
                 .addValue("limiteAviso", hoy.plusDays(filtro.diasAviso()))
                 .addValue("loteIds", filtro.loteIds())
                 .addValue("productoId", filtro.productoId())

@@ -1,5 +1,6 @@
 package com.exodia.inventario.repository.existencias;
 
+import com.exodia.inventario.domain.politica.almacen.PoliticaZonas;
 import com.exodia.inventario.repository.projection.ContenedorExistencia;
 import com.exodia.inventario.repository.projection.GrupoExistencia;
 import com.exodia.inventario.repository.projection.MovimientoExistencia;
@@ -25,12 +26,14 @@ public class ExistenciasRepository {
             cont AS (
                 SELECT c.id, c.codigo_barras, c.producto_id, c.unidad_id, c.bodega_id, c.ubicacion_id, c.lote_id,
                        c.numero_lote, c.fecha_vencimiento, c.creado_en, c.precio_unitario, c.sscc, ec.codigo AS estado,
-                       (ec.permite_picking AND (l.id IS NULL OR l.estado = 'ACTIVO')
+                       (ec.permite_picking AND (u.tipo_zona IS NULL OR u.tipo_zona NOT IN (:zonasSinDespacho))
+                        AND (l.id IS NULL OR l.estado = 'ACTIVO')
                         AND (c.fecha_vencimiento IS NULL OR c.fecha_vencimiento >= :hoy)) AS vendible,
                        COALESCE(k.saldo, 0) AS saldo, COALESCE(r.reservado, 0) AS reservado
                 FROM inv_contenedores c
                 JOIN inv_estados_contenedor ec ON ec.id = c.estado_id
                 LEFT JOIN inv_lotes l ON l.id = c.lote_id
+                LEFT JOIN inv_ubicaciones u ON u.id = c.ubicacion_id
                 LEFT JOIN LATERAL (SELECT SUM(o.cantidad) AS saldo FROM inv_operaciones o
                                    WHERE o.contenedor_id = c.id AND o.activo) k ON true
                 LEFT JOIN LATERAL (SELECT SUM(cantidad_reservada - cantidad_cumplida) AS reservado FROM inv_reservas
@@ -68,11 +71,13 @@ public class ExistenciasRepository {
             """;
 
     private final NamedParameterJdbcTemplate jdbc;
+    private final PoliticaZonas zonas;
 
-    private static MapSqlParameterSource parametros(Long empresaId, FiltroExistencias filtro) {
+    private MapSqlParameterSource parametros(Long empresaId, FiltroExistencias filtro) {
         return new MapSqlParameterSource("empresaId", empresaId)
                 .addValue("alcanceId", filtro.alcanceId())
-                .addValue("hoy", LocalDate.now());
+                .addValue("hoy", LocalDate.now())
+                .addValue("zonasSinDespacho", zonas.sinDespacho().stream().map(Enum::name).toList());
     }
 
     private static String existencias(FiltroExistencias filtro) {

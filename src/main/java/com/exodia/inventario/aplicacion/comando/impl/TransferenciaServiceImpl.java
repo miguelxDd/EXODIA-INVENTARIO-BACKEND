@@ -1,5 +1,7 @@
 package com.exodia.inventario.aplicacion.comando.impl;
 
+import com.exodia.inventario.aplicacion.comando.ingreso.GuardiaIngreso;
+import com.exodia.inventario.aplicacion.comando.ingreso.Ingreso;
 import com.exodia.inventario.aplicacion.comando.unidad.BloqueoProducto;
 import com.exodia.inventario.aplicacion.comando.salida.FiltroVendible;
 import com.exodia.inventario.infraestructura.integracion.ProductoAdapter;
@@ -87,6 +89,7 @@ public class TransferenciaServiceImpl implements TransferenciaService {
     private final ValidadorEstadoTransferencia validadorEstado;
     private final PoliticaFEFO politicaFEFO;
     private final FiltroVendible filtroVendible;
+    private final GuardiaIngreso guardia;
     private final PoliticaDeduccionStock politicaDeduccionStock;
     private final TransferenciaMapper transferenciaMapper;
     private final ApplicationEventPublisher eventPublisher;
@@ -292,8 +295,11 @@ public class TransferenciaServiceImpl implements TransferenciaService {
             BigDecimal stockRemanente = stockQueryService.obtenerStockContenedor(contenedorOrigen.getId());
             boolean contenedorVacio = stockRemanente.compareTo(BigDecimal.ZERO) <= 0;
 
+            Ubicacion ubicacionOrigen = contenedorOrigen.getUbicacion();
+            String motivo = request.comentarios() != null ? request.comentarios() : transferencia.getComentarios();
             Contenedor contenedorDestino;
             if (contenedorVacio) {
+                guardia.exigir(new Ingreso(contenedorOrigen, ubicacionOrigen, ubicacionDestino, motivo));
                 // Contenedor completamente tomado: moverlo a destino
                 contenedorOrigen.setBodega(transferencia.getBodegaDestino());
                 contenedorOrigen.setUbicacion(ubicacionDestino);
@@ -317,6 +323,7 @@ public class TransferenciaServiceImpl implements TransferenciaService {
                         .fechaVencimiento(contenedorOrigen.getFechaVencimiento())
                         .estado(estadoDisponible)
                         .build();
+                guardia.exigir(new Ingreso(contenedorDestino, ubicacionOrigen, ubicacionDestino, motivo));
                 asignadorSscc.asignar(contenedorDestino);
                 contenedorDestino = contenedorRepository.save(contenedorDestino);
             }
@@ -513,6 +520,8 @@ public class TransferenciaServiceImpl implements TransferenciaService {
                             "Contenedor", asignacion.contenedorId()));
 
             // Validar stock disponible con lock adquirido
+            guardia.exigir(new Ingreso(contenedor, contenedor.getUbicacion(), null, transferencia.getComentarios()));
+
             BigDecimal stockDisponible = stockQueryService.obtenerStockDisponible(
                     contenedor.getId());
 

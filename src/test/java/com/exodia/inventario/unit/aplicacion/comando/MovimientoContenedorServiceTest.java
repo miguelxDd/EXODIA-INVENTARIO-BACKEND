@@ -49,6 +49,7 @@ class MovimientoContenedorServiceTest {
     @Mock private OperacionService operacionService;
     @Mock private ApplicationEventPublisher eventPublisher;
 
+    @Mock private com.exodia.inventario.aplicacion.comando.ingreso.GuardiaIngreso guardia;
     @InjectMocks
     private MovimientoContenedorServiceImpl movimientoContenedorService;
 

@@ -16,4 +16,17 @@ final class FiltrosDePrueba {
                 new PoliticaLoteVendiblePorDefecto(),
                 new com.exodia.inventario.domain.politica.PoliticaUbicacionDespachablePorDefecto());
     }
+
+    static com.exodia.inventario.aplicacion.comando.salida.OrdenPorZona sinZonas() {
+        return new com.exodia.inventario.aplicacion.comando.salida.OrdenPorZona(
+                mock(com.exodia.inventario.aplicacion.comando.almacen.CatalogoTiposAlmacen.class),
+                new com.exodia.inventario.domain.politica.almacen.MatrizZonas()) {
+            @Override
+            public <T> java.util.List<T> ordenar(Long empresaId, java.util.List<T> enOrden,
+                    java.util.function.Function<T, com.exodia.inventario.domain.modelo.contenedor.Contenedor> contenedor,
+                    String politicaSalida) {
+                return enOrden;
+            }
+        };
+    }
 }

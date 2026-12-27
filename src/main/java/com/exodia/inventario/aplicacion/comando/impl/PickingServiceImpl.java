@@ -73,6 +73,7 @@ public class PickingServiceImpl implements PickingService {
     private final PickingMapper pickingMapper;
     private final ApplicationEventPublisher eventPublisher;
     private final FiltroVendible filtroVendible;
+    private final com.exodia.inventario.aplicacion.comando.salida.OrdenPorZona ordenPorZona;
     private final ReservasDeReferencia reservas;
     private final com.exodia.inventario.aplicacion.comando.costeo.CosteoService costeo;
 
@@ -272,7 +273,8 @@ public class PickingServiceImpl implements PickingService {
         List<ContenedorStockProjection> disponibles = disponibles(politica, empresaId, linea, bodegaId);
 
         List<PoliticaFEFO.ContenedorConStock> contenedoresConStock = new ArrayList<>(
-                filtroVendible.filtrar(empresaId, disponibles).stream()
+                ordenPorZona.ordenar(empresaId, filtroVendible.filtrar(empresaId, disponibles),
+                                d -> contenedorRepository.findById(d.getContenedorId()).orElseThrow(), politica).stream()
                         .map(p -> new PoliticaFEFO.ContenedorConStock(p.getContenedorId(), p.getFechaVencimiento(), null,
                                 p.getCantidadDisponible().add(libro.pendienteEn(p.getContenedorId()))))
                         .toList());
@@ -282,10 +284,9 @@ public class PickingServiceImpl implements PickingService {
             agregarReservadosPorCompleto(contenedoresConStock, libro, empresaId, linea, bodegaId);
             asignaciones = libro.asignar(contenedoresConStock, linea.getCantidadSolicitada(), politicaFEFO);
         } else {
-            // FIFO: respetar orden del query (creado_en ASC). FEFO: reordenar por vencimiento.
-            asignaciones = "FIFO".equals(politica)
-                    ? politicaFEFO.seleccionarContenedoresEnOrden(contenedoresConStock, linea.getCantidadSolicitada())
-                    : politicaFEFO.seleccionarContenedores(contenedoresConStock, linea.getCantidadSolicitada());
+            // El orden ya viene de la consulta (FEFO o FIFO) y de la preferencia de zona.
+            asignaciones = politicaFEFO.seleccionarContenedoresEnOrden(contenedoresConStock,
+                    linea.getCantidadSolicitada());
         }
 
         BigDecimal totalAsignado = asignaciones.stream()

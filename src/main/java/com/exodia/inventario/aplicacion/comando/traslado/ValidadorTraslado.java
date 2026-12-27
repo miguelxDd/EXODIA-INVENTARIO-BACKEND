@@ -1,5 +1,7 @@
 package com.exodia.inventario.aplicacion.comando.traslado;
 
+import com.exodia.inventario.aplicacion.comando.ingreso.GuardiaIngreso;
+import com.exodia.inventario.aplicacion.comando.ingreso.Ingreso;
 import com.exodia.inventario.aplicacion.consulta.StockQueryService;
 import com.exodia.inventario.domain.enums.TipoTransferencia;
 import com.exodia.inventario.domain.modelo.contenedor.Contenedor;
@@ -25,6 +27,7 @@ public class ValidadorTraslado {
     private final ContenedorRepository contenedores;
     private final StockQueryService stock;
     private final PoliticaDeduccionStock politicaDeduccion;
+    private final GuardiaIngreso guardia;
 
     public void exigirContenedores(Transferencia transferencia) {
         if (transferencia.getTipoTransferencia() != TipoTransferencia.POR_CONTENEDOR) {
@@ -33,6 +36,7 @@ public class ValidadorTraslado {
         Map<Long, BigDecimal> pedido = new HashMap<>();
         for (TransferenciaLinea linea : transferencia.getLineas()) {
             Contenedor contenedor = contenedor(transferencia, linea);
+            guardia.exigir(new Ingreso(contenedor, contenedor.getUbicacion(), null, transferencia.getComentarios()));
             BigDecimal total = pedido.merge(contenedor.getId(), linea.getCantidadSolicitada(), BigDecimal::add);
             BigDecimal disponible = stock.obtenerStockDisponible(contenedor.getId());
             if (!politicaDeduccion.evaluar(contenedor.getEstado().getCodigo(), disponible, total).valido()) {

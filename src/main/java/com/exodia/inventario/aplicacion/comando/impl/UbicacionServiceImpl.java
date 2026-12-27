@@ -33,6 +33,7 @@ public class UbicacionServiceImpl implements UbicacionService {
     private final UbicacionNodoAsignador asignador;
     private final VerificadorCodigoLibre verificador;
     private final VerificadorUso<Ubicacion> usoUbicacion;
+    private final com.exodia.inventario.aplicacion.comando.almacen.CambioDeZona cambioDeZona;
     private final com.exodia.inventario.aplicacion.comando.almacen.CatalogoTiposAlmacen catalogo;
 
     @Override
@@ -76,6 +77,7 @@ public class UbicacionServiceImpl implements UbicacionService {
                 .permitePicking(request.permitePicking() != null ? request.permitePicking() : true)
                 .permiteReserva(request.permiteReserva() != null ? request.permiteReserva() : true)
                 .permiteCuarentena(request.permiteCuarentena() != null ? request.permiteCuarentena() : false)
+                .maximoContenedores(request.maximoContenedores())
                 .build();
 
         verificador.exigirQueNoSeaDeNodo(empresaId, ubicacion.getCodigo());
@@ -131,7 +133,10 @@ public class UbicacionServiceImpl implements UbicacionService {
         if (request.posicion() != null) ubicacion.setPosicion(request.posicion());
         if (request.tipoZona() != null) {
             TipoZona zona = TipoZona.valueOf(request.tipoZona());
-            if (zona != ubicacion.getTipoZona()) catalogo.exigirDisponible(empresaId, zona);
+            if (zona != ubicacion.getTipoZona()) {
+                catalogo.exigirDisponible(empresaId, zona);
+                cambioDeZona.exigirPosible(ubicacion, zona);
+            }
             ubicacion.setTipoZona(zona);
         }
         if (request.ambiente() != null) ubicacion.setAmbiente(request.ambiente());
@@ -141,7 +146,11 @@ public class UbicacionServiceImpl implements UbicacionService {
         if (request.volumenMaximoM3() != null) ubicacion.setVolumenMaximoM3(request.volumenMaximoM3());
         if (request.pesoMaximoKg() != null) ubicacion.setPesoMaximoKg(request.pesoMaximoKg());
         if (request.permitePicking() != null) ubicacion.setPermitePicking(request.permitePicking());
-        if (request.permiteReserva() != null) ubicacion.setPermiteReserva(request.permiteReserva());
+        if (request.permiteReserva() != null) {
+            if (!request.permiteReserva()) cambioDeZona.exigirSinReservas(ubicacion);
+            ubicacion.setPermiteReserva(request.permiteReserva());
+        }
+        if (request.maximoContenedores() != null) ubicacion.setMaximoContenedores(request.maximoContenedores());
         if (request.permiteCuarentena() != null) ubicacion.setPermiteCuarentena(request.permiteCuarentena());
 
         verificador.exigirQueNoSeaDeNodo(empresaId, request.codigoBarras());

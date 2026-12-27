@@ -22,5 +22,6 @@ public record CrearUbicacionEnNodoRequest(
         @DecimalMin("0.0") @Schema(description = "Peso maximo en kg") BigDecimal pesoMaximoKg,
         @Schema(description = "Admite picking") Boolean permitePicking,
         @Schema(description = "Admite reservas") Boolean permiteReserva,
-        @Schema(description = "Admite cuarentena") Boolean permiteCuarentena
+        @Schema(description = "Admite cuarentena") Boolean permiteCuarentena,
+    @jakarta.validation.constraints.Positive @Schema(description = "Contenedores con existencias que admite") Integer maximoContenedores
 ) {}

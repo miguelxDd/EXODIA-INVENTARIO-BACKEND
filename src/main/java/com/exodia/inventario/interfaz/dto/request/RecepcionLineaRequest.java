@@ -12,7 +12,7 @@ import java.time.LocalDate;
 public record RecepcionLineaRequest(
     @NotNull @Schema(description = "ID del producto") Long productoId,
     @NotNull @Schema(description = "ID de la unidad") Long unidadId,
-    @NotNull @Schema(description = "ID de la ubicacion destino") Long ubicacionId,
+    @Schema(description = "ID de la ubicacion destino; vacio usa la de recibo de la bodega") Long ubicacionId,
     @NotNull @Positive @Schema(description = "Cantidad a recibir") BigDecimal cantidad,
     @Schema(description = "Cantidad de merma detectada en recepcion") @Positive BigDecimal cantidadMerma,
     @Schema(description = "Precio unitario") BigDecimal precioUnitario,

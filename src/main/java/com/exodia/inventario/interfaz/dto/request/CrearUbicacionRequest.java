@@ -31,5 +31,10 @@ public record CrearUbicacionRequest(
     @Schema(description = "Admite operaciones de picking") Boolean permitePicking,
     @Schema(description = "Admite reservas de inventario") Boolean permiteReserva,
     @Schema(description = "Puede alojar stock en cuarentena") Boolean permiteCuarentena,
-    @Schema(description = "Nodo de la estructura del que cuelga; sus zona, pasillo, estante y nivel se derivan de el. Sin nodo, una ruta en texto busca o crea los nodos") Long nodoId
-) {}
+    @Schema(description = "Nodo de la estructura del que cuelga; sus zona, pasillo, estante y nivel se derivan de el. Sin nodo, una ruta en texto busca o crea los nodos") Long nodoId,
+    @jakarta.validation.constraints.Positive @Schema(description = "Contenedores con existencias que admite") Integer maximoContenedores
+) {
+    public CrearUbicacionRequest(Long bodegaId, String codigo, String nombre, String codigoBarras, String tipoUbicacion, String zona, String subzona, String pasillo, String estante, String nivel, String posicion, String tipoZona, String ambiente, BigDecimal anchoCm, BigDecimal altoCm, BigDecimal profundidadCm, BigDecimal volumenMaximoM3, BigDecimal pesoMaximoKg, Boolean permitePicking, Boolean permiteReserva, Boolean permiteCuarentena, Long nodoId) {
+        this(bodegaId, codigo, nombre, codigoBarras, tipoUbicacion, zona, subzona, pasillo, estante, nivel, posicion, tipoZona, ambiente, anchoCm, altoCm, profundidadCm, volumenMaximoM3, pesoMaximoKg, permitePicking, permiteReserva, permiteCuarentena, nodoId, null);
+    }
+}

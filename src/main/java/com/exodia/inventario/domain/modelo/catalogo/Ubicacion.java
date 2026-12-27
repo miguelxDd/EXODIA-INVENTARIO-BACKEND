@@ -101,6 +101,9 @@ public class Ubicacion extends EntidadAuditable {
     @Column(name = "peso_maximo_kg", precision = 12, scale = 2)
     private BigDecimal pesoMaximoKg;
 
+    @Column(name = "maximo_contenedores")
+    private Integer maximoContenedores;
+
     // --- Permisos operativos ---
 
     @Column(name = "permite_picking", nullable = false)

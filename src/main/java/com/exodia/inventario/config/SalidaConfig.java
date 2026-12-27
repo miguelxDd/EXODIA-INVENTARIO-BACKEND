@@ -1,5 +1,8 @@
 package com.exodia.inventario.config;
 
+import com.exodia.inventario.domain.politica.PoliticaUbicacionReservable;
+import com.exodia.inventario.domain.politica.PoliticaUbicacionReservablePorDefecto;
+import com.exodia.inventario.domain.politica.almacen.PoliticaZonas;
 import com.exodia.inventario.domain.politica.OrdenSalidaFefo;
 import com.exodia.inventario.domain.politica.OrdenSalidaFifo;
 import com.exodia.inventario.domain.politica.PoliticaLoteVendible;
@@ -26,8 +29,14 @@ public class SalidaConfig {
 
     @Bean
     @ConditionalOnMissingBean
-    public PoliticaUbicacionDespachable politicaUbicacionDespachable() {
-        return new PoliticaUbicacionDespachablePorDefecto();
+    public PoliticaUbicacionDespachable politicaUbicacionDespachable(PoliticaZonas zonas) {
+        return new PoliticaUbicacionDespachablePorDefecto(zonas);
+    }
+
+    @Bean
+    @ConditionalOnMissingBean
+    public PoliticaUbicacionReservable politicaUbicacionReservable(PoliticaZonas zonas) {
+        return new PoliticaUbicacionReservablePorDefecto(zonas);
     }
 
     @Bean

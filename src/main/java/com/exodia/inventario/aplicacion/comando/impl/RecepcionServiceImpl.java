@@ -1,5 +1,9 @@
 package com.exodia.inventario.aplicacion.comando.impl;
 
+import com.exodia.inventario.aplicacion.comando.ingreso.GuardiaIngreso;
+import com.exodia.inventario.aplicacion.comando.ingreso.Ingreso;
+import com.exodia.inventario.aplicacion.comando.almacen.UbicacionesDeBodega;
+import com.exodia.inventario.domain.enums.UbicacionPorDefecto;
 import com.exodia.inventario.aplicacion.comando.unidad.BloqueoProducto;
 import com.exodia.inventario.aplicacion.comando.BarcodeService;
 import com.exodia.inventario.aplicacion.comando.LoteService;
@@ -91,6 +95,8 @@ public class RecepcionServiceImpl implements RecepcionService {
     private final ClasificadorOrigenCosto clasificador;
     private final VerificadorCodigoLibre codigos;
     private final ConfiguracionEmpresaService configuracionEmpresa;
+    private final UbicacionesDeBodega ubicacionesDeBodega;
+    private final GuardiaIngreso guardia;
 
     @Override
     @Transactional
@@ -214,9 +220,7 @@ public class RecepcionServiceImpl implements RecepcionService {
                 .filter(u -> Boolean.TRUE.equals(u.getActivo()))
                 .orElseThrow(() -> new EntidadNoEncontradaException("Unidad", lineaReq.unidadId()));
 
-        Ubicacion ubicacion = ubicacionRepository.findById(lineaReq.ubicacionId())
-                .filter(u -> u.getBodega().getId().equals(bodega.getId()))
-                .orElseThrow(() -> new EntidadNoEncontradaException("Ubicacion", lineaReq.ubicacionId()));
+        Ubicacion ubicacion = destinoDe(bodega, lineaReq.ubicacionId());
 
         Long proveedorId = lineaReq.proveedorId() != null ? lineaReq.proveedorId() : preparacion.proveedorId();
         BigDecimal precioUnitario = lineaReq.precioUnitario() != null
@@ -300,10 +304,10 @@ public class RecepcionServiceImpl implements RecepcionService {
                         "Contenedor %s tiene unidad %d, no coincide con unidad %d",
                         lineaReq.codigoBarras(), contenedor.getUnidad().getId(), lineaReq.unidadId()));
             }
-            if (!contenedor.getUbicacion().getId().equals(lineaReq.ubicacionId())) {
+            if (!contenedor.getUbicacion().getId().equals(ubicacion.getId())) {
                 throw new OperacionInvalidaException(String.format(
                         "Contenedor %s esta en ubicacion %d, no coincide con ubicacion %d",
-                        lineaReq.codigoBarras(), contenedor.getUbicacion().getId(), lineaReq.ubicacionId()));
+                        lineaReq.codigoBarras(), contenedor.getUbicacion().getId(), ubicacion.getId()));
             }
             // Validar metadatos adicionales del contenedor (usar proveedorId resuelto, no solo linea)
             if (proveedorId != null && contenedor.getProveedorId() != null
@@ -334,6 +338,7 @@ public class RecepcionServiceImpl implements RecepcionService {
                         lineaReq.codigoBarras(), contenedor.getFechaVencimiento(), lineaReq.fechaVencimiento()));
             }
 
+            guardia.exigir(new Ingreso(contenedor, null, ubicacion, recepcion.getComentarios()));
             barcodeGenerado = false;
             barcodeReutilizado = true;
         } else {
@@ -359,6 +364,7 @@ public class RecepcionServiceImpl implements RecepcionService {
                     .infoGarantia(lineaReq.infoGarantia())
                     .estado(estadoDisponible)
                     .build();
+            guardia.exigir(new Ingreso(contenedor, null, ubicacion, recepcion.getComentarios()));
             asignadorSscc.asignar(contenedor);
             contenedor = contenedorRepository.save(contenedor);
             barcodeGenerado = !codigoNuevo;
@@ -408,6 +414,20 @@ public class RecepcionServiceImpl implements RecepcionService {
                 .barcodeReutilizado(barcodeReutilizado)
                 .operacion(operacion)
                 .build();
+    }
+
+    private Ubicacion destinoDe(Bodega bodega, Long ubicacionId) {
+        if (ubicacionId == null) {
+            Ubicacion recibo = ubicacionesDeBodega.elegir(bodega.getId(), UbicacionPorDefecto.RECIBO).efectiva();
+            if (recibo == null) {
+                throw new OperacionInvalidaException("La bodega " + bodega.getCodigo()
+                        + " no tiene ubicación de recibo: indica ubicacionId");
+            }
+            return recibo;
+        }
+        return ubicacionRepository.findById(ubicacionId)
+                .filter(u -> u.getBodega().getId().equals(bodega.getId()))
+                .orElseThrow(() -> new EntidadNoEncontradaException("Ubicacion", ubicacionId));
     }
 
     private String validarCodigoPropio(Long empresaId, String codigo) {

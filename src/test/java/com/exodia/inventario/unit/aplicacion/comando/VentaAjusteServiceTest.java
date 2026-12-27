@@ -100,7 +100,7 @@ class VentaAjusteServiceTest {
                 new com.exodia.inventario.aplicacion.comando.salida.SelectorStockVenta(stockQueryService,
                         contenedorRepository, loteRepository,
                         new com.exodia.inventario.aplicacion.comando.salida.ReservasDeReferencia(reservaRepository),
-                        politicaFEFO, FiltrosDePrueba.vendible(), rotulos,
+                        politicaFEFO, FiltrosDePrueba.vendible(), FiltrosDePrueba.sinZonas(), rotulos,
                         List.of(new com.exodia.inventario.domain.politica.OrdenSalidaFefo())));
         empresa = Empresa.builder().codigo("EMP1").nombre("Empresa").build();
         empresa.setId(1L);

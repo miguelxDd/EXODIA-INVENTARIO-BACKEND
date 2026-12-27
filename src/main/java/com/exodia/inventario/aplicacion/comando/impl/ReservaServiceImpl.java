@@ -37,6 +37,7 @@ public class ReservaServiceImpl implements ReservaService {
     private final ConfiguracionEmpresaService configuracionEmpresaService;
     private final PoliticaReserva politicaReserva;
     private final ReservaMapper reservaMapper;
+    private final com.exodia.inventario.domain.politica.PoliticaUbicacionReservable reservables;
 
     @Override
     @Transactional
@@ -45,6 +46,11 @@ public class ReservaServiceImpl implements ReservaService {
         Contenedor contenedor = contenedorRepository.findByIdForUpdate(request.contenedorId())
                 .filter(c -> c.getEmpresa().getId().equals(empresaId))
                 .orElseThrow(() -> new EntidadNoEncontradaException("Contenedor", request.contenedorId()));
+
+        reservables.impedimento(contenedor.getUbicacion()).ifPresent(motivo -> {
+            throw new com.exodia.inventario.exception.UbicacionNoAdmiteException("El contenedor "
+                    + contenedor.getCodigoBarras() + " no se puede reservar: " + motivo);
+        });
 
         BigDecimal stockDisponible = stockQueryService.obtenerStockDisponible(contenedor.getId());
 
