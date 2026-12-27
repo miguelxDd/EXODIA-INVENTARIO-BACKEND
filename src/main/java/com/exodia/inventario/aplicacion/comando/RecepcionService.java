@@ -39,5 +39,6 @@ public interface RecepcionService {
      * @param pageable  paginacion
      * @return pagina de recepciones
      */
-    Page<RecepcionResponse> listarPorEmpresa(Long empresaId, Pageable pageable);
+    Page<RecepcionResponse> listarPorEmpresa(Long empresaId,
+            com.exodia.inventario.interfaz.dto.request.FiltroDocumentoRequest filtro, Pageable pageable);
 }

@@ -12,7 +12,8 @@ import java.time.OffsetDateTime;
 import java.util.List;
 
 @Repository
-public interface ReservaRepository extends JpaRepository<Reserva, Long> {
+public interface ReservaRepository extends JpaRepository<Reserva, Long>,
+        org.springframework.data.jpa.repository.JpaSpecificationExecutor<Reserva> {
 
     List<Reserva> findByEmpresaIdAndTipoReferenciaAndReferenciaIdAndEstadoIn(
             Long empresaId, TipoReferencia tipoReferencia, Long referenciaId, List<String> estados);

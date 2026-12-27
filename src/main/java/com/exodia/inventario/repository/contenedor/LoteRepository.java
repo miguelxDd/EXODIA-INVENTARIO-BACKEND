@@ -12,7 +12,8 @@ import java.util.List;
 import java.util.Optional;
 
 @Repository
-public interface LoteRepository extends JpaRepository<Lote, Long> {
+public interface LoteRepository extends JpaRepository<Lote, Long>,
+        org.springframework.data.jpa.repository.JpaSpecificationExecutor<Lote> {
 
     Optional<Lote> findByIdAndEmpresaId(Long id, Long empresaId);
 

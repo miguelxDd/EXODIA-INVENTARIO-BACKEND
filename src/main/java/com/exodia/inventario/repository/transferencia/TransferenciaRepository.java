@@ -12,7 +12,8 @@ import org.springframework.stereotype.Repository;
 import java.util.Optional;
 
 @Repository
-public interface TransferenciaRepository extends JpaRepository<Transferencia, Long> {
+public interface TransferenciaRepository extends JpaRepository<Transferencia, Long>,
+        org.springframework.data.jpa.repository.JpaSpecificationExecutor<Transferencia> {
 
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("SELECT t FROM Transferencia t WHERE t.id = :id AND t.empresa.id = :empresaId")
@@ -26,8 +27,6 @@ public interface TransferenciaRepository extends JpaRepository<Transferencia, Lo
             """)
     long contarOtrosTransitos(@Param("contenedorId") Long contenedorId,
                               @Param("transferenciaId") Long transferenciaId);
-
-    Page<Transferencia> findByEmpresaIdOrderByCreadoEnDesc(Long empresaId, Pageable pageable);
 
     Optional<Transferencia> findByEmpresaIdAndNumeroTransferencia(Long empresaId, String numeroTransferencia);
 }

@@ -10,5 +10,6 @@ public record TransferenciaContenedorResponse(
     @Schema(description = "ID del contenedor") Long contenedorId,
     @Schema(description = "Codigo de barras") String codigoBarras,
     @Schema(description = "Cantidad asignada") BigDecimal cantidad,
-    @Schema(description = "Fue recibido") Boolean recibido
+    @Schema(description = "Fue recibido") Boolean recibido,
+    @Schema(description = "Cantidad recibida hasta ahora") BigDecimal cantidadRecibida
 ) {}

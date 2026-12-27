@@ -13,7 +13,8 @@ public interface PickingService {
 
     OrdenPickingResponse obtenerPorId(Long empresaId, Long ordenId);
 
-    Page<OrdenPickingResponse> listarPorEmpresa(Long empresaId, Pageable pageable);
+    Page<OrdenPickingResponse> listarPorEmpresa(Long empresaId,
+            com.exodia.inventario.interfaz.dto.request.FiltroDocumentoRequest filtro, Pageable pageable);
 
     OrdenPickingResponse cancelar(Long empresaId, Long ordenId);
 }

@@ -70,18 +70,18 @@ public class LimitesMerma {
         BigDecimal porPorcentaje = porciento(disponible, config.getPorcentajeMerma());
         if (porPorcentaje != null && cantidad.compareTo(porPorcentaje) > 0) {
             throw new OperacionInvalidaException(String.format(
-                    "Merma (%s) excede el porcentaje configurado (%s%% = %s) para config %d",
-                    cantidad, config.getPorcentajeMerma(), porPorcentaje, config.getId()));
+                    "Merma (%s) excede el porcentaje configurado (%s%% = %s)",
+                    cantidad, config.getPorcentajeMerma(), porPorcentaje));
         }
         if (config.getCantidadFijaMerma() != null && cantidad.compareTo(config.getCantidadFijaMerma()) > 0) {
             throw new OperacionInvalidaException(String.format(
-                    "Merma (%s) excede la cantidad fija configurada (%s) para config %d",
-                    cantidad, config.getCantidadFijaMerma(), config.getId()));
+                    "Merma (%s) excede la cantidad fija configurada (%s)",
+                    cantidad, config.getCantidadFijaMerma()));
         }
         if (limite.ultimaEnVentana() != null) {
             throw new OperacionInvalidaException(String.format(
-                    "Ya se registro merma para producto %d dentro de los ultimos %d dias (ultima: %s)",
-                    productoId, config.getFrecuenciaDias(), limite.ultimaEnVentana()));
+                    "Ya se registró una merma de este producto en los últimos %d días (la última: %s)",
+                    config.getFrecuenciaDias(), limite.ultimaEnVentana().toLocalDate()));
         }
         return config;
     }

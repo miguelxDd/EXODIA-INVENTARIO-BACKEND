@@ -11,7 +11,9 @@ public interface MotivoAjusteService {
 
     MotivoAjusteResponse crear(Long empresaId, CrearMotivoAjusteRequest request);
 
-    List<MotivoAjusteResponse> listar(Long empresaId);
+    List<MotivoAjusteResponse> listar(Long empresaId, boolean incluirInactivos);
+
+    com.exodia.inventario.interfaz.dto.response.MotivoAjusteResponse reactivar(Long empresaId, Long id);
 
     MotivoAjusteResponse obtener(Long empresaId, Long id);
 

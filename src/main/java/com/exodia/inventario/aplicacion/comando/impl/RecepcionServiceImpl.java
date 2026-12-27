@@ -1,5 +1,7 @@
 package com.exodia.inventario.aplicacion.comando.impl;
 
+import com.exodia.inventario.repository.FiltrosDocumento;
+import com.exodia.inventario.interfaz.dto.request.FiltroDocumentoRequest;
 import com.exodia.inventario.aplicacion.comando.ingreso.GuardiaIngreso;
 import com.exodia.inventario.aplicacion.comando.ingreso.Ingreso;
 import com.exodia.inventario.aplicacion.comando.almacen.UbicacionesDeBodega;
@@ -69,6 +71,9 @@ import java.util.concurrent.atomic.AtomicInteger;
 @Slf4j
 public class RecepcionServiceImpl implements RecepcionService {
 
+    private static final FiltrosDocumento.Campos CAMPOS = new FiltrosDocumento.Campos(
+            "numeroRecepcion", "creadoEn", r -> r.get("estado"), List.of("bodega"));
+
     private static final OrigenRecepcion SIN_ORIGEN = () -> null;
 
     private final BloqueoProducto bloqueoProducto;
@@ -84,6 +89,7 @@ public class RecepcionServiceImpl implements RecepcionService {
     private final com.exodia.inventario.aplicacion.comando.AsignadorSscc asignadorSscc;
     private final LoteService loteService;
     private final MermaService mermaService;
+    private final com.exodia.inventario.aplicacion.comando.CodigosReservados codigosReservados;
     private final ConfiguracionProductoRepository configuracionProductoRepository;
     private final ProductoAdapter productoAdapter;
     private final List<OrigenRecepcion> origenes;
@@ -203,8 +209,8 @@ public class RecepcionServiceImpl implements RecepcionService {
 
     @Override
     @Transactional(readOnly = true)
-    public Page<RecepcionResponse> listarPorEmpresa(Long empresaId, Pageable pageable) {
-        return recepcionRepository.findByEmpresaIdOrderByCreadoEnDesc(empresaId, pageable)
+    public Page<RecepcionResponse> listarPorEmpresa(Long empresaId, FiltroDocumentoRequest filtro, Pageable pageable) {
+        return recepcionRepository.findAll(FiltrosDocumento.de(empresaId, filtro, CAMPOS), FiltrosDocumento.recientes(pageable))
                 .map(recepcionMapper::toResponse);
     }
 
@@ -237,9 +243,8 @@ public class RecepcionServiceImpl implements RecepcionService {
         }
 
         if (cantidadMerma.compareTo(lineaReq.cantidad()) > 0) {
-            throw new OperacionInvalidaException(String.format(
-                    "La cantidad de merma %s no puede exceder la cantidad recibida %s para producto %d",
-                    cantidadMerma, lineaReq.cantidad(), lineaReq.productoId()));
+            throw new OperacionInvalidaException("La merma " + cantidadMerma.toPlainString() + " supera la cantidad recibida "
+                    + lineaReq.cantidad().toPlainString() + " de " + nombreProducto(empresa.getId(), lineaReq.productoId()));
         }
 
         // Validar requisitos de lote/vencimiento/unidadBase segun ConfiguracionProducto
@@ -248,20 +253,16 @@ public class RecepcionServiceImpl implements RecepcionService {
                 .ifPresent(configProd -> {
                     if (Boolean.TRUE.equals(configProd.getManejaLote())
                             && (lineaReq.numeroLote() == null || lineaReq.numeroLote().isBlank())) {
-                        throw new OperacionInvalidaException(String.format(
-                                "Producto %d requiere numero de lote segun configuracion", lineaReq.productoId()));
+                        throw new OperacionInvalidaException("Falta el número de lote de " + nombreProducto(empresa.getId(), lineaReq.productoId()));
                     }
                     if (Boolean.TRUE.equals(configProd.getManejaVencimiento())
                             && lineaReq.fechaVencimiento() == null) {
-                        throw new OperacionInvalidaException(String.format(
-                                "Producto %d requiere fecha de vencimiento segun configuracion", lineaReq.productoId()));
+                        throw new OperacionInvalidaException("Falta la fecha de vencimiento de " + nombreProducto(empresa.getId(), lineaReq.productoId()));
                     }
                     if (configProd.getUnidadBase() != null
                             && !configProd.getUnidadBase().getId().equals(lineaReq.unidadId())) {
-                        throw new OperacionInvalidaException(String.format(
-                                "Producto %d debe recibirse en unidad base %s (id=%d), se envio unidad %d",
-                                lineaReq.productoId(), configProd.getUnidadBase().getAbreviatura(),
-                                configProd.getUnidadBase().getId(), lineaReq.unidadId()));
+                        throw new OperacionInvalidaException(nombreProducto(empresa.getId(), lineaReq.productoId()) + " debe recibirse en su unidad base, "
+                                + configProd.getUnidadBase().getNombre());
                     }
                 });
 
@@ -278,7 +279,8 @@ public class RecepcionServiceImpl implements RecepcionService {
         boolean barcodeReutilizado;
 
         boolean conCodigo = lineaReq.codigoBarras() != null && !lineaReq.codigoBarras().isBlank();
-        boolean codigoNuevo = Boolean.TRUE.equals(lineaReq.codigoNuevo());
+        boolean preimpreso = conCodigo && codigosReservados.sinUsar(empresa.getId(), lineaReq.codigoBarras());
+        boolean codigoNuevo = preimpreso || Boolean.TRUE.equals(lineaReq.codigoNuevo());
         if (codigoNuevo && !conCodigo) {
             throw new OperacionInvalidaException("codigoNuevo requiere codigoBarras");
         }
@@ -295,26 +297,20 @@ public class RecepcionServiceImpl implements RecepcionService {
 
             // Validar que el contenedor coincide con producto, unidad y ubicacion
             if (!contenedor.getProductoId().equals(lineaReq.productoId())) {
-                throw new OperacionInvalidaException(String.format(
-                        "Contenedor %s pertenece a producto %d, no coincide con producto %d",
-                        lineaReq.codigoBarras(), contenedor.getProductoId(), lineaReq.productoId()));
+                throw new OperacionInvalidaException("El contenedor " + lineaReq.codigoBarras() + " es de otro producto");
             }
             if (!contenedor.getUnidad().getId().equals(lineaReq.unidadId())) {
-                throw new OperacionInvalidaException(String.format(
-                        "Contenedor %s tiene unidad %d, no coincide con unidad %d",
-                        lineaReq.codigoBarras(), contenedor.getUnidad().getId(), lineaReq.unidadId()));
+                throw new OperacionInvalidaException("El contenedor " + lineaReq.codigoBarras() + " está en " + contenedor.getUnidad().getNombre()
+                        + ", no en la unidad indicada");
             }
             if (!contenedor.getUbicacion().getId().equals(ubicacion.getId())) {
-                throw new OperacionInvalidaException(String.format(
-                        "Contenedor %s esta en ubicacion %d, no coincide con ubicacion %d",
-                        lineaReq.codigoBarras(), contenedor.getUbicacion().getId(), ubicacion.getId()));
+                throw new OperacionInvalidaException("El contenedor " + lineaReq.codigoBarras() + " está en la ubicación "
+                        + contenedor.getUbicacion().getCodigo() + ", no en " + ubicacion.getCodigo());
             }
             // Validar metadatos adicionales del contenedor (usar proveedorId resuelto, no solo linea)
             if (proveedorId != null && contenedor.getProveedorId() != null
                     && !contenedor.getProveedorId().equals(proveedorId)) {
-                throw new OperacionInvalidaException(String.format(
-                        "Contenedor %s tiene proveedor %d, no coincide con proveedor %d",
-                        lineaReq.codigoBarras(), contenedor.getProveedorId(), proveedorId));
+                throw new OperacionInvalidaException("El contenedor " + lineaReq.codigoBarras() + " es de otro proveedor");
             }
             if (precioUnitario.compareTo(BigDecimal.ZERO) > 0
                     && contenedor.getPrecioUnitario().compareTo(BigDecimal.ZERO) > 0
@@ -395,8 +391,7 @@ public class RecepcionServiceImpl implements RecepcionService {
                     empresa.getId(),
                     contenedor.getId(),
                     cantidadMerma,
-                    String.format("Recepcion %s, producto %d",
-                            recepcion.getNumeroRecepcion(), lineaReq.productoId()));
+                    "Recepcion " + recepcion.getNumeroRecepcion());
         }
 
         // Crear linea de recepcion
@@ -413,6 +408,7 @@ public class RecepcionServiceImpl implements RecepcionService {
                 .barcodeGenerado(barcodeGenerado)
                 .barcodeReutilizado(barcodeReutilizado)
                 .operacion(operacion)
+                .cantidadMerma(cantidadMerma)
                 .build();
     }
 
@@ -430,12 +426,17 @@ public class RecepcionServiceImpl implements RecepcionService {
                 .orElseThrow(() -> new EntidadNoEncontradaException("Ubicacion", ubicacionId));
     }
 
+    private String nombreProducto(Long empresaId, Long productoId) {
+        var ficha = productoAdapter.describir(empresaId, java.util.Set.of(productoId)).get(productoId);
+        return ficha == null ? "el producto" : ficha.sku() + " · " + ficha.nombre();
+    }
+
     private String validarCodigoPropio(Long empresaId, String codigo) {
         String prefijo = configuracionEmpresa.obtenerEntidadOCrear(empresaId).getBarcodePrefijo();
         if (!codigo.matches("[\\x21-\\x7E]{1,100}")) {
             throw new OperacionInvalidaException("El codigo de barras solo admite caracteres imprimibles sin espacios");
         }
-        if (codigo.startsWith(prefijo)) {
+        if (codigo.startsWith(prefijo) && !codigosReservados.sinUsar(empresaId, codigo)) {
             throw new OperacionInvalidaException("El prefijo " + prefijo + " queda reservado a los codigos generados");
         }
         codigos.exigirLibreParaContenedor(empresaId, codigo);

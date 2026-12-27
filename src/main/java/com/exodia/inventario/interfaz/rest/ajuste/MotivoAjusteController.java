@@ -48,10 +48,11 @@ public class MotivoAjusteController {
     }
 
     @GetMapping
-    @Operation(summary = "Listar motivos activos")
+    @Operation(summary = "Listar motivos", description = "Activos; con incluirInactivos tambien los desactivados")
     @ApiResponses(@io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Motivos"))
-    public ResponseEntity<ApiResponse<List<MotivoAjusteResponse>>> listar(@EmpresaActual Long empresaId) {
-        return ResponseEntity.ok(ApiResponse.exitoso(motivos.listar(empresaId)));
+    public ResponseEntity<ApiResponse<List<MotivoAjusteResponse>>> listar(@EmpresaActual Long empresaId,
+            @org.springframework.web.bind.annotation.RequestParam(defaultValue = "false") boolean incluirInactivos) {
+        return ResponseEntity.ok(ApiResponse.exitoso(motivos.listar(empresaId, incluirInactivos)));
     }
 
     @GetMapping("/{id}")
@@ -75,6 +76,17 @@ public class MotivoAjusteController {
             @EmpresaActual Long empresaId, @PathVariable Long id,
             @Valid @RequestBody ActualizarMotivoAjusteRequest request) {
         return ResponseEntity.ok(ApiResponse.exitoso(motivos.actualizar(empresaId, id, request), "Motivo actualizado"));
+    }
+
+    @PatchMapping("/{id}/reactivar")
+    @Operation(summary = "Reactivar motivo")
+    @ApiResponses({
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Reactivado"),
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "404", description = "No encontrado")
+    })
+    public ResponseEntity<ApiResponse<MotivoAjusteResponse>> reactivar(
+            @EmpresaActual Long empresaId, @PathVariable Long id) {
+        return ResponseEntity.ok(ApiResponse.exitoso(motivos.reactivar(empresaId, id), "Motivo reactivado"));
     }
 
     @DeleteMapping("/{id}/desactivar")

@@ -1,5 +1,7 @@
 package com.exodia.inventario.interfaz.rest.picking;
 
+import com.exodia.inventario.interfaz.dto.request.FiltroDocumentoRequest;
+import org.springdoc.core.annotations.ParameterObject;
 import com.exodia.inventario.aplicacion.comando.RespaldoService;
 import com.exodia.inventario.domain.enums.ReferenciaRespaldo;
 import com.exodia.inventario.interfaz.dto.request.RespaldoRequest;
@@ -113,10 +115,11 @@ public class OrdenPickingController {
     })
     public ResponseEntity<ApiResponse<PaginaResponse<OrdenPickingResponse>>> listarPorEmpresa(
             @EmpresaActual Long empresaId,
+            @ParameterObject FiltroDocumentoRequest filtro,
             @RequestParam(defaultValue = "0") int pagina,
             @RequestParam(defaultValue = "" + TAMANIO_PAGINA_DEFAULT) int tamanio) {
         Pageable pageable = PageRequest.of(pagina, Math.min(tamanio, MAX_RESULTADOS_PAGINA));
-        Page<OrdenPickingResponse> page = pickingService.listarPorEmpresa(empresaId, pageable);
+        Page<OrdenPickingResponse> page = pickingService.listarPorEmpresa(empresaId, filtro, pageable);
         return ResponseEntity.ok(ApiResponse.exitoso(PaginaResponse.de(page)));
     }
 

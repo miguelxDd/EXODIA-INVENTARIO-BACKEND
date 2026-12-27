@@ -22,5 +22,6 @@ public record RecepcionLineaResponse(
     @Schema(description = "Numero de serie") String numeroSerie,
     @Schema(description = "Marca") Long marcaId,
     @Schema(description = "Origen") Long origenId,
-    @Schema(description = "Garantia") String infoGarantia
+    @Schema(description = "Garantia") String infoGarantia,
+    @Schema(description = "Merma registrada al recibir, en la unidad de la linea") BigDecimal cantidadMerma
 ) {}

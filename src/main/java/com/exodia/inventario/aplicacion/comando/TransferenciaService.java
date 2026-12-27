@@ -34,7 +34,8 @@ public interface TransferenciaService {
     /**
      * Lista transferencias por empresa, paginado.
      */
-    Page<TransferenciaResponse> listarPorEmpresa(Long empresaId, Pageable pageable);
+    Page<TransferenciaResponse> listarPorEmpresa(Long empresaId,
+            com.exodia.inventario.interfaz.dto.request.FiltroDocumentoRequest filtro, Pageable pageable);
 
     /**
      * BORRADOR -> CONFIRMADO. Valida que las lineas tengan datos completos.

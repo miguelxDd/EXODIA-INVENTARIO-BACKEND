@@ -1,5 +1,6 @@
 package com.exodia.inventario.aplicacion.comando.impl;
 
+import com.exodia.inventario.exception.MotivoRepetidoException;
 import com.exodia.inventario.aplicacion.comando.MotivoAjusteService;
 import com.exodia.inventario.domain.modelo.ajuste.MotivoAjuste;
 import com.exodia.inventario.exception.EntidadNoEncontradaException;
@@ -27,6 +28,9 @@ public class MotivoAjusteServiceImpl implements MotivoAjusteService {
     @Override
     @Transactional
     public MotivoAjusteResponse crear(Long empresaId, CrearMotivoAjusteRequest request) {
+        motivos.findByEmpresaIdAndCodigo(empresaId, request.codigo()).ifPresent(existente -> {
+            throw new MotivoRepetidoException(request.codigo(), !Boolean.TRUE.equals(existente.getActivo()));
+        });
         return mapper.toResponse(motivos.saveAndFlush(MotivoAjuste.builder()
                 .empresa(empresas.findById(empresaId)
                         .orElseThrow(() -> new EntidadNoEncontradaException("Empresa", empresaId)))
@@ -37,8 +41,10 @@ public class MotivoAjusteServiceImpl implements MotivoAjusteService {
     }
 
     @Override
-    public List<MotivoAjusteResponse> listar(Long empresaId) {
-        return motivos.findByEmpresaIdAndActivoTrueOrderByCodigo(empresaId).stream().map(mapper::toResponse).toList();
+    public List<MotivoAjusteResponse> listar(Long empresaId, boolean incluirInactivos) {
+        var lista = incluirInactivos ? motivos.findByEmpresaIdOrderByCodigo(empresaId)
+                : motivos.findByEmpresaIdAndActivoTrueOrderByCodigo(empresaId);
+        return lista.stream().map(mapper::toResponse).toList();
     }
 
     @Override
@@ -59,6 +65,15 @@ public class MotivoAjusteServiceImpl implements MotivoAjusteService {
     @Transactional
     public void desactivar(Long empresaId, Long id) {
         exigir(empresaId, id).setActivo(false);
+    }
+
+    @Override
+    @Transactional
+    public MotivoAjusteResponse reactivar(Long empresaId, Long id) {
+        MotivoAjuste motivo = motivos.findByIdAndEmpresaId(id, empresaId)
+                .orElseThrow(() -> new EntidadNoEncontradaException("MotivoAjuste", id));
+        motivo.setActivo(true);
+        return mapper.toResponse(motivos.saveAndFlush(motivo));
     }
 
     @Override

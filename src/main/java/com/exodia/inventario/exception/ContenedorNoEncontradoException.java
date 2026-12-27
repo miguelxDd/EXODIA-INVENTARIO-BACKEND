@@ -6,7 +6,7 @@ public class ContenedorNoEncontradoException extends InventarioException {
         super(
             "INV-003",
             404,
-            String.format("Contenedor con id %d no encontrado", id)
+            "No se encontró el contenedor"
         );
     }
 
@@ -14,7 +14,7 @@ public class ContenedorNoEncontradoException extends InventarioException {
         super(
             "INV-003",
             404,
-            String.format("Contenedor con codigo de barras '%s' no encontrado", codigoBarras)
+            String.format("No se encontró el contenedor con el código de barras '%s'", codigoBarras)
         );
     }
 }

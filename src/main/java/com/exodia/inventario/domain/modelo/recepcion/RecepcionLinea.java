@@ -66,6 +66,10 @@ public class RecepcionLinea extends EntidadBase {
     @Column(name = "fecha_vencimiento")
     private LocalDate fechaVencimiento;
 
+    @Column(name = "cantidad_merma", nullable = false, precision = 18, scale = 6)
+    @Builder.Default
+    private BigDecimal cantidadMerma = BigDecimal.ZERO;
+
     @Column(name = "barcode_generado", nullable = false)
     @Builder.Default
     private Boolean barcodeGenerado = false;

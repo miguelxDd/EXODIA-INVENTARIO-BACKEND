@@ -10,5 +10,6 @@ public interface ConfiguracionEmpresaMapper {
 
     @Mapping(source = "empresa.id", target = "empresaId")
     @Mapping(source = "empresa.prefijoGs1", target = "prefijoGs1")
+    @Mapping(target = "metodoCosto", constant = "PROMEDIO_PONDERADO")
     ConfiguracionEmpresaResponse toResponse(ConfiguracionEmpresa config);
 }

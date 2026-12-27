@@ -38,5 +38,6 @@ public interface AjusteInventarioService {
      * @param pageable  paginacion
      * @return pagina de ajustes
      */
-    Page<AjusteResponse> listarPorEmpresa(Long empresaId, Pageable pageable);
+    Page<AjusteResponse> listarPorEmpresa(Long empresaId,
+            com.exodia.inventario.interfaz.dto.request.FiltroDocumentoRequest filtro, Pageable pageable);
 }

@@ -238,14 +238,11 @@ public class VentaAjusteServiceImpl implements VentaAjusteService {
                                    AjusteVentaLineaRequest lineaReq,
                                    Unidad unidad) {
         if (!contenedor.getEmpresa().getId().equals(empresaId)) {
-            throw new OperacionInvalidaException(String.format(
-                    "Contenedor %d no pertenece a la empresa %d",
-                    contenedor.getId(), empresaId));
+            throw new OperacionInvalidaException("El contenedor " + contenedor.getCodigoBarras() + " no pertenece a la empresa");
         }
         if (!contenedor.getBodega().getId().equals(bodegaId)) {
-            throw new OperacionInvalidaException(String.format(
-                    "Contenedor %d esta en bodega %d, no en la bodega %d",
-                    contenedor.getId(), contenedor.getBodega().getId(), bodegaId));
+            throw new OperacionInvalidaException("El contenedor " + contenedor.getCodigoBarras() + " está en la bodega "
+                    + contenedor.getBodega().getCodigo() + ", no en la de la venta");
         }
         if (!contenedor.getProductoId().equals(lineaReq.productoId())) {
             throw new OperacionInvalidaException("El contenedor " + contenedor.getCodigoBarras() + " es del "

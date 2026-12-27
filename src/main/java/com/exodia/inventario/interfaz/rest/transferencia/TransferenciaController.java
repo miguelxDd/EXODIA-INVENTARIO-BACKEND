@@ -1,5 +1,7 @@
 package com.exodia.inventario.interfaz.rest.transferencia;
 
+import com.exodia.inventario.interfaz.dto.request.FiltroDocumentoRequest;
+import org.springdoc.core.annotations.ParameterObject;
 import com.exodia.sesion.EmpresaActual;
 import com.exodia.inventario.aplicacion.comando.ComandoUnico;
 import org.springframework.web.bind.annotation.PutMapping;
@@ -85,10 +87,11 @@ public class TransferenciaController {
     })
     public ResponseEntity<ApiResponse<PaginaResponse<TransferenciaResponse>>> listarPorEmpresa(
             @EmpresaActual Long empresaId,
+            @ParameterObject FiltroDocumentoRequest filtro,
             @RequestParam(defaultValue = "0") int pagina,
             @RequestParam(defaultValue = "" + TAMANIO_PAGINA_DEFAULT) int tamanio) {
         Pageable pageable = PageRequest.of(pagina, Math.min(tamanio, MAX_RESULTADOS_PAGINA));
-        Page<TransferenciaResponse> page = transferenciaService.listarPorEmpresa(empresaId, pageable);
+        Page<TransferenciaResponse> page = transferenciaService.listarPorEmpresa(empresaId, filtro, pageable);
         return ResponseEntity.ok(ApiResponse.exitoso(PaginaResponse.de(page)));
     }
 

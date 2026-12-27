@@ -119,7 +119,7 @@ public class CosteoService {
                                       boolean interno) {
         var equivalencia = equivalencias.resolver(empresaId, productoId, unidadId, unidadBaseId);
         if (equivalencia.isEmpty() && !interno) {
-            throw new OperacionInvalidaException("No hay conversión a la unidad base del producto " + productoId
+            throw new OperacionInvalidaException("No hay conversión a la unidad base del producto"
                     + ": créela antes de mover esta unidad");
         }
         return equivalencia.orElse(Equivalencia.IDENTIDAD);

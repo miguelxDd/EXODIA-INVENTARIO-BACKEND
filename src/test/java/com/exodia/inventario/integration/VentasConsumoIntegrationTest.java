@@ -46,7 +46,8 @@ class VentasConsumoIntegrationTest extends EscenarioCoberturaBase {
     void conPoliticaManualYSinContenedorElErrorEsClaro() throws Exception {
         long producto = nuevoProducto();
         recibir(producto, unidad, ubicacion, 5);
-        enviar(patch("/api/v1/configuracion-empresa"), "{\"politicaSalida\": \"MANUAL\"}", 200);
+        enviar(patch("/api/v1/configuracion-empresa"), "{}", 200);
+        jdbc.update("UPDATE inv_configuracion_empresa SET politica_salida = 'MANUAL' WHERE empresa_id = ?", empresa);
         try {
             JsonNode error = enviar(post("/api/v1/ventas-ajustes"), venta(producto, unidad, 1), 400);
             assertEquals("INV-016", error.get("codigoError").asText());

@@ -1,5 +1,7 @@
 package com.exodia.inventario.aplicacion.comando.impl;
 
+import com.exodia.inventario.repository.FiltrosDocumento;
+import com.exodia.inventario.interfaz.dto.request.FiltroDocumentoRequest;
 import com.exodia.inventario.aplicacion.comando.unidad.BloqueoProducto;
 import com.exodia.inventario.aplicacion.consulta.alcance.Alcance;
 import com.exodia.inventario.aplicacion.consulta.alcance.SelectorAlcance;
@@ -51,6 +53,9 @@ import java.util.List;
 @RequiredArgsConstructor
 @Slf4j
 public class ConteoFisicoServiceImpl implements ConteoFisicoService {
+
+    private static final FiltrosDocumento.Campos CAMPOS = new FiltrosDocumento.Campos(
+            "numeroConteo", "fechaConteo", r -> r.get("estado"), List.of("bodega"));
 
     private static final int MAX_CONTENEDORES = 2000;
 
@@ -172,7 +177,7 @@ public class ConteoFisicoServiceImpl implements ConteoFisicoService {
                 .findFirst().orElse(null);
         if (existente != null && existente.getCantidadContada() != null) {
             throw new OperacionInvalidaException(
-                    "El contenedor " + request.contenedorId() + " ya tiene una linea en este conteo");
+                    "El contenedor " + contenedor.getCodigoBarras() + " ya se contó");
         }
 
         BigDecimal diferencia = request.cantidadContada().subtract(cantidadSistema);
@@ -221,7 +226,7 @@ public class ConteoFisicoServiceImpl implements ConteoFisicoService {
         if (conteo.getAlcanceTipo() != null) {
             Long aprobador = auditor.getCurrentAuditor().orElse(null);
             if (conteo.getLineas().stream().anyMatch(l -> java.util.Objects.equals(l.getContadoPor(), aprobador))) {
-                throw new OperacionInvalidaException("Quien conto no puede aprobar este conteo");
+                throw new com.exodia.inventario.exception.AprobacionPropiaException();
             }
         }
 
@@ -336,8 +341,8 @@ public class ConteoFisicoServiceImpl implements ConteoFisicoService {
 
     @Override
     @Transactional(readOnly = true)
-    public Page<ConteoFisicoResponse> listarPorEmpresa(Long empresaId, Pageable pageable) {
-        return conteoFisicoRepository.findByEmpresaIdOrderByCreadoEnDesc(empresaId, pageable)
+    public Page<ConteoFisicoResponse> listarPorEmpresa(Long empresaId, FiltroDocumentoRequest filtro, Pageable pageable) {
+        return conteoFisicoRepository.findAll(FiltrosDocumento.de(empresaId, filtro, CAMPOS), FiltrosDocumento.recientes(pageable))
                 .map(this::responder);
     }
 

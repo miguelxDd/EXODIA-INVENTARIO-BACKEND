@@ -103,7 +103,7 @@ class ConciliacionConteoIntegrationTest extends EscenarioLotesIntegrationTest {
         JsonNode contada = enviar(post("/api/v1/conteos/{id}/lineas", id),
                 "{\"contenedorId\":%d,\"cantidadContada\":5}".formatted(contenedor), 200);
         assertTrue(contada.at("/lineas/0/diferencia").isMissingNode() || contada.at("/lineas/0/diferencia").isNull());
-        cuerpoDe(patch("/api/v1/conteos/{id}/aplicar", id), "{}", 400);
+        cuerpoDe(patch("/api/v1/conteos/{id}/aplicar", id), "{}", 409);
 
         String aprobador = "p".repeat(43);
         autenticarAprobador(aprobador);

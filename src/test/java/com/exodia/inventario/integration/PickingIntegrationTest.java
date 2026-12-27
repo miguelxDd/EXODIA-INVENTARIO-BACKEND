@@ -30,6 +30,9 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @AutoConfigureMockMvc
 class PickingIntegrationTest extends BaseIntegrationTest {
 
+    @org.springframework.beans.factory.annotation.Autowired
+    private org.springframework.jdbc.core.JdbcTemplate jdbcDePolitica;
+
     @Autowired private MockMvc mockMvc;
     @Autowired private ObjectMapper objectMapper;
     @Autowired private EmpresaRepository empresaRepository;
@@ -393,19 +396,16 @@ class PickingIntegrationTest extends BaseIntegrationTest {
                 .andExpect(jsonPath("$.mensaje", containsString("no coincide con producto")));
     }
 
+    /** MANUAL ya no se puede elegir por la API: la conserva quien la tenía. */
     private void actualizarPoliticaSalida(String politicaSalida) throws Exception {
-        String request = """
-                {
-                    "politicaSalida": "%s"
-                }
-                """.formatted(politicaSalida);
-
         mockMvc.perform(patch("/api/v1/configuracion-empresa")
                         .header("Authorization", AUTORIZACION)
                         .header("X-Empresa-Id", empresaId)
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content(request))
+                        .content("{}"))
                 .andExpect(status().isOk());
+        jdbcDePolitica.update("UPDATE inv_configuracion_empresa SET politica_salida = ? WHERE empresa_id = ?",
+                politicaSalida, empresaId);
     }
 
     private MvcResult recepcionarStock(int productoId,

@@ -1,5 +1,7 @@
 package com.exodia.inventario.aplicacion.comando.impl;
 
+import com.exodia.inventario.repository.FiltrosDocumento;
+import com.exodia.inventario.interfaz.dto.request.FiltroDocumentoRequest;
 import com.exodia.inventario.aplicacion.comando.ingreso.GuardiaIngreso;
 import com.exodia.inventario.aplicacion.comando.ingreso.Ingreso;
 import com.exodia.inventario.aplicacion.comando.unidad.BloqueoProducto;
@@ -70,6 +72,9 @@ import java.util.List;
 @RequiredArgsConstructor
 @Slf4j
 public class TransferenciaServiceImpl implements TransferenciaService {
+
+    private static final FiltrosDocumento.Campos CAMPOS = new FiltrosDocumento.Campos(
+            "numeroTransferencia", "creadoEn", r -> r.get("estadoTransferencia").get("codigo"), List.of("bodegaOrigen", "bodegaDestino"));
 
     private final BloqueoProducto bloqueoProducto;
     private final ProductoAdapter productoAdapter;
@@ -271,8 +276,7 @@ public class TransferenciaServiceImpl implements TransferenciaService {
                     .filter(c -> !Boolean.TRUE.equals(c.getRecibido()))
                     .findFirst()
                     .orElseThrow(() -> new OperacionInvalidaException(
-                            "Contenedor " + recepcion.contenedorId()
-                                    + " no encontrado en transferencia o ya fue recibido"));
+                            "El contenedor indicado no está en la transferencia o ya se recibió"));
 
             Contenedor contenedorOrigen = tc.getContenedor();
             BigDecimal pendientePorRecibir = tc.getCantidad().subtract(tc.getCantidadRecibida());
@@ -281,14 +285,11 @@ public class TransferenciaServiceImpl implements TransferenciaService {
 
             // Validar que cantidadRecibida no exceda lo pendiente por recibir
             if (cantidadRecibida.compareTo(pendientePorRecibir) > 0) {
-                throw new OperacionInvalidaException(String.format(
-                        "Cantidad recibida (%s) excede el pendiente (%s) para contenedor %d",
-                        cantidadRecibida, pendientePorRecibir, contenedorOrigen.getId()));
+                throw new OperacionInvalidaException("La cantidad recibida (" + cantidadRecibida.toPlainString() + ") excede lo pendiente ("
+                        + pendientePorRecibir.toPlainString() + ") del contenedor " + contenedorOrigen.getCodigoBarras());
             }
             if (cantidadRecibida.compareTo(BigDecimal.ZERO) <= 0) {
-                throw new OperacionInvalidaException(String.format(
-                        "Cantidad recibida debe ser mayor a cero para contenedor %d",
-                        contenedorOrigen.getId()));
+                throw new OperacionInvalidaException("La cantidad recibida del contenedor " + contenedorOrigen.getCodigoBarras() + " debe ser mayor a cero");
             }
 
             // Determinar si el contenedor fue totalmente tomado (stock remanente = 0 en origen)
@@ -437,8 +438,8 @@ public class TransferenciaServiceImpl implements TransferenciaService {
 
     @Override
     @Transactional(readOnly = true)
-    public Page<TransferenciaResponse> listarPorEmpresa(Long empresaId, Pageable pageable) {
-        return transferenciaRepository.findByEmpresaIdOrderByCreadoEnDesc(empresaId, pageable)
+    public Page<TransferenciaResponse> listarPorEmpresa(Long empresaId, FiltroDocumentoRequest filtro, Pageable pageable) {
+        return transferenciaRepository.findAll(FiltrosDocumento.de(empresaId, filtro, CAMPOS), FiltrosDocumento.recientes(pageable))
                 .map(transferenciaMapper::toResponse);
     }
 
@@ -485,9 +486,8 @@ public class TransferenciaServiceImpl implements TransferenciaService {
                 : politicaFEFO.seleccionarContenedores(contenedoresConStock, linea.getCantidadSolicitada());
 
         if (asignaciones.isEmpty()) {
-            throw new OperacionInvalidaException(String.format(
-                    "No hay contenedores disponibles para producto %d en bodega %s",
-                    linea.getProductoId(), transferencia.getBodegaOrigen().getCodigo()));
+            throw new OperacionInvalidaException("No hay contenedores disponibles para una de las líneas en la bodega "
+                    + transferencia.getBodegaOrigen().getCodigo());
         }
 
         // Verificar que se cubre la cantidad total
@@ -575,9 +575,7 @@ public class TransferenciaServiceImpl implements TransferenciaService {
         // Validar que todas las lineas tienen contenedorId
         for (TransferenciaLinea linea : transferencia.getLineas()) {
             if (linea.getContenedorId() == null) {
-                throw new OperacionInvalidaException(String.format(
-                        "Linea de producto %d no tiene contenedorId asignado (requerido para POR_CONTENEDOR)",
-                        linea.getProductoId()));
+                throw new OperacionInvalidaException("Hay líneas sin contenedor, y el traslado por contenedor lo exige");
             }
         }
 
@@ -601,21 +599,16 @@ public class TransferenciaServiceImpl implements TransferenciaService {
 
             // Validar que el contenedor pertenece a la bodega origen
             if (!contenedor.getBodega().getId().equals(transferencia.getBodegaOrigen().getId())) {
-                throw new OperacionInvalidaException(String.format(
-                        "Contenedor %d no pertenece a la bodega origen %s",
-                        contenedor.getId(), transferencia.getBodegaOrigen().getCodigo()));
+                throw new OperacionInvalidaException("El contenedor " + contenedor.getCodigoBarras() + " no está en la bodega de origen "
+                        + transferencia.getBodegaOrigen().getCodigo());
             }
 
             // Validar que el contenedor coincide con producto y unidad de la linea
             if (!contenedor.getProductoId().equals(linea.getProductoId())) {
-                throw new OperacionInvalidaException(String.format(
-                        "Contenedor %d es de producto %d, no coincide con producto %d de la linea",
-                        contenedor.getId(), contenedor.getProductoId(), linea.getProductoId()));
+                throw new OperacionInvalidaException("El contenedor " + contenedor.getCodigoBarras() + " es de otro producto: no coincide con producto de la línea");
             }
             if (!contenedor.getUnidad().getId().equals(linea.getUnidad().getId())) {
-                throw new OperacionInvalidaException(String.format(
-                        "Contenedor %d tiene unidad %d, no coincide con unidad %d de la linea",
-                        contenedor.getId(), contenedor.getUnidad().getId(), linea.getUnidad().getId()));
+                throw new OperacionInvalidaException("El contenedor " + contenedor.getCodigoBarras() + " está en otra unidad: no coincide con unidad de la línea");
             }
 
             BigDecimal stockDisponible = stockQueryService.obtenerStockDisponible(

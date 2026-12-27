@@ -16,10 +16,12 @@ public record ConteoLineaResponse(
     @Schema(description = "ID del producto") Long productoId,
     @Schema(description = "Numero de lote") String numeroLote,
     @Schema(description = "Ubicacion donde esta") Long ubicacionId,
-    @Schema(description = "Unidad en que se conto") Long unidadId
+    @Schema(description = "Unidad en que se conto") Long unidadId,
+    @Schema(description = "Usuario de Accesos que conto la linea") Long contadoPor,
+    @Schema(description = "La conto quien consulta, que por tanto no puede aprobar") boolean contadoPorMi
 ) {
     public ConteoLineaResponse sinEsperado() {
         return new ConteoLineaResponse(id, contenedorId, null, cantidadContada, null, aplicado, codigoBarras,
-                productoId, numeroLote, ubicacionId, unidadId);
+                productoId, numeroLote, ubicacionId, unidadId, contadoPor, contadoPorMi);
     }
 }

@@ -1,5 +1,8 @@
 package com.exodia.inventario.aplicacion.comando.impl;
 
+import java.util.List;
+import com.exodia.inventario.repository.FiltrosDocumento;
+import com.exodia.inventario.interfaz.dto.request.FiltroDocumentoRequest;
 import com.exodia.inventario.aplicacion.comando.unidad.BloqueoProducto;
 import com.exodia.inventario.aplicacion.comando.AjusteInventarioService;
 import com.exodia.inventario.aplicacion.comando.BarcodeService;
@@ -45,6 +48,9 @@ import java.math.BigDecimal;
 @RequiredArgsConstructor
 @Slf4j
 public class AjusteInventarioServiceImpl implements AjusteInventarioService {
+
+    private static final FiltrosDocumento.Campos CAMPOS = new FiltrosDocumento.Campos(
+            "numeroAjuste", "creadoEn", r -> r.get("estado"), List.of("bodega"));
 
     private final BloqueoProducto bloqueoProducto;
     private final AjusteRepository ajusteRepository;
@@ -129,8 +135,8 @@ public class AjusteInventarioServiceImpl implements AjusteInventarioService {
 
     @Override
     @Transactional(readOnly = true)
-    public Page<AjusteResponse> listarPorEmpresa(Long empresaId, Pageable pageable) {
-        return ajusteRepository.findByEmpresaIdOrderByCreadoEnDesc(empresaId, pageable)
+    public Page<AjusteResponse> listarPorEmpresa(Long empresaId, FiltroDocumentoRequest filtro, Pageable pageable) {
+        return ajusteRepository.findAll(FiltrosDocumento.de(empresaId, filtro, CAMPOS), FiltrosDocumento.recientes(pageable))
                 .map(ajusteMapper::toResponse);
     }
 

@@ -21,7 +21,7 @@ public class EmpresaInventario {
             throw new EntidadNoEncontradaException("Empresa", id);
         }
         if (nombre.length() > 200) nombre = nombre.substring(0, 200);
-        jdbc.update("""
+        int alta = jdbc.update("""
                 INSERT INTO inv_empresas(id, codigo, nombre)
                 VALUES (?, ?, ?) ON CONFLICT DO NOTHING
                 """, id, codigo, nombre);
@@ -29,6 +29,11 @@ public class EmpresaInventario {
                 SELECT EXISTS (SELECT 1 FROM inv_empresas WHERE id = ? AND codigo = ? AND activo)
                 """, Boolean.class, id, codigo))) {
             throw new EntidadNoEncontradaException("Empresa", id);
+        }
+        if (alta == 1) {
+            MotivosDeSistema.TODOS.forEach(m -> jdbc.update("""
+                    INSERT INTO inv_motivos_ajuste(empresa_id, codigo, nombre) VALUES (?, ?, ?) ON CONFLICT DO NOTHING
+                    """, id, m.getKey(), m.getValue()));
         }
     }
 

@@ -10,5 +10,11 @@ public interface MotivoAjusteRepository extends JpaRepository<MotivoAjuste, Long
 
     List<MotivoAjuste> findByEmpresaIdAndActivoTrueOrderByCodigo(Long empresaId);
 
+    List<MotivoAjuste> findByEmpresaIdOrderByCodigo(Long empresaId);
+
+    Optional<MotivoAjuste> findByEmpresaIdAndCodigo(Long empresaId, String codigo);
+
+    Optional<MotivoAjuste> findByIdAndEmpresaId(Long id, Long empresaId);
+
     Optional<MotivoAjuste> findByIdAndEmpresaIdAndActivoTrue(Long id, Long empresaId);
 }

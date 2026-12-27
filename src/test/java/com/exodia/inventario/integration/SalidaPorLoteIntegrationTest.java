@@ -17,6 +17,9 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 @Tag("integration")
 class SalidaPorLoteIntegrationTest extends EscenarioLotesIntegrationTest {
 
+    @org.springframework.beans.factory.annotation.Autowired
+    private org.springframework.jdbc.core.JdbcTemplate jdbcDePolitica;
+
     @BeforeEach
     void setUp() throws Exception {
         prepararEscenario("SL");
@@ -24,7 +27,10 @@ class SalidaPorLoteIntegrationTest extends EscenarioLotesIntegrationTest {
     }
 
     private void politica(String politica) throws Exception {
-        enviar(patch("/api/v1/configuracion-empresa"), "{\"politicaSalida\":\"%s\"}".formatted(politica), 200);
+        enviar(patch("/api/v1/configuracion-empresa"), "{}", 200);
+        // MANUAL ya no se elige por la API: solo la conserva quien la tenía.
+        jdbcDePolitica.update("UPDATE inv_configuracion_empresa SET politica_salida = ? WHERE empresa_id = ?",
+                politica, empresaId);
     }
 
     private String venta(long ventaId, String... lineas) {

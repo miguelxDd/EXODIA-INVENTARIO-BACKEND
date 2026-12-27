@@ -19,5 +19,6 @@ public record ConfiguracionEmpresaResponse(
     @Schema(description = "Se puede reutilizar un codigo de barras en la recepcion") Boolean reusarCodigo,
     @Schema(description = "Se reserva el stock al confirmar un traslado") Boolean reservarTraslados,
     @Schema(description = "Los QR de contenedor, ubicacion, nodo y lote abren el ERP") Boolean qrComoEnlace,
-    @Schema(description = "Prefijo GS1 registrado en Configuracion; solo lectura") String prefijoGs1
+    @Schema(description = "Prefijo GS1 registrado en Configuracion; solo lectura") String prefijoGs1,
+    @Schema(description = "Metodo de costeo; hoy solo PROMEDIO_PONDERADO") String metodoCosto
 ) {}

@@ -1,5 +1,7 @@
 package com.exodia.inventario.aplicacion.comando.impl;
 
+import com.exodia.inventario.repository.FiltrosDocumento;
+import com.exodia.inventario.interfaz.dto.request.FiltroDocumentoRequest;
 import com.exodia.inventario.aplicacion.comando.unidad.BloqueoProducto;
 import com.exodia.inventario.aplicacion.consulta.Rotulos;
 
@@ -53,6 +55,9 @@ import java.util.List;
 @RequiredArgsConstructor
 @Slf4j
 public class PickingServiceImpl implements PickingService {
+
+    private static final FiltrosDocumento.Campos CAMPOS = new FiltrosDocumento.Campos(
+            "numeroOrden", "creadoEn", r -> r.get("estado"), List.of("bodega"));
 
     private final BloqueoProducto bloqueoProducto;
     private final ProductoAdapter productoAdapter;
@@ -201,8 +206,8 @@ public class PickingServiceImpl implements PickingService {
 
     @Override
     @Transactional(readOnly = true)
-    public Page<OrdenPickingResponse> listarPorEmpresa(Long empresaId, Pageable pageable) {
-        return ordenPickingRepository.findByEmpresaIdOrderByCreadoEnDesc(empresaId, pageable)
+    public Page<OrdenPickingResponse> listarPorEmpresa(Long empresaId, FiltroDocumentoRequest filtro, Pageable pageable) {
+        return ordenPickingRepository.findAll(FiltrosDocumento.de(empresaId, filtro, CAMPOS), FiltrosDocumento.recientes(pageable))
                 .map(pickingMapper::toResponse);
     }
 

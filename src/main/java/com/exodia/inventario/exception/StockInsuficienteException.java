@@ -9,8 +9,8 @@ public class StockInsuficienteException extends InventarioException {
             "INV-001",
             422,
             String.format(
-                "Stock insuficiente en contenedor %d: solicitada=%s, disponible=%s",
-                contenedorId, solicitada.toPlainString(), disponible.toPlainString()
+                "Stock insuficiente en el contenedor: solicitada=%s, disponible=%s",
+                solicitada.toPlainString(), disponible.toPlainString()
             )
         );
     }

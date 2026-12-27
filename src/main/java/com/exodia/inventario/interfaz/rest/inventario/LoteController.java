@@ -1,5 +1,7 @@
 package com.exodia.inventario.interfaz.rest.inventario;
 
+import com.exodia.inventario.domain.enums.EstadoLote;
+import org.springframework.data.domain.PageRequest;
 import com.exodia.sesion.EmpresaActual;
 import com.exodia.inventario.aplicacion.consulta.ExistenciasAlcanceQueryService.Pagina;
 import com.exodia.inventario.aplicacion.consulta.ExistenciasLoteQueryService;
@@ -52,6 +54,22 @@ public class LoteController {
             @EmpresaActual Long empresaId) {
         List<LoteResponse> response = loteQueryService.listarPorEmpresa(empresaId);
         return ResponseEntity.ok(ApiResponse.exitoso(response));
+    }
+
+    @GetMapping("/buscar")
+    @Operation(summary = "Buscar lotes", description = "Paginada, por numero, producto y estado; la mas reciente primero")
+    @ApiResponses({
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Pagina de lotes")
+    })
+    public ResponseEntity<ApiResponse<PaginaResponse<LoteResponse>>> buscar(
+            @EmpresaActual Long empresaId,
+            @RequestParam(required = false) String texto,
+            @RequestParam(required = false) Long productoId,
+            @RequestParam(required = false) EstadoLote estado,
+            @RequestParam(defaultValue = "0") int pagina,
+            @RequestParam(defaultValue = "20") int tamanio) {
+        return ResponseEntity.ok(ApiResponse.exitoso(PaginaResponse.de(loteQueryService.buscar(empresaId, texto,
+                productoId, estado, PageRequest.of(Math.max(pagina, 0), Math.clamp(tamanio, 1, 200))))));
     }
 
     @GetMapping("/{id}")

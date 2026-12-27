@@ -8,9 +8,8 @@ import org.springframework.stereotype.Repository;
 import java.util.Optional;
 
 @Repository
-public interface ConteoFisicoRepository extends JpaRepository<ConteoFisico, Long> {
-
-    Page<ConteoFisico> findByEmpresaIdOrderByCreadoEnDesc(Long empresaId, Pageable pageable);
+public interface ConteoFisicoRepository extends JpaRepository<ConteoFisico, Long>,
+        org.springframework.data.jpa.repository.JpaSpecificationExecutor<ConteoFisico> {
 
     Optional<ConteoFisico> findByEmpresaIdAndNumeroConteo(Long empresaId, String numeroConteo);
 }

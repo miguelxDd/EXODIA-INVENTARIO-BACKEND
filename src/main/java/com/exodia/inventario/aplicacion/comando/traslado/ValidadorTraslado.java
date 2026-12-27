@@ -53,30 +53,25 @@ public class ValidadorTraslado {
         for (TransferenciaLinea linea : transferencia.getLineas()) {
             Contenedor contenedor = contenedor(transferencia, linea);
             if (!contenedor.getProductoId().equals(linea.getProductoId())) {
-                throw new OperacionInvalidaException("Contenedor " + contenedor.getId() + " es de producto "
-                        + contenedor.getProductoId() + ", no coincide con producto " + linea.getProductoId()
-                        + " de la linea");
+                throw new OperacionInvalidaException("El contenedor " + contenedor.getCodigoBarras() + " es de otro producto: no coincide con producto de la línea");
             }
             if (!contenedor.getUnidad().getId().equals(linea.getUnidad().getId())) {
-                throw new OperacionInvalidaException("Contenedor " + contenedor.getId() + " tiene unidad "
-                        + contenedor.getUnidad().getId() + ", no coincide con unidad " + linea.getUnidad().getId()
-                        + " de la linea");
+                throw new OperacionInvalidaException("El contenedor " + contenedor.getCodigoBarras() + " está en otra unidad: no coincide con unidad de la línea");
             }
         }
     }
 
     private Contenedor contenedor(Transferencia transferencia, TransferenciaLinea linea) {
         if (linea.getContenedorId() == null) {
-            throw new OperacionInvalidaException("Linea de producto " + linea.getProductoId()
-                    + " no tiene contenedorId asignado (requerido para POR_CONTENEDOR)");
+            throw new OperacionInvalidaException("Hay líneas sin contenedor, y el traslado por contenedor lo exige");
         }
         Contenedor contenedor = contenedores.findById(linea.getContenedorId())
                 .filter(c -> c.getEmpresa().getId().equals(transferencia.getEmpresa().getId()))
                 .filter(c -> Boolean.TRUE.equals(c.getActivo()))
                 .orElseThrow(() -> new EntidadNoEncontradaException("Contenedor", linea.getContenedorId()));
         if (!contenedor.getBodega().getId().equals(transferencia.getBodegaOrigen().getId())) {
-            throw new OperacionInvalidaException("Contenedor " + contenedor.getId()
-                    + " no pertenece a la bodega origen " + transferencia.getBodegaOrigen().getCodigo());
+            throw new OperacionInvalidaException("El contenedor " + contenedor.getCodigoBarras() + " no está en la bodega de origen "
+                    + transferencia.getBodegaOrigen().getCodigo());
         }
         return contenedor;
     }

@@ -62,6 +62,13 @@ class ExistenciasPorLoteIntegrationTest extends EscenarioLotesIntegrationTest {
         recepcionarLote(producto, ubicacionId, 4, "G" + producto, hoy().plusDays(31));
         recepcionarLote(producto, ubicacionId, 5, "S" + producto, null);
 
+        // Sin diasAviso manda el de la empresa.
+        mockMvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders
+                        .patch("/api/v1/configuracion-empresa")
+                        .header("Authorization", AUTORIZACION)
+                        .contentType(org.springframework.http.MediaType.APPLICATION_JSON)
+                        .content("{\"diasAlertaVencimiento\":30}"))
+                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.status().isOk());
         JsonNode todos = porLote(producto);
         String[] estados = {"VENCIDO", "POR_VENCER", "POR_VENCER", "VIGENTE", "SIN_VENCIMIENTO"};
         int[] saldos = {1, 2, 3, 4, 5};

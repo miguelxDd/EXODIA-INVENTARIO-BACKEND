@@ -1,5 +1,7 @@
 package com.exodia.inventario.interfaz.rest.extension;
 
+import org.springframework.data.domain.Sort;
+import org.springframework.data.web.PageableDefault;
 import com.exodia.inventario.aplicacion.comando.ApartadoMermaService;
 import com.exodia.inventario.interfaz.dto.request.ApartarMermaRequest;
 import com.exodia.inventario.interfaz.dto.response.ApartadoMermaResponse;
@@ -152,7 +154,7 @@ public class MermaController {
     })
     public ResponseEntity<ApiResponse<PaginaResponse<MermaResponse>>> listarPorEmpresa(
             @EmpresaActual Long empresaId,
-            Pageable pageable) {
+            @PageableDefault(size = 20, sort = {"creadoEn", "id"}, direction = Sort.Direction.DESC) Pageable pageable) {
         Page<MermaResponse> page = mermaService.listarPorEmpresa(empresaId, pageable);
         return ResponseEntity.ok(ApiResponse.exitoso(PaginaResponse.de(page)));
     }

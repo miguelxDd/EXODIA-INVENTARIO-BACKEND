@@ -1,5 +1,7 @@
 package com.exodia.inventario.interfaz.rest.conteo;
 
+import com.exodia.inventario.interfaz.dto.request.FiltroDocumentoRequest;
+import org.springdoc.core.annotations.ParameterObject;
 import com.exodia.sesion.EmpresaActual;
 import com.exodia.inventario.aplicacion.comando.ComandoUnico;
 import org.springframework.web.bind.annotation.RequestHeader;
@@ -127,10 +129,11 @@ public class ConteoFisicoController {
     })
     public ResponseEntity<ApiResponse<PaginaResponse<ConteoFisicoResponse>>> listarPorEmpresa(
             @EmpresaActual Long empresaId,
+            @ParameterObject FiltroDocumentoRequest filtro,
             @RequestParam(defaultValue = "0") int pagina,
             @RequestParam(defaultValue = "" + TAMANIO_PAGINA_DEFAULT) int tamanio) {
         Pageable pageable = PageRequest.of(pagina, Math.min(tamanio, MAX_RESULTADOS_PAGINA));
-        Page<ConteoFisicoResponse> page = conteoFisicoService.listarPorEmpresa(empresaId, pageable);
+        Page<ConteoFisicoResponse> page = conteoFisicoService.listarPorEmpresa(empresaId, filtro, pageable);
         return ResponseEntity.ok(ApiResponse.exitoso(PaginaResponse.de(page)));
     }
 

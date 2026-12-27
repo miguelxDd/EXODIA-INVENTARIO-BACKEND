@@ -13,5 +13,9 @@ public interface ReservaService {
 
     List<ReservaResponse> listarPorContenedor(Long empresaId, Long contenedorId);
 
+    org.springframework.data.domain.Page<ReservaResponse> buscar(Long empresaId,
+            com.exodia.inventario.interfaz.dto.request.FiltroReservaRequest filtro,
+            org.springframework.data.domain.Pageable pageable);
+
     ReservaResponse cancelar(Long empresaId, Long reservaId);
 }

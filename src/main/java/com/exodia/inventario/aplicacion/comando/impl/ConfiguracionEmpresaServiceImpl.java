@@ -1,5 +1,6 @@
 package com.exodia.inventario.aplicacion.comando.impl;
 
+import com.exodia.inventario.domain.enums.MetodoCosto;
 import com.exodia.inventario.aplicacion.comando.ConfiguracionEmpresaService;
 import com.exodia.inventario.domain.modelo.catalogo.Empresa;
 import com.exodia.inventario.domain.modelo.extension.ConfiguracionEmpresa;
@@ -22,7 +23,7 @@ import java.util.Set;
 @Slf4j
 public class ConfiguracionEmpresaServiceImpl implements ConfiguracionEmpresaService {
 
-    private static final Set<String> POLITICAS_VALIDAS = Set.of("FEFO", "FIFO", "MANUAL");
+    private static final Set<String> POLITICAS_VALIDAS = Set.of("FEFO", "FIFO");
 
     private final ConfiguracionEmpresaRepository configuracionEmpresaRepository;
     private final EmpresaRepository empresaRepository;
@@ -74,7 +75,16 @@ public class ConfiguracionEmpresaServiceImpl implements ConfiguracionEmpresaServ
         if (request.barcodeLongitudPadding() != null) {
             config.setBarcodeLongitudPadding(request.barcodeLongitudPadding());
         }
-        if (request.politicaSalida() != null) {
+        if (request.metodoCosto() != null
+                && !MetodoCosto.PROMEDIO_PONDERADO.name().equals(request.metodoCosto())) {
+            throw new OperacionInvalidaException("Inventario solo cuesta por promedio ponderado");
+        }
+        // Quien ya la tiene la conserva al guardar el resto del formulario; nadie la puede elegir.
+        if (request.politicaSalida() != null && !request.politicaSalida().equals(config.getPoliticaSalida())) {
+            if ("MANUAL".equals(request.politicaSalida())) {
+                throw new OperacionInvalidaException("La política de salida MANUAL todavía no está disponible: "
+                        + "las ventas no pueden indicar de qué contenedor sale cada línea. Elige FEFO o FIFO");
+            }
             if (!POLITICAS_VALIDAS.contains(request.politicaSalida())) {
                 throw new OperacionInvalidaException(
                         "Politica de salida invalida: " + request.politicaSalida()

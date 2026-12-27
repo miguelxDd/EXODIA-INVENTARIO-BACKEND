@@ -12,13 +12,12 @@ import org.springframework.stereotype.Repository;
 import java.util.Optional;
 
 @Repository
-public interface OrdenPickingRepository extends JpaRepository<OrdenPicking, Long> {
+public interface OrdenPickingRepository extends JpaRepository<OrdenPicking, Long>,
+        org.springframework.data.jpa.repository.JpaSpecificationExecutor<OrdenPicking> {
 
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("SELECT o FROM OrdenPicking o WHERE o.id = :id")
     Optional<OrdenPicking> findByIdForUpdate(@Param("id") Long id);
-
-    Page<OrdenPicking> findByEmpresaIdOrderByCreadoEnDesc(Long empresaId, Pageable pageable);
 
     Optional<OrdenPicking> findByEmpresaIdAndNumeroOrden(Long empresaId, String numeroOrden);
 }

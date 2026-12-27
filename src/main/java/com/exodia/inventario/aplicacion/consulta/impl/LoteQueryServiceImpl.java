@@ -1,5 +1,11 @@
 package com.exodia.inventario.aplicacion.consulta.impl;
 
+import com.exodia.inventario.domain.modelo.contenedor.Lote;
+import com.exodia.inventario.repository.FiltrosDocumento;
+import jakarta.persistence.criteria.Predicate;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.domain.Specification;
 import com.exodia.inventario.aplicacion.consulta.LoteQueryService;
 import com.exodia.inventario.domain.enums.EstadoLote;
 import com.exodia.inventario.exception.EntidadNoEncontradaException;
@@ -47,5 +53,19 @@ public class LoteQueryServiceImpl implements LoteQueryService {
         return loteMapper.toResponseList(
                 loteRepository.findPorVencer(empresaId, fechaLimite, excluidos)
         );
+    }
+
+    @Override
+    public Page<LoteResponse> buscar(Long empresaId, String texto, Long productoId, EstadoLote estado,
+                                     Pageable pageable) {
+        Specification<Lote> filtro = (l, consulta, cb) -> {
+            List<Predicate> p = new java.util.ArrayList<>();
+            p.add(cb.equal(l.get("empresa").get("id"), empresaId));
+            if (productoId != null) p.add(cb.equal(l.get("productoId"), productoId));
+            if (estado != null) p.add(cb.equal(l.get("estado"), estado));
+            if (texto != null && !texto.isBlank()) p.add(FiltrosDocumento.contiene(cb, l.get("numeroLote"), texto));
+            return cb.and(p.toArray(Predicate[]::new));
+        };
+        return loteRepository.findAll(filtro, FiltrosDocumento.recientes(pageable)).map(loteMapper::toResponse);
     }
 }

@@ -1,5 +1,11 @@
 package com.exodia.inventario.aplicacion.comando.impl;
 
+import com.exodia.inventario.interfaz.dto.request.FiltroReservaRequest;
+import com.exodia.inventario.repository.FiltrosDocumento;
+import jakarta.persistence.criteria.Predicate;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.domain.Specification;
 import com.exodia.inventario.aplicacion.comando.ConfiguracionEmpresaService;
 import com.exodia.inventario.aplicacion.comando.ReservaService;
 import com.exodia.inventario.aplicacion.consulta.StockQueryService;
@@ -97,6 +103,24 @@ public class ReservaServiceImpl implements ReservaService {
                 .filter(r -> r.getEmpresa().getId().equals(empresaId))
                 .orElseThrow(() -> new EntidadNoEncontradaException("Reserva", reservaId));
         return reservaMapper.toResponse(reserva);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Page<ReservaResponse> buscar(Long empresaId, FiltroReservaRequest f, Pageable pageable) {
+        Specification<Reserva> filtro = (r, consulta, cb) -> {
+            List<Predicate> p = new java.util.ArrayList<>();
+            p.add(cb.equal(r.get("empresa").get("id"), empresaId));
+            if (f.estado() != null && !f.estado().isEmpty()) {
+                p.add(r.get("estado").in(f.estado().stream().map(e -> e.toUpperCase(java.util.Locale.ROOT)).toList()));
+            }
+            if (f.bodegaId() != null) p.add(cb.equal(r.get("bodega").get("id"), f.bodegaId()));
+            if (f.productoId() != null) p.add(cb.equal(r.get("productoId"), f.productoId()));
+            if (f.tipoReferencia() != null) p.add(cb.equal(r.get("tipoReferencia"), f.tipoReferencia()));
+            if (f.referenciaId() != null) p.add(cb.equal(r.get("referenciaId"), f.referenciaId()));
+            return cb.and(p.toArray(Predicate[]::new));
+        };
+        return reservaRepository.findAll(filtro, FiltrosDocumento.recientes(pageable)).map(reservaMapper::toResponse);
     }
 
     @Override

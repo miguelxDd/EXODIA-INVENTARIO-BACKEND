@@ -1,5 +1,9 @@
 package com.exodia.inventario.interfaz.rest.reserva;
 
+import com.exodia.inventario.interfaz.dto.request.FiltroReservaRequest;
+import com.exodia.inventario.interfaz.dto.response.PaginaResponse;
+import org.springdoc.core.annotations.ParameterObject;
+import org.springframework.data.domain.PageRequest;
 import com.exodia.sesion.EmpresaActual;
 import org.springframework.security.access.prepost.PreAuthorize;
 import com.exodia.inventario.aplicacion.comando.ReservaService;
@@ -46,6 +50,20 @@ public class ReservaController {
         ReservaResponse response = reservaService.crear(empresaId, request);
         return ResponseEntity.status(HttpStatus.CREATED)
                 .body(ApiResponse.exitoso(response, "Reserva creada exitosamente"));
+    }
+
+    @GetMapping
+    @Operation(summary = "Listar reservas", description = "Paginada, por bodega, producto, estado y documento")
+    @ApiResponses({
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Pagina de reservas")
+    })
+    public ResponseEntity<ApiResponse<PaginaResponse<ReservaResponse>>> buscar(
+            @EmpresaActual Long empresaId,
+            @ParameterObject FiltroReservaRequest filtro,
+            @RequestParam(defaultValue = "0") int pagina,
+            @RequestParam(defaultValue = "20") int tamanio) {
+        return ResponseEntity.ok(ApiResponse.exitoso(PaginaResponse.de(reservaService.buscar(empresaId, filtro,
+                PageRequest.of(Math.max(pagina, 0), Math.clamp(tamanio, 1, 200))))));
     }
 
     @GetMapping("/{id}")

@@ -48,6 +48,7 @@ import static com.exodia.inventario.util.InventarioConstantes.TAMANIO_PAGINA_DEF
 public class StockController {
 
     private final StockQueryService stockQueryService;
+    private final com.exodia.inventario.aplicacion.comando.ConfiguracionEmpresaService configuracion;
     private final StockMapper stockMapper;
     private final com.exodia.inventario.aplicacion.consulta.CostoQueryService costos;
     private final ConsultaStockService consultaStockService;
@@ -152,13 +153,15 @@ public class StockController {
             @RequestParam(required = false) Long bodegaId,
             @RequestParam(required = false) String numeroLote,
             @RequestParam(required = false) EstadoVencimientoLote estado,
-            @RequestParam(defaultValue = "30") int diasAviso,
+            @RequestParam(required = false) Integer diasAviso,
             @RequestParam(defaultValue = "false") boolean incluirAgotados,
             @RequestParam(defaultValue = "0") int pagina,
             @RequestParam(defaultValue = "" + TAMANIO_PAGINA_DEFAULT) int tamanio) {
         var filtro = new FiltroPorLote(unir(null, loteId), productoId, bodegaId,
                 numeroLote == null || numeroLote.isBlank() ? null : numeroLote.strip(), estado,
-                Math.clamp(diasAviso, 0, 3650), incluirAgotados);
+                Math.clamp(diasAviso != null ? diasAviso
+                        : configuracion.obtenerEntidadOCrear(empresaId).getDiasAlertaVencimiento(), 0, 3650),
+                incluirAgotados);
         return ResponseEntity.ok(ApiResponse.exitoso(existenciasPorLote.porLote(empresaId, filtro,
                 new Pagina(Math.max(pagina, 0), Math.clamp(tamanio, 1, MAX_RESULTADOS_PAGINA)))));
     }

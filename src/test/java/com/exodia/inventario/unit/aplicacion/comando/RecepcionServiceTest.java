@@ -64,6 +64,7 @@ class RecepcionServiceTest {
     @Mock private com.exodia.inventario.aplicacion.comando.AsignadorSscc asignadorSscc;
     @Mock private LoteService loteService;
     @Mock private MermaService mermaService;
+    @Mock private com.exodia.inventario.aplicacion.comando.CodigosReservados codigosReservados;
     @Mock private ConfiguracionProductoRepository configuracionProductoRepository;
     @Mock private ProductoAdapter productoAdapter;
     @Spy private List<OrigenRecepcion> origenes = new ArrayList<>();

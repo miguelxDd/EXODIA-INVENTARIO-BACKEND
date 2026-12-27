@@ -7,7 +7,6 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.stereotype.Repository;
 
 @Repository
-public interface AjusteRepository extends JpaRepository<Ajuste, Long> {
-
-    Page<Ajuste> findByEmpresaIdOrderByCreadoEnDesc(Long empresaId, Pageable pageable);
+public interface AjusteRepository extends JpaRepository<Ajuste, Long>,
+        org.springframework.data.jpa.repository.JpaSpecificationExecutor<Ajuste> {
 }

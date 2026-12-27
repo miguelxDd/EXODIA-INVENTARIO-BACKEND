@@ -19,7 +19,8 @@ public interface ConteoFisicoService {
 
     ConteoFisicoResponse obtenerPorId(Long empresaId, Long conteoId);
 
-    Page<ConteoFisicoResponse> listarPorEmpresa(Long empresaId, Pageable pageable);
+    Page<ConteoFisicoResponse> listarPorEmpresa(Long empresaId,
+            com.exodia.inventario.interfaz.dto.request.FiltroDocumentoRequest filtro, Pageable pageable);
 
     ConteoFisicoResponse cancelar(Long empresaId, Long conteoId);
 }
