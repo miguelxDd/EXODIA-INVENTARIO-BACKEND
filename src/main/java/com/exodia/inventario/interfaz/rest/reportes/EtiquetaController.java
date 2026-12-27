@@ -1,5 +1,9 @@
 package com.exodia.inventario.interfaz.rest.reportes;
 
+import com.exodia.inventario.interfaz.dto.response.EtiquetasBodegaResponse;
+import jakarta.servlet.http.HttpServletResponse;
+import java.io.IOException;
+import java.io.UncheckedIOException;
 import com.exodia.inventario.domain.enums.PlantillaGs1;
 import com.exodia.inventario.exception.OperacionInvalidaException;
 import com.exodia.codigos.FormatoImagen;
@@ -218,6 +222,45 @@ public class EtiquetaController {
             @RequestParam(defaultValue = "CODE_128") SimbologiaEtiqueta simbologia) {
         return ResponseEntity.ok().contentType(MediaType.parseMediaType(SVG))
                 .body(etiquetas.generarEtiquetaNodo(empresaId, id, simbologia).svgVistaPrevia());
+    }
+
+    @GetMapping("/bodegas/{bodegaId}/todas")
+    @Operation(summary = "Cuantas etiquetas tiene toda la bodega")
+    @ApiResponses({
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Resumen"),
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "404", description = "Bodega no encontrada")
+    })
+    public ResponseEntity<ApiResponse<EtiquetasBodegaResponse>> resumenBodega(
+            @EmpresaActual Long empresaId,
+            @PathVariable Long bodegaId) {
+        return ResponseEntity.ok(ApiResponse.exitoso(etiquetas.resumenBodega(empresaId, bodegaId)));
+    }
+
+    @GetMapping(value = "/bodegas/{bodegaId}/todas/zpl", produces = MediaType.TEXT_PLAIN_VALUE)
+    @Operation(summary = "ZPL de toda la bodega",
+            description = "Nodos y todas las ubicaciones, con y sin nodo, sin tope; se escribe por bloques")
+    @ApiResponses({
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Archivo ZPL"),
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "400", description = "Bodega vacia o codigo no imprimible"),
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "404", description = "Bodega no encontrada")
+    })
+    public void bodegaZpl(
+            @EmpresaActual Long empresaId,
+            @PathVariable Long bodegaId,
+            @RequestParam(defaultValue = "CODE_128") SimbologiaEtiqueta simbologia,
+            @RequestParam(defaultValue = "true") boolean incluirNodos,
+            @RequestParam(defaultValue = "true") boolean incluirUbicaciones,
+            HttpServletResponse respuesta) {
+        etiquetas.escribirBodegaZpl(empresaId, bodegaId, simbologia, incluirNodos, incluirUbicaciones, () -> {
+            respuesta.setContentType("text/plain;charset=UTF-8");
+            respuesta.setHeader(HttpHeaders.CONTENT_DISPOSITION,
+                    "attachment; filename=bodega-" + bodegaId + ".zpl");
+            try {
+                return respuesta.getWriter();
+            } catch (IOException e) {
+                throw new UncheckedIOException(e);
+            }
+        });
     }
 
     static PlantillaGs1 plantillaDe(String parametro) {

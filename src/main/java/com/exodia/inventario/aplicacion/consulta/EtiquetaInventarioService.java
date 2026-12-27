@@ -48,4 +48,11 @@ public interface EtiquetaInventarioService {
     default ImagenEtiqueta generarImagenUbicacion(Long empresaId, Long ubicacionId, FormatoImagen formato) {
         return generarImagenUbicacion(empresaId, ubicacionId, formato, SimbologiaEtiqueta.CODE_128);
     }
+
+    com.exodia.inventario.interfaz.dto.response.EtiquetasBodegaResponse resumenBodega(Long empresaId, Long bodegaId);
+
+    /** La salida se pide solo cuando ya no puede fallar la composición. */
+    void escribirBodegaZpl(Long empresaId, Long bodegaId,
+                           com.exodia.inventario.domain.enums.SimbologiaEtiqueta simbologia, boolean incluirNodos,
+                           boolean incluirUbicaciones, java.util.function.Supplier<java.io.Writer> salida);
 }

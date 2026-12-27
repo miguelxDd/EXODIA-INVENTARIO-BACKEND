@@ -1,5 +1,8 @@
 package com.exodia.inventario.aplicacion.comando.impl;
 
+import com.exodia.inventario.aplicacion.comando.HistorialEtiquetas;
+import com.exodia.inventario.domain.enums.TipoEtiquetado;
+import com.exodia.inventario.domain.enums.MotivoReemplazo;
 import com.exodia.inventario.aplicacion.comando.VaciadoUbicacion;
 import com.exodia.inventario.domain.modelo.estructura.NodoEstructura;
 import com.exodia.inventario.domain.servicio.SugerenciaUbicacion;
@@ -42,6 +45,7 @@ public class UbicacionServiceImpl implements UbicacionService {
     private final VerificadorUso<Ubicacion> usoUbicacion;
     private final com.exodia.inventario.aplicacion.comando.almacen.CambioDeZona cambioDeZona;
     private final VaciadoUbicacion vaciado;
+    private final HistorialEtiquetas historial;
     private final com.exodia.inventario.aplicacion.comando.almacen.CatalogoTiposAlmacen catalogo;
 
     @Override
@@ -52,6 +56,7 @@ public class UbicacionServiceImpl implements UbicacionService {
 
         verificador.exigirQueNoSeaDeNodo(empresaId, ubicacion.getCodigo());
         verificador.exigirQueNoSeaDeNodo(empresaId, ubicacion.getCodigoBarras());
+        verificador.exigirNoReemplazado(empresaId, ubicacion.getCodigoBarras());
         if (ubicacion.getNodo() == null && asignador.tieneRutaEnTexto(ubicacion)) {
             asignador.resolverRuta(bodega, ubicacion, Boolean.TRUE.equals(request.crearNodos()))
                     .ifPresent(ubicacion::setNodo);
@@ -160,6 +165,10 @@ public class UbicacionServiceImpl implements UbicacionService {
         Ubicacion ubicacion = buscarUbicacion(empresaId, ubicacionId);
         exigirSinContradiccion(request);
         String rutaAnterior = ruta(ubicacion);
+        String barrasAnteriores = ubicacion.getCodigoBarras();
+        if (request.codigoBarras() != null && !request.codigoBarras().equals(barrasAnteriores)) {
+            verificador.exigirNoReemplazado(empresaId, request.codigoBarras());
+        }
 
         if (request.nombre() != null) ubicacion.setNombre(request.nombre());
         if (request.codigoBarras() != null) ubicacion.setCodigoBarras(request.codigoBarras());
@@ -204,6 +213,10 @@ public class UbicacionServiceImpl implements UbicacionService {
                     .ifPresent(ubicacion::setNodo);
         }
         vaciado.vaciar(ubicacion, request.limpiar());
+        if (barrasAnteriores != null && !barrasAnteriores.equals(ubicacion.getCodigoBarras())) {
+            historial.registrar(empresaId, TipoEtiquetado.UBICACION, ubicacionId, barrasAnteriores,
+                    ubicacion.getCodigoBarras(), MotivoReemplazo.RECODIFICACION, null);
+        }
 
         ubicacion = ubicacionRepository.save(ubicacion);
         log.info("Ubicacion {} actualizada", ubicacionId);

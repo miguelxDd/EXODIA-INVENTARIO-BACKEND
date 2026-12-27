@@ -1,5 +1,10 @@
 package com.exodia.inventario.aplicacion.consulta.impl;
 
+import com.exodia.inventario.interfaz.dto.response.EtiquetasBodegaResponse;
+import java.io.IOException;
+import java.io.UncheckedIOException;
+import java.io.Writer;
+import java.util.function.Supplier;
 import com.exodia.codigos.FormatoImagen;
 import com.exodia.inventario.aplicacion.consulta.EtiquetaInventarioService;
 import com.exodia.inventario.aplicacion.consulta.ImagenEtiqueta;
@@ -46,6 +51,9 @@ import static com.exodia.inventario.util.InventarioConstantes.MAX_ETIQUETAS_LOTE
 @Transactional(readOnly = true)
 public class EtiquetaInventarioServiceImpl implements EtiquetaInventarioService {
 
+    private static final int BLOQUE = 100;
+
+
     private final ContenedorRepository contenedorRepository;
     private final com.exodia.inventario.repository.recepcion.RecepcionRepository recepcionRepository;
     private final UbicacionRepository ubicacionRepository;
@@ -55,6 +63,7 @@ public class EtiquetaInventarioServiceImpl implements EtiquetaInventarioService 
     private final ImpresorEtiquetas impresor;
     private final List<FuenteEtiqueta> fuentes;
     private final ProductoAdapter productos;
+    private final com.exodia.inventario.repository.catalogo.BodegaRepository bodegaRepository;
 
     @Override
     public ImagenEtiqueta generarImagenContenedor(Long empresaId, Long contenedorId, FormatoImagen formato,
@@ -144,6 +153,56 @@ public class EtiquetaInventarioServiceImpl implements EtiquetaInventarioService 
         var fichas = fichas(empresaId, contenedores);
         contenedores.forEach(c -> etiquetas.add(sesion.componer(contenidoContenedor(empresaId, c, fichas)).etiqueta()));
         return impresor.zpl(etiquetas);
+    }
+
+    @Override
+    public EtiquetasBodegaResponse resumenBodega(Long empresaId, Long bodegaId) {
+        exigirBodega(empresaId, bodegaId);
+        int nodos = nodosDeBodega(empresaId, bodegaId).size();
+        int ubicaciones = ubicacionRepository.findByBodegaIdAndActivoTrue(bodegaId).size();
+        return new EtiquetasBodegaResponse(bodegaId, nodos, ubicaciones, nodos + ubicaciones);
+    }
+
+    @Override
+    public void escribirBodegaZpl(Long empresaId, Long bodegaId, SimbologiaEtiqueta simbologia, boolean incluirNodos,
+                                  boolean incluirUbicaciones, Supplier<Writer> salida) {
+        exigirBodega(empresaId, bodegaId);
+        var sesion = compositor.sesion(empresaId, simbologia, null);
+        List<Etiqueta> etiquetas = new ArrayList<>();
+        if (incluirNodos) {
+            nodosDeBodega(empresaId, bodegaId)
+                    .forEach(n -> etiquetas.add(sesion.componer(contenidoNodo(n)).etiqueta()));
+        }
+        if (incluirUbicaciones) {
+            ubicacionRepository.findByBodegaIdAndActivoTrue(bodegaId).stream()
+                    .sorted(Comparator.comparing(Ubicacion::getCodigo))
+                    .forEach(u -> etiquetas.add(sesion.componer(contenidoUbicacion(u)).etiqueta()));
+        }
+        if (etiquetas.isEmpty()) {
+            throw new OperacionInvalidaException("La bodega no tiene nada que etiquetar");
+        }
+        // Se compone todo antes de escribir para que un código no imprimible no deje el archivo a medias.
+        Writer escritor = salida.get();
+        try {
+            for (int i = 0; i < etiquetas.size(); i += BLOQUE) {
+                escritor.write(impresor.zpl(etiquetas.subList(i, Math.min(i + BLOQUE, etiquetas.size()))));
+                escritor.flush();
+            }
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
+    }
+
+    private void exigirBodega(Long empresaId, Long bodegaId) {
+        bodegaRepository.findById(bodegaId)
+                .filter(b -> b.getEmpresa().getId().equals(empresaId))
+                .filter(b -> Boolean.TRUE.equals(b.getActivo()))
+                .orElseThrow(() -> new EntidadNoEncontradaException("Bodega", bodegaId));
+    }
+
+    private List<NodoEstructura> nodosDeBodega(Long empresaId, Long bodegaId) {
+        return nodoRepository.findByEmpresaIdAndBodegaIdAndActivoTrue(empresaId, bodegaId).stream()
+                .sorted(Comparator.comparing(NodoEstructura::getCodigo)).toList();
     }
 
     private OperacionInvalidaException topeSuperado() {

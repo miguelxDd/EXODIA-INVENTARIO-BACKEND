@@ -16,6 +16,8 @@ public interface UbicacionRepository extends JpaRepository<Ubicacion, Long>,
 
     boolean existsByBodegaIdAndCodigo(Long bodegaId, String codigo);
 
+    boolean existsByBodegaEmpresaIdAndCodigoAndCodigoBarrasIsNullAndIdNot(Long empresaId, String codigo, Long id);
+
     List<Ubicacion> findByBodegaIdAndActivoTrue(Long bodegaId);
 
     @org.springframework.data.jpa.repository.Lock(jakarta.persistence.LockModeType.PESSIMISTIC_WRITE)

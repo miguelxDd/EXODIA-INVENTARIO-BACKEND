@@ -31,6 +31,14 @@ public class GlobalExceptionHandler {
                 .respuesta();
     }
 
+    @ExceptionHandler(com.exodia.inventario.exception.EtiquetaReemplazadaException.class)
+    public ResponseEntity<ProblemaApi> etiquetaReemplazada(
+            com.exodia.inventario.exception.EtiquetaReemplazadaException ex) {
+        return problema(ex.getHttpStatus(), ex.getCodigoError(), ex.getMessage())
+                .con("codigoNuevo", ex.getCodigoNuevo())
+                .respuesta();
+    }
+
     @ExceptionHandler(MethodArgumentNotValidException.class)
     public ResponseEntity<ProblemaApi> manejarValidacion(MethodArgumentNotValidException ex) {
         var campos = ex.getBindingResult().getFieldErrors().stream()

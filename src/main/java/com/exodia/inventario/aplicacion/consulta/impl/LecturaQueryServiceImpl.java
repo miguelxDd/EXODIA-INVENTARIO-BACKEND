@@ -1,5 +1,6 @@
 package com.exodia.inventario.aplicacion.consulta.impl;
 
+import com.exodia.inventario.aplicacion.comando.HistorialEtiquetas;
 import com.exodia.inventario.aplicacion.consulta.LecturaQueryService;
 import com.exodia.inventario.aplicacion.consulta.lectura.LectorEscaneo;
 import com.exodia.inventario.aplicacion.consulta.lectura.ResolutorLectura;
@@ -19,6 +20,7 @@ public class LecturaQueryServiceImpl implements LecturaQueryService {
 
     private final List<ResolutorLectura> resolutores;
     private final LectorEscaneo escaneo;
+    private final HistorialEtiquetas historial;
 
     @Override
     public Optional<LecturaResponse> buscar(Long empresaId, String codigo) {
@@ -35,7 +37,9 @@ public class LecturaQueryServiceImpl implements LecturaQueryService {
     /** Además de los códigos propios, lo que envía un escáner: el enlace de un QR, un SSCC o una lectura GS1. */
     @Override
     public LecturaResponse resolver(Long empresaId, String codigo) {
-        return escaneo.enlazado(empresaId, codigo).flatMap(propio -> buscar(empresaId, propio))
+        var enlazado = escaneo.enlazado(empresaId, codigo);
+        historial.exigirVigente(empresaId, enlazado.orElse(codigo));
+        return enlazado.flatMap(propio -> buscar(empresaId, propio))
                 .or(() -> buscar(empresaId, codigo))
                 .or(() -> escaneo.gs1(empresaId, codigo))
                 .orElseThrow(() -> new EntidadNoEncontradaException("Lectura", codigo == null ? "" : codigo.strip()));

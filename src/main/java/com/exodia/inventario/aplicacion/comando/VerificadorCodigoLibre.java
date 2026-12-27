@@ -24,6 +24,7 @@ public class VerificadorCodigoLibre {
 
     private final LecturaQueryService lecturas;
     private final NodoEstructuraRepository nodoRepository;
+    private final HistorialEtiquetas historial;
 
     private static final Set<TipoLectura> TIPOS_DERIVADOS = EnumSet.of(TipoLectura.BODEGA, TipoLectura.LOTE);
 
@@ -33,6 +34,7 @@ public class VerificadorCodigoLibre {
     }
 
     public void exigirLibreParaNodo(Long empresaId, String codigoBarras, Long nodoPropioId) {
+        exigirNoReemplazado(empresaId, codigoBarras);
         lecturas.buscar(empresaId, codigoBarras)
                 .filter(l -> !(TIPOS_NODO.contains(l.tipo()) && l.id().equals(nodoPropioId)))
                 .ifPresent(l -> ocupado(codigoBarras, l));
@@ -45,6 +47,7 @@ public class VerificadorCodigoLibre {
     }
 
     public void exigirLibreParaContenedor(Long empresaId, String codigo) {
+        exigirNoReemplazado(empresaId, codigo);
         lecturas.buscar(empresaId, codigo).ifPresent(l -> ocupado(codigo, l));
         nodoRepository.findByEmpresaIdAndCodigoBarras(empresaId, codigo)
                 .ifPresent(n -> {
@@ -60,6 +63,18 @@ public class VerificadorCodigoLibre {
         lecturas.buscar(empresaId, codigo)
                 .filter(l -> TIPOS_NODO.contains(l.tipo()) || TIPOS_DERIVADOS.contains(l.tipo()))
                 .ifPresent(l -> ocupado(codigo, l));
+    }
+
+    public void exigirNoReemplazado(Long empresaId, String codigo) {
+        historial.reemplazo(empresaId, codigo).ifPresent(r -> {
+            throw new EstructuraConflictoException("El codigo " + codigo + " es de una etiqueta reemplazada");
+        });
+    }
+
+    /** Ni lecturas, ni nodos, ni ubicaciones lo usan. */
+    public boolean libre(Long empresaId, String codigo) {
+        return lecturas.buscar(empresaId, codigo).isEmpty()
+                && nodoRepository.findByEmpresaIdAndCodigoBarras(empresaId, codigo).isEmpty();
     }
 
     private void ocupado(String codigo, LecturaResponse existente) {

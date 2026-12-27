@@ -39,6 +39,7 @@ class UbicacionServiceTest {
 
     @Mock private com.exodia.inventario.aplicacion.comando.almacen.CambioDeZona cambioDeZona;
     @Mock private com.exodia.inventario.aplicacion.comando.VaciadoUbicacion vaciado;
+    @Mock private com.exodia.inventario.aplicacion.comando.HistorialEtiquetas historial;
     @InjectMocks
     private UbicacionServiceImpl ubicacionService;
 

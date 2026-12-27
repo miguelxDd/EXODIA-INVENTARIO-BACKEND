@@ -1,5 +1,8 @@
 package com.exodia.inventario.aplicacion.comando.impl;
 
+import com.exodia.inventario.aplicacion.comando.HistorialEtiquetas;
+import com.exodia.inventario.domain.enums.TipoEtiquetado;
+import com.exodia.inventario.domain.enums.MotivoReemplazo;
 import com.exodia.inventario.domain.servicio.SugerenciaUbicacion;
 import com.exodia.inventario.domain.servicio.CodigosImpresos;
 import com.exodia.inventario.aplicacion.comando.EstructuraService;
@@ -40,6 +43,7 @@ public class EstructuraServiceImpl implements EstructuraService {
     private final UbicacionRepository ubicacionRepository;
     private final UbicacionService ubicacionService;
     private final FabricaNodos fabrica;
+    private final HistorialEtiquetas historial;
     private final VerificadorCodigoLibre verificador;
     private final NodoEstructuraMapper mapper;
 
@@ -73,6 +77,8 @@ public class EstructuraServiceImpl implements EstructuraService {
                 && !request.codigoBarras().strip().equals(nodo.getCodigoBarras())) {
             fabrica.bloquear(nodo.getBodega().getId());
             verificador.exigirLibreParaNodo(empresaId, request.codigoBarras().strip(), nodo.getId());
+            historial.registrar(empresaId, TipoEtiquetado.NODO, nodoId, nodo.getCodigoBarras(),
+                    request.codigoBarras().strip(), MotivoReemplazo.RECODIFICACION, null);
             nodo.setCodigoBarras(request.codigoBarras().strip());
         }
         if (request.nombre() != null && !request.nombre().isBlank()) nodo.setNombre(request.nombre().strip());

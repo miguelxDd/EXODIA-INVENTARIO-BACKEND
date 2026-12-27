@@ -59,7 +59,8 @@ class EtiquetaInventarioServiceTest {
         var compositor = new CompositorEtiquetas(productos, new EnlaceQr("", empresas, configuraciones));
         etiquetaInventarioService = new EtiquetaInventarioServiceImpl(contenedorRepository, recepcionRepository,
                 ubicacionRepository, stockQueryService, nodoRepository, compositor,
-                new ImpresorEtiquetas(Codigos.componedorEtiquetas()), List.of(), productos);
+                new ImpresorEtiquetas(Codigos.componedorEtiquetas()), List.of(), productos,
+                org.mockito.Mockito.mock(com.exodia.inventario.repository.catalogo.BodegaRepository.class));
     }
 
     @Test
