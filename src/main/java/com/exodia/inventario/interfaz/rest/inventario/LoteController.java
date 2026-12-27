@@ -1,6 +1,10 @@
 package com.exodia.inventario.interfaz.rest.inventario;
 
 import com.exodia.sesion.EmpresaActual;
+import com.exodia.inventario.aplicacion.consulta.ExistenciasAlcanceQueryService.Pagina;
+import com.exodia.inventario.aplicacion.consulta.ExistenciasLoteQueryService;
+import com.exodia.inventario.interfaz.dto.response.LoteContenedorResponse;
+import com.exodia.inventario.interfaz.dto.response.PaginaResponse;
 import org.springframework.security.access.prepost.PreAuthorize;
 import com.exodia.inventario.aplicacion.comando.LoteService;
 import com.exodia.inventario.aplicacion.consulta.ExistenciasAlcanceQueryService;
@@ -37,6 +41,7 @@ public class LoteController {
     private final LoteQueryService loteQueryService;
     private final LoteService loteService;
     private final TrazabilidadLoteQueryService trazabilidadQueryService;
+    private final ExistenciasLoteQueryService existenciasQueryService;
 
     @GetMapping
     @Operation(summary = "Listar lotes por empresa")
@@ -60,6 +65,24 @@ public class LoteController {
             @PathVariable Long id) {
         LoteResponse response = loteQueryService.obtenerPorId(empresaId, id);
         return ResponseEntity.ok(ApiResponse.exitoso(response));
+    }
+
+    @GetMapping("/{id}/contenedores")
+    @Operation(summary = "Contenedores de un lote",
+            description = "Codigo de barras, ruta de ubicacion, saldo y reservado de cada contenedor")
+    @ApiResponses({
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Contenedores"),
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "404", description = "Lote no encontrado")
+    })
+    public ResponseEntity<ApiResponse<PaginaResponse<LoteContenedorResponse>>> contenedores(
+            @EmpresaActual Long empresaId,
+            @PathVariable Long id,
+            @RequestParam(required = false) Long bodegaId,
+            @RequestParam(defaultValue = "false") boolean incluirAgotados,
+            @RequestParam(defaultValue = "0") int pagina,
+            @RequestParam(defaultValue = "20") int tamanio) {
+        return ResponseEntity.ok(ApiResponse.exitoso(existenciasQueryService.contenedores(empresaId, id, bodegaId,
+                incluirAgotados, new Pagina(Math.max(pagina, 0), Math.clamp(tamanio, 1, 100)))));
     }
 
     @GetMapping("/{id}/trazabilidad")

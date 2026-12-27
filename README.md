@@ -384,6 +384,8 @@ Cada bodega tiene un árbol de nodos `ZONA`, `PASILLO`, `ESTANTE` y `NIVEL` (`in
 
 - `GET /api/v1/existencias/alcance?codigo=` o `?tipo=&id=`: ficha de solo lectura de `BODEGA`, `ZONA`, `PASILLO`, `ESTANTE`, `NIVEL`, `UBICACION`, `CONTENEDOR`, `LOTE` o `PRODUCTO` (producto solo por tipo e id). Paginación: `pagina`, `tamano`, `paginaProductos`, `tamanoProductos` (máximo 100). Un código o id de otra empresa es 404.
 - `GET /api/v1/lotes/{id}/trazabilidad`: origen, existencias, kardex cronológico y ventas del lote.
+- `GET /api/v1/inventario/stock/por-lote`: una fila por lote, bodega y unidad con saldo, reservado, disponible, valor (saldo por precio unitario) y vencimiento; totales por unidad. Filtros `loteId` (repetible), `productoId`, `bodegaId`, `numeroLote` (texto contenido), `estado` (`VIGENTE`, `POR_VENCER`, `VENCIDO`, `SIN_VENCIMIENTO`), `diasAviso` (30) e `incluirAgotados`; `pagina` y `tamanio` (máximo 100). Orden por vencimiento, sin vencimiento al final.
+- `GET /api/v1/lotes/{id}/contenedores`: contenedores del lote con código de barras, saldo, reservado y la ruta de su ubicación desde la bodega (`bodegaId`, `incluirAgotados`, `pagina`, `tamanio`).
 - `GET /api/v1/etiquetas/{bodegas|lotes}/{id}[/zpl|/png|/svg]?simbologia=CODE_128|QR`. Los códigos son derivados: `BOD-{codigo}` y `LOT-{id de 8 dígitos}`.
 - `GET /api/v1/conciliacion` y `POST /api/v1/conciliacion/ejecuciones` (la segunda deja `inventario.conciliacion.diferencia` en el outbox si algo no cuadra). Tarea nocturna con `INVENTARIO_CONCILIACION_ENABLED=true` y `INVENTARIO_CONCILIACION_CRON`.
 - `POST /api/v1/conteos/por-alcance`: conteo de un nodo o ubicación, opcionalmente ciego; lo aplica una persona distinta de quien contó.

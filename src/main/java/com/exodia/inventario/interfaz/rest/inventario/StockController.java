@@ -1,6 +1,11 @@
 package com.exodia.inventario.interfaz.rest.inventario;
 
 import com.exodia.sesion.EmpresaActual;
+import com.exodia.inventario.aplicacion.consulta.ExistenciasAlcanceQueryService.Pagina;
+import com.exodia.inventario.aplicacion.consulta.ExistenciasLoteQueryService;
+import com.exodia.inventario.domain.enums.EstadoVencimientoLote;
+import com.exodia.inventario.interfaz.dto.response.ExistenciasPorLoteResponse;
+import com.exodia.inventario.repository.projection.FiltroPorLote;
 import org.springframework.security.access.prepost.PreAuthorize;
 import com.exodia.inventario.aplicacion.consulta.StockQueryService;
 import com.exodia.inventario.interfaz.dto.response.ApiResponse;
@@ -46,6 +51,7 @@ public class StockController {
     private final StockMapper stockMapper;
     private final com.exodia.inventario.aplicacion.consulta.CostoQueryService costos;
     private final ConsultaStockService consultaStockService;
+    private final ExistenciasLoteQueryService existenciasPorLote;
 
     @GetMapping("/contenedor/{contenedorId}")
     @Operation(summary = "Stock de un contenedor", description = "Obtiene el stock total calculado de un contenedor")
@@ -129,6 +135,32 @@ public class StockController {
         var filtro = new FiltroStock(unir(bodegaId, bodegaIds), unir(productoId, productoIds), proveedorId,
                 ubicacionId, codigoBarras, numeroLote);
         return ResponseEntity.ok(ApiResponse.exitoso(consultaStockService.total(empresaId, filtro)));
+    }
+
+    @GetMapping("/por-lote")
+    @Operation(summary = "Existencias por lote y bodega",
+            description = "Una fila por lote, bodega y unidad, ordenada por vencimiento. numeroLote busca por texto contenido. "
+                    + "Los totales van por unidad. Con incluirAgotados tambien salen los lotes sin saldo")
+    @ApiResponses({
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Existencias por lote"),
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "400", description = "Estado no valido")
+    })
+    public ResponseEntity<ApiResponse<ExistenciasPorLoteResponse>> porLote(
+            @EmpresaActual Long empresaId,
+            @RequestParam(required = false) List<Long> loteId,
+            @RequestParam(required = false) Long productoId,
+            @RequestParam(required = false) Long bodegaId,
+            @RequestParam(required = false) String numeroLote,
+            @RequestParam(required = false) EstadoVencimientoLote estado,
+            @RequestParam(defaultValue = "30") int diasAviso,
+            @RequestParam(defaultValue = "false") boolean incluirAgotados,
+            @RequestParam(defaultValue = "0") int pagina,
+            @RequestParam(defaultValue = "" + TAMANIO_PAGINA_DEFAULT) int tamanio) {
+        var filtro = new FiltroPorLote(unir(null, loteId), productoId, bodegaId,
+                numeroLote == null || numeroLote.isBlank() ? null : numeroLote.strip(), estado,
+                Math.clamp(diasAviso, 0, 3650), incluirAgotados);
+        return ResponseEntity.ok(ApiResponse.exitoso(existenciasPorLote.porLote(empresaId, filtro,
+                new Pagina(Math.max(pagina, 0), Math.clamp(tamanio, 1, MAX_RESULTADOS_PAGINA)))));
     }
 
     @GetMapping("/agrupado")

@@ -170,6 +170,10 @@ class CambioUnidadIntegrationTest extends EscenarioCoberturaBase {
                 Integer.class, contenedor));
 
         igual("50.7063", saldo(contenedor));
+        JsonNode porLote = obtener("/api/v1/inventario/stock/por-lote?productoId=" + producto);
+        assertEquals(1, porLote.at("/lotes/totalElementos").asInt(), porLote.toString());
+        assertEquals(lb, porLote.at("/lotes/contenido/0/unidadId").asLong());
+        igual("50.7063", porLote.at("/lotes/contenido/0/saldo").decimalValue());
         var fila = jdbc.queryForMap("""
                 SELECT c.unidad_id, c.codigo_barras, c.numero_lote, c.precio_unitario, e.codigo AS estado
                 FROM inv_contenedores c JOIN inv_estados_contenedor e ON e.id = c.estado_id WHERE c.id = ?
