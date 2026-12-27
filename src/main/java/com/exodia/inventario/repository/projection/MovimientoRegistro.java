@@ -8,4 +8,4 @@ public record MovimientoRegistro(long correlativo, LocalDate fecha, Long operaci
                                  LocalDate fechaDocumento, Long terceroId, String terceroNombre, String terceroPais,
                                  String origenCosto, BigDecimal entradaUnidades, BigDecimal salidaUnidades,
                                  BigDecimal saldoUnidades, BigDecimal costoUnitario, BigDecimal entradaMonto,
-                                 BigDecimal salidaMonto, BigDecimal saldoMonto) {}
+                                 BigDecimal salidaMonto, BigDecimal saldoMonto, Long unidadId) {}

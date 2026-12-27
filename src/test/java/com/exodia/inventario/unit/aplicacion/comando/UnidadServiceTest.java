@@ -62,7 +62,7 @@ class UnidadServiceTest {
             return u;
         });
         when(unidadMapper.toResponse(any(Unidad.class)))
-                .thenReturn(new UnidadResponse(1L, "KG", "Kilogramo", "kg", "OTRA", null, 6, true));
+                .thenReturn(new UnidadResponse(1L, "KG", "Kilogramo", "kg", "OTRA", null, 6, true, null));
 
         UnidadResponse response = unidadService.crear(1L, request);
 
@@ -85,7 +85,7 @@ class UnidadServiceTest {
     void deberiaObtenerUnidadPorId() {
         when(unidadRepository.findById(1L)).thenReturn(Optional.of(unidad));
         when(unidadMapper.toResponse(unidad))
-                .thenReturn(new UnidadResponse(1L, "KG", "Kilogramo", "kg", "OTRA", null, 6, true));
+                .thenReturn(new UnidadResponse(1L, "KG", "Kilogramo", "kg", "OTRA", null, 6, true, null));
 
         UnidadResponse response = unidadService.obtenerPorId(1L, 1L);
 
@@ -109,7 +109,7 @@ class UnidadServiceTest {
     void deberiaListarUnidadesPorEmpresa() {
         when(unidadRepository.findByEmpresaIdAndActivoTrue(1L)).thenReturn(List.of(unidad));
         when(unidadMapper.toResponseList(any())).thenReturn(List.of(
-                new UnidadResponse(1L, "KG", "Kilogramo", "kg", "OTRA", null, 6, true)));
+                new UnidadResponse(1L, "KG", "Kilogramo", "kg", "OTRA", null, 6, true, null)));
 
         List<UnidadResponse> response = unidadService.listarPorEmpresa(1L, false);
 
@@ -121,7 +121,7 @@ class UnidadServiceTest {
         when(unidadRepository.findById(1L)).thenReturn(Optional.of(unidad));
         when(unidadRepository.save(any(Unidad.class))).thenReturn(unidad);
         when(unidadMapper.toResponse(any(Unidad.class)))
-                .thenReturn(new UnidadResponse(1L, "KG", "Nuevo Nombre", "kg", "OTRA", null, 6, true));
+                .thenReturn(new UnidadResponse(1L, "KG", "Nuevo Nombre", "kg", "OTRA", null, 6, true, null));
 
         ActualizarUnidadRequest request = new ActualizarUnidadRequest("Nuevo Nombre", null);
 

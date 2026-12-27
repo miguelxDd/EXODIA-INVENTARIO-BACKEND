@@ -408,6 +408,30 @@ class CambioUnidadIntegrationTest extends EscenarioCoberturaBase {
     }
 
     @Test
+    void elRegistroDeControlDiceLaUnidadAunqueNoHayaFilasDelCambio() throws Exception {
+        long producto = nuevoProducto();
+        doReturn(OffsetDateTime.now().minusDays(2)).when(reloj).ahora();
+        recibir(producto, kg, ubicacion, 10);
+        enviar(post("/api/v1/ventas-ajustes"), venta(producto, kg, 10), 200, 201);
+        org.mockito.Mockito.reset(reloj);
+        cambiar(aLibras(producto));
+        recibir(producto, lb, ubicacion, 5);
+
+        var hoy = java.time.LocalDate.now(RelojInventario.ZONA);
+        assertEquals(List.of(kg, kg, kg, lb), unidadesDelRegistro(producto, hoy.minusDays(5), hoy));
+        // La fila de saldo anterior, en cero, toma la unidad del periodo.
+        assertEquals(List.of(lb, lb), unidadesDelRegistro(producto, hoy, hoy));
+    }
+
+    private List<Long> unidadesDelRegistro(long producto, java.time.LocalDate desde, java.time.LocalDate hasta)
+            throws Exception {
+        var unidades = new ArrayList<Long>();
+        obtener("/api/v1/fuentes-reporte/registro-control?desde=" + desde + "&hasta=" + hasta + "&productoId="
+                + producto).get("contenido").forEach(f -> unidades.add(f.get("unidadId").asLong()));
+        return unidades;
+    }
+
+    @Test
     void cadaEmpresaNumeraSoloLoAplicadoSinHuecos() throws Exception {
         for (long otra : new long[] {7603L, 7604L}) {
             empresa = otra;

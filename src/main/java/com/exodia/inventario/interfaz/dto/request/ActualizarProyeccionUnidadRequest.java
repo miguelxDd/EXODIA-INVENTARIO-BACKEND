@@ -23,5 +23,6 @@ public record ActualizarProyeccionUnidadRequest(
     @NotNull @Min(0) @Max(6) Integer decimales,
     @NotNull Boolean activo,
     @Schema(description = "Versión en Catálogo; una que no sea mayor que la guardada se ignora")
-    @NotNull @Min(0) Long version
+    @NotNull @Min(0) Long version,
+    @Schema(description = "Código de unidad de Hacienda; si no viene se conserva el guardado") Integer codigoMh
 ) {}

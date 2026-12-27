@@ -38,7 +38,7 @@ class UnidadesEnCatalogoIntegrationTest extends EscenarioCoberturaBase {
     protected long crearUnidad(String prefijo) {
         long id = IDS.incrementAndGet();
         when(unidadesDeCatalogo.buscar(anyLong(), eq(id))).thenReturn(Optional.of(new DatosUnidad(
-                prefijo + id, "Unidad " + id, "u", new MedidaUnidad(Magnitud.CONTEO, BigDecimal.ONE), 0, true, 1)));
+                prefijo + id, "Unidad " + id, "u", new MedidaUnidad(Magnitud.CONTEO, BigDecimal.ONE), 0, true, 1, null)));
         return id;
     }
 

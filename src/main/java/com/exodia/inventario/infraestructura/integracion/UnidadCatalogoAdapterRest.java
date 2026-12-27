@@ -40,7 +40,7 @@ public class UnidadCatalogoAdapterRest implements UnidadCatalogoAdapter {
         }
         var datos = new DatosUnidad(d.codigo(), d.nombre(), d.abreviatura(),
                 new MedidaUnidad(magnitud, d.factorReferencia()), d.decimales(), d.activo(),
-                d.version() == null ? 0 : d.version());
+                d.version() == null ? 0 : d.version(), d.codigoMh());
         if (!datos.valida()) throw new ClienteErp.Fallo(503);
         return Optional.of(datos);
     }
@@ -50,5 +50,6 @@ public class UnidadCatalogoAdapterRest implements UnidadCatalogoAdapter {
 
     @JsonIgnoreProperties(ignoreUnknown = true)
     record Datos(Long id, String codigo, String nombre, String abreviatura, String magnitud,
-                 BigDecimal factorReferencia, Integer decimales, Boolean activo, Long version) {}
+                 BigDecimal factorReferencia, Integer decimales, Boolean activo, Long version,
+                 Integer codigoMh) {}
 }

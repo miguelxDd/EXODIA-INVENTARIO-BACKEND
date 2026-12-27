@@ -60,6 +60,25 @@ class UnidadesProyeccionIntegrationTest extends EscenarioCoberturaBase {
     }
 
     @Test
+    void elCodigoDeHaciendaEsElQueEnviaCatalogo() throws Exception {
+        long id = proyectada("CONTEO", "1", 0);
+        conModulos("inventario");
+        assertFalse(obtener("/api/v1/unidades/" + id).hasNonNull("codigoMh"));
+
+        proyectar(id, cuerpo("P" + id, "CONTEO", "1", 0, 2).replace("\"version\": 2", "\"version\": 2, \"codigoMh\": 59"),
+                200);
+        proyectar(id, cuerpo("P" + id, "CONTEO", "1", 0, 3), 200);
+
+        conModulos("inventario");
+        assertEquals(59, obtener("/api/v1/unidades/" + id).get("codigoMh").asInt());
+        boolean enLista = false;
+        for (JsonNode unidad : obtener("/api/v1/unidades")) {
+            enLista |= unidad.get("id").asLong() == id && unidad.path("codigoMh").asInt() == 59;
+        }
+        assertTrue(enLista);
+    }
+
+    @Test
     void rechazaAjenasIncoherentesYSinElModuloDeCatalogo() throws Exception {
         long propia = proyectada("CONTEO", "1", 0);
         proyectar(IDS.incrementAndGet(), cuerpo("SINFACTOR", "MASA", "null", 2, 1), 400);

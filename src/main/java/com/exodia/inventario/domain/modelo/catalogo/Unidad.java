@@ -65,6 +65,9 @@ public class Unidad extends EntidadBase {
     @Column(name = "version_catalogo")
     private Long versionCatalogo;
 
+    @Column(name = "codigo_mh")
+    private Integer codigoMh;
+
     @Column(name = "activo", nullable = false)
     @Builder.Default
     private Boolean activo = true;

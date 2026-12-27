@@ -102,7 +102,8 @@ public class UnidadController {
             @PathVariable Long id,
             @Valid @RequestBody ActualizarProyeccionUnidadRequest r) {
         var datos = new DatosUnidad(r.codigo(), r.nombre(), r.abreviatura(),
-                new MedidaUnidad(r.magnitud(), r.factorReferencia()), r.decimales(), r.activo(), r.version());
+                new MedidaUnidad(r.magnitud(), r.factorReferencia()), r.decimales(), r.activo(), r.version(),
+                r.codigoMh());
         return ResponseEntity.ok(ApiResponse.exitoso(
                 unidadMapper.toResponse(proyeccionUnidadService.proyectar(empresaId, id, datos))));
     }

@@ -26,13 +26,15 @@ public class ProyeccionUnidadRepository {
                 .addValue("f", datos.medida().factorReferencia(), Types.NUMERIC)
                 .addValue("d", datos.decimales())
                 .addValue("act", datos.activo())
-                .addValue("v", datos.version());
+                .addValue("v", datos.version())
+                .addValue("mh", datos.codigoMh(), Types.INTEGER);
         jdbc.update("""
                 INSERT INTO inv_unidades AS u (id, empresa_id, codigo, nombre, abreviatura, magnitud,
-                    factor_referencia, decimales, activo, version_catalogo)
-                VALUES (:id, :e, :c, :n, :a, :m, :f, :d, :act, :v)
+                    factor_referencia, decimales, activo, version_catalogo, codigo_mh)
+                VALUES (:id, :e, :c, :n, :a, :m, :f, :d, :act, :v, :mh)
                 ON CONFLICT (id) DO UPDATE SET codigo = :c, nombre = :n, abreviatura = :a, magnitud = :m,
                     factor_referencia = :f, decimales = :d, activo = :act, version_catalogo = :v,
+                    codigo_mh = COALESCE(:mh, u.codigo_mh),
                     modificado_en = now()
                 WHERE u.empresa_id = :e AND (u.version_catalogo IS NULL OR u.version_catalogo < :v)
                 """, parametros);

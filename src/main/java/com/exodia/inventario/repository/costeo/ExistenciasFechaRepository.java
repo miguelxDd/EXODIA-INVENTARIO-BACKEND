@@ -45,7 +45,7 @@ public class ExistenciasFechaRepository {
             WITH mov AS (
                 SELECT v.operacion_id, v.producto_id, v.bodega_id, v.fecha, v.correlativo, v.tipo_operacion,
                        v.tipo_documento, v.numero_documento, v.fecha_documento, v.tercero_id, v.tercero_nombre,
-                       v.tercero_pais, v.origen_costo, v.cantidad, v.costo_unitario, v.importe,
+                       v.tercero_pais, v.origen_costo, v.cantidad, v.costo_unitario, v.importe, v.unidad_id,
                        CASE WHEN CAST(:b AS BIGINT) IS NULL THEN v.saldo_cantidad
                             ELSE SUM(v.cantidad) OVER w END AS saldo_unidades,
                        CASE WHEN CAST(:b AS BIGINT) IS NULL THEN v.saldo_importe
@@ -59,7 +59,7 @@ public class ExistenciasFechaRepository {
                                 OR v.tipo_operacion IN ('SALIDA_TRANSFERENCIA', 'ENTRADA_TRANSFERENCIA')) END
                 WINDOW w AS (PARTITION BY v.producto_id ORDER BY v.fecha, v.operacion_id)
             ), previo AS (
-                SELECT DISTINCT ON (producto_id) producto_id, saldo_unidades, saldo_monto
+                SELECT DISTINCT ON (producto_id) producto_id, saldo_unidades, saldo_monto, unidad_id
                 FROM mov WHERE fecha < :d
                 ORDER BY producto_id, fecha DESC, operacion_id DESC
             ), productos AS (
@@ -76,12 +76,15 @@ public class ExistenciasFechaRepository {
                        CASE WHEN a.saldo_unidades > 0 THEN round(a.saldo_monto / a.saldo_unidades, 10) ELSE 0 END
                            AS costo_unitario,
                        CAST(0 AS NUMERIC) AS importe, COALESCE(a.saldo_unidades, 0) AS saldo_unidades,
-                       COALESCE(a.saldo_monto, 0) AS saldo_monto
+                       COALESCE(a.saldo_monto, 0) AS saldo_monto,
+                       CASE WHEN round(a.saldo_unidades, 6) <> 0 THEN a.unidad_id
+                            ELSE (SELECT m.unidad_id FROM mov m WHERE m.producto_id = x.producto_id AND m.fecha >= :d
+                                  ORDER BY m.fecha, m.operacion_id LIMIT 1) END AS unidad_id
                 FROM productos x LEFT JOIN previo a ON a.producto_id = x.producto_id
                 UNION ALL
                 SELECT 1, COALESCE(correlativo, 0), fecha, operacion_id, tipo_operacion, producto_id, bodega_id,
                        tipo_documento, numero_documento, fecha_documento, tercero_id, tercero_nombre, tercero_pais,
-                       origen_costo, cantidad, costo_unitario, importe, saldo_unidades, saldo_monto
+                       origen_costo, cantidad, costo_unitario, importe, saldo_unidades, saldo_monto, unidad_id
                 FROM mov WHERE fecha >= :d
             )
             """;
@@ -131,7 +134,7 @@ public class ExistenciasFechaRepository {
                        trim_scale(round(costo_unitario, 10)) AS costo_unitario,
                        trim_scale(round(GREATEST(importe, 0), 10)) AS entrada_monto,
                        trim_scale(round(GREATEST(-importe, 0), 10)) AS salida_monto,
-                       trim_scale(round(saldo_monto, 10)) AS saldo_monto
+                       trim_scale(round(saldo_monto, 10)) AS saldo_monto, unidad_id
                 FROM filas ORDER BY producto_id, orden, fecha, operacion_id LIMIT :limite OFFSET :salto
                 """, rango(empresaId, desde, hasta, productoId, bodegaId)
                 .addValue("limite", tramo.limite()).addValue("salto", tramo.salto()),
@@ -144,7 +147,8 @@ public class ExistenciasFechaRepository {
                         rs.getString("tercero_nombre"), rs.getString("tercero_pais"), rs.getString("origen_costo"),
                         rs.getBigDecimal("entrada"), rs.getBigDecimal("salida"), rs.getBigDecimal("saldo_unidades"),
                         rs.getBigDecimal("costo_unitario"), rs.getBigDecimal("entrada_monto"),
-                        rs.getBigDecimal("salida_monto"), rs.getBigDecimal("saldo_monto")));
+                        rs.getBigDecimal("salida_monto"), rs.getBigDecimal("saldo_monto"),
+                        rs.getObject("unidad_id", Long.class)));
     }
 
     public long contarRegistro(long empresaId, LocalDate desde, LocalDate hasta, Long productoId, Long bodegaId) {

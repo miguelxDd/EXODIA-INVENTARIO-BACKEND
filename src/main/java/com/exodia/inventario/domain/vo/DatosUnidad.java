@@ -4,7 +4,7 @@ import java.math.BigDecimal;
 
 /** La unidad tal como la publica Catálogo. */
 public record DatosUnidad(String codigo, String nombre, String abreviatura, MedidaUnidad medida,
-                          int decimales, boolean activo, long version) {
+                          int decimales, boolean activo, long version, Integer codigoMh) {
 
     public boolean valida() {
         return codigo != null && !codigo.isBlank() && codigo.length() <= 20

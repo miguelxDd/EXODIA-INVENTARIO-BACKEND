@@ -13,5 +13,6 @@ public record UnidadResponse(
     @Schema(description = "CONTEO, MASA, VOLUMEN, LONGITUD, AREA u OTRA") String magnitud,
     @Schema(description = "Unidades de referencia en una de esta") BigDecimal factorReferencia,
     @Schema(description = "Decimales que admite") Integer decimales,
-    @Schema(description = "Activa") Boolean activo
+    @Schema(description = "Activa") Boolean activo,
+    @Schema(description = "Código de unidad de Hacienda; nulo si Catálogo no lo ha enviado") Integer codigoMh
 ) {}
