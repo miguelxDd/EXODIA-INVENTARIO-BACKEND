@@ -1,5 +1,8 @@
 package com.exodia.inventario.integration;
 
+import com.exodia.mensajeria.EventoIntegracion;
+import com.exodia.mensajeria.PublicadorEventos;
+import java.util.Map;
 import com.exodia.inventario.infraestructura.integracion.EventosNotificaciones;
 import com.exodia.inventario.infraestructura.programacion.AlertaVencimientoJob;
 import org.junit.jupiter.api.Tag;
@@ -37,6 +40,7 @@ class EventosRabbitIntegrationTest extends EventosNotificacionesBase {
     @Autowired private RabbitTemplate rabbit;
     @Autowired private RabbitAdmin admin;
     @Autowired private AlertaVencimientoJob tarea;
+    @Autowired private PublicadorEventos publicador;
 
     @Test
     void conMensajeriaLaTareaAnotaLosLotesPorVencer() {
@@ -46,6 +50,19 @@ class EventosRabbitIntegrationTest extends EventosNotificacionesBase {
         tarea.verificarVencimientos();
 
         assertEquals("L-9", eventos(e, "inventario.lote.por-vencer").getFirst().at("/datos/lote").asText());
+    }
+
+    @Test
+    void unEventoDeSucursalRefrescaLaProyeccion() throws InterruptedException {
+        long empresa = escenario().empresa().getId();
+        publicador.publicar(EventoIntegracion.nuevo("configuracion.sucursal.creada", empresa, "configuracion",
+                Map.of("sucursalId", 2, "codigo", "002", "nombre", "Sucursal 02", "esCasaMatriz", false,
+                        "activa", true)));
+
+        String consulta = "SELECT COUNT(*) FROM inv_sucursales WHERE empresa_id = ? AND id = 2";
+        for (int i = 0; i < 100 && jdbc.queryForObject(consulta, Long.class, empresa) == 0; i++) Thread.sleep(100);
+
+        assertEquals(1L, jdbc.queryForObject(consulta, Long.class, empresa));
     }
 
     @Test

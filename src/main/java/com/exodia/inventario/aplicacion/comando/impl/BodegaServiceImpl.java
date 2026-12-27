@@ -11,7 +11,8 @@ import com.exodia.inventario.exception.EntidadNoEncontradaException;
 import com.exodia.inventario.interfaz.dto.request.ActualizarBodegaRequest;
 import com.exodia.inventario.interfaz.dto.request.CrearBodegaRequest;
 import com.exodia.inventario.interfaz.dto.response.BodegaResponse;
-import com.exodia.inventario.interfaz.mapper.BodegaMapper;
+import com.exodia.inventario.aplicacion.comando.AsignacionSucursal;
+import com.exodia.inventario.aplicacion.consulta.SucursalDeBodega;
 import com.exodia.inventario.repository.catalogo.BodegaRepository;
 import com.exodia.inventario.repository.catalogo.EmpresaRepository;
 import com.exodia.inventario.aplicacion.comando.uso.VerificadorUso;
@@ -21,6 +22,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
+import java.util.Optional;
 
 @Service
 @RequiredArgsConstructor
@@ -29,7 +31,8 @@ public class BodegaServiceImpl implements BodegaService {
 
     private final BodegaRepository bodegaRepository;
     private final EmpresaRepository empresaRepository;
-    private final BodegaMapper bodegaMapper;
+    private final AsignacionSucursal asignacion;
+    private final SucursalDeBodega sucursales;
     private final VerificadorCodigoLibre verificadorCodigoLibre;
     private final VerificadorUso<Bodega> usoBodega;
     private final InicializadorBodega inicializador;
@@ -49,6 +52,7 @@ public class BodegaServiceImpl implements BodegaService {
 
         Bodega bodega = Bodega.builder()
                 .empresa(empresa)
+                .sucursalId(asignacion.paraBodegaNueva(empresaId, request.sucursalId()))
                 .codigo(request.codigo())
                 .nombre(request.nombre())
                 .direccion(request.direccion())
@@ -75,27 +79,29 @@ public class BodegaServiceImpl implements BodegaService {
         bodega = bodegaRepository.save(bodega);
         inicializador.inicializar(bodega);
         log.info("Bodega {} creada para empresa {}", bodega.getCodigo(), empresaId);
-        return bodegaMapper.toResponse(bodega);
+        return sucursales.presentar(empresaId, bodega);
     }
 
     @Override
     @Transactional(readOnly = true)
     public BodegaResponse obtenerPorId(Long empresaId, Long bodegaId) {
         Bodega bodega = buscarBodega(empresaId, bodegaId);
-        return bodegaMapper.toResponse(bodega);
+        return sucursales.presentar(empresaId, bodega);
     }
 
     @Override
     @Transactional(readOnly = true)
-    public List<BodegaResponse> listarPorEmpresa(Long empresaId) {
+    public List<BodegaResponse> listarPorEmpresa(Long empresaId, Long sucursalId) {
         List<Bodega> bodegas = bodegaRepository.findByEmpresaIdAndActivoTrue(empresaId);
-        return bodegaMapper.toResponseList(bodegas);
+        return sucursales.presentar(empresaId, sucursales.filtrar(empresaId, bodegas, sucursalId));
     }
 
     @Override
     @Transactional
     public BodegaResponse actualizar(Long empresaId, Long bodegaId, ActualizarBodegaRequest request) {
-        Bodega bodega = buscarBodega(empresaId, bodegaId);
+        Bodega bodega = request.sucursalId() == null ? buscarBodega(empresaId, bodegaId)
+                : propia(bodegaRepository.findByIdForUpdate(bodegaId), empresaId, bodegaId);
+        asignacion.cambiar(bodega, request.sucursalId());
 
         if (request.nombre() != null) bodega.setNombre(request.nombre());
         if (request.direccion() != null) bodega.setDireccion(request.direccion());
@@ -127,7 +133,7 @@ public class BodegaServiceImpl implements BodegaService {
 
         bodega = bodegaRepository.save(bodega);
         log.info("Bodega {} actualizada", bodegaId);
-        return bodegaMapper.toResponse(bodega);
+        return sucursales.presentar(empresaId, bodega);
     }
 
     @Override
@@ -141,7 +147,11 @@ public class BodegaServiceImpl implements BodegaService {
     }
 
     private Bodega buscarBodega(Long empresaId, Long bodegaId) {
-        return bodegaRepository.findById(bodegaId)
+        return propia(bodegaRepository.findById(bodegaId), empresaId, bodegaId);
+    }
+
+    private Bodega propia(Optional<Bodega> encontrada, Long empresaId, Long bodegaId) {
+        return encontrada
                 .filter(b -> b.getEmpresa().getId().equals(empresaId))
                 .filter(b -> Boolean.TRUE.equals(b.getActivo()))
                 .orElseThrow(() -> new EntidadNoEncontradaException("Bodega", bodegaId));

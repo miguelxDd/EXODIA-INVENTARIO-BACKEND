@@ -1,7 +1,7 @@
 {
   "servicio": "inventario",
   "nombre": "Inventario",
-  "version": 1,
+  "version": 2,
   "recursos": [
     {
       "codigo": "salida_venta",
@@ -49,6 +49,20 @@
           "alcance": "NINGUNO"
         }
       ]
+    },
+    {
+      "codigo": "sucursal",
+      "nombre": "Sucursales",
+      "acciones": [
+        {
+          "codigo": "inventario.sucursal.consultar_uso",
+          "nombre": "Consultar las bodegas activas de una sucursal",
+          "tipo": "LECTURA",
+          "riesgo": "BAJO",
+          "alcance": "NINGUNO",
+          "usuarios": false
+        }
+      ]
     }
   ],
   "servicios": [
@@ -74,6 +88,12 @@
       "accion": "inventario.registro_control.adjuntar",
       "concedidaA": [
         "ventas"
+      ]
+    },
+    {
+      "accion": "inventario.sucursal.consultar_uso",
+      "concedidaA": [
+        "configuracion"
       ]
     }
   ],

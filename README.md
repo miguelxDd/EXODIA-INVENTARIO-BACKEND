@@ -232,7 +232,7 @@ Módulos expuestos:
 - `/api/v1/recepciones`: `POST` (exige `Idempotency-Key`), `GET/{id}`, `GET`
 - `/api/v1/ajustes`: `POST` (`Idempotency-Key` opcional), `GET/{id}`, `GET`
 - `/api/v1/ventas-ajustes`: `POST`
-- `/interno/v1` (token de servicio, acciones en `META-INF/exodia/acciones.json`): `ventas-ajustes`, `ventas-ajustes/salidas/{ventaId}`, `registro-control/documentos`, `bodegas/{id}`, `stock/disponible-fefo` y `unidades/{id}`. Al atenderlas, Catálogo y Ventas se consultan con la identidad de Inventario
+- `/interno/v1` (token de servicio, acciones en `META-INF/exodia/acciones.json`): `ventas-ajustes`, `ventas-ajustes/salidas/{ventaId}`, `registro-control/documentos`, `bodegas/{id}`, `sucursales/{id}/uso`, `stock/disponible-fefo` y `unidades/{id}`. Al atenderlas, Catálogo y Ventas se consultan con la identidad de Inventario
 - `/api/v1/transferencias`: `POST` (`Idempotency-Key` opcional), `GET/{id}`, `GET`, `PATCH /{id}/confirmar`, `PATCH /{id}/despachar`, `PATCH /{id}/recibir`, `PATCH /{id}/cancelar`
 - `/api/v1/picking`: `POST`, `PATCH /{id}/ejecutar`, `GET/{id}`, `GET`, `PATCH /{id}/cancelar`
 - `/api/v1/conteos`: `POST` (`Idempotency-Key` opcional), `POST /{id}/lineas`, `PATCH /{id}/aplicar`, `GET/{id}`, `GET`, `PATCH /{id}/cancelar`
@@ -376,6 +376,28 @@ Se publican con la biblioteca `mensajeria` en el exchange `exodia.eventos`, con 
 - `producto` y `sku` salen de `inv_fichas_producto`, la última ficha vista en Catálogo, o de Catálogo si hay sesión. Las tareas programadas no tienen sesión: sin nombre, `producto` lleva el SKU y, sin ficha, `Producto sin ficha en Inventario`. `CompletadorFichas` es el punto previsto para completarlas con identidad de servicio; hoy no hace nada.
 - En un lote repartido en varias bodegas, `bodega` las enumera. `cantidad` y `unidad` se omiten si el saldo está en unidades distintas.
 - El outbox HTTP (`inv_eventos_outbox`, `INVENTARIO_OUTBOX_*`) no cambia y sigue llevando todos sus eventos, incluida la conciliación. La migración V457 copia a `inv_outbox` las diferencias que no se habían entregado.
+
+## Bodegas por sucursal
+
+Las sucursales son de Configuración; cada bodega pertenece a una (`inv_bodegas.sucursal_id`, V458). Nulo significa casa matriz.
+
+| Ruta | Contrato |
+|---|---|
+| `POST /api/v1/bodegas` | `sucursalId` opcional; sin él, la casa matriz |
+| `PATCH /api/v1/bodegas/{id}` | `sucursalId` opcional. La primera asignación es libre; cambiar una ya asignada exige la bodega sin existencias, traslados, pickings, conteos ni reservas abiertos. Queda en `inv_auditoria` |
+| Respuestas de bodega | `sucursal: {id, nombre, asignada}`. Sin asignar: la casa matriz con `asignada:false`. Si aún no hay proyección y Configuración no responde, se omiten `id` y `nombre` |
+| `GET /api/v1/bodegas?sucursalId=` | La casa matriz incluye las bodegas sin asignar |
+| `GET /interno/v1/sucursales/{id}/uso` | `{bodegasActivas:[{codigo,nombre}]}` de la empresa del token; acción `inventario.sucursal.consultar_uso`, concedida a `configuracion` |
+
+| Error | HTTP | Cuándo |
+|---|---|---|
+| `INV-SUC-001` | 422 | La sucursal no existe en la empresa o no está `ACTIVA` |
+| `INV-SUC-002` | 409 | Cambiar la sucursal de una bodega en uso: es un traslado |
+| `INV-SUC-003` | 503 | Configuración no responde y no hay proyección |
+
+`inv_sucursales` es una proyección del canal `GET /interno/v1/sucursales` (acción `configuracion.estructura.consultar`, `CONFIGURACION_URL`). Las lecturas la refrescan cuando supera `exodia.estructura.vigencia` (5 min) y, con el canal caído, usan lo que haya. Asignar una sucursal consulta siempre el canal. Con `MENSAJERIA_ENABLED=true`, la cola `inventario.eventos` recibe `configuracion.sucursal.*` (inbox `inv_inbox`) y solo adelanta el refresco; una versión menor que la aplicada se ignora.
+
+Las bodegas y su sucursal no tienen todavía alcance por usuario (fase F4).
 
 ## Limitaciones y decisiones actuales
 

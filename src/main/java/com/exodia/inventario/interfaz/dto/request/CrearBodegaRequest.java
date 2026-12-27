@@ -3,6 +3,7 @@ package com.exodia.inventario.interfaz.dto.request;
 import java.math.BigDecimal;
 
 import io.swagger.v3.oas.annotations.media.Schema;
+import jakarta.validation.constraints.Positive;
 import jakarta.validation.constraints.DecimalMax;
 import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.Email;
@@ -31,5 +32,6 @@ public record CrearBodegaRequest(
     @Size(max = 200) @Schema(description = "Nombre del responsable") String contactoResponsable,
     @Size(max = 200) @Schema(description = "Horario de operacion (ej: Lun-Vie 08:00-17:00)") String horarioOperacion,
     @Size(max = 20) @Schema(description = "Regimen de temperatura: SECO, REFRIGERADO, CONGELADO, CONTROLADO") String regimenTemperatura,
-    @Size(max = 30) @Schema(description = "Tipo de operacion: ALMACENAMIENTO, DISTRIBUCION, PRODUCCION, MIXTA") String tipoOperacion
+    @Size(max = 30) @Schema(description = "Tipo de operacion: ALMACENAMIENTO, DISTRIBUCION, PRODUCCION, MIXTA") String tipoOperacion,
+    @Positive @Schema(description = "Sucursal de Configuración; sin indicarla, la casa matriz") Long sucursalId
 ) {}

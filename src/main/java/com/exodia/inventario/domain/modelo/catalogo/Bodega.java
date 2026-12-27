@@ -42,6 +42,9 @@ public class Bodega extends EntidadAuditable {
     @JoinColumn(name = "empresa_id", nullable = false)
     private Empresa empresa;
 
+    @Column(name = "sucursal_id")
+    private Long sucursalId;
+
     @Column(name = "codigo", nullable = false, length = 30)
     private String codigo;
 

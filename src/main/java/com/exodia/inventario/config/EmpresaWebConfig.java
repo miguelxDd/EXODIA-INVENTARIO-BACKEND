@@ -34,6 +34,8 @@ public class EmpresaWebConfig implements WebMvcConfigurer {
                 gs1.sincronizar(sesion.empresaId());
                 return true;
             }
-        }).addPathPatterns("/api/**", "/interno/**");
+        }).addPathPatterns("/api/**", "/interno/**")
+                // Una empresa que nunca usó Inventario no tiene bodegas: la respuesta es vacía, no 404.
+                .excludePathPatterns("/interno/v1/sucursales/**");
     }
 }

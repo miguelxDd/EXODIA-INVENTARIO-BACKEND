@@ -29,5 +29,13 @@ public record BodegaResponse(
     @Schema(description = "Horario de operacion") String horarioOperacion,
     @Schema(description = "Regimen de temperatura") String regimenTemperatura,
     @Schema(description = "Tipo de operacion") String tipoOperacion,
-    @Schema(description = "Codigo impreso en la etiqueta de la bodega") String codigoBarras
-) {}
+    @Schema(description = "Codigo impreso en la etiqueta de la bodega") String codigoBarras,
+    @Schema(description = "Sucursal de la bodega") SucursalBodegaResponse sucursal
+) {
+    public BodegaResponse conSucursal(SucursalBodegaResponse valor) {
+        return new BodegaResponse(id, codigo, nombre, direccion, ciudad, pais, esProductoTerminado, esConsignacion,
+                ubicacionStandbyId, latitud, longitud, mapProvider, mapPlaceId, capacidadAreaM2, capacidadVolumenM3,
+                capacidadPesoKg, muellesCarga, telefono, email, contactoResponsable, horarioOperacion,
+                regimenTemperatura, tipoOperacion, codigoBarras, valor);
+    }
+}

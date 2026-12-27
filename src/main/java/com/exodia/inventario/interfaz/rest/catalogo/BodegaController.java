@@ -8,12 +8,14 @@ import com.exodia.inventario.interfaz.dto.request.CrearBodegaRequest;
 import com.exodia.inventario.interfaz.dto.response.ApiResponse;
 import com.exodia.inventario.interfaz.dto.response.BodegaResponse;
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
@@ -38,6 +40,10 @@ public class BodegaController {
     @Operation(summary = "Crear bodega", description = "Crea una nueva bodega para la empresa")
     @ApiResponses({
             @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "201", description = "Bodega creada"),
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "422",
+                    description = "INV-SUC-001: la sucursal no está activa"),
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "503",
+                    description = "INV-SUC-003: no se puede consultar la sucursal"),
             @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "400", description = "Datos invalidos"),
             @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "404", description = "Empresa no encontrada")
     })
@@ -65,11 +71,15 @@ public class BodegaController {
     @GetMapping
     @Operation(summary = "Listar bodegas por empresa")
     @ApiResponses({
-            @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Lista de bodegas")
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Lista de bodegas"),
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "503",
+                    description = "INV-SUC-003: no se puede filtrar sin las sucursales")
     })
     public ResponseEntity<ApiResponse<List<BodegaResponse>>> listarPorEmpresa(
-            @EmpresaActual Long empresaId) {
-        List<BodegaResponse> response = bodegaService.listarPorEmpresa(empresaId);
+            @EmpresaActual Long empresaId,
+            @Parameter(description = "La casa matriz incluye las bodegas sin asignar")
+            @RequestParam(required = false) Long sucursalId) {
+        List<BodegaResponse> response = bodegaService.listarPorEmpresa(empresaId, sucursalId);
         return ResponseEntity.ok(ApiResponse.exitoso(response));
     }
 
@@ -77,6 +87,12 @@ public class BodegaController {
     @Operation(summary = "Actualizar bodega")
     @ApiResponses({
             @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Bodega actualizada"),
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "409",
+                    description = "INV-SUC-002: cambiar la sucursal de una bodega con uso es un traslado"),
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "422",
+                    description = "INV-SUC-001: la sucursal no está activa"),
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "503",
+                    description = "INV-SUC-003: no se puede consultar la sucursal"),
             @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "404", description = "Bodega no encontrada")
     })
     public ResponseEntity<ApiResponse<BodegaResponse>> actualizar(

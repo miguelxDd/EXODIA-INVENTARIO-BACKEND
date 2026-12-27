@@ -54,8 +54,14 @@ logging:
     level: "%5p [%X{correlacion:-}]"
 
 exodia:
+  estructura:
+    vigencia: 5m
   mensajeria:
     enabled: ${MENSAJERIA_ENABLED:false}
+    consumidor:
+      nombre: inventario
+      bindings: configuracion.sucursal.*
+      tabla-inbox: public.inv_inbox
     outbox:
       tabla: public.inv_outbox
 

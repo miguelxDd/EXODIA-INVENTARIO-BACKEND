@@ -7,7 +7,6 @@ import com.exodia.inventario.exception.EntidadNoEncontradaException;
 import com.exodia.inventario.interfaz.dto.request.ActualizarBodegaRequest;
 import com.exodia.inventario.interfaz.dto.request.CrearBodegaRequest;
 import com.exodia.inventario.interfaz.dto.response.BodegaResponse;
-import com.exodia.inventario.interfaz.mapper.BodegaMapper;
 import com.exodia.inventario.repository.catalogo.BodegaRepository;
 import com.exodia.inventario.repository.catalogo.EmpresaRepository;
 import org.junit.jupiter.api.BeforeEach;
@@ -23,6 +22,8 @@ import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyList;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.*;
 
 @Tag("unit")
@@ -31,7 +32,8 @@ class BodegaServiceTest {
 
     @Mock private BodegaRepository bodegaRepository;
     @Mock private EmpresaRepository empresaRepository;
-    @Mock private BodegaMapper bodegaMapper;
+    @Mock private com.exodia.inventario.aplicacion.comando.AsignacionSucursal asignacion;
+    @Mock private com.exodia.inventario.aplicacion.consulta.SucursalDeBodega sucursales;
     @Mock private com.exodia.inventario.aplicacion.comando.uso.VerificadorUso<com.exodia.inventario.domain.modelo.catalogo.Bodega> usoBodega;
 
     @Mock private com.exodia.inventario.aplicacion.comando.VerificadorCodigoLibre verificadorCodigoLibre;
@@ -71,7 +73,7 @@ class BodegaServiceTest {
             b.setId(1L);
             return b;
         });
-        when(bodegaMapper.toResponse(any(Bodega.class)))
+        when(sucursales.presentar(eq(1L), any(Bodega.class)))
                 .thenReturn(bodegaResponse("Bodega Central"));
 
         BodegaResponse response = bodegaService.crear(1L, request);
@@ -94,7 +96,7 @@ class BodegaServiceTest {
     @Test
     void deberiaObtenerBodegaPorId() {
         when(bodegaRepository.findById(1L)).thenReturn(Optional.of(bodega));
-        when(bodegaMapper.toResponse(bodega))
+        when(sucursales.presentar(1L, bodega))
                 .thenReturn(bodegaResponse("Bodega Central"));
 
         BodegaResponse response = bodegaService.obtenerPorId(1L, 1L);
@@ -126,10 +128,10 @@ class BodegaServiceTest {
     @Test
     void deberiaListarBodegasPorEmpresa() {
         when(bodegaRepository.findByEmpresaIdAndActivoTrue(1L)).thenReturn(List.of(bodega));
-        when(bodegaMapper.toResponseList(any())).thenReturn(List.of(
+        when(sucursales.presentar(eq(1L), anyList())).thenReturn(List.of(
                 bodegaResponse("Bodega Central")));
 
-        List<BodegaResponse> response = bodegaService.listarPorEmpresa(1L);
+        List<BodegaResponse> response = bodegaService.listarPorEmpresa(1L, null);
 
         assertEquals(1, response.size());
     }
@@ -138,7 +140,7 @@ class BodegaServiceTest {
     void deberiaActualizarBodegaSelectivamente() {
         when(bodegaRepository.findById(1L)).thenReturn(Optional.of(bodega));
         when(bodegaRepository.save(any(Bodega.class))).thenReturn(bodega);
-        when(bodegaMapper.toResponse(any(Bodega.class)))
+        when(sucursales.presentar(eq(1L), any(Bodega.class)))
                 .thenReturn(bodegaResponse("Nuevo Nombre"));
 
         ActualizarBodegaRequest request = actualizarBodegaRequest("Nuevo Nombre");
@@ -164,16 +166,16 @@ class BodegaServiceTest {
     private static CrearBodegaRequest crearBodegaRequest(String codigo, String nombre, String direccion,
                                                          String ciudad, String pais) {
         return new CrearBodegaRequest(codigo, nombre, direccion, ciudad, pais, null, null,
-                null, null, null, null, null, null, null, null, null, null, null, null, null, null);
+                null, null, null, null, null, null, null, null, null, null, null, null, null, null, null);
     }
 
     private static ActualizarBodegaRequest actualizarBodegaRequest(String nombre) {
         return new ActualizarBodegaRequest(nombre, null, null, null, null, null,
-                null, null, null, null, null, null, null, null, null, null, null, null, null, null, null);
+                null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null);
     }
 
     private static BodegaResponse bodegaResponse(String nombre) {
         return new BodegaResponse(1L, "BOD1", nombre, "Dir", "Ciudad", "Pais", false, false, null,
-                null, null, null, null, null, null, null, null, null, null, null, null, null, null, "BOD-BOD1");
+                null, null, null, null, null, null, null, null, null, null, null, null, null, null, "BOD-BOD1", null);
     }
 }

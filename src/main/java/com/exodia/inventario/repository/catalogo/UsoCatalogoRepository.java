@@ -44,6 +44,13 @@ public class UsoCatalogoRepository {
                 empresaId, bodegaId);
     }
 
+    public long reservasAbiertas(Long empresaId, Long bodegaId) {
+        return contar("""
+                SELECT COUNT(*) FROM inv_reservas
+                WHERE empresa_id = ? AND bodega_id = ? AND estado IN ('PENDIENTE', 'PARCIAL')
+                """, empresaId, bodegaId);
+    }
+
     public long contenedoresConSaldoEnUbicacion(Long empresaId, Long ubicacionId) {
         return contar("SELECT COUNT(*) FROM inv_contenedores c WHERE c.empresa_id = ? AND c.ubicacion_id = ?" + CON_SALDO,
                 empresaId, ubicacionId);

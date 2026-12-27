@@ -15,7 +15,7 @@ public interface BodegaService {
 
     BodegaResponse obtenerPorId(Long empresaId, Long bodegaId);
 
-    List<BodegaResponse> listarPorEmpresa(Long empresaId);
+    List<BodegaResponse> listarPorEmpresa(Long empresaId, Long sucursalId);
 
     BodegaResponse actualizar(Long empresaId, Long bodegaId, ActualizarBodegaRequest request);
 

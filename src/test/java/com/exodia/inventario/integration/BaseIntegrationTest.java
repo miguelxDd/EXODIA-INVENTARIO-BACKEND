@@ -29,7 +29,19 @@ public abstract class BaseIntegrationTest {
     protected com.exodia.inventario.infraestructura.integracion.TerceroAdapter terceroAdapter;
 
     @MockitoBean
+    protected com.exodia.inventario.infraestructura.integracion.CanalEstructura canalEstructura;
+
+    @MockitoBean
     private ClienteAccesos accesos;
+
+    protected static final com.exodia.inventario.domain.vo.Sucursal CASA_MATRIZ =
+            new com.exodia.inventario.domain.vo.Sucursal(1L, "001", "Casa matriz", true,
+                    com.exodia.inventario.domain.enums.EstadoSucursal.ACTIVA, 0);
+
+    @org.junit.jupiter.api.BeforeEach
+    void estructuraConCasaMatriz() {
+        when(canalEstructura.sucursales(org.mockito.ArgumentMatchers.anyLong())).thenReturn(List.of(CASA_MATRIZ));
+    }
 
     @org.springframework.beans.factory.annotation.Autowired
     private com.exodia.inventario.repository.catalogo.EmpresaRepository empresasReales;
