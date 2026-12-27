@@ -3,6 +3,8 @@ package com.exodia.inventario.infraestructura.integracion;
 import com.exodia.inventario.domain.enums.Magnitud;
 import com.exodia.inventario.domain.vo.DatosUnidad;
 import com.exodia.inventario.domain.vo.MedidaUnidad;
+import com.exodia.sesion.servicio.Credencial;
+import com.exodia.sesion.Sesion;
 import com.exodia.sesion.cliente.ClienteInterno;
 import com.exodia.sesion.cliente.ClientesInternos;
 import com.exodia.sesion.cliente.FalloRemoto;
@@ -26,8 +28,11 @@ public class UnidadCatalogoAdapterRest implements UnidadCatalogoAdapter {
     public Optional<DatosUnidad> buscar(Long empresaId, Long unidadId) {
         Response respuesta;
         try {
-            respuesta = catalogo.get("/api/v1/unidades/{id}", unidadId).empresa(empresaId)
-                    .ejecutar(Response.class);
+            var peticion = Sesion.deServicio()
+                    ? catalogo.get("/interno/v1/unidades/{id}", unidadId).credencial(Credencial.SERVICIO)
+                            .acciones("catalogo.unidad.consultar")
+                    : catalogo.get("/api/v1/unidades/{id}", unidadId);
+            respuesta = peticion.empresa(empresaId).ejecutar(Response.class);
         } catch (FalloRemoto fallo) {
             if (fallo.estado() == 404) return Optional.empty();
             throw fallo;

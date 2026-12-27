@@ -50,7 +50,6 @@ public class BodegaController {
     }
 
     @GetMapping("/{id}")
-    @PreAuthorize("hasAnyAuthority('ROLE_inventario', 'ROLE_ventas')")
     @Operation(summary = "Obtener bodega por ID")
     @ApiResponses({
             @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Bodega encontrada"),

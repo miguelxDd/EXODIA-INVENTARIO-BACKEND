@@ -232,6 +232,7 @@ Módulos expuestos:
 - `/api/v1/recepciones`: `POST` (exige `Idempotency-Key`), `GET/{id}`, `GET`
 - `/api/v1/ajustes`: `POST` (`Idempotency-Key` opcional), `GET/{id}`, `GET`
 - `/api/v1/ventas-ajustes`: `POST`
+- `/interno/v1` (token de servicio, acciones en `META-INF/exodia/acciones.json`): `ventas-ajustes`, `ventas-ajustes/salidas/{ventaId}`, `registro-control/documentos`, `bodegas/{id}`, `stock/disponible-fefo` y `unidades/{id}`. Al atenderlas, Catálogo y Ventas se consultan con la identidad de Inventario
 - `/api/v1/transferencias`: `POST` (`Idempotency-Key` opcional), `GET/{id}`, `GET`, `PATCH /{id}/confirmar`, `PATCH /{id}/despachar`, `PATCH /{id}/recibir`, `PATCH /{id}/cancelar`
 - `/api/v1/picking`: `POST`, `PATCH /{id}/ejecutar`, `GET/{id}`, `GET`, `PATCH /{id}/cancelar`
 - `/api/v1/conteos`: `POST` (`Idempotency-Key` opcional), `POST /{id}/lineas`, `PATCH /{id}/aplicar`, `GET/{id}`, `GET`, `PATCH /{id}/cancelar`

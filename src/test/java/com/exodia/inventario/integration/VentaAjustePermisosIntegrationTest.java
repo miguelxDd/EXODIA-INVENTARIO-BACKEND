@@ -1,5 +1,10 @@
 package com.exodia.inventario.integration;
 
+import com.exodia.sesion.prueba.TokensDePrueba;
+import com.exodia.sesion.servicio.FuenteClaves;
+import org.springframework.boot.test.context.TestConfiguration;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Primary;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
@@ -19,6 +24,17 @@ class VentaAjustePermisosIntegrationTest extends BaseIntegrationTest {
     private static final String FACTURACION = "f".repeat(43);
     private static final String INVENTARIO = "i".repeat(43);
     private static final String RUTA = "/api/v1/ventas-ajustes";
+
+    private static final TokensDePrueba TOKENS = new TokensDePrueba();
+
+    @TestConfiguration
+    static class Claves {
+        @Bean
+        @Primary
+        FuenteClaves claves() {
+            return TOKENS.claves();
+        }
+    }
 
     @Autowired private MockMvc mockMvc;
     @Autowired private org.springframework.jdbc.core.JdbcTemplate jdbc;
@@ -41,16 +57,16 @@ class VentaAjustePermisosIntegrationTest extends BaseIntegrationTest {
     }
 
     @Test
-    void ventasEInventarioPuedenCrearElAjusteYOtrosModulosNo() throws Exception {
-        autorizado(crear(VENTAS));
+    void soloInventarioCreaElAjusteConSuSesion() throws Exception {
         autorizado(crear(INVENTARIO));
+        crear(VENTAS).andExpect(status().isForbidden());
         crear(FACTURACION).andExpect(status().isForbidden());
         mockMvc.perform(post(RUTA).contentType(MediaType.APPLICATION_JSON).content("{}"))
                 .andExpect(status().isUnauthorized());
     }
 
     @Test
-    void ventasLeeLoQueNecesitaYNadaMas() throws Exception {
+    void ventasSinElModuloNoUsaLasRutasPublicasYSuServicioSiLasInternas() throws Exception {
         jdbc.update("INSERT INTO inv_empresas (id, codigo, nombre) VALUES (7110, 'COB-7110', 'Empresa COB-7110') "
                 + "ON CONFLICT DO NOTHING");
         jdbc.update("INSERT INTO inv_bodegas (empresa_id, codigo, nombre) VALUES (7110, 'B-PERM', 'Permisos') "
@@ -63,21 +79,46 @@ class VentaAjustePermisosIntegrationTest extends BaseIntegrationTest {
                 "SELECT id FROM inv_unidades WHERE empresa_id = 7110 AND codigo = 'U-PERM'", Long.class);
         autenticarConEmpresa(VENTAS, 7110L, "COB-7110", "ventas");
         autenticarConEmpresa(FACTURACION, 7110L, "COB-7110", "facturacion");
-        var lecturas = java.util.Map.of(
-                "/api/v1/inventario/stock/disponible-fefo?productoId=1&bodegaId=" + bodega, 200,
-                "/api/v1/unidades/" + unidad, 200,
-                "/api/v1/bodegas/" + bodega, 200,
-                RUTA + "/salidas/987654", 404);
+        var lecturas = java.util.List.of(
+                new Lectura("/inventario/stock/disponible-fefo?productoId=1&bodegaId=" + bodega,
+                        "/stock/disponible-fefo?productoId=1&bodegaId=" + bodega, "inventario.disponibilidad.consultar", 200),
+                new Lectura("/unidades/" + unidad, "/unidades/" + unidad, "inventario.disponibilidad.consultar", 200),
+                new Lectura("/bodegas/" + bodega, "/bodegas/" + bodega, "inventario.disponibilidad.consultar", 200),
+                new Lectura("/ventas-ajustes/salidas/987654", "/ventas-ajustes/salidas/987654",
+                        "inventario.salida_venta.consultar", 404));
 
-        for (var lectura : lecturas.entrySet()) {
-            mockMvc.perform(get(lectura.getKey()).header("Authorization", "Bearer " + VENTAS))
-                    .andExpect(status().is(lectura.getValue()));
-            mockMvc.perform(get(lectura.getKey()).header("Authorization", "Bearer " + FACTURACION))
+        for (var lectura : lecturas) {
+            for (String sesion : new String[]{VENTAS, FACTURACION}) {
+                mockMvc.perform(get("/api/v1" + lectura.publica()).header("Authorization", "Bearer " + sesion))
+                        .andExpect(status().isForbidden());
+            }
+            String interna = "/interno/v1" + lectura.interna();
+            mockMvc.perform(get(interna).header("Authorization", servicio("inventario", 7110, lectura.accion())))
+                    .andExpect(status().is(lectura.estado()));
+            mockMvc.perform(get(interna).header("Authorization", "Bearer " + INVENTARIO))
+                    .andExpect(status().isUnauthorized());
+            mockMvc.perform(get(interna).header("Authorization", servicio("facturacion", 7110, lectura.accion())))
+                    .andExpect(status().isForbidden());
+            mockMvc.perform(get(interna).header("Authorization",
+                            servicio("inventario", 7110, "inventario.registro_control.adjuntar")))
                     .andExpect(status().isForbidden());
         }
-        mockMvc.perform(get("/api/v1/bodegas").header("Authorization", "Bearer " + VENTAS))
-                .andExpect(status().isForbidden());
-        mockMvc.perform(get("/api/v1/inventario/stock/consolidado").header("Authorization", "Bearer " + VENTAS))
-                .andExpect(status().isForbidden());
+        for (String ruta : new String[]{"/interno/v1/ventas-ajustes", "/interno/v1/registro-control/documentos"}) {
+            String accion = ruta.endsWith("documentos") ? "inventario.registro_control.adjuntar"
+                    : "inventario.salida_venta.registrar";
+            autorizado(mockMvc.perform(post(ruta).header("Authorization", servicio("inventario", 7110, accion))
+                    .contentType(MediaType.APPLICATION_JSON).content("{}")));
+            mockMvc.perform(post(ruta).header("Authorization", "Bearer " + VENTAS)
+                    .contentType(MediaType.APPLICATION_JSON).content("{}")).andExpect(status().isUnauthorized());
+        }
+        mockMvc.perform(get("/interno/v1/bodegas/" + bodega)
+                        .header("Authorization", servicio("inventario", 999_999, "inventario.disponibilidad.consultar")))
+                .andExpect(status().isNotFound());
+    }
+
+    private record Lectura(String publica, String interna, String accion, int estado) {}
+
+    private static String servicio(String audiencia, long empresa, String accion) {
+        return "Bearer " + TOKENS.delegado("ventas", audiencia, empresa, 31, accion);
     }
 }

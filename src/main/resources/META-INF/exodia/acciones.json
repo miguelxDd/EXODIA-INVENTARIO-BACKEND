@@ -1,0 +1,81 @@
+{
+  "servicio": "inventario",
+  "nombre": "Inventario",
+  "version": 1,
+  "recursos": [
+    {
+      "codigo": "salida_venta",
+      "nombre": "Salidas por venta",
+      "acciones": [
+        {
+          "codigo": "inventario.salida_venta.registrar",
+          "nombre": "Registrar la salida de una venta",
+          "tipo": "OPERACION",
+          "riesgo": "MEDIO",
+          "alcance": "BODEGA"
+        },
+        {
+          "codigo": "inventario.salida_venta.consultar",
+          "nombre": "Consultar la salida de una venta",
+          "tipo": "LECTURA",
+          "riesgo": "BAJO",
+          "alcance": "BODEGA"
+        }
+      ]
+    },
+    {
+      "codigo": "disponibilidad",
+      "nombre": "Disponibilidad para otros servicios",
+      "acciones": [
+        {
+          "codigo": "inventario.disponibilidad.consultar",
+          "nombre": "Consultar bodega, unidad y existencias vendibles",
+          "tipo": "LECTURA",
+          "riesgo": "BAJO",
+          "alcance": "BODEGA",
+          "usuarios": false
+        }
+      ]
+    },
+    {
+      "codigo": "registro_control",
+      "nombre": "Registro de control",
+      "acciones": [
+        {
+          "codigo": "inventario.registro_control.adjuntar",
+          "nombre": "Adjuntar el documento de un movimiento",
+          "tipo": "OPERACION",
+          "riesgo": "MEDIO",
+          "alcance": "NINGUNO"
+        }
+      ]
+    }
+  ],
+  "servicios": [
+    {
+      "accion": "inventario.salida_venta.registrar",
+      "concedidaA": [
+        "ventas"
+      ]
+    },
+    {
+      "accion": "inventario.salida_venta.consultar",
+      "concedidaA": [
+        "facturacion"
+      ]
+    },
+    {
+      "accion": "inventario.disponibilidad.consultar",
+      "concedidaA": [
+        "ventas"
+      ]
+    },
+    {
+      "accion": "inventario.registro_control.adjuntar",
+      "concedidaA": [
+        "ventas"
+      ]
+    }
+  ],
+  "retiradas": []
+}

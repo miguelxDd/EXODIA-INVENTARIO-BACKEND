@@ -4,6 +4,8 @@ import com.exodia.inventario.aplicacion.consulta.Rotulos;
 
 import com.exodia.inventario.exception.EntidadNoEncontradaException;
 import com.exodia.inventario.exception.VentaNoDespachableException;
+import com.exodia.sesion.servicio.Credencial;
+import com.exodia.sesion.Sesion;
 import com.exodia.sesion.cliente.ClienteInterno;
 import com.exodia.sesion.cliente.ClientesInternos;
 import com.exodia.sesion.cliente.FalloRemoto;
@@ -18,7 +20,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.TreeSet;
 
-/** Consulta la venta en Ventas con la sesión del usuario y compara la salida en unidad base. */
+/** Consulta la venta en Ventas y compara la salida en unidad base. */
 @Component
 @ConditionalOnProperty(name = "inventario.ventas.adaptador", havingValue = "rest", matchIfMissing = true)
 public class VentasAdapterRest implements VentasAdapter {
@@ -81,8 +83,11 @@ public class VentasAdapterRest implements VentasAdapter {
 
     private Venta consultar(Long empresaId, Long ventaId) {
         try {
-            var respuesta = ventas.get("/api/v1/ventas/{id}", ventaId).empresa(empresaId)
-                    .ejecutar(Respuesta.class);
+            var peticion = Sesion.deServicio()
+                    ? ventas.get("/interno/v1/ventas/{id}", ventaId).credencial(Credencial.SERVICIO)
+                            .acciones("ventas.venta.consultar")
+                    : ventas.get("/api/v1/ventas/{id}", ventaId);
+            var respuesta = peticion.empresa(empresaId).ejecutar(Respuesta.class);
             Venta venta = respuesta.datos();
             if (!respuesta.exito() || venta == null || !ventaId.equals(venta.id()) || venta.estado() == null
                     || venta.bodegaId() == null || venta.lineas() == null || venta.lineas().stream()

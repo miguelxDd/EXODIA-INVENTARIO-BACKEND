@@ -37,7 +37,6 @@ public class VentaAjusteController {
     private final SalidaVentaQueryService salidas;
 
     @GetMapping("/salidas/{ventaId}")
-    @PreAuthorize("hasAnyAuthority('ROLE_inventario', 'ROLE_ventas')")
     @Operation(summary = "Salida registrada de una venta")
     @ApiResponses({
             @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Salida encontrada"),
@@ -49,7 +48,6 @@ public class VentaAjusteController {
     }
 
     @PostMapping
-    @PreAuthorize("hasAnyAuthority('ROLE_inventario', 'ROLE_ventas')")
     @Operation(summary = "Ajustar inventario por venta facturada",
             description = "Descuenta inventario siguiendo la politica FEFO/FIFO/MANUAL configurada")
     @ApiResponses({

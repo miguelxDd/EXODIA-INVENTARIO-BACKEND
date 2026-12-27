@@ -196,7 +196,6 @@ public class StockController {
     }
 
     @GetMapping("/disponible-fefo")
-    @PreAuthorize("hasAnyAuthority('ROLE_inventario', 'ROLE_ventas')")
     @Operation(summary = "Contenedores disponibles FEFO",
             description = "Contenedores que una salida podria usar, ordenados por fecha de vencimiento ASC")
     @ApiResponses({

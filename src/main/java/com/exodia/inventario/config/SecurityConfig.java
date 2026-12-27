@@ -18,16 +18,23 @@ public class SecurityConfig extends SeguridadApi {
 
     @Override
     protected void autorizarConsultas(AuthorizeHttpRequestsConfigurer<HttpSecurity>.AuthorizationManagerRequestMatcherRegistry rutas) {
-        rutas.requestMatchers(HttpMethod.POST, "/api/v1/ventas-ajustes")
-                .hasAnyAuthority("ROLE_inventario", "ROLE_ventas");
-        rutas.requestMatchers(HttpMethod.POST, "/api/v1/registro-control/documentos")
-                .hasAnyAuthority("ROLE_inventario", "ROLE_ventas");
         rutas.requestMatchers(HttpMethod.PUT, "/api/v1/unidades/*/proyeccion").hasAuthority("ROLE_catalogo");
         rutas.requestMatchers(HttpMethod.GET, "/api/v1/unidades", "/api/v1/unidades/*/uso")
                 .hasAnyAuthority("ROLE_inventario", "ROLE_catalogo");
         rutas.requestMatchers(HttpMethod.GET, "/api/v1/unidades/*")
-                .hasAnyAuthority("ROLE_inventario", "ROLE_ventas", "ROLE_catalogo");
-        rutas.requestMatchers(HttpMethod.GET, "/api/v1/inventario/stock/disponible-fefo", "/api/v1/bodegas/*", "/api/v1/ventas-ajustes/salidas/*")
-                .hasAnyAuthority("ROLE_inventario", "ROLE_ventas");
+                .hasAnyAuthority("ROLE_inventario", "ROLE_catalogo");
+    }
+
+    @Override
+    protected void autorizarInterno(
+            AuthorizeHttpRequestsConfigurer<HttpSecurity>.AuthorizationManagerRequestMatcherRegistry rutas) {
+        rutas.requestMatchers(HttpMethod.POST, "/interno/v1/ventas-ajustes")
+                .hasAuthority("inventario.salida_venta.registrar");
+        rutas.requestMatchers(HttpMethod.GET, "/interno/v1/ventas-ajustes/salidas/*")
+                .hasAuthority("inventario.salida_venta.consultar");
+        rutas.requestMatchers(HttpMethod.POST, "/interno/v1/registro-control/documentos")
+                .hasAuthority("inventario.registro_control.adjuntar");
+        rutas.requestMatchers(HttpMethod.GET, "/interno/v1/bodegas/*", "/interno/v1/stock/disponible-fefo", "/interno/v1/unidades/*")
+                .hasAuthority("inventario.disponibilidad.consultar");
     }
 }

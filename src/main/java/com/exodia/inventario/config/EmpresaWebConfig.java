@@ -28,10 +28,12 @@ public class EmpresaWebConfig implements WebMvcConfigurer {
                     respuesta.setStatus(401);
                     return false;
                 }
-                empresas.verificar(sesion);
+                // Un token de servicio no trae los datos de la empresa: solo vale una ya proyectada y activa.
+                if (sesion.origen().tipo() == Sesion.Origen.Tipo.USUARIO) empresas.verificar(sesion);
+                else empresas.exigirActiva(sesion.empresaId());
                 gs1.sincronizar(sesion.empresaId());
                 return true;
             }
-        }).addPathPatterns("/api/**");
+        }).addPathPatterns("/api/**", "/interno/**");
     }
 }

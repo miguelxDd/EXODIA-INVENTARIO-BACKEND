@@ -61,7 +61,7 @@ public class UnidadController {
     }
 
     @GetMapping("/{id}")
-    @PreAuthorize("hasAnyAuthority('ROLE_inventario', 'ROLE_ventas', 'ROLE_catalogo')")
+    @PreAuthorize("hasAnyAuthority('ROLE_inventario', 'ROLE_catalogo')")
     @Operation(summary = "Obtener unidad por ID")
     @ApiResponses({
             @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Unidad encontrada"),

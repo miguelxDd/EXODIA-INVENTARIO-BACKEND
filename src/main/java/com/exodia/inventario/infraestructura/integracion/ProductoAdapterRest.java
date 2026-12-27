@@ -3,6 +3,8 @@ package com.exodia.inventario.infraestructura.integracion;
 import com.exodia.inventario.repository.catalogo.UnidadRepository;
 
 import com.exodia.inventario.exception.OperacionInvalidaException;
+import com.exodia.sesion.servicio.Credencial;
+import com.exodia.sesion.Sesion;
 import com.exodia.sesion.cliente.ClienteInterno;
 import com.exodia.sesion.cliente.ClientesInternos;
 import com.exodia.sesion.cliente.FalloRemoto;
@@ -66,8 +68,11 @@ public class ProductoAdapterRest implements ProductoAdapter {
     }
 
     private Response validar(Long empresaId, Consulta consulta) {
-        return catalogo.post("/api/v1/validaciones/productos").empresa(empresaId).cuerpo(consulta)
-                .ejecutar(Response.class);
+        var peticion = Sesion.deServicio()
+                ? catalogo.post("/interno/v1/validaciones/productos").credencial(Credencial.SERVICIO)
+                        .acciones("catalogo.producto.validar")
+                : catalogo.post("/api/v1/validaciones/productos");
+        return peticion.empresa(empresaId).cuerpo(consulta).ejecutar(Response.class);
     }
 
     private static FalloRemoto noDisponible() {

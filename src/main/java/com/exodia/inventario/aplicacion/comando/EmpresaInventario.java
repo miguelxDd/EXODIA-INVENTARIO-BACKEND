@@ -31,4 +31,11 @@ public class EmpresaInventario {
             throw new EntidadNoEncontradaException("Empresa", id);
         }
     }
+
+    public void exigirActiva(long id) {
+        if (!Boolean.TRUE.equals(jdbc.queryForObject("SELECT EXISTS (SELECT 1 FROM inv_empresas WHERE id = ? AND activo)",
+                Boolean.class, id))) {
+            throw new EntidadNoEncontradaException("Empresa", id);
+        }
+    }
 }
