@@ -51,6 +51,7 @@ public class GeneracionEstructuraServiceImpl implements GeneracionEstructuraServ
     private final UbicacionNodoAsignador asignador;
     private final PoliticaJerarquiaEstructura politica;
     private final EstrategiaCodigoEstructura estrategia;
+    private final com.exodia.inventario.aplicacion.comando.almacen.CatalogoTiposAlmacen catalogo;
 
     private record Elemento(NodoEstructura nodo, String codigo) {
     }
@@ -122,6 +123,8 @@ public class GeneracionEstructuraServiceImpl implements GeneracionEstructuraServ
                                     Contador contador) {
         TipoUbicacion tipo = parsear(patron.tipoUbicacion(), TipoUbicacion::valueOf, TipoUbicacion.GENERAL);
         TipoZona tipoZona = parsear(patron.tipoZona(), TipoZona::valueOf, null);
+        catalogo.exigirDisponible(bodega.getEmpresa().getId(), tipo);
+        catalogo.exigirDisponible(bodega.getEmpresa().getId(), tipoZona);
         Set<String> codigos = new HashSet<>(ubicacionRepository.codigosDeBodega(bodega.getId()));
         int desde = patron.desde() == null ? 1 : patron.desde();
         int digitos = patron.digitos() == null ? 2 : patron.digitos();

@@ -33,6 +33,7 @@ public class UbicacionServiceImpl implements UbicacionService {
     private final UbicacionNodoAsignador asignador;
     private final VerificadorCodigoLibre verificador;
     private final VerificadorUso<Ubicacion> usoUbicacion;
+    private final com.exodia.inventario.aplicacion.comando.almacen.CatalogoTiposAlmacen catalogo;
 
     @Override
     @Transactional
@@ -49,6 +50,9 @@ public class UbicacionServiceImpl implements UbicacionService {
         TipoZona tipoZona = request.tipoZona() != null
                 ? TipoZona.valueOf(request.tipoZona())
                 : null;
+
+        catalogo.exigirDisponible(empresaId, tipo);
+        catalogo.exigirDisponible(empresaId, tipoZona);
 
         Ubicacion ubicacion = Ubicacion.builder()
                 .bodega(bodega)
@@ -114,14 +118,22 @@ public class UbicacionServiceImpl implements UbicacionService {
 
         if (request.nombre() != null) ubicacion.setNombre(request.nombre());
         if (request.codigoBarras() != null) ubicacion.setCodigoBarras(request.codigoBarras());
-        if (request.tipoUbicacion() != null) ubicacion.setTipoUbicacion(TipoUbicacion.valueOf(request.tipoUbicacion()));
+        if (request.tipoUbicacion() != null) {
+            TipoUbicacion tipo = TipoUbicacion.valueOf(request.tipoUbicacion());
+            if (tipo != ubicacion.getTipoUbicacion()) catalogo.exigirDisponible(empresaId, tipo);
+            ubicacion.setTipoUbicacion(tipo);
+        }
         if (request.zona() != null) ubicacion.setZona(request.zona());
         if (request.subzona() != null) ubicacion.setSubzona(request.subzona());
         if (request.pasillo() != null) ubicacion.setPasillo(request.pasillo());
         if (request.estante() != null) ubicacion.setEstante(request.estante());
         if (request.nivel() != null) ubicacion.setNivel(request.nivel());
         if (request.posicion() != null) ubicacion.setPosicion(request.posicion());
-        if (request.tipoZona() != null) ubicacion.setTipoZona(TipoZona.valueOf(request.tipoZona()));
+        if (request.tipoZona() != null) {
+            TipoZona zona = TipoZona.valueOf(request.tipoZona());
+            if (zona != ubicacion.getTipoZona()) catalogo.exigirDisponible(empresaId, zona);
+            ubicacion.setTipoZona(zona);
+        }
         if (request.ambiente() != null) ubicacion.setAmbiente(request.ambiente());
         if (request.anchoCm() != null) ubicacion.setAnchoCm(request.anchoCm());
         if (request.altoCm() != null) ubicacion.setAltoCm(request.altoCm());
