@@ -4,8 +4,12 @@ import com.exodia.inventario.exception.EntidadNoEncontradaException;
 import com.exodia.inventario.exception.RecepcionRechazadaException;
 import com.exodia.inventario.infraestructura.integracion.ComprasAdapter.LineaRecepcionCompra;
 import com.exodia.inventario.infraestructura.integracion.ComprasAdapterRest;
-import com.exodia.sesion.ClienteErp;
+import com.exodia.sesion.cliente.FalloRemoto;
 import com.exodia.sesion.Sesion;
+import com.exodia.sesion.cliente.ClientesInternos;
+import com.exodia.sesion.cliente.MetricasCliente;
+import com.exodia.sesion.cliente.PropiedadesDestinos;
+import com.exodia.sesion.correlacion.Correlacion;
 import com.sun.net.httpserver.HttpExchange;
 import com.sun.net.httpserver.HttpServer;
 import org.junit.jupiter.api.AfterEach;
@@ -42,6 +46,7 @@ class ComprasAdapterRestTest {
     private final AtomicInteger estado = new AtomicInteger(200);
     private final List<String> peticiones = new CopyOnWriteArrayList<>();
     private volatile String respuesta = ORDEN;
+    private volatile String correlacion;
     private ComprasAdapterRest adapter;
 
     @BeforeEach
@@ -52,7 +57,7 @@ class ComprasAdapterRestTest {
         var entorno = new MockEnvironment().withProperty("COMPRAS_BASE_URL",
                 "http://127.0.0.1:" + servidor.getAddress().getPort());
         entorno.setActiveProfiles("test");
-        adapter = new ComprasAdapterRest(entorno);
+        adapter = new ComprasAdapterRest(new ClientesInternos(new PropiedadesDestinos(entorno), MetricasCliente.delEntorno()));
         var sesion = new Sesion(3L, 1L, List.of("inventario"), Instant.now().plusSeconds(300), "E", "Empresa", false);
         SecurityContextHolder.getContext().setAuthentication(
                 new UsernamePasswordAuthenticationToken(sesion, TOKEN, List.of()));
@@ -71,6 +76,7 @@ class ComprasAdapterRestTest {
                 + intercambio.getRequestHeaders().getFirst("X-Empresa-Id") + " "
                 + intercambio.getRequestHeaders().getFirst("Idempotency-Key") + " " + cuerpo);
         byte[] bytes = respuesta.getBytes(StandardCharsets.UTF_8);
+        correlacion = intercambio.getRequestHeaders().getFirst("X-Correlation-Id");
         intercambio.getResponseHeaders().add("Content-Type", "application/json");
         intercambio.sendResponseHeaders(estado.get(), bytes.length);
         intercambio.getResponseBody().write(bytes);
@@ -88,6 +94,14 @@ class ComprasAdapterRestTest {
         assertTrue(orden.admiteRecepciones());
         assertEquals(new BigDecimal("10"), orden.lineas().get(0).saldoBase());
         assertEquals("GET /api/v1/ordenes-compra/5 Bearer " + TOKEN + " 1 null ", peticiones.get(0));
+    }
+
+    @Test
+    void propagaLaCorrelacionACompras() {
+        try (var abierta = Correlacion.abrir("web-0001-inv")) {
+            adapter.consultarOrden(1L, 5L);
+        }
+        assertEquals("web-0001-inv", correlacion);
     }
 
     @Test
@@ -147,27 +161,27 @@ class ComprasAdapterRestTest {
         var rechazo = assertThrows(RecepcionRechazadaException.class, () -> recibir("cmd-0001"));
         assertTrue(rechazo.getMessage().contains("supera el saldo del producto 11"));
         estado.set(403);
-        assertEquals(403, assertThrows(ClienteErp.Fallo.class, () -> recibir("cmd-0001")).estado());
+        assertEquals(403, assertThrows(FalloRemoto.class, () -> recibir("cmd-0001")).estado());
     }
 
     @Test
     void deniegaCuandoComprasNoRespondeOContestaDeFormaIncompleta() {
         estado.set(503);
-        assertEquals(503, assertThrows(ClienteErp.Fallo.class, () -> recibir("cmd-0001")).estado());
+        assertEquals(503, assertThrows(FalloRemoto.class, () -> recibir("cmd-0001")).estado());
         estado.set(201);
         respuesta = "{\"exito\":true,\"datos\":null}";
-        assertEquals(503, assertThrows(ClienteErp.Fallo.class, () -> recibir("cmd-0002")).estado());
+        assertEquals(503, assertThrows(FalloRemoto.class, () -> recibir("cmd-0002")).estado());
         estado.set(200);
         respuesta = "{\"exito\":true,\"datos\":{\"id\":5}}";
-        assertEquals(503, assertThrows(ClienteErp.Fallo.class, () -> adapter.consultarOrden(1L, 5L)).estado());
+        assertEquals(503, assertThrows(FalloRemoto.class, () -> adapter.consultarOrden(1L, 5L)).estado());
         servidor.stop(0);
-        assertEquals(503, assertThrows(ClienteErp.Fallo.class, () -> adapter.consultarOrden(1L, 5L)).estado());
+        assertEquals(503, assertThrows(FalloRemoto.class, () -> adapter.consultarOrden(1L, 5L)).estado());
     }
 
     @Test
     void rechazaLaLlamadaSinSesionDelUsuario() {
         SecurityContextHolder.clearContext();
-        assertEquals(403, assertThrows(ClienteErp.Fallo.class, () -> adapter.consultarOrden(1L, 5L)).estado());
+        assertEquals(403, assertThrows(FalloRemoto.class, () -> adapter.consultarOrden(1L, 5L)).estado());
         assertTrue(new ArrayList<>(peticiones).isEmpty());
     }
 }

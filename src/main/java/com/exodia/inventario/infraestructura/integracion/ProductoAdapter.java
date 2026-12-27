@@ -17,7 +17,8 @@ public interface ProductoAdapter {
     }
 
     default Long unidadBase(Long empresaId, Long productoId) {
-        throw new com.exodia.sesion.ClienteErp.Fallo(503);
+        throw new com.exodia.sesion.cliente.FalloRemoto(503, null, null,
+                com.exodia.sesion.correlacion.Correlacion.obtener());
     }
 
     record Ficha(String sku, String nombre) {

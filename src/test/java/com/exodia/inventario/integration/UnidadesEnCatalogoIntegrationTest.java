@@ -4,7 +4,7 @@ import com.exodia.inventario.domain.enums.Magnitud;
 import com.exodia.inventario.domain.vo.DatosUnidad;
 import com.exodia.inventario.domain.vo.MedidaUnidad;
 import com.exodia.inventario.infraestructura.integracion.UnidadCatalogoAdapter;
-import com.exodia.sesion.ClienteErp;
+import com.exodia.sesion.cliente.FalloRemoto;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.springframework.test.context.TestPropertySource;
@@ -58,7 +58,7 @@ class UnidadesEnCatalogoIntegrationTest extends EscenarioCoberturaBase {
     @Test
     void siCatalogoNoRespondeNoSeRecibe() throws Exception {
         long caida = IDS.incrementAndGet();
-        when(unidadesDeCatalogo.buscar(anyLong(), eq(caida))).thenThrow(new ClienteErp.Fallo(503));
+        when(unidadesDeCatalogo.buscar(anyLong(), eq(caida))).thenThrow(new FalloRemoto(503, null, null, "prueba-0001"));
 
         enviar(post("/api/v1/recepciones"), """
                 {"bodegaId": %d, "tipoRecepcion": "MANUAL", "lineas": [{"productoId": %d, "unidadId": %d,

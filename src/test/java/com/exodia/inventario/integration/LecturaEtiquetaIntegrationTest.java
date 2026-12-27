@@ -12,6 +12,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -53,6 +54,20 @@ class LecturaEtiquetaIntegrationTest extends EscenarioBodegaIntegrationTest {
         String numeroConteo = json.readTree(conteo).at("/datos/numeroConteo").asText();
         mockMvc.perform(get("/api/v1/lecturas").param("codigo", numeroConteo).header("Authorization", AUTORIZACION))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.datos.tipo").value("CONTEO"));
+    }
+
+    @Test
+    void unErrorSaleComoProblemDetailsConLosAliasYLaCorrelacion() throws Exception {
+        mockMvc.perform(get("/api/v1/lecturas").param("codigo", "NO/EXISTE/1").header("Authorization", AUTORIZACION)
+                        .header("X-Correlation-Id", "web-0001-inv"))
+                .andExpect(status().isNotFound())
+                .andExpect(content().contentTypeCompatibleWith("application/problem+json"))
+                .andExpect(header().string("X-Correlation-Id", "web-0001-inv"))
+                .andExpect(jsonPath("$.codigoError").isNotEmpty())
+                .andExpect(jsonPath("$.codigo").isNotEmpty())
+                .andExpect(jsonPath("$.exito").value(false))
+                .andExpect(jsonPath("$.mensaje").isNotEmpty())
+                .andExpect(jsonPath("$.correlacion").value("web-0001-inv"));
     }
 
     @Test

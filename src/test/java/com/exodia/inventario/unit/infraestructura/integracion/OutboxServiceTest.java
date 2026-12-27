@@ -48,7 +48,7 @@ class OutboxServiceTest {
     @Test
     void deberiaUsarCorrelationIdDesdeMdcCuandoNoSeEnviaUnoExplicito() throws JsonProcessingException {
         Empresa empresa = crearEmpresa();
-        MDC.put("correlationId", "corr-123");
+        MDC.put("correlacion", "corr-123");
 
         when(empresaRepository.findById(1L)).thenReturn(Optional.of(empresa));
         when(objectMapper.writeValueAsString(any())).thenReturn("{\"ok\":true}");

@@ -5,6 +5,9 @@ import com.exodia.inventario.infraestructura.integracion.ProductoAdapter;
 import com.exodia.inventario.infraestructura.integracion.ProductoAdapterRest;
 import com.exodia.inventario.repository.catalogo.UnidadRepository;
 import com.exodia.sesion.Sesion;
+import com.exodia.sesion.cliente.ClientesInternos;
+import com.exodia.sesion.cliente.MetricasCliente;
+import com.exodia.sesion.cliente.PropiedadesDestinos;
 import com.sun.net.httpserver.HttpServer;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -47,7 +50,7 @@ class ProductoAdapterRestKitTest {
         var entorno = new MockEnvironment()
                 .withProperty("CATALOGO_BASE_URL", "http://127.0.0.1:" + catalogo.getAddress().getPort());
         entorno.setActiveProfiles("test");
-        adapter = new ProductoAdapterRest(entorno, mock(UnidadRepository.class));
+        adapter = new ProductoAdapterRest(new ClientesInternos(new PropiedadesDestinos(entorno), MetricasCliente.delEntorno()), mock(UnidadRepository.class));
         var sesion = new Sesion(1L, 3L, List.of("ventas"), Instant.now().plusSeconds(60), null, null, false);
         SecurityContextHolder.getContext().setAuthentication(
                 new UsernamePasswordAuthenticationToken(sesion, "t".repeat(43), List.of()));

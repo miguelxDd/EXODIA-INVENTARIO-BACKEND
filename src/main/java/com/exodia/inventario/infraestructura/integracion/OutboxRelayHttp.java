@@ -1,6 +1,7 @@
 package com.exodia.inventario.infraestructura.integracion;
 
 import com.exodia.inventario.domain.modelo.integracion.EventoOutbox;
+import com.exodia.sesion.correlacion.Correlacion;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.io.IOException;
 import java.net.URI;
@@ -46,11 +47,15 @@ public class OutboxRelayHttp implements OutboxRelay {
             sobre.put("agregadoId", evento.getAggregateId());
             sobre.put("correlacion", evento.getCorrelationId());
             sobre.set("datos", mapper.readTree(evento.getPayloadJson()));
-            var solicitud = HttpRequest.newBuilder(destino).timeout(Duration.ofSeconds(3))
+            var constructor = HttpRequest.newBuilder(destino).timeout(Duration.ofSeconds(3))
                     .header("Authorization", "Bearer " + token)
                     .header("Content-Type", "application/json")
                     .header("Idempotency-Key", clave)
-                    .POST(HttpRequest.BodyPublishers.ofByteArray(mapper.writeValueAsBytes(sobre))).build();
+                    .POST(HttpRequest.BodyPublishers.ofByteArray(mapper.writeValueAsBytes(sobre)));
+            if (Correlacion.valida(evento.getCorrelationId())) {
+                constructor.header(Correlacion.CABECERA, evento.getCorrelationId());
+            }
+            var solicitud = constructor.build();
             var respuesta = cliente.send(solicitud, HttpResponse.BodyHandlers.discarding());
             if ((respuesta.statusCode() != 200 && respuesta.statusCode() != 201 && respuesta.statusCode() != 204)
                     || !respuesta.headers().allValues("X-Evento-Confirmado").equals(java.util.List.of(clave))) {

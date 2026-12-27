@@ -3,9 +3,11 @@ package com.exodia.inventario.infraestructura.integracion;
 import com.exodia.inventario.repository.catalogo.UnidadRepository;
 
 import com.exodia.inventario.exception.OperacionInvalidaException;
-import com.exodia.sesion.ClienteErp;
+import com.exodia.sesion.cliente.ClienteInterno;
+import com.exodia.sesion.cliente.ClientesInternos;
+import com.exodia.sesion.cliente.FalloRemoto;
+import com.exodia.sesion.correlacion.Correlacion;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
-import org.springframework.core.env.Environment;
 import org.springframework.stereotype.Component;
 
 import java.util.HashMap;
@@ -16,27 +18,26 @@ import java.util.stream.Collectors;
 
 @Component
 public class ProductoAdapterRest implements ProductoAdapter {
-    private final ClienteErp catalogo;
+    private final ClienteInterno catalogo;
 
     private final UnidadRepository unidades;
 
-    public ProductoAdapterRest(Environment entorno, UnidadRepository unidades) {
+    public ProductoAdapterRest(ClientesInternos clientes, UnidadRepository unidades) {
         this.unidades = unidades;
-        catalogo = new ClienteErp(entorno, "CATALOGO_BASE_URL", 8084);
+        catalogo = clientes.para("catalogo");
     }
 
     @Override
     public void verificar(Long empresaId, List<Referencia> lineas, Set<Long> proveedores) {
         var ids = lineas.stream().map(Referencia::productoId).collect(Collectors.toSet());
-        var respuesta = catalogo.enviar(empresaId, "/api/v1/validaciones/productos",
-                new Consulta(ids, proveedores), Response.class);
-        if (!respuesta.exito() || respuesta.datos() == null) throw new ClienteErp.Fallo(503);
+        var respuesta = validar(empresaId, new Consulta(ids, proveedores));
+        if (!respuesta.exito() || respuesta.datos() == null) throw noDisponible();
         var productos = new HashMap<Long, Producto>();
         for (Producto p : respuesta.datos()) {
             if (p == null || p.unidadBaseId() == null || p.manejaLote() == null || p.manejaVencimiento() == null
-                    || productos.put(p.id(), p) != null) throw new ClienteErp.Fallo(503);
+                    || productos.put(p.id(), p) != null) throw noDisponible();
         }
-        if (!productos.keySet().equals(ids)) throw new ClienteErp.Fallo(503);
+        if (!productos.keySet().equals(ids)) throw noDisponible();
         for (Referencia linea : lineas) {
             Producto p = productos.get(linea.productoId());
             if (linea.salidaPorVenta() && "KIT".equals(p.tipo())) {
@@ -59,6 +60,15 @@ public class ProductoAdapterRest implements ProductoAdapter {
         }
     }
 
+    private Response validar(Long empresaId, Consulta consulta) {
+        return catalogo.post("/api/v1/validaciones/productos").empresa(empresaId).cuerpo(consulta)
+                .ejecutar(Response.class);
+    }
+
+    private static FalloRemoto noDisponible() {
+        return new FalloRemoto(503, null, null, Correlacion.obtener());
+    }
+
     private String nombreUnidad(Long empresaId, Long unidadId) {
         return unidades.findById(unidadId)
                 .filter(u -> u.getEmpresa().getId().equals(empresaId))
@@ -68,18 +78,16 @@ public class ProductoAdapterRest implements ProductoAdapter {
 
     @Override
     public Long unidadBase(Long empresaId, Long productoId) {
-        var respuesta = catalogo.enviar(empresaId, "/api/v1/validaciones/productos",
-                new Consulta(Set.of(productoId), Set.of()), Response.class);
-        if (!respuesta.exito() || respuesta.datos() == null) throw new ClienteErp.Fallo(503);
+        var respuesta = validar(empresaId, new Consulta(Set.of(productoId), Set.of()));
+        if (!respuesta.exito() || respuesta.datos() == null) throw noDisponible();
         return respuesta.datos().stream().filter(p -> productoId.equals(p.id()) && p.unidadBaseId() != null)
-                .map(Producto::unidadBaseId).findFirst().orElseThrow(() -> new ClienteErp.Fallo(503));
+                .map(Producto::unidadBaseId).findFirst().orElseThrow(ProductoAdapterRest::noDisponible);
     }
 
     @Override
     public Map<Long, Ficha> describir(Long empresaId, Set<Long> productoIds) {
         try {
-            var respuesta = catalogo.enviar(empresaId, "/api/v1/validaciones/productos",
-                    new Consulta(productoIds, Set.of()), Response.class);
+            var respuesta = validar(empresaId, new Consulta(productoIds, Set.of()));
             if (!respuesta.exito() || respuesta.datos() == null) return Map.of();
             return respuesta.datos().stream().filter(p -> p.sku() != null && p.nombre() != null)
                     .collect(Collectors.toMap(Producto::id, p -> new Ficha(p.sku(), p.nombre())));

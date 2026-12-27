@@ -3,9 +3,11 @@ package com.exodia.inventario.infraestructura.integracion;
 import com.exodia.inventario.exception.EntidadNoEncontradaException;
 import com.exodia.inventario.exception.OperacionInvalidaException;
 import com.exodia.inventario.exception.RecepcionRechazadaException;
-import com.exodia.sesion.ClienteErp;
+import com.exodia.sesion.cliente.ClienteInterno;
+import com.exodia.sesion.cliente.ClientesInternos;
+import com.exodia.sesion.cliente.FalloRemoto;
+import com.exodia.sesion.correlacion.Correlacion;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
-import org.springframework.core.env.Environment;
 import org.springframework.stereotype.Component;
 
 import java.math.BigDecimal;
@@ -17,23 +19,24 @@ import java.util.List;
 
 @Component
 public class ComprasAdapterRest implements ComprasAdapter {
-    private static final String RUTA = "/api/v1/ordenes-compra/";
-    private final ClienteErp compras;
+    private static final String RUTA = "/api/v1/ordenes-compra/{id}";
+    private final ClienteInterno compras;
 
-    public ComprasAdapterRest(Environment entorno) {
-        compras = new ClienteErp(entorno, "COMPRAS_BASE_URL", 8085);
+    public ComprasAdapterRest(ClientesInternos clientes) {
+        compras = clientes.para("compras");
     }
 
     @Override
     public OrdenCompra consultarOrden(Long empresaId, Long ordenCompraId) {
         try {
-            var respuesta = compras.consultar(empresaId, RUTA + ordenCompraId, RespuestaOrden.class);
+            var respuesta = compras.get(RUTA, ordenCompraId).empresa(empresaId)
+                    .ejecutar(RespuestaOrden.class);
             var orden = respuesta.datos();
             if (!respuesta.exito() || orden == null || orden.id() == null || orden.proveedorId() == null
-                    || orden.estado() == null || orden.lineas() == null) throw new ClienteErp.Fallo(503);
+                    || orden.estado() == null || orden.lineas() == null) throw noDisponible();
             return new OrdenCompra(orden.id(), orden.proveedorId(), orden.estado(), orden.lineas().stream()
                     .map(Linea::enBase).toList(), orden.numero());
-        } catch (ClienteErp.Fallo fallo) {
+        } catch (FalloRemoto fallo) {
             throw traducir(fallo, ordenCompraId);
         }
     }
@@ -43,14 +46,18 @@ public class ComprasAdapterRest implements ComprasAdapter {
                                    Long proveedorId, List<LineaRecepcionCompra> lineas) {
         var cuerpo = new Recepcion(lineas, proveedorId, derivar("inv:", claveComando));
         try {
-            var respuesta = compras.enviar(empresaId, RUTA + ordenCompraId + "/recepciones", cuerpo,
-                    RespuestaRecepcion.class, derivar("inv-rec:", claveComando));
+            var respuesta = compras.post(RUTA + "/recepciones", ordenCompraId).empresa(empresaId)
+                    .idempotencia(derivar("inv-rec:", claveComando)).cuerpo(cuerpo).ejecutar(RespuestaRecepcion.class);
             if (!respuesta.exito() || respuesta.datos() == null || respuesta.datos().id() == null) {
-                throw new ClienteErp.Fallo(503);
+                throw noDisponible();
             }
-        } catch (ClienteErp.Fallo fallo) {
+        } catch (FalloRemoto fallo) {
             throw traducir(fallo, ordenCompraId);
         }
+    }
+
+    private static FalloRemoto noDisponible() {
+        return new FalloRemoto(503, null, null, Correlacion.obtener());
     }
 
     /** Mantiene la clave legible cuando cabe en el contrato de Compras y usa un hash cuando no. */
@@ -64,7 +71,7 @@ public class ComprasAdapterRest implements ComprasAdapter {
         }
     }
 
-    private RuntimeException traducir(ClienteErp.Fallo fallo, Long ordenCompraId) {
+    private RuntimeException traducir(FalloRemoto fallo, Long ordenCompraId) {
         return switch (fallo.estado()) {
             case 404 -> new EntidadNoEncontradaException("Orden de compra", ordenCompraId);
             case 409 -> new RecepcionRechazadaException("Compras rechazó la recepción: " + fallo.detalle().orElse(

@@ -2,8 +2,11 @@ package com.exodia.inventario.unit.infraestructura.integracion;
 
 import com.exodia.inventario.domain.enums.Magnitud;
 import com.exodia.inventario.infraestructura.integracion.UnidadCatalogoAdapterRest;
-import com.exodia.sesion.ClienteErp;
+import com.exodia.sesion.cliente.FalloRemoto;
 import com.exodia.sesion.Sesion;
+import com.exodia.sesion.cliente.ClientesInternos;
+import com.exodia.sesion.cliente.MetricasCliente;
+import com.exodia.sesion.cliente.PropiedadesDestinos;
 import com.sun.net.httpserver.HttpServer;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -55,7 +58,7 @@ class UnidadCatalogoAdapterRestTest {
         var entorno = new MockEnvironment().withProperty("CATALOGO_BASE_URL",
                 "http://127.0.0.1:" + servidor.getAddress().getPort());
         entorno.setActiveProfiles("test");
-        adapter = new UnidadCatalogoAdapterRest(entorno);
+        adapter = new UnidadCatalogoAdapterRest(new ClientesInternos(new PropiedadesDestinos(entorno), MetricasCliente.delEntorno()));
         var sesion = new Sesion(3L, 1L, List.of("inventario"), Instant.now().plusSeconds(300), "E", "Empresa", false);
         SecurityContextHolder.getContext().setAuthentication(
                 new UsernamePasswordAuthenticationToken(sesion, TOKEN, List.of()));
@@ -89,13 +92,13 @@ class UnidadCatalogoAdapterRestTest {
     @Test
     void unaCaidaOUnaRespuestaIncoherenteNoSeDanPorBuenas() {
         estado = 500;
-        assertEquals(503, assertThrows(ClienteErp.Fallo.class, () -> adapter.buscar(1L, 5L)).estado());
+        assertEquals(503, assertThrows(FalloRemoto.class, () -> adapter.buscar(1L, 5L)).estado());
 
         estado = 200;
         respuesta = respuesta.replace("\"MASA\"", "\"OTRA\"");
-        assertEquals(503, assertThrows(ClienteErp.Fallo.class, () -> adapter.buscar(1L, 5L)).estado());
+        assertEquals(503, assertThrows(FalloRemoto.class, () -> adapter.buscar(1L, 5L)).estado());
 
         respuesta = respuesta.replace("\"OTRA\"", "\"MASA\"");
-        assertEquals(503, assertThrows(ClienteErp.Fallo.class, () -> adapter.buscar(1L, 6L)).estado());
+        assertEquals(503, assertThrows(FalloRemoto.class, () -> adapter.buscar(1L, 6L)).estado());
     }
 }

@@ -20,8 +20,4 @@ public record ApiResponse<T>(
     public static <T> ApiResponse<T> exitoso(T datos) {
         return exitoso(datos, "Operacion exitosa");
     }
-
-    public static <T> ApiResponse<T> error(String codigoError, String mensaje) {
-        return new ApiResponse<>(false, mensaje, null, codigoError, OffsetDateTime.now());
-    }
 }

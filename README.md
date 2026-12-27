@@ -210,7 +210,9 @@ Authorization: Bearer <token>
 ## API disponible hoy
 
 Todos los perfiles exigen la sesión Bearer. `X-Empresa-Id` es opcional y debe coincidir con la sesión. En los ejemplos, `TOKEN` es el valor de `datos.token`.
-Tambien puedes enviar `X-Correlation-Id`; si no se envia, el servicio genera uno y lo devuelve en la respuesta para trazabilidad.
+Tambien puedes enviar `X-Correlation-Id` (8 a 64 caracteres `A-Za-z0-9._:-`); si no se envia o no cumple, el servicio genera uno. Se devuelve en la respuesta, aparece en los registros, se reenvia a Catalogo, Compras y Ventas y queda en los eventos del outbox.
+
+Los errores salen como `application/problem+json` (RFC 9457) con `type`, `title`, `status`, `detail`, `instance`, `codigo`, `servicio`, `correlacion` y los alias `exito`, `codigoError` (`INV-xxx`) y `mensaje`. La validacion de campos añade `errores: [{campo, mensaje}]`. Los fallos de otro servicio usan `ERP-<estado>`: 504 si agoto la espera y 503 si esta caido.
 
 Nota importante sobre rutas:
 

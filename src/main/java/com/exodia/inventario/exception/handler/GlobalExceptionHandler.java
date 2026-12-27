@@ -1,12 +1,12 @@
 package com.exodia.inventario.exception.handler;
 
 import com.exodia.inventario.exception.InventarioException;
-import com.exodia.inventario.interfaz.dto.response.ApiResponse;
+import com.exodia.sesion.cliente.FalloRemoto;
+import com.exodia.sesion.error.ProblemaApi;
 import jakarta.persistence.OptimisticLockException;
 import jakarta.validation.ConstraintViolation;
 import jakarta.validation.ConstraintViolationException;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
@@ -19,55 +19,51 @@ import java.util.stream.Collectors;
 public class GlobalExceptionHandler {
 
     @ExceptionHandler(InventarioException.class)
-    public ResponseEntity<ApiResponse<Void>> manejarInventarioException(InventarioException ex) {
+    public ResponseEntity<ProblemaApi> manejarInventarioException(InventarioException ex) {
         log.warn("Excepcion de inventario [{}]: {}", ex.getCodigoError(), ex.getMessage());
-        return ResponseEntity
-            .status(ex.getHttpStatus())
-            .body(ApiResponse.error(ex.getCodigoError(), ex.getMessage()));
+        return error(ex.getHttpStatus(), ex.getCodigoError(), ex.getMessage());
     }
 
     @ExceptionHandler(MethodArgumentNotValidException.class)
-    public ResponseEntity<ApiResponse<Void>> manejarValidacion(MethodArgumentNotValidException ex) {
-        String errores = ex.getBindingResult().getFieldErrors().stream()
-            .map(fe -> fe.getField() + ": " + fe.getDefaultMessage())
+    public ResponseEntity<ProblemaApi> manejarValidacion(MethodArgumentNotValidException ex) {
+        var campos = ex.getBindingResult().getFieldErrors().stream()
+            .map(fe -> new ProblemaApi.ErrorCampo(fe.getField(), fe.getDefaultMessage()))
+            .toList();
+        String errores = campos.stream()
+            .map(c -> c.campo() + ": " + c.mensaje())
             .collect(Collectors.joining("; "));
         log.warn("Error de validacion: {}", errores);
-        return ResponseEntity
-            .status(HttpStatus.BAD_REQUEST)
-            .body(ApiResponse.error("INV-009", errores));
+        return problema(400, "INV-009", errores).errores(campos).respuesta();
     }
 
     @ExceptionHandler(OptimisticLockException.class)
-    public ResponseEntity<ApiResponse<Void>> manejarOptimisticLock(OptimisticLockException ex) {
+    public ResponseEntity<ProblemaApi> manejarOptimisticLock(OptimisticLockException ex) {
         log.warn("Conflicto de concurrencia: {}", ex.getMessage());
-        return ResponseEntity
-            .status(HttpStatus.CONFLICT)
-            .body(ApiResponse.error("INV-008", "Conflicto de concurrencia: el registro fue modificado por otro usuario"));
+        return error(409, "INV-008", "Conflicto de concurrencia: el registro fue modificado por otro usuario");
     }
 
     @ExceptionHandler(ConstraintViolationException.class)
-    public ResponseEntity<ApiResponse<Void>> manejarConstraintViolation(ConstraintViolationException ex) {
-        String errores = ex.getConstraintViolations().stream()
-            .map(ConstraintViolation::getMessage)
-            .collect(Collectors.joining("; "));
+    public ResponseEntity<ProblemaApi> manejarConstraintViolation(ConstraintViolationException ex) {
+        var campos = ex.getConstraintViolations().stream()
+            .map(v -> new ProblemaApi.ErrorCampo(v.getPropertyPath().toString(), v.getMessage()))
+            .toList();
+        String errores = campos.stream().map(ProblemaApi.ErrorCampo::mensaje).collect(Collectors.joining("; "));
         log.warn("Violacion de restriccion: {}", errores);
-        return ResponseEntity
-            .status(HttpStatus.BAD_REQUEST)
-            .body(ApiResponse.error("INV-009", errores));
+        return problema(400, "INV-009", errores).errores(campos).respuesta();
     }
 
     @ExceptionHandler(com.exodia.inventario.aplicacion.comando.ComandoUnico.ClaveInvalida.class)
-    public ResponseEntity<ApiResponse<Void>> claveInvalida() {
-        return ResponseEntity.badRequest().body(ApiResponse.error("INV-400", "Se requiere Idempotency-Key válido"));
+    public ResponseEntity<ProblemaApi> claveInvalida() {
+        return error(400, "INV-400", "Se requiere Idempotency-Key válido");
     }
 
     @ExceptionHandler(com.exodia.inventario.aplicacion.comando.ComandoUnico.Conflicto.class)
-    public ResponseEntity<ApiResponse<Void>> conflicto() {
-        return ResponseEntity.status(409).body(ApiResponse.error("INV-409", "Referencia utilizada previamente"));
+    public ResponseEntity<ProblemaApi> conflicto() {
+        return error(409, "INV-409", "Referencia utilizada previamente");
     }
 
     @ExceptionHandler(org.springframework.dao.DataIntegrityViolationException.class)
-    public ResponseEntity<ApiResponse<Void>> integridad(org.springframework.dao.DataIntegrityViolationException ex) {
+    public ResponseEntity<ProblemaApi> integridad(org.springframework.dao.DataIntegrityViolationException ex) {
         var cambio = candadoDeCambioUnidad(ex);
         if (cambio != null) {
             return manejarInventarioException(cambio);
@@ -75,27 +71,29 @@ public class GlobalExceptionHandler {
         if (ex.getMostSpecificCause() instanceof java.sql.SQLException sql && "23505".equals(sql.getSQLState())) {
             return conflicto();
         }
-        return ResponseEntity.status(422).body(ApiResponse.error("INV-422", "Datos incompatibles con el inventario"));
+        return error(422, "INV-422", "Datos incompatibles con el inventario");
     }
 
-    @ExceptionHandler(com.exodia.sesion.ClienteErp.Fallo.class)
-    public ResponseEntity<ApiResponse<Void>> servicioErp(com.exodia.sesion.ClienteErp.Fallo ex) {
-        return ResponseEntity.status(ex.estado()).body(ApiResponse.error("ERP-" + ex.estado(), ex.getMessage()));
+    @ExceptionHandler(FalloRemoto.class)
+    public ResponseEntity<ProblemaApi> servicioErp(FalloRemoto ex) {
+        return problema(ex.estado(), "ERP-" + ex.estado(), ex.getMessage())
+            .con("codigoRemoto", ex.codigo().orElse(null))
+            .respuesta();
     }
 
     @ExceptionHandler({org.springframework.http.converter.HttpMessageNotReadableException.class,
             org.springframework.web.method.annotation.MethodArgumentTypeMismatchException.class})
-    public ResponseEntity<ApiResponse<Void>> peticionIlegible() {
-        return ResponseEntity.badRequest().body(ApiResponse.error("INV-400", "La petición no tiene un formato válido"));
+    public ResponseEntity<ProblemaApi> peticionIlegible() {
+        return error(400, "INV-400", "La petición no tiene un formato válido");
     }
 
     @ExceptionHandler(org.springframework.security.access.AccessDeniedException.class)
-    public ResponseEntity<ApiResponse<Void>> manejarAccesoDenegado(org.springframework.security.access.AccessDeniedException ex) {
+    public ResponseEntity<ProblemaApi> manejarAccesoDenegado(org.springframework.security.access.AccessDeniedException ex) {
         return manejarInventarioException(new com.exodia.inventario.exception.AccesoDenegadoException());
     }
 
     @ExceptionHandler(Exception.class)
-    public ResponseEntity<ApiResponse<Void>> manejarExcepcionGeneral(Exception ex) {
+    public ResponseEntity<ProblemaApi> manejarExcepcionGeneral(Exception ex) {
         if (ex instanceof org.springframework.web.ErrorResponse error && error.getStatusCode().is4xxClientError()) {
             var estado = error.getStatusCode().value();
             var mensaje = switch (estado) {
@@ -103,16 +101,26 @@ public class GlobalExceptionHandler {
                 case 405 -> "Método no permitido en este recurso";
                 default -> "Petición inválida";
             };
-            return ResponseEntity.status(estado).headers(error.getHeaders()).body(ApiResponse.error("INV-" + estado, mensaje));
+            var problema = ProblemaApi.porEstado("INV", estado, mensaje).servicio("inventario");
+            for (var cabecera : error.getHeaders().headerSet()) {
+                problema = problema.cabecera(cabecera.getKey(), String.join(", ", cabecera.getValue()));
+            }
+            return problema.respuesta();
         }
         var cambio = candadoDeCambioUnidad(ex);
         if (cambio != null) {
             return manejarInventarioException(cambio);
         }
         log.error("Error interno no controlado", ex);
-        return ResponseEntity
-            .status(HttpStatus.INTERNAL_SERVER_ERROR)
-            .body(ApiResponse.error("INV-500", "Error interno del servidor"));
+        return error(500, "INV-500", "Error interno del servidor");
+    }
+
+    private static ResponseEntity<ProblemaApi> error(int estado, String codigo, String mensaje) {
+        return problema(estado, codigo, mensaje).respuesta();
+    }
+
+    private static ProblemaApi problema(int estado, String codigo, String mensaje) {
+        return ProblemaApi.de(estado, codigo, mensaje).servicio("inventario");
     }
 
     /** El disparador de V452 cierra la carrera que la política de la aplicación no ve. */

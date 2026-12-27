@@ -1,9 +1,9 @@
 package com.exodia.inventario.infraestructura.integracion;
 
-import com.exodia.sesion.ClienteErp;
+import com.exodia.sesion.cliente.ClienteInterno;
+import com.exodia.sesion.cliente.ClientesInternos;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.core.env.Environment;
 import org.springframework.stereotype.Component;
 
 import java.util.Optional;
@@ -12,16 +12,17 @@ import java.util.Optional;
 @Component
 public class TerceroAdapterRest implements TerceroAdapter {
 
-    private final ClienteErp catalogo;
+    private final ClienteInterno catalogo;
 
-    public TerceroAdapterRest(Environment entorno) {
-        catalogo = new ClienteErp(entorno, "CATALOGO_BASE_URL", 8084);
+    public TerceroAdapterRest(ClientesInternos clientes) {
+        catalogo = clientes.para("catalogo");
     }
 
     @Override
     public Optional<Tercero> describir(Long empresaId, Long terceroId) {
         try {
-            var respuesta = catalogo.consultar(empresaId, "/api/v1/terceros/" + terceroId, Response.class);
+            var respuesta = catalogo.get("/api/v1/terceros/{id}", terceroId).empresa(empresaId)
+                    .ejecutar(Response.class);
             return Optional.ofNullable(respuesta.datos())
                     .map(t -> new Tercero(t.nombre(), t.codigoPais()));
         } catch (RuntimeException e) {

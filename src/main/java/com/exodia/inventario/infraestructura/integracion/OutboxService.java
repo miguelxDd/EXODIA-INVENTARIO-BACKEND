@@ -8,9 +8,9 @@ import com.exodia.inventario.repository.catalogo.EmpresaRepository;
 import com.exodia.inventario.repository.integracion.EventoOutboxRepository;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.exodia.sesion.correlacion.Correlacion;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.slf4j.MDC;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -23,7 +23,6 @@ import java.util.UUID;
 @Slf4j
 public class OutboxService {
 
-    private static final String CORRELATION_ID_KEY = "correlationId";
     private static final int MAX_CORRELATION_ID_LENGTH = 100;
     private static final int MAX_ERROR_LENGTH = 2000;
 
@@ -99,7 +98,7 @@ public class OutboxService {
     private String resolverCorrelationId(String correlationId) {
         String candidato = correlationId;
         if (candidato == null || candidato.isBlank()) {
-            candidato = MDC.get(CORRELATION_ID_KEY);
+            candidato = Correlacion.actual().orElse(null);
         }
         if (candidato == null || candidato.isBlank()) {
             candidato = UUID.randomUUID().toString();

@@ -4,10 +4,12 @@ import com.exodia.inventario.aplicacion.consulta.Rotulos;
 
 import com.exodia.inventario.exception.EntidadNoEncontradaException;
 import com.exodia.inventario.exception.VentaNoDespachableException;
-import com.exodia.sesion.ClienteErp;
+import com.exodia.sesion.cliente.ClienteInterno;
+import com.exodia.sesion.cliente.ClientesInternos;
+import com.exodia.sesion.cliente.FalloRemoto;
+import com.exodia.sesion.correlacion.Correlacion;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
-import org.springframework.core.env.Environment;
 import org.springframework.stereotype.Component;
 
 import java.math.BigDecimal;
@@ -21,13 +23,13 @@ import java.util.TreeSet;
 @ConditionalOnProperty(name = "inventario.ventas.adaptador", havingValue = "rest", matchIfMissing = true)
 public class VentasAdapterRest implements VentasAdapter {
     private static final String ADMITE_DESPACHO = "CONFIRMADA";
-    private final ClienteErp ventas;
+    private final ClienteInterno ventas;
 
     private final Rotulos rotulos;
 
-    public VentasAdapterRest(Environment entorno, Rotulos rotulos) {
+    public VentasAdapterRest(ClientesInternos clientes, Rotulos rotulos) {
         this.rotulos = rotulos;
-        ventas = new ClienteErp(entorno, "VENTAS_BASE_URL", 8086);
+        ventas = clientes.para("ventas");
     }
 
     @Override
@@ -79,15 +81,16 @@ public class VentasAdapterRest implements VentasAdapter {
 
     private Venta consultar(Long empresaId, Long ventaId) {
         try {
-            var respuesta = ventas.consultar(empresaId, "/api/v1/ventas/" + ventaId, Respuesta.class);
+            var respuesta = ventas.get("/api/v1/ventas/{id}", ventaId).empresa(empresaId)
+                    .ejecutar(Respuesta.class);
             Venta venta = respuesta.datos();
             if (!respuesta.exito() || venta == null || !ventaId.equals(venta.id()) || venta.estado() == null
                     || venta.bodegaId() == null || venta.lineas() == null || venta.lineas().stream()
                     .flatMap(l -> l.salidas().stream()).anyMatch(Salida::incompleta)) {
-                throw new ClienteErp.Fallo(503);
+                throw new FalloRemoto(503, null, null, Correlacion.obtener());
             }
             return venta;
-        } catch (ClienteErp.Fallo fallo) {
+        } catch (FalloRemoto fallo) {
             if (fallo.estado() == 404) throw new EntidadNoEncontradaException("Venta", ventaId);
             throw fallo;
         }
