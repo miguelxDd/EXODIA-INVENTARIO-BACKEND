@@ -364,15 +364,15 @@ Aunque la cobertura todavía no es total, el repositorio ya incluye varias prueb
 
 ## Eventos hacia Notificaciones (RabbitMQ)
 
-Se publican con la biblioteca `mensajeria` en el exchange `exodia.eventos`, con origen `inventario` y `versionEsquema` 1. Cada evento se anota en `inv_outbox` en la misma transacción que el cambio. Con `MENSAJERIA_ENABLED=false` (valor por defecto) Inventario arranca sin RabbitMQ y los eventos quedan pendientes; al activarlo se publican todos los acumulados. La conexión usa `SPRING_RABBITMQ_HOST`, `SPRING_RABBITMQ_PORT`, `SPRING_RABBITMQ_USERNAME` y `SPRING_RABBITMQ_PASSWORD`.
+Se publican con la biblioteca `mensajeria` en el exchange `exodia.eventos`, con origen `inventario` y `versionEsquema` 1. Cada evento se anota en `inv_outbox` en la misma transacción que el cambio. Con `MENSAJERIA_ENABLED=false` (valor por defecto) Inventario arranca sin RabbitMQ y los eventos quedan pendientes; al activarlo se publican los acumulados de stock y conciliación; los avisos de lote no se generan mientras está apagada. La conexión usa `SPRING_RABBITMQ_HOST`, `SPRING_RABBITMQ_PORT`, `SPRING_RABBITMQ_USERNAME` y `SPRING_RABBITMQ_PASSWORD`.
 
 | Tipo | Cuándo | `datos` |
 |---|---|---|
 | `inventario.stock.bajo-minimo` | Al confirmar un movimiento (o el recálculo) que deja un producto por debajo de su mínimo en una bodega. Una vez por cruce; se rearma cuando el saldo vuelve a alcanzar el mínimo o se cambia el mínimo | `productoId`, `producto`, `sku`, `bodegaId`, `bodega`, `existencia`, `minimo`, `unidad` |
-| `inventario.lote.por-vencer` | Tarea diaria (06:00 de El Salvador) para los lotes con saldo que vencen dentro de `diasAlertaVencimiento` de la configuración de la empresa (90 por defecto). Como mucho uno por lote y día | `productoId`, `producto`, `sku`, `loteId`, `lote`, `bodega`, `fechaVencimiento`, `diasRestantes`, `cantidad`, `unidad` |
+| `inventario.lote.por-vencer` | Tarea diaria (06:00 de El Salvador), solo con `MENSAJERIA_ENABLED=true`, para los lotes con saldo. Un aviso al entrar en `diasAlertaVencimiento` (90 por defecto) y otro al pasar a `diasAlertaCritica` (30 por defecto); no se repite aunque el lote reciba más saldo | `productoId`, `producto`, `sku`, `loteId`, `lote`, `bodega`, `fechaVencimiento`, `diasRestantes`, `cantidad`, `unidad`, `nivel` (`PLAZO` o `CRITICO`) |
 | `inventario.conciliacion.diferencia` | Conciliación con diferencias | `totalDiferencias`, `diferencias` (hasta 100: `regla`, `invariante`, `entidad`, `entidadId`, `esperado`, `encontrado`, `detalle`) |
 
-- `producto` y `sku` salen de `inv_fichas_producto`, la última ficha vista en Catálogo, o de Catálogo si hay sesión. Las tareas programadas no tienen sesión: si el producto nunca se consultó, `producto` es `Producto n.º {id}` y no va `sku`.
+- `producto` y `sku` salen de `inv_fichas_producto`, la última ficha vista en Catálogo, o de Catálogo si hay sesión. Las tareas programadas no tienen sesión: sin nombre, `producto` lleva el SKU y, sin ficha, `Producto sin ficha en Inventario`. `CompletadorFichas` es el punto previsto para completarlas con identidad de servicio; hoy no hace nada.
 - En un lote repartido en varias bodegas, `bodega` las enumera. `cantidad` y `unidad` se omiten si el saldo está en unidades distintas.
 - El outbox HTTP (`inv_eventos_outbox`, `INVENTARIO_OUTBOX_*`) no cambia y sigue llevando todos sus eventos, incluida la conciliación. La migración V457 copia a `inv_outbox` las diferencias que no se habían entregado.
 
