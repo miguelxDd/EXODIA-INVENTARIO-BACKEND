@@ -1,5 +1,6 @@
 package com.exodia.inventario.domain.modelo.picking;
 
+import java.time.OffsetDateTime;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -64,6 +65,12 @@ public class OrdenPicking extends EntidadAuditable {
 
     @Column(name = "comentarios", columnDefinition = "TEXT")
     private String comentarios;
+
+    @Column(name = "motivo_cierre", length = 500)
+    private String motivoCierre;
+
+    @Column(name = "cerrado_en")
+    private OffsetDateTime cerradoEn;
 
     @OneToMany(mappedBy = "ordenPicking", cascade = CascadeType.ALL, orphanRemoval = true)
     @Builder.Default

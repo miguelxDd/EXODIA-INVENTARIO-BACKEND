@@ -1,7 +1,9 @@
 package com.exodia.inventario.aplicacion.comando.impl;
 
 import com.exodia.inventario.aplicacion.comando.BodegaService;
+import com.exodia.inventario.aplicacion.comando.InicializadorBodega;
 import com.exodia.inventario.aplicacion.comando.VerificadorCodigoLibre;
+import com.exodia.inventario.repository.catalogo.UbicacionRepository;
 import com.exodia.inventario.domain.enums.RegimenTemperatura;
 import com.exodia.inventario.domain.modelo.catalogo.Bodega;
 import com.exodia.inventario.domain.modelo.catalogo.Empresa;
@@ -30,6 +32,8 @@ public class BodegaServiceImpl implements BodegaService {
     private final BodegaMapper bodegaMapper;
     private final VerificadorCodigoLibre verificadorCodigoLibre;
     private final VerificadorUso<Bodega> usoBodega;
+    private final InicializadorBodega inicializador;
+    private final UbicacionRepository ubicacionRepository;
 
     @Override
     @Transactional
@@ -69,6 +73,7 @@ public class BodegaServiceImpl implements BodegaService {
                 .build();
 
         bodega = bodegaRepository.save(bodega);
+        inicializador.inicializar(bodega);
         log.info("Bodega {} creada para empresa {}", bodega.getCodigo(), empresaId);
         return bodegaMapper.toResponse(bodega);
     }
@@ -112,6 +117,13 @@ public class BodegaServiceImpl implements BodegaService {
         if (request.horarioOperacion() != null) bodega.setHorarioOperacion(request.horarioOperacion());
         if (request.regimenTemperatura() != null) bodega.setRegimenTemperatura(RegimenTemperatura.valueOf(request.regimenTemperatura()));
         if (request.tipoOperacion() != null) bodega.setTipoOperacion(request.tipoOperacion());
+
+        if (request.ubicacionStandbyId() != null) {
+            bodega.setUbicacionStandby(ubicacionRepository.findById(request.ubicacionStandbyId())
+                    .filter(u -> u.getBodega().getId().equals(bodegaId))
+                    .filter(u -> Boolean.TRUE.equals(u.getActivo()))
+                    .orElseThrow(() -> new EntidadNoEncontradaException("Ubicacion", request.ubicacionStandbyId())));
+        }
 
         bodega = bodegaRepository.save(bodega);
         log.info("Bodega {} actualizada", bodegaId);

@@ -1,0 +1,70 @@
+package com.exodia.inventario.unit.infraestructura.integracion;
+
+import com.exodia.inventario.exception.OperacionInvalidaException;
+import com.exodia.inventario.infraestructura.integracion.ProductoAdapter;
+import com.exodia.inventario.infraestructura.integracion.ProductoAdapterRest;
+import com.exodia.inventario.repository.catalogo.UnidadRepository;
+import com.exodia.sesion.Sesion;
+import com.sun.net.httpserver.HttpServer;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Tag;
+import org.junit.jupiter.api.Test;
+import org.springframework.mock.env.MockEnvironment;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.context.SecurityContextHolder;
+
+import java.io.IOException;
+import java.net.InetSocketAddress;
+import java.nio.charset.StandardCharsets;
+import java.time.Instant;
+import java.util.List;
+import java.util.Set;
+
+import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.Mockito.mock;
+
+@Tag("unit")
+class ProductoAdapterRestKitTest {
+
+    private HttpServer catalogo;
+    private ProductoAdapterRest adapter;
+
+    @BeforeEach
+    void levantar() throws IOException {
+        catalogo = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
+        catalogo.createContext("/api/v1/validaciones/productos", peticion -> {
+            byte[] cuerpo = """
+                    {"exito": true, "datos": [{"id": 7, "sku": "COMBO", "nombre": "Combo", "unidadBaseId": 1,
+                     "manejaLote": false, "manejaVencimiento": false, "tipo": "KIT"}]}
+                    """.getBytes(StandardCharsets.UTF_8);
+            peticion.getResponseHeaders().add("Content-Type", "application/json");
+            peticion.sendResponseHeaders(200, cuerpo.length);
+            peticion.getResponseBody().write(cuerpo);
+            peticion.close();
+        });
+        catalogo.start();
+        var entorno = new MockEnvironment()
+                .withProperty("CATALOGO_BASE_URL", "http://127.0.0.1:" + catalogo.getAddress().getPort());
+        entorno.setActiveProfiles("test");
+        adapter = new ProductoAdapterRest(entorno, mock(UnidadRepository.class));
+        var sesion = new Sesion(1L, 3L, List.of("ventas"), Instant.now().plusSeconds(60), null, null, false);
+        SecurityContextHolder.getContext().setAuthentication(
+                new UsernamePasswordAuthenticationToken(sesion, "t".repeat(43), List.of()));
+    }
+
+    @AfterEach
+    void apagar() {
+        SecurityContextHolder.clearContext();
+        catalogo.stop(0);
+    }
+
+    @Test
+    void unKitNoSaleComoLineaPeroSiSePuedeConsultar() {
+        var error = assertThrows(OperacionInvalidaException.class, () -> adapter.verificar(3L,
+                List.of(ProductoAdapter.Referencia.deSalida(7L, 1L)), Set.of()));
+        assertTrue(error.getMessage().contains("COMBO") && error.getMessage().contains("componentes"),
+                error.getMessage());
+        assertDoesNotThrow(() -> adapter.verificar(3L, List.of(new ProductoAdapter.Referencia(7L, 1L)), Set.of()));
+    }
+}

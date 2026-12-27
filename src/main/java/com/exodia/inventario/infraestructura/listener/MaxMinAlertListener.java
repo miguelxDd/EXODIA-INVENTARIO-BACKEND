@@ -128,7 +128,7 @@ public class MaxMinAlertListener {
         }
 
         BigDecimal stockActual = stockQueryService
-                .obtenerStockPorProductoYBodega(empresaId, productoId, bodegaId);
+                .obtenerStockPorProductoYBodegaEnUnidad(empresaId, productoId, bodegaId, maxMin.getUnidad().getId());
 
         maxMin.setStockActualCalculado(stockActual);
         maxMin.setUltimaVerificacion(OffsetDateTime.now());

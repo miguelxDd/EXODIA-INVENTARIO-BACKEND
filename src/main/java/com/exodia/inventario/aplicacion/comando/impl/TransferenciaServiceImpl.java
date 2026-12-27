@@ -216,8 +216,10 @@ public class TransferenciaServiceImpl implements TransferenciaService {
         var ids = new java.util.TreeSet<Long>();
         for (TransferenciaLinea linea : transferencia.getLineas()) {
             ("FIFO".equals(politica)
-                    ? stockQueryService.obtenerContenedoresDisponiblesFIFO(empresaId, linea.getProductoId(), bodegaId)
-                    : stockQueryService.obtenerContenedoresDisponiblesFEFO(empresaId, linea.getProductoId(), bodegaId))
+                    ? stockQueryService.obtenerContenedoresDisponiblesFIFO(empresaId, linea.getProductoId(), bodegaId,
+                            linea.getUnidad().getId())
+                    : stockQueryService.obtenerContenedoresDisponiblesFEFO(empresaId, linea.getProductoId(), bodegaId,
+                            linea.getUnidad().getId()))
                     .forEach(d -> ids.add(d.getContenedorId()));
         }
         ids.forEach(contenedorRepository::findByIdForUpdate);
@@ -451,10 +453,10 @@ public class TransferenciaServiceImpl implements TransferenciaService {
         List<ContenedorStockProjection> disponibles = "FIFO".equals(politica)
                 ? stockQueryService.obtenerContenedoresDisponiblesFIFO(
                         empresaId, linea.getProductoId(),
-                        transferencia.getBodegaOrigen().getId())
+                        transferencia.getBodegaOrigen().getId(), linea.getUnidad().getId())
                 : stockQueryService.obtenerContenedoresDisponiblesFEFO(
                         empresaId, linea.getProductoId(),
-                        transferencia.getBodegaOrigen().getId());
+                        transferencia.getBodegaOrigen().getId(), linea.getUnidad().getId());
 
         // Convertir a formato PoliticaFEFO
         List<PoliticaFEFO.ContenedorConStock> contenedoresConStock = filtroVendible.filtrar(empresaId, disponibles).stream()

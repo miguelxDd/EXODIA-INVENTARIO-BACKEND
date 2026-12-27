@@ -73,15 +73,19 @@ public class StockController {
     }
 
     @GetMapping("/producto-bodega")
-    @Operation(summary = "Stock por producto y bodega", description = "Obtiene el stock total de un producto en una bodega")
+    @Operation(summary = "Stock por producto y bodega", description = "Saldo del producto en la bodega. Con unidadId se expresa en esa unidad; "
+            + "sin ella, si hay saldos en varias unidades se convierten a la unidad base")
     @ApiResponses({
             @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Stock por producto y bodega")
     })
     public ResponseEntity<ApiResponse<BigDecimal>> stockPorProductoYBodega(
             @EmpresaActual Long empresaId,
             @RequestParam Long productoId,
-            @RequestParam Long bodegaId) {
-        BigDecimal stock = stockQueryService.obtenerStockPorProductoYBodega(empresaId, productoId, bodegaId);
+            @RequestParam Long bodegaId,
+            @RequestParam(required = false) Long unidadId) {
+        BigDecimal stock = unidadId == null
+                ? stockQueryService.obtenerStockPorProductoYBodega(empresaId, productoId, bodegaId)
+                : stockQueryService.obtenerStockPorProductoYBodegaEnUnidad(empresaId, productoId, bodegaId, unidadId);
         return ResponseEntity.ok(ApiResponse.exitoso(stock));
     }
 
@@ -160,16 +164,19 @@ public class StockController {
     }
 
     @GetMapping("/disponible-fefo")
-    @Operation(summary = "Contenedores disponibles FEFO", description = "Contenedores con stock disponible ordenados por fecha de vencimiento ASC")
+    @PreAuthorize("hasAnyAuthority('ROLE_inventario', 'ROLE_ventas')")
+    @Operation(summary = "Contenedores disponibles FEFO",
+            description = "Contenedores que una salida podria usar, ordenados por fecha de vencimiento ASC")
     @ApiResponses({
             @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Contenedores FEFO")
     })
     public ResponseEntity<ApiResponse<List<ContenedorStockResponse>>> disponiblesFEFO(
             @EmpresaActual Long empresaId,
             @RequestParam Long productoId,
-            @RequestParam Long bodegaId) {
+            @RequestParam Long bodegaId,
+            @RequestParam(required = false) Long unidadId) {
         List<ContenedorStockProjection> projections =
-                stockQueryService.obtenerContenedoresDisponiblesFEFO(empresaId, productoId, bodegaId);
+                stockQueryService.obtenerContenedoresVendiblesFEFO(empresaId, productoId, bodegaId, unidadId);
         List<ContenedorStockResponse> response = stockMapper.toResponseList(projections);
         return ResponseEntity.ok(ApiResponse.exitoso(response));
     }

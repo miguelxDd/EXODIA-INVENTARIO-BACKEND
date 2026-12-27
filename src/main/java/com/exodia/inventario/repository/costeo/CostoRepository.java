@@ -52,6 +52,12 @@ public class CostoRepository {
                 """, Map.of("e", empresaId, "p", productoId), Long.class).stream().findFirst();
     }
 
+    public Optional<BigDecimal> factorABase(long empresaId, long productoId, long unidadId) {
+        long base = buscar(empresaId, productoId).map(Producto::unidadBaseId)
+                .or(() -> unidadBaseConfigurada(empresaId, productoId)).orElse(unidadId);
+        return unidadId == base ? Optional.of(BigDecimal.ONE) : factor(empresaId, productoId, unidadId, base);
+    }
+
     /** Unidades base por cada unidad del movimiento, con la conversión directa o su inversa. */
     public Optional<BigDecimal> factor(long empresaId, long productoId, long unidadId, long unidadBaseId) {
         return jdbc.queryForList("""

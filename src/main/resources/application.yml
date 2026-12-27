@@ -66,6 +66,9 @@ inventario:
     horas-expiracion-defecto: 48
   outbox:
     max-intentos: 5
+  ventas:
+    # "simulado" solo para pruebas; "rest" consulta la venta en Ventas (VENTAS_BASE_URL)
+    adaptador: ${INVENTARIO_VENTAS_ADAPTADOR:rest}
   conciliacion:
     enabled: ${INVENTARIO_CONCILIACION_ENABLED:false}
     cron: ${INVENTARIO_CONCILIACION_CRON:0 30 2 * * *}

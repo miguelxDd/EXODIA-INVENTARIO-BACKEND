@@ -13,7 +13,7 @@ public record AsignacionSalidaResponse(
         Long loteId,
         String numeroLote,
         LocalDate fechaVencimiento,
-        @Schema(description = "Cantidad en unidad base, positiva") BigDecimal cantidad,
+        @Schema(description = "Cantidad en la unidad de la operación, positiva") BigDecimal cantidad,
         Long unidadId
 ) {
 }

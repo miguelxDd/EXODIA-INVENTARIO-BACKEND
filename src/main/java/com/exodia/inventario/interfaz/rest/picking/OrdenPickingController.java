@@ -9,6 +9,10 @@ import com.exodia.inventario.aplicacion.comando.ComandoUnico;
 import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.security.access.prepost.PreAuthorize;
 import com.exodia.inventario.aplicacion.comando.PickingService;
+import com.exodia.inventario.aplicacion.comando.SurtidoPickingService;
+import com.exodia.inventario.interfaz.dto.request.CerrarPickingRequest;
+import com.exodia.inventario.interfaz.dto.request.SurtirPickingRequest;
+import com.exodia.inventario.interfaz.dto.response.PickingReservaResponse;
 import com.exodia.inventario.interfaz.dto.request.CrearOrdenPickingRequest;
 import com.exodia.inventario.interfaz.dto.response.ApiResponse;
 import com.exodia.inventario.interfaz.dto.response.OrdenPickingResponse;
@@ -47,6 +51,7 @@ public class OrdenPickingController {
     private final PickingService pickingService;
 
     private final RespaldoService respaldos;
+    private final SurtidoPickingService surtidos;
 
     @PostMapping
     @Operation(summary = "Crear orden de picking", description = "Crea una orden de picking en estado PENDIENTE")
@@ -127,4 +132,55 @@ public class OrdenPickingController {
         OrdenPickingResponse response = pickingService.cancelar(empresaId, id);
         return ResponseEntity.ok(ApiResponse.exitoso(response, "Orden de picking cancelada"));
     }
+
+    @PostMapping("/{id}/lineas/{lineaId}/surtidos")
+    @Operation(summary = "Surtir una linea por escaneo",
+            description = "Descuenta del contenedor leido lo indicado. La orden queda PARCIAL hasta completar sus lineas")
+    @ApiResponses({
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Surtido registrado"),
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "400", description = "El contenedor no sirve o sobra cantidad"),
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "404", description = "Orden, linea o contenedor no encontrado"),
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "409", description = "Clave repetida con otros datos"),
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "422", description = "Stock insuficiente o no vendible")
+    })
+    public ResponseEntity<ApiResponse<OrdenPickingResponse>> surtir(
+            @EmpresaActual Long empresaId,
+            @PathVariable Long id,
+            @PathVariable Long lineaId,
+            @RequestHeader(value = "Idempotency-Key", required = false) String clave,
+            @Valid @RequestBody SurtirPickingRequest request) {
+        OrdenPickingResponse response = comandos.ejecutar(empresaId, "SURTIDO_PICKING", clave,
+                java.util.List.of(id, lineaId, request), OrdenPickingResponse.class,
+                () -> surtidos.surtir(empresaId, id, lineaId, request));
+        return ResponseEntity.ok(ApiResponse.exitoso(response, "Surtido registrado"));
+    }
+
+    @PatchMapping("/{id}/cerrar")
+    @Operation(summary = "Cerrar orden de picking",
+            description = "Cierra una orden PENDIENTE o PARCIAL y libera las reservas pendientes de su documento")
+    @ApiResponses({
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Orden cerrada"),
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "400", description = "No se puede cerrar"),
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "404", description = "Orden no encontrada")
+    })
+    public ResponseEntity<ApiResponse<OrdenPickingResponse>> cerrar(
+            @EmpresaActual Long empresaId,
+            @PathVariable Long id,
+            @Valid @RequestBody(required = false) CerrarPickingRequest request) {
+        OrdenPickingResponse response = surtidos.cerrar(empresaId, id, request == null ? null : request.motivo());
+        return ResponseEntity.ok(ApiResponse.exitoso(response, "Orden de picking cerrada"));
+    }
+
+    @GetMapping("/{id}/reservas")
+    @Operation(summary = "Reservas de la orden", description = "Contenedores y ubicaciones reservados para su documento")
+    @ApiResponses({
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Reservas pendientes"),
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "404", description = "Orden no encontrada")
+    })
+    public ResponseEntity<ApiResponse<java.util.List<PickingReservaResponse>>> reservas(
+            @EmpresaActual Long empresaId,
+            @PathVariable Long id) {
+        return ResponseEntity.ok(ApiResponse.exitoso(surtidos.reservas(empresaId, id)));
+    }
 }
+

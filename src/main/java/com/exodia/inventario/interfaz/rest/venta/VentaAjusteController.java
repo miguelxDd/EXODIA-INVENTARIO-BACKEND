@@ -37,6 +37,12 @@ public class VentaAjusteController {
     private final SalidaVentaQueryService salidas;
 
     @GetMapping("/salidas/{ventaId}")
+    @PreAuthorize("hasAnyAuthority('ROLE_inventario', 'ROLE_ventas')")
+    @Operation(summary = "Salida registrada de una venta")
+    @ApiResponses({
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Salida encontrada"),
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "404", description = "La venta no tiene salida")
+    })
     public ApiResponse<SalidaVentaResponse> salida(
             @EmpresaActual Long empresaId, @PathVariable Long ventaId) {
         return ApiResponse.exitoso(salidas.consultar(empresaId, ventaId));

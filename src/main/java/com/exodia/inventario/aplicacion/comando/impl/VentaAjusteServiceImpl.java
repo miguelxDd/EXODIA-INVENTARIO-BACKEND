@@ -1,5 +1,7 @@
 package com.exodia.inventario.aplicacion.comando.impl;
 
+import com.exodia.inventario.aplicacion.consulta.Rotulos;
+
 import com.exodia.inventario.infraestructura.integracion.ProductoAdapter;
 import com.exodia.inventario.aplicacion.comando.BarcodeService;
 import com.exodia.inventario.aplicacion.comando.ConfiguracionEmpresaService;
@@ -71,12 +73,13 @@ public class VentaAjusteServiceImpl implements VentaAjusteService {
     private final SelectorStockVenta selector;
     private final com.exodia.inventario.aplicacion.comando.costeo.CosteoService costeo;
     private final com.exodia.inventario.aplicacion.comando.RespaldoService respaldos;
+    private final Rotulos rotulos;
 
     @Override
     @Transactional
     public AjusteResponse crear(Long empresaId, CrearAjusteVentaRequest request) {
         productoAdapter.verificar(empresaId, request.lineas().stream()
-                .map(l -> new ProductoAdapter.Referencia(l.productoId(), l.unidadId()))
+                .map(l -> ProductoAdapter.Referencia.deSalida(l.productoId(), l.unidadId()))
                 .toList(), java.util.Set.of());
         Empresa empresa = empresaRepository.findById(empresaId)
                 .orElseThrow(() -> new EntidadNoEncontradaException("Empresa", empresaId));
@@ -93,6 +96,7 @@ public class VentaAjusteServiceImpl implements VentaAjusteService {
         ventasAdapter.validarVentaFacturada(
                 empresaId,
                 request.ventaId(),
+                request.bodegaId(),
                 request.lineas().stream()
                         .map(linea -> new VentasAdapter.LineaVentaSolicitud(
                                 linea.productoId(),
@@ -240,14 +244,14 @@ public class VentaAjusteServiceImpl implements VentaAjusteService {
                     contenedor.getId(), contenedor.getBodega().getId(), bodegaId));
         }
         if (!contenedor.getProductoId().equals(lineaReq.productoId())) {
-            throw new OperacionInvalidaException(String.format(
-                    "Contenedor %d es de producto %d, no coincide con producto %d",
-                    contenedor.getId(), contenedor.getProductoId(), lineaReq.productoId()));
+            throw new OperacionInvalidaException("El contenedor " + contenedor.getCodigoBarras() + " es del "
+                    + rotulos.producto(empresaId, contenedor.getProductoId()) + " y la linea pide "
+                    + rotulos.producto(empresaId, lineaReq.productoId()));
         }
         if (!contenedor.getUnidad().getId().equals(unidad.getId())) {
-            throw new OperacionInvalidaException(String.format(
-                    "Contenedor %d tiene unidad %d, no coincide con unidad %d",
-                    contenedor.getId(), contenedor.getUnidad().getId(), unidad.getId()));
+            throw new OperacionInvalidaException("El contenedor " + contenedor.getCodigoBarras() + " del "
+                    + rotulos.producto(empresaId, contenedor.getProductoId()) + " esta en "
+                    + contenedor.getUnidad().getNombre() + " y la linea pide " + unidad.getNombre());
         }
     }
 

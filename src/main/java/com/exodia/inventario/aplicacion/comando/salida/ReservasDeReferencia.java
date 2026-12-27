@@ -41,6 +41,10 @@ public class ReservasDeReferencia {
             return propias.stream().allMatch(r -> r.getCantidadPendiente().signum() <= 0);
         }
 
+        public List<Reserva> pendientes() {
+            return propias.stream().filter(r -> r.getCantidadPendiente().signum() > 0).toList();
+        }
+
         public BigDecimal pendienteEn(Long contenedorId) {
             return propias.stream()
                     .filter(r -> r.getContenedor().getId().equals(contenedorId))

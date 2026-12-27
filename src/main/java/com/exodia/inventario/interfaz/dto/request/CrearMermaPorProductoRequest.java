@@ -1,0 +1,19 @@
+package com.exodia.inventario.interfaz.dto.request;
+
+import com.exodia.inventario.domain.enums.MotivoMermaCodigo;
+import io.swagger.v3.oas.annotations.media.Schema;
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Positive;
+
+import java.math.BigDecimal;
+
+@Schema(description = "Merma de un producto repartida entre sus contenedores segun la politica de salida")
+public record CrearMermaPorProductoRequest(
+    @Schema(description = "ID del producto") @NotNull Long productoId,
+    @Schema(description = "ID de la bodega") @NotNull Long bodegaId,
+    @Schema(description = "ID de la unidad") @NotNull Long unidadId,
+    @Schema(description = "Cantidad total de merma") @NotNull @Positive BigDecimal cantidad,
+    @Schema(description = "Motivo estructurado") MotivoMermaCodigo motivoCodigo,
+    @Schema(description = "Comentarios") String comentarios,
+    @Schema(description = "Si es true devuelve el reparto sin descontar ni exigir Idempotency-Key") Boolean simular
+) {}

@@ -74,6 +74,11 @@ public class PickingLinea extends EntidadBase {
     @Column(name = "creado_en", updatable = false)
     private OffsetDateTime creadoEn;
 
+    public BigDecimal getCantidadPendiente() {
+        BigDecimal surtida = cantidadPickeada != null ? cantidadPickeada : BigDecimal.ZERO;
+        return cantidadSolicitada.subtract(surtida).max(BigDecimal.ZERO);
+    }
+
     @PrePersist
     protected void onCreate() {
         this.creadoEn = OffsetDateTime.now();

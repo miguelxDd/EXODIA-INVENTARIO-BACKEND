@@ -3,18 +3,12 @@ package com.exodia.inventario.infraestructura.integracion;
 import java.math.BigDecimal;
 import java.util.List;
 
-/**
- * Puerto ACL para validar picks y salidas ligadas a ventas.
- */
+/** Puerto ACL: una salida ligada a una venta debe cuadrar con la venta que hay en Ventas. */
 public interface VentasAdapter {
 
-    void validarPedidoDespachable(Long empresaId,
-                                  Long pedidoId,
-                                  List<LineaVentaSolicitud> lineas);
+    void validarPedidoDespachable(Long empresaId, Long ventaId, Long bodegaId, List<LineaVentaSolicitud> lineas);
 
-    void validarVentaFacturada(Long empresaId,
-                               Long ventaId,
-                               List<LineaVentaSolicitud> lineas);
+    void validarVentaFacturada(Long empresaId, Long ventaId, Long bodegaId, List<LineaVentaSolicitud> lineas);
 
     record LineaVentaSolicitud(
             Long productoId,

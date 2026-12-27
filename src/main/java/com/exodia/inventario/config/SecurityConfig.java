@@ -22,5 +22,8 @@ public class SecurityConfig extends SeguridadApi {
                 .hasAnyAuthority("ROLE_inventario", "ROLE_ventas");
         rutas.requestMatchers(HttpMethod.POST, "/api/v1/registro-control/documentos")
                 .hasAnyAuthority("ROLE_inventario", "ROLE_ventas");
+        rutas.requestMatchers(HttpMethod.GET, "/api/v1/inventario/stock/disponible-fefo", "/api/v1/unidades/*",
+                        "/api/v1/bodegas/*", "/api/v1/ventas-ajustes/salidas/*")
+                .hasAnyAuthority("ROLE_inventario", "ROLE_ventas");
     }
 }

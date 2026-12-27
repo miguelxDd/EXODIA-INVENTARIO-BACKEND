@@ -1,6 +1,7 @@
 package com.exodia.inventario.integration;
 
 import com.exodia.inventario.aplicacion.comando.costeo.RelojInventario;
+import com.exodia.inventario.domain.enums.TipoOperacionConversion;
 import com.exodia.inventario.domain.modelo.catalogo.*;
 import com.exodia.inventario.infraestructura.integracion.TerceroAdapter;
 import com.exodia.inventario.repository.catalogo.*;
@@ -42,6 +43,7 @@ class CosteoRegistroIntegrationTest extends BaseIntegrationTest {
     @Autowired private BodegaRepository bodegas;
     @Autowired private UbicacionRepository ubicaciones;
     @Autowired private UnidadRepository unidades;
+    @Autowired private ConversionUnidadRepository conversiones;
     @MockitoSpyBean private RelojInventario reloj;
 
     private long empresa;
@@ -111,6 +113,22 @@ class CosteoRegistroIntegrationTest extends BaseIntegrationTest {
 
         var kardex = obtener("/api/v1/inventario/kardex?productoId=501").at("/contenido");
         kardex.forEach(o -> assertTrue(o.hasNonNull("costoUnitario"), o.toString()));
+    }
+
+    @Test
+    void devolucionEnOtraUnidadSeConvierteALaUnidadBase() throws Exception {
+        Empresa e = empresas.findById(empresa).orElseThrow();
+        long docena = unidades.save(Unidad.builder().empresa(e).codigo("DOC").nombre("Docena").abreviatura("DOC")
+                .build()).getId();
+        conversiones.save(ConversionUnidad.builder().empresa(e).unidadOrigen(unidades.findById(docena).orElseThrow())
+                .unidadDestino(unidades.findById(unidad).orElseThrow()).factorConversion(new BigDecimal("12"))
+                .tipoOperacion(TipoOperacionConversion.MULTIPLICAR).build());
+        recibir(551, "24", "2");
+        vender(7101, 551, "12");
+
+        devolverEn(7101, 551, docena, "1", "99").andExpect(201);
+        assertCorte(551, null, "24", "2");
+        devolverEn(7101, 551, docena, "1", "99").andExpect(400);
     }
 
     @Test
@@ -341,6 +359,15 @@ class CosteoRegistroIntegrationTest extends BaseIntegrationTest {
         var respuesta = ejecutar(post("/api/v1/recepciones"), """
                 {"bodegaId":%d,"tipoRecepcion":"DEVOLUCION","referenciaOrigenId":%d,"lineas":[%s]}
                 """.formatted(bodega, venta, linea(producto, cantidad, "99")));
+        return esperado -> assertEquals(esperado, respuesta.getStatus(), respuesta.getContentAsString());
+    }
+
+    private Resultado devolverEn(long venta, long producto, long unidadLinea, String cantidad, String precio)
+            throws Exception {
+        var respuesta = ejecutar(post("/api/v1/recepciones"), """
+                {"bodegaId":%d,"tipoRecepcion":"DEVOLUCION","referenciaOrigenId":%d,"lineas":[{"productoId":%d,
+                 "unidadId":%d,"ubicacionId":%d,"cantidad":%s,"precioUnitario":%s}]}
+                """.formatted(bodega, venta, producto, unidadLinea, ubicacion, cantidad, precio));
         return esperado -> assertEquals(esperado, respuesta.getStatus(), respuesta.getContentAsString());
     }
 

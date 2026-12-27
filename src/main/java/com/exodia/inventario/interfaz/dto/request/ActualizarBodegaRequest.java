@@ -29,5 +29,6 @@ public record ActualizarBodegaRequest(
     @Size(max = 200) @Schema(description = "Nombre del responsable") String contactoResponsable,
     @Size(max = 200) @Schema(description = "Horario de operacion (ej: Lun-Vie 08:00-17:00)") String horarioOperacion,
     @Size(max = 20) @Schema(description = "Regimen de temperatura: SECO, REFRIGERADO, CONGELADO, CONTROLADO") String regimenTemperatura,
-    @Size(max = 30) @Schema(description = "Tipo de operacion: ALMACENAMIENTO, DISTRIBUCION, PRODUCCION, MIXTA") String tipoOperacion
+    @Size(max = 30) @Schema(description = "Tipo de operacion: ALMACENAMIENTO, DISTRIBUCION, PRODUCCION, MIXTA") String tipoOperacion,
+    @Schema(description = "Ubicacion de standby; debe ser de la misma bodega") Long ubicacionStandbyId
 ) {}

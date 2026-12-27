@@ -1,5 +1,12 @@
 package com.exodia.inventario.aplicacion.consulta.impl;
 
+import com.exodia.inventario.aplicacion.comando.salida.FiltroVendible;
+
+import com.exodia.inventario.aplicacion.consulta.SaldoEnUnidad;
+import com.exodia.inventario.exception.ConversionNoEncontradaException;
+import com.exodia.inventario.infraestructura.integracion.ProductoAdapter;
+import lombok.extern.slf4j.Slf4j;
+
 import com.exodia.inventario.aplicacion.comando.ConfiguracionEmpresaService;
 import com.exodia.inventario.aplicacion.consulta.StockQueryService;
 import com.exodia.inventario.domain.modelo.extension.ConfiguracionEmpresa;
@@ -24,6 +31,7 @@ import java.util.List;
 @Service
 @RequiredArgsConstructor
 @Transactional(readOnly = true)
+@Slf4j
 public class StockQueryServiceImpl implements StockQueryService {
 
     private final OperacionRepository operacionRepository;
@@ -31,6 +39,9 @@ public class StockQueryServiceImpl implements StockQueryService {
     private final ReservaRepository reservaRepository;
     private final CalculadorStock calculadorStock;
     private final ConfiguracionEmpresaService configuracionEmpresaService;
+    private final SaldoEnUnidad saldoEnUnidad;
+    private final FiltroVendible filtroVendible;
+    private final ProductoAdapter productoAdapter;
 
     @Override
     public BigDecimal obtenerStockContenedor(Long contenedorId) {
@@ -52,7 +63,24 @@ public class StockQueryServiceImpl implements StockQueryService {
 
     @Override
     public BigDecimal obtenerStockPorProductoYBodega(Long empresaId, Long productoId, Long bodegaId) {
-        return operacionRepository.obtenerStockPorProductoYBodega(empresaId, productoId, bodegaId);
+        var saldos = operacionRepository.findStockPorProductoYBodega(empresaId, bodegaId, productoId);
+        if (saldos.size() <= 1) {
+            return saldos.stream().map(ProductoBodegaStockProjection::getStockCantidad)
+                    .findFirst().orElse(BigDecimal.ZERO);
+        }
+        Long base = productoAdapter.unidadBase(empresaId, productoId);
+        return saldoEnUnidad.sumar(empresaId, productoId, saldos, base, (origen, destino) -> {
+            throw new ConversionNoEncontradaException(origen, destino);
+        });
+    }
+
+    @Override
+    public BigDecimal obtenerStockPorProductoYBodegaEnUnidad(Long empresaId, Long productoId, Long bodegaId,
+                                                             Long unidadId) {
+        var saldos = operacionRepository.findStockPorProductoYBodega(empresaId, bodegaId, productoId);
+        return saldoEnUnidad.sumar(empresaId, productoId, saldos, unidadId, (origen, destino) ->
+                log.warn("Sin conversion de la unidad {} a la {}: el saldo del producto {} no la incluye",
+                        origen, destino, productoId));
     }
 
     @Override
@@ -65,15 +93,17 @@ public class StockQueryServiceImpl implements StockQueryService {
     @Override
     public List<ContenedorStockProjection> obtenerContenedoresDisponiblesFEFO(Long empresaId,
                                                                               Long productoId,
-                                                                              Long bodegaId) {
-        return operacionRepository.findContenedoresDisponiblesFEFO(empresaId, productoId, bodegaId);
+                                                                              Long bodegaId,
+                                                                              Long unidadId) {
+        return operacionRepository.findContenedoresDisponiblesFEFO(empresaId, productoId, bodegaId, unidadId);
     }
 
     @Override
     public List<ContenedorStockProjection> obtenerContenedoresDisponiblesFIFO(Long empresaId,
                                                                               Long productoId,
-                                                                              Long bodegaId) {
-        return operacionRepository.findContenedoresDisponiblesFIFO(empresaId, productoId, bodegaId);
+                                                                              Long bodegaId,
+                                                                              Long unidadId) {
+        return operacionRepository.findContenedoresDisponiblesFIFO(empresaId, productoId, bodegaId, unidadId);
     }
 
     @Override
@@ -98,5 +128,13 @@ public class StockQueryServiceImpl implements StockQueryService {
         BigDecimal stockTotal = obtenerStockContenedor(contenedorId);
         BigDecimal cantidadReservada = obtenerCantidadReservada(contenedorId);
         return calculadorStock.calcularStockDisponible(stockTotal, cantidadReservada);
+    }
+
+    @Override
+    @Transactional
+    public List<ContenedorStockProjection> obtenerContenedoresVendiblesFEFO(Long empresaId, Long productoId,
+                                                                           Long bodegaId, Long unidadId) {
+        return filtroVendible.filtrar(empresaId,
+                operacionRepository.findContenedoresDisponiblesFEFO(empresaId, productoId, bodegaId, unidadId));
     }
 }

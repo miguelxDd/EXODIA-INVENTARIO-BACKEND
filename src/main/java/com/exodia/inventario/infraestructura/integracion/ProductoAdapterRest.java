@@ -1,5 +1,7 @@
 package com.exodia.inventario.infraestructura.integracion;
 
+import com.exodia.inventario.repository.catalogo.UnidadRepository;
+
 import com.exodia.inventario.exception.OperacionInvalidaException;
 import com.exodia.sesion.ClienteErp;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
@@ -16,7 +18,10 @@ import java.util.stream.Collectors;
 public class ProductoAdapterRest implements ProductoAdapter {
     private final ClienteErp catalogo;
 
-    public ProductoAdapterRest(Environment entorno) {
+    private final UnidadRepository unidades;
+
+    public ProductoAdapterRest(Environment entorno, UnidadRepository unidades) {
+        this.unidades = unidades;
         catalogo = new ClienteErp(entorno, "CATALOGO_BASE_URL", 8084);
     }
 
@@ -34,8 +39,16 @@ public class ProductoAdapterRest implements ProductoAdapter {
         if (!productos.keySet().equals(ids)) throw new ClienteErp.Fallo(503);
         for (Referencia linea : lineas) {
             Producto p = productos.get(linea.productoId());
+            if (linea.salidaPorVenta() && "KIT".equals(p.tipo())) {
+                throw new OperacionInvalidaException("El producto " + p.id()
+                        + (p.sku() == null ? "" : " (" + p.sku() + " · " + p.nombre() + ")")
+                        + " es un kit y no tiene existencias propias: despacha sus componentes");
+            }
             if (linea.unidadId() != null && !p.unidadBaseId().equals(linea.unidadId())) {
-                throw new OperacionInvalidaException("La unidad no coincide con la unidad base del producto " + p.id());
+                throw new OperacionInvalidaException("La unidad " + nombreUnidad(empresaId, linea.unidadId())
+                        + " no coincide con la unidad base del producto " + p.id()
+                        + (p.sku() == null ? "" : " (" + p.sku() + " · " + p.nombre() + ")")
+                        + ": se esperaba " + nombreUnidad(empresaId, p.unidadBaseId()));
             }
             if (linea.recepcion() && p.manejaLote() && !linea.tieneLote()) {
                 throw new OperacionInvalidaException("El producto " + p.id() + " requiere lote");
@@ -44,6 +57,22 @@ public class ProductoAdapterRest implements ProductoAdapter {
                 throw new OperacionInvalidaException("El producto " + p.id() + " requiere fecha de vencimiento");
             }
         }
+    }
+
+    private String nombreUnidad(Long empresaId, Long unidadId) {
+        return unidades.findById(unidadId)
+                .filter(u -> u.getEmpresa().getId().equals(empresaId))
+                .map(u -> u.getNombre() + " (" + u.getCodigo() + ")")
+                .orElse("con id " + unidadId);
+    }
+
+    @Override
+    public Long unidadBase(Long empresaId, Long productoId) {
+        var respuesta = catalogo.enviar(empresaId, "/api/v1/validaciones/productos",
+                new Consulta(Set.of(productoId), Set.of()), Response.class);
+        if (!respuesta.exito() || respuesta.datos() == null) throw new ClienteErp.Fallo(503);
+        return respuesta.datos().stream().filter(p -> productoId.equals(p.id()) && p.unidadBaseId() != null)
+                .map(Producto::unidadBaseId).findFirst().orElseThrow(() -> new ClienteErp.Fallo(503));
     }
 
     @Override
@@ -66,5 +95,5 @@ public class ProductoAdapterRest implements ProductoAdapter {
 
     @JsonIgnoreProperties(ignoreUnknown = true)
     record Producto(Long id, Long unidadBaseId, Boolean manejaLote, Boolean manejaVencimiento,
-                    String sku, String nombre) {}
+                    String sku, String nombre, String tipo) {}
 }

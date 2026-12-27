@@ -12,3 +12,7 @@ spring:
 logging:
   level:
     com.exodia.inventario: DEBUG
+
+inventario:
+  ventas:
+    adaptador: simulado

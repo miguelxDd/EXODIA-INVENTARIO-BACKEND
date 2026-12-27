@@ -61,10 +61,12 @@ public class MovimientoContenedorServiceImpl implements MovimientoContenedorServ
                                                        OperacionContenedorRequest request) {
         Contenedor contenedor = buscarContenedorConLock(empresaId, contenedorId);
         Ubicacion standby = contenedor.getBodega().getUbicacionStandby();
-
         if (standby == null) {
-            throw new OperacionInvalidaException(
-                    "La bodega del contenedor no tiene ubicacionStandby configurada");
+            standby = ubicacionRepository.findByBodegaIdAndActivoTrue(contenedor.getBodega().getId()).stream()
+                    .filter(u -> u.getTipoUbicacion() == TipoUbicacion.STANDBY)
+                    .min(java.util.Comparator.comparing(Ubicacion::getId))
+                    .orElseThrow(() -> new OperacionInvalidaException(
+                            "La bodega del contenedor no tiene ubicacion de standby: asignela en la bodega"));
         }
 
         return moverContenedor(contenedor, standby, request.comentarios(), true);

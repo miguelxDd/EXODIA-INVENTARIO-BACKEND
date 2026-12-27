@@ -117,11 +117,10 @@ public class ReservaTraslado {
                                                        String politica) {
         Long empresaId = transferencia.getEmpresa().getId();
         Long bodegaId = transferencia.getBodegaOrigen().getId();
-        return ("FIFO".equals(politica)
-                ? stock.obtenerContenedoresDisponiblesFIFO(empresaId, linea.getProductoId(), bodegaId)
-                : stock.obtenerContenedoresDisponiblesFEFO(empresaId, linea.getProductoId(), bodegaId)).stream()
-                .filter(c -> c.getUnidadId().equals(linea.getUnidad().getId()))
-                .toList();
+        Long unidadId = linea.getUnidad().getId();
+        return "FIFO".equals(politica)
+                ? stock.obtenerContenedoresDisponiblesFIFO(empresaId, linea.getProductoId(), bodegaId, unidadId)
+                : stock.obtenerContenedoresDisponiblesFEFO(empresaId, linea.getProductoId(), bodegaId, unidadId);
     }
 
     private void reservar(Transferencia transferencia, TransferenciaLinea linea, Contenedor contenedor,

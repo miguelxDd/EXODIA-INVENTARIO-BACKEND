@@ -70,6 +70,8 @@ class PickingServiceTest {
     private com.exodia.inventario.aplicacion.comando.salida.FiltroVendible filtroVendible = FiltrosDePrueba.vendible();
 
     @Mock private com.exodia.inventario.aplicacion.comando.costeo.CosteoService costeo;
+    @Mock private com.exodia.inventario.aplicacion.comando.salida.ValidadorVentaPicking validadorVenta;
+    @Mock private com.exodia.inventario.aplicacion.consulta.Rotulos rotulos;
 
     @InjectMocks
     private PickingServiceImpl pickingService;
@@ -79,6 +81,9 @@ class PickingServiceTest {
 
     @BeforeEach
     void setUp() {
+        org.springframework.test.util.ReflectionTestUtils.setField(pickingService, "surtidor",
+                new com.exodia.inventario.aplicacion.comando.salida.SurtidorPicking(
+                        filtroVendible, stockQueryService, politicaDeduccionStock, operacionService, rotulos));
         empresa = Empresa.builder().codigo("EMP1").nombre("Test").build();
         empresa.setId(1L);
 
@@ -109,7 +114,7 @@ class PickingServiceTest {
         });
         when(pickingMapper.toResponse(any(OrdenPicking.class)))
                 .thenReturn(new OrdenPickingResponse(1L, "PKG00000001", 1L, "GENERAL",
-                        null, null, "PENDIENTE", "Test", List.of(), null));
+                        null, null, "PENDIENTE", null, "Test", List.of(), null));
 
         OrdenPickingResponse response = pickingService.crear(1L, request);
 
@@ -123,7 +128,7 @@ class PickingServiceTest {
                 .empresa(empresa).bodega(bodega).estado("COMPLETADO").build();
         orden.setId(1L);
 
-        when(ordenPickingRepository.findById(1L)).thenReturn(Optional.of(orden));
+        when(ordenPickingRepository.findByIdForUpdate(1L)).thenReturn(Optional.of(orden));
 
         assertThrows(OperacionInvalidaException.class,
                 () -> pickingService.cancelar(1L, 1L));
@@ -135,7 +140,7 @@ class PickingServiceTest {
                 .empresa(empresa).bodega(bodega).estado("COMPLETADO").build();
         orden.setId(1L);
 
-        when(ordenPickingRepository.findById(1L)).thenReturn(Optional.of(orden));
+        when(ordenPickingRepository.findByIdForUpdate(1L)).thenReturn(Optional.of(orden));
 
         assertThrows(OperacionInvalidaException.class,
                 () -> pickingService.ejecutar(1L, 1L));
@@ -182,7 +187,7 @@ class PickingServiceTest {
 
         ConfiguracionEmpresa config = ConfiguracionEmpresa.builder().politicaSalida("MANUAL").build();
 
-        when(ordenPickingRepository.findById(1L)).thenReturn(Optional.of(orden));
+        when(ordenPickingRepository.findByIdForUpdate(1L)).thenReturn(Optional.of(orden));
         when(configuracionEmpresaService.obtenerEntidadOCrear(1L)).thenReturn(config);
         when(contenedorRepository.findByIdForUpdate(10L)).thenReturn(Optional.of(contenedor));
         when(stockQueryService.obtenerStockDisponible(10L)).thenReturn(new BigDecimal("20"));
@@ -194,7 +199,7 @@ class PickingServiceTest {
         when(ordenPickingRepository.save(any(OrdenPicking.class))).thenAnswer(inv -> inv.getArgument(0));
         when(pickingMapper.toResponse(any(OrdenPicking.class)))
                 .thenReturn(new OrdenPickingResponse(1L, "PKG001", 1L, "GENERAL",
-                        null, null, "COMPLETADO", null, List.of(), null));
+                        null, null, "COMPLETADO", null, null, List.of(), null));
 
         OrdenPickingResponse response = pickingService.ejecutar(1L, 1L);
 
@@ -220,7 +225,7 @@ class PickingServiceTest {
 
         ConfiguracionEmpresa config = ConfiguracionEmpresa.builder().politicaSalida("MANUAL").build();
 
-        when(ordenPickingRepository.findById(1L)).thenReturn(Optional.of(orden));
+        when(ordenPickingRepository.findByIdForUpdate(1L)).thenReturn(Optional.of(orden));
         when(configuracionEmpresaService.obtenerEntidadOCrear(1L)).thenReturn(config);
 
         assertThrows(OperacionInvalidaException.class,
@@ -256,7 +261,7 @@ class PickingServiceTest {
 
         ConfiguracionEmpresa config = ConfiguracionEmpresa.builder().politicaSalida("MANUAL").build();
 
-        when(ordenPickingRepository.findById(1L)).thenReturn(Optional.of(orden));
+        when(ordenPickingRepository.findByIdForUpdate(1L)).thenReturn(Optional.of(orden));
         when(configuracionEmpresaService.obtenerEntidadOCrear(1L)).thenReturn(config);
         when(contenedorRepository.findByIdForUpdate(10L)).thenReturn(Optional.of(contenedor));
 
@@ -293,7 +298,7 @@ class PickingServiceTest {
 
         ConfiguracionEmpresa config = ConfiguracionEmpresa.builder().politicaSalida("MANUAL").build();
 
-        when(ordenPickingRepository.findById(1L)).thenReturn(Optional.of(orden));
+        when(ordenPickingRepository.findByIdForUpdate(1L)).thenReturn(Optional.of(orden));
         when(configuracionEmpresaService.obtenerEntidadOCrear(1L)).thenReturn(config);
         when(contenedorRepository.findByIdForUpdate(10L)).thenReturn(Optional.of(contenedor));
 
@@ -327,7 +332,7 @@ class PickingServiceTest {
 
         ConfiguracionEmpresa config = ConfiguracionEmpresa.builder().politicaSalida("MANUAL").build();
 
-        when(ordenPickingRepository.findById(1L)).thenReturn(Optional.of(orden));
+        when(ordenPickingRepository.findByIdForUpdate(1L)).thenReturn(Optional.of(orden));
         when(configuracionEmpresaService.obtenerEntidadOCrear(1L)).thenReturn(config);
         when(contenedorRepository.findByIdForUpdate(10L)).thenReturn(Optional.of(contenedor));
 

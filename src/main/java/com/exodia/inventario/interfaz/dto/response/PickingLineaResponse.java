@@ -12,6 +12,7 @@ public record PickingLineaResponse(
     @Schema(description = "ID de la unidad") Long unidadId,
     @Schema(description = "Cantidad solicitada") BigDecimal cantidadSolicitada,
     @Schema(description = "Cantidad pickeada") BigDecimal cantidadPickeada,
+    @Schema(description = "Cantidad por surtir") BigDecimal cantidadPendiente,
     @Schema(description = "ID del contenedor solicitado manualmente") Long contenedorSolicitadoId,
     @Schema(description = "ID del contenedor asignado") Long contenedorId,
     @Schema(description = "ID de la operacion") Long operacionId,
