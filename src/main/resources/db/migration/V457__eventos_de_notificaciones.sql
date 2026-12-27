@@ -16,8 +16,9 @@ ALTER TABLE inv_maximos_minimos ADD COLUMN bajo_minimo_avisado BOOLEAN NOT NULL 
 CREATE TABLE inv_avisos_lote (
     empresa_id BIGINT NOT NULL REFERENCES inv_empresas(id),
     lote_id BIGINT NOT NULL REFERENCES inv_lotes(id),
+    nivel VARCHAR(10) NOT NULL CHECK (nivel IN ('PLAZO', 'CRITICO')),
     fecha DATE NOT NULL,
-    PRIMARY KEY (empresa_id, lote_id, fecha)
+    PRIMARY KEY (empresa_id, lote_id, nivel)
 );
 
 -- Último SKU y nombre vistos en Catálogo: las tareas programadas no tienen sesión para consultarlo.
@@ -25,7 +26,7 @@ CREATE TABLE inv_fichas_producto (
     empresa_id BIGINT NOT NULL,
     producto_id BIGINT NOT NULL,
     sku VARCHAR(100),
-    nombre VARCHAR(500) NOT NULL,
+    nombre VARCHAR(500),
     PRIMARY KEY (empresa_id, producto_id)
 );
 

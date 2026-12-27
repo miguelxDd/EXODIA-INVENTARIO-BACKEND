@@ -32,6 +32,7 @@ class StockBajoMinimoEventoIntegrationTest extends EventosNotificacionesBase {
     @Autowired private MaximoMinimoRepository reglas;
     @Autowired private RecalculoMaximoMinimo recalculo;
     @Autowired private MaximoMinimoService maximos;
+    @Autowired private com.exodia.inventario.infraestructura.integracion.FichasProducto fichas;
 
     private MaximoMinimo regla(Escenario e, String minimo) {
         return reglas.save(MaximoMinimo.builder().empresa(e.empresa()).productoId(PRODUCTO).bodega(e.bodega())
@@ -91,7 +92,21 @@ class StockBajoMinimoEventoIntegrationTest extends EventosNotificacionesBase {
 
         mover(c, AJUSTE_NEGATIVO, "15");
         assertEquals(1, eventos(e, TIPO).size());
-        assertEquals("Producto n.º " + PRODUCTO, eventos(e, TIPO).getFirst().at("/datos/producto").asText());
+        var datos = eventos(e, TIPO).getFirst().get("datos");
+        assertEquals("Producto sin ficha en Inventario", datos.get("producto").asText());
+        assertEquals(PRODUCTO, datos.get("productoId").asLong());
+        assertFalse(datos.has("sku"));
+    }
+
+    @Test
+    void conSoloElSkuEnLaFichaElProductoLlevaElSku() {
+        var e = escenario();
+        fichas.recordar(e.empresa().getId(), PRODUCTO, "CAFE-250", null);
+        regla(e, "10");
+        mover(contenedor(e, PRODUCTO, null, "20"), AJUSTE_NEGATIVO, "15");
+
+        assertEquals("CAFE-250", eventos(e, TIPO).getFirst().at("/datos/producto").asText());
+        assertEquals("CAFE-250", eventos(e, TIPO).getFirst().at("/datos/sku").asText());
     }
 
     @Test

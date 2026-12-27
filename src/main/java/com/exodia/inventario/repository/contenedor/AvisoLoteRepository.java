@@ -1,5 +1,6 @@
 package com.exodia.inventario.repository.contenedor;
 
+import com.exodia.inventario.domain.enums.NivelVencimiento;
 import lombok.RequiredArgsConstructor;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Repository;
@@ -34,8 +35,8 @@ public class AvisoLoteRepository {
                 rs.getBigDecimal("cantidad")), empresaId, desde, hasta);
     }
 
-    public boolean reservarAviso(long empresaId, long loteId, LocalDate fecha) {
-        return jdbc.update("INSERT INTO inv_avisos_lote (empresa_id, lote_id, fecha) VALUES (?, ?, ?) ON CONFLICT DO NOTHING",
-                empresaId, loteId, fecha) == 1;
+    public boolean reservarAviso(long empresaId, long loteId, NivelVencimiento nivel, LocalDate fecha) {
+        return jdbc.update("INSERT INTO inv_avisos_lote (empresa_id, lote_id, nivel, fecha) VALUES (?, ?, ?, ?) "
+                + "ON CONFLICT DO NOTHING", empresaId, loteId, nivel.name(), fecha) == 1;
     }
 }

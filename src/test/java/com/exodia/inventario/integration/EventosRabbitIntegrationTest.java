@@ -1,6 +1,7 @@
 package com.exodia.inventario.integration;
 
 import com.exodia.inventario.infraestructura.integracion.EventosNotificaciones;
+import com.exodia.inventario.infraestructura.programacion.AlertaVencimientoJob;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.springframework.amqp.core.BindingBuilder;
@@ -17,6 +18,7 @@ import org.testcontainers.junit.jupiter.Testcontainers;
 import org.testcontainers.rabbitmq.RabbitMQContainer;
 
 import java.nio.charset.StandardCharsets;
+import java.time.LocalDate;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -34,6 +36,17 @@ class EventosRabbitIntegrationTest extends EventosNotificacionesBase {
     @Autowired private EventosNotificaciones eventos;
     @Autowired private RabbitTemplate rabbit;
     @Autowired private RabbitAdmin admin;
+    @Autowired private AlertaVencimientoJob tarea;
+
+    @Test
+    void conMensajeriaLaTareaAnotaLosLotesPorVencer() {
+        var e = escenario();
+        contenedor(e, 7201, lote(e, 7201, "L-9", LocalDate.now().plusDays(50)), "4");
+
+        tarea.verificarVencimientos();
+
+        assertEquals("L-9", eventos(e, "inventario.lote.por-vencer").getFirst().at("/datos/lote").asText());
+    }
 
     @Test
     void elRelevoEntregaEnRabbitLoAnotadoEnLaTransaccion() {

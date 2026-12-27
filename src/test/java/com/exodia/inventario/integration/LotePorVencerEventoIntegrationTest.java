@@ -5,13 +5,16 @@ import com.exodia.inventario.aplicacion.comando.costeo.RelojInventario;
 import com.exodia.inventario.domain.enums.TipoOperacionCodigo;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
+import com.exodia.inventario.infraestructura.programacion.AlertaVencimientoJob;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.context.ApplicationContext;
 
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.Executors;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 @Tag("integration")
 class LotePorVencerEventoIntegrationTest extends EventosNotificacionesBase {
@@ -21,9 +24,10 @@ class LotePorVencerEventoIntegrationTest extends EventosNotificacionesBase {
 
     @Autowired private AvisoLotesPorVencer avisos;
     @Autowired private RelojInventario reloj;
+    @Autowired private ApplicationContext contexto;
 
     @Test
-    void avisaUnaVezPorLoteYDiaSoloLoQueTieneSaldoYVenceDentroDelPlazo() throws Exception {
+    void avisaAlEntrarEnElPlazoYAlPasarACriticoSoloConSaldo() throws Exception {
         var e = escenario();
         long empresa = e.empresa().getId();
         var hoy = RelojInventario.fecha(reloj.ahora());
@@ -50,7 +54,7 @@ class LotePorVencerEventoIntegrationTest extends EventosNotificacionesBase {
         var campos = new ArrayList<String>();
         datos.fieldNames().forEachRemaining(campos::add);
         assertEquals(List.of("productoId", "producto", "sku", "loteId", "lote", "bodega", "fechaVencimiento",
-                "diasRestantes", "cantidad", "unidad"), campos);
+                "diasRestantes", "cantidad", "unidad", "nivel"), campos);
         assertEquals(proximo.getId(), datos.get("loteId").asLong());
         assertEquals("L-1", datos.get("lote").asText());
         assertEquals("Leche entera 1 L", datos.get("producto").asText());
@@ -60,8 +64,27 @@ class LotePorVencerEventoIntegrationTest extends EventosNotificacionesBase {
         assertEquals(20, datos.get("diasRestantes").asInt());
         assertEquals("48", datos.get("cantidad").asText());
         assertEquals("und", datos.get("unidad").asText());
+        // 20 días está dentro del umbral crítico por defecto (30).
+        assertEquals("CRITICO", datos.get("nivel").asText());
 
-        jdbc.update("UPDATE inv_avisos_lote SET fecha = fecha - 1 WHERE empresa_id = ?", empresa);
+        contenedor(e, PRODUCTO, proximo, "10");
+        jdbc.update("UPDATE inv_configuracion_empresa SET dias_alerta_critica = 10 WHERE empresa_id = ?", empresa);
+        assertEquals(0, avisos.avisar(empresa));
+
+        var enPlazo = contenedor(e, PRODUCTO, lote(e, PRODUCTO, "L-2", hoy.plusDays(40)), "3");
         assertEquals(1, avisos.avisar(empresa));
+        assertEquals("PLAZO", eventos(e, TIPO).getLast().at("/datos/nivel").asText());
+        assertEquals(0, avisos.avisar(empresa));
+
+        jdbc.update("UPDATE inv_configuracion_empresa SET dias_alerta_critica = 45 WHERE empresa_id = ?", empresa);
+        mover(enPlazo, TipoOperacionCodigo.AJUSTE_POSITIVO, "1");
+        assertEquals(1, avisos.avisar(empresa));
+        assertEquals("CRITICO", eventos(e, TIPO).getLast().at("/datos/nivel").asText());
+        assertEquals(0, avisos.avisar(empresa));
+    }
+
+    @Test
+    void sinMensajeriaLaTareaNoExiste() {
+        assertTrue(contexto.getBeansOfType(AlertaVencimientoJob.class).isEmpty());
     }
 }

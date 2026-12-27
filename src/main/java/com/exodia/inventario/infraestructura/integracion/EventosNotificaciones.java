@@ -1,5 +1,6 @@
 package com.exodia.inventario.infraestructura.integracion;
 
+import com.exodia.inventario.domain.enums.NivelVencimiento;
 import com.exodia.mensajeria.EventoIntegracion;
 import com.exodia.mensajeria.outbox.OutboxEventos;
 import lombok.RequiredArgsConstructor;
@@ -16,6 +17,8 @@ import java.util.Set;
 @Component
 @RequiredArgsConstructor
 public class EventosNotificaciones {
+    private static final String SIN_FICHA = "Producto sin ficha en Inventario";
+
     private final OutboxEventos outbox;
     private final FichasProducto fichas;
     private final ProductoAdapter productos;
@@ -32,7 +35,8 @@ public class EventosNotificaciones {
     }
 
     public void lotePorVencer(Long empresaId, Long productoId, Long loteId, String lote, String bodega,
-                              LocalDate vence, long diasRestantes, BigDecimal cantidad, String unidad) {
+                              LocalDate vence, long diasRestantes, BigDecimal cantidad, String unidad,
+                              NivelVencimiento nivel) {
         var datos = producto(empresaId, productoId);
         datos.put("loteId", loteId);
         datos.put("lote", lote);
@@ -41,6 +45,7 @@ public class EventosNotificaciones {
         datos.put("diasRestantes", diasRestantes);
         if (cantidad != null) datos.put("cantidad", numero(cantidad));
         if (unidad != null) datos.put("unidad", unidad);
+        datos.put("nivel", nivel.name());
         publicar("inventario.lote.por-vencer", empresaId, datos);
     }
 
@@ -55,8 +60,9 @@ public class EventosNotificaciones {
                         .get(productoId)));
         var datos = new LinkedHashMap<String, Object>();
         datos.put("productoId", productoId);
-        datos.put("producto", ficha.map(ProductoAdapter.Ficha::nombre).orElse("Producto n.º " + productoId));
-        ficha.map(ProductoAdapter.Ficha::sku).ifPresent(sku -> datos.put("sku", sku));
+        var sku = ficha.map(ProductoAdapter.Ficha::sku);
+        datos.put("producto", ficha.map(ProductoAdapter.Ficha::nombre).or(() -> sku).orElse(SIN_FICHA));
+        sku.ifPresent(valor -> datos.put("sku", valor));
         return datos;
     }
 

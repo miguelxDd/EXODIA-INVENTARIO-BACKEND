@@ -29,16 +29,24 @@ public class FichasProducto {
 
     /** En transacción aparte: se llama desde consultas de solo lectura y nunca condiciona la operación. */
     public void recordar(Long empresaId, Long productoId, String sku, String nombre) {
-        if (nombre == null || nombre.isBlank()) return;
+        String skuVisto = vacioANulo(sku);
+        String nombreVisto = vacioANulo(nombre);
+        if (skuVisto == null && nombreVisto == null) return;
         try {
-            var nueva = new ProductoAdapter.Ficha(sku, nombre);
-            if (buscar(empresaId, productoId).filter(nueva::equals).isPresent()) return;
+            var actual = buscar(empresaId, productoId);
+            if (actual.isPresent() && (skuVisto == null || skuVisto.equals(actual.get().sku()))
+                    && (nombreVisto == null || nombreVisto.equals(actual.get().nombre()))) return;
             aparte.executeWithoutResult(estado -> jdbc.update("""
-                    INSERT INTO inv_fichas_producto (empresa_id, producto_id, sku, nombre) VALUES (?, ?, ?, ?)
-                    ON CONFLICT (empresa_id, producto_id) DO UPDATE SET sku = EXCLUDED.sku, nombre = EXCLUDED.nombre
-                    """, empresaId, productoId, sku, nombre));
+                    INSERT INTO inv_fichas_producto AS f (empresa_id, producto_id, sku, nombre) VALUES (?, ?, ?, ?)
+                    ON CONFLICT (empresa_id, producto_id) DO UPDATE
+                    SET sku = COALESCE(EXCLUDED.sku, f.sku), nombre = COALESCE(EXCLUDED.nombre, f.nombre)
+                    """, empresaId, productoId, skuVisto, nombreVisto));
         } catch (RuntimeException e) {
             log.warn("No se pudo guardar la ficha del producto {} de la empresa {}", productoId, empresaId, e);
         }
+    }
+
+    private static String vacioANulo(String valor) {
+        return valor == null || valor.isBlank() ? null : valor;
     }
 }
