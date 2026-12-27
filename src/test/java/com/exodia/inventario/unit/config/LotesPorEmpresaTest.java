@@ -20,10 +20,10 @@ class LotesPorEmpresaTest {
         var lotes = mock(LoteRepository.class);
         var mapper = mock(LoteMapper.class);
         var consulta = new LoteQueryServiceImpl(lotes, mapper);
-        var comando = new LoteServiceImpl(lotes, mock(EmpresaRepository.class), mapper);
+        var comando = new LoteServiceImpl(lotes, mock(EmpresaRepository.class), mapper, null);
         assertThatThrownBy(() -> consulta.obtenerPorId(7L, 99L))
                 .isInstanceOf(EntidadNoEncontradaException.class);
-        assertThatThrownBy(() -> comando.actualizarEstado(7L, 99L, new ActualizarLoteRequest("ACTIVO", null)))
+        assertThatThrownBy(() -> comando.actualizarEstado(7L, 99L, new ActualizarLoteRequest("ACTIVO", null, null, null, null)))
                 .isInstanceOf(EntidadNoEncontradaException.class);
         verify(lotes, times(2)).findByIdAndEmpresaId(99L, 7L);
         verifyNoMoreInteractions(lotes);

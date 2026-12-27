@@ -91,6 +91,7 @@ public class BodegaController {
     @Operation(summary = "Desactivar bodega", description = "Soft delete de la bodega")
     @ApiResponses({
             @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "204", description = "Bodega desactivada"),
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "409", description = "INV-030: esta en uso"),
             @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "404", description = "Bodega no encontrada")
     })
     public ResponseEntity<Void> desactivar(

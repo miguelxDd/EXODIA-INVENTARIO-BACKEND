@@ -62,6 +62,9 @@ public class ConfiguracionEmpresaServiceImpl implements ConfiguracionEmpresaServ
         if (request.reusarCodigo() != null) {
             config.setReusarCodigo(request.reusarCodigo());
         }
+        if (request.reservarTraslados() != null) {
+            config.setReservarTraslados(request.reservarTraslados());
+        }
         if (request.barcodePrefijo() != null) {
             config.setBarcodePrefijo(request.barcodePrefijo());
         }
@@ -87,7 +90,12 @@ public class ConfiguracionEmpresaServiceImpl implements ConfiguracionEmpresaServ
     @Transactional
     public ConfiguracionEmpresa obtenerEntidadOCrear(Long empresaId) {
         return configuracionEmpresaRepository.findByEmpresaId(empresaId)
-                .orElseGet(() -> crearConfigDefault(empresaId));
+                .orElseGet(() -> {
+                    // La primera vez no hay fila que bloquear: dos altas simultaneas chocarian.
+                    configuracionEmpresaRepository.bloquearAlta("configuracion:" + empresaId);
+                    return configuracionEmpresaRepository.findByEmpresaId(empresaId)
+                            .orElseGet(() -> crearConfigDefault(empresaId));
+                });
     }
 
     private ConfiguracionEmpresa crearConfigDefault(Long empresaId) {

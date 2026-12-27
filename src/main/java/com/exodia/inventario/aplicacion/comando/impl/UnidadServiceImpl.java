@@ -10,6 +10,7 @@ import com.exodia.inventario.interfaz.dto.response.UnidadResponse;
 import com.exodia.inventario.interfaz.mapper.UnidadMapper;
 import com.exodia.inventario.repository.catalogo.EmpresaRepository;
 import com.exodia.inventario.repository.catalogo.UnidadRepository;
+import com.exodia.inventario.aplicacion.comando.uso.VerificadorUso;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -25,6 +26,7 @@ public class UnidadServiceImpl implements UnidadService {
     private final UnidadRepository unidadRepository;
     private final EmpresaRepository empresaRepository;
     private final UnidadMapper unidadMapper;
+    private final VerificadorUso<Unidad> usoUnidad;
 
     @Override
     @Transactional
@@ -75,6 +77,7 @@ public class UnidadServiceImpl implements UnidadService {
     @Transactional
     public void desactivar(Long empresaId, Long unidadId) {
         Unidad unidad = buscarUnidad(empresaId, unidadId);
+        usoUnidad.exigirSinUso(unidad);
         unidad.setActivo(false);
         unidadRepository.save(unidad);
         log.info("Unidad {} desactivada", unidadId);

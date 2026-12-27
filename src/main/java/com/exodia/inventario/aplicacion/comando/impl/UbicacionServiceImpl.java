@@ -14,6 +14,7 @@ import com.exodia.inventario.interfaz.dto.response.UbicacionResponse;
 import com.exodia.inventario.interfaz.mapper.UbicacionMapper;
 import com.exodia.inventario.repository.catalogo.BodegaRepository;
 import com.exodia.inventario.repository.catalogo.UbicacionRepository;
+import com.exodia.inventario.aplicacion.comando.uso.VerificadorUso;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -31,6 +32,7 @@ public class UbicacionServiceImpl implements UbicacionService {
     private final UbicacionMapper ubicacionMapper;
     private final UbicacionNodoAsignador asignador;
     private final VerificadorCodigoLibre verificador;
+    private final VerificadorUso<Ubicacion> usoUbicacion;
 
     @Override
     @Transactional
@@ -146,6 +148,7 @@ public class UbicacionServiceImpl implements UbicacionService {
     @Transactional
     public void desactivar(Long empresaId, Long ubicacionId) {
         Ubicacion ubicacion = buscarUbicacion(empresaId, ubicacionId);
+        usoUbicacion.exigirSinUso(ubicacion);
         ubicacion.setActivo(false);
         ubicacionRepository.save(ubicacion);
         log.info("Ubicacion {} desactivada", ubicacionId);

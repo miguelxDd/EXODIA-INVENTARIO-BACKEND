@@ -93,6 +93,7 @@ public class UbicacionController {
     @Operation(summary = "Desactivar ubicacion", description = "Soft delete de la ubicacion")
     @ApiResponses({
             @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "204", description = "Ubicacion desactivada"),
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "409", description = "INV-030: esta en uso"),
             @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "404", description = "Ubicacion no encontrada")
     })
     public ResponseEntity<Void> desactivar(

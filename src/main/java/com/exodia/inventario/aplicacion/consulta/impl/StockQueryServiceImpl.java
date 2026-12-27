@@ -11,8 +11,6 @@ import com.exodia.inventario.repository.contenedor.ReservaRepository;
 import com.exodia.inventario.repository.projection.ContenedorStockProjection;
 import com.exodia.inventario.repository.projection.ProductoBodegaStockProjection;
 import lombok.RequiredArgsConstructor;
-import org.springframework.data.domain.Page;
-import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -55,18 +53,6 @@ public class StockQueryServiceImpl implements StockQueryService {
     @Override
     public BigDecimal obtenerStockPorProductoYBodega(Long empresaId, Long productoId, Long bodegaId) {
         return operacionRepository.obtenerStockPorProductoYBodega(empresaId, productoId, bodegaId);
-    }
-
-    @Override
-    public Page<ContenedorStockProjection> obtenerStockConsolidado(Long empresaId,
-                                                                    Long bodegaId,
-                                                                    Long productoId,
-                                                                    Long proveedorId,
-                                                                    String codigoBarras,
-                                                                    String numeroLote,
-                                                                    Pageable pageable) {
-        return operacionRepository.findConsolidatedStock(
-                empresaId, bodegaId, productoId, proveedorId, codigoBarras, numeroLote, pageable);
     }
 
     @Override

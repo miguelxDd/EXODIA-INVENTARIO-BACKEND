@@ -107,12 +107,13 @@ public class LoteController {
 
     @PatchMapping("/{id}")
     @Operation(
-            summary = "Actualizar estado y/o notas de un lote",
-            description = "Permite cambiar el estado a ACTIVO, CUARENTENA o BLOQUEADO, y actualizar las notas"
+            summary = "Actualizar un lote: estado, notas, numero y vencimiento",
+            description = "Cambia el estado (ACTIVO, CUARENTENA o BLOQUEADO) y las notas. Corregir numeroLote o fechaVencimiento exige motivo, actualiza tambien los contenedores (no el kardex) y queda auditado"
     )
     @ApiResponses({
             @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Lote actualizado"),
-            @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "400", description = "Estado no valido"),
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "400", description = "Estado no valido o falta el motivo"),
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "409", description = "INV-031: otro lote del producto ya usa ese numero"),
             @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "404", description = "Lote no encontrado")
     })
     public ResponseEntity<ApiResponse<LoteResponse>> actualizarEstado(

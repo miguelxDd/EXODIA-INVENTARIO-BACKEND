@@ -6,6 +6,8 @@ import com.exodia.inventario.aplicacion.comando.BarcodeService;
 import com.exodia.inventario.aplicacion.comando.ConfiguracionEmpresaService;
 import com.exodia.inventario.aplicacion.comando.OperacionService;
 import com.exodia.inventario.aplicacion.comando.TransferenciaService;
+import com.exodia.inventario.aplicacion.comando.traslado.ReservaTraslado;
+import com.exodia.inventario.aplicacion.comando.traslado.ValidadorTraslado;
 import com.exodia.inventario.aplicacion.consulta.StockQueryService;
 import com.exodia.inventario.domain.enums.EstadoContenedorCodigo;
 import com.exodia.inventario.domain.enums.EstadoTransferenciaCodigo;
@@ -85,15 +87,15 @@ public class TransferenciaServiceImpl implements TransferenciaService {
     private final PoliticaDeduccionStock politicaDeduccionStock;
     private final TransferenciaMapper transferenciaMapper;
     private final ApplicationEventPublisher eventPublisher;
+    private final ValidadorTraslado validadorTraslado;
+    private final ReservaTraslado reservaTraslado;
 
     // ── Crear (BORRADOR) ─────────────────────────────────────────────────────
 
     @Override
     @Transactional
     public TransferenciaResponse crear(Long empresaId, CrearTransferenciaRequest request) {
-        productoAdapter.verificar(empresaId, request.lineas().stream()
-                .map(l -> new ProductoAdapter.Referencia(l.productoId(), l.unidadId()))
-                .toList(), java.util.Set.of());
+        productoAdapter.verificar(empresaId, referencias(request.lineas()), java.util.Set.of());
         Empresa empresa = buscarEmpresa(empresaId);
 
         Bodega bodegaOrigen = buscarBodega(empresaId, request.bodegaOrigenId());
@@ -118,22 +120,8 @@ public class TransferenciaServiceImpl implements TransferenciaService {
                 .comentarios(request.comentarios())
                 .build();
 
-        // Crear lineas
-        for (TransferenciaLineaRequest lineaReq : request.lineas()) {
-            Unidad unidad = unidadRepository.findById(lineaReq.unidadId())
-                    .filter(u -> u.getEmpresa().getId().equals(empresaId))
-                    .filter(u -> Boolean.TRUE.equals(u.getActivo()))
-                    .orElseThrow(() -> new EntidadNoEncontradaException("Unidad", lineaReq.unidadId()));
-
-            TransferenciaLinea linea = TransferenciaLinea.builder()
-                    .transferencia(transferencia)
-                    .productoId(lineaReq.productoId())
-                    .unidad(unidad)
-                    .contenedorId(lineaReq.contenedorId())
-                    .cantidadSolicitada(lineaReq.cantidadSolicitada())
-                    .build();
-            transferencia.getLineas().add(linea);
-        }
+        agregarLineas(empresaId, transferencia, request.lineas());
+        validadorTraslado.exigirContenedores(transferencia);
 
         transferencia = transferenciaRepository.save(transferencia);
         log.info("Transferencia {} creada: {} -> {} ({} lineas)",
@@ -147,8 +135,8 @@ public class TransferenciaServiceImpl implements TransferenciaService {
 
     @Override
     @Transactional
-    public TransferenciaResponse confirmar(Long empresaId, Long transferenciaId) {
-        Transferencia transferencia = buscarTransferencia(empresaId, transferenciaId);
+    public TransferenciaResponse confirmar(Long empresaId, Long transferenciaId, Boolean reservar) {
+        Transferencia transferencia = buscarParaModificar(empresaId, transferenciaId);
 
         validarYTransicionar(transferencia, EstadoTransferenciaCodigo.CONFIRMADO);
 
@@ -156,6 +144,8 @@ public class TransferenciaServiceImpl implements TransferenciaService {
             throw new OperacionInvalidaException(
                     "No se puede confirmar una transferencia sin lineas");
         }
+        validadorTraslado.exigirContenedores(transferencia);
+        reservaTraslado.reservarSiProcede(transferencia, reservar);
 
         transferencia = transferenciaRepository.save(transferencia);
         log.info("Transferencia {} confirmada", transferencia.getNumeroTransferencia());
@@ -168,7 +158,7 @@ public class TransferenciaServiceImpl implements TransferenciaService {
     @Override
     @Transactional
     public TransferenciaResponse despachar(Long empresaId, Long transferenciaId) {
-        Transferencia transferencia = buscarTransferencia(empresaId, transferenciaId);
+        Transferencia transferencia = buscarParaModificar(empresaId, transferenciaId);
 
         validarYTransicionar(transferencia, EstadoTransferenciaCodigo.DESPACHADO);
 
@@ -176,6 +166,8 @@ public class TransferenciaServiceImpl implements TransferenciaService {
                 .findByCodigo(EstadoContenedorCodigo.EN_TRANSITO.getCodigo())
                 .orElseThrow(() -> new OperacionInvalidaException(
                         "Estado EN_TRANSITO no encontrado en catalogo"));
+
+        reservaTraslado.consumir(transferencia);
 
         List<Long> contenedorIdsAfectados = new ArrayList<>();
 
@@ -237,7 +229,7 @@ public class TransferenciaServiceImpl implements TransferenciaService {
     @Transactional
     public TransferenciaResponse recibir(Long empresaId, Long transferenciaId,
                                           RecibirTransferenciaRequest request) {
-        Transferencia transferencia = buscarTransferencia(empresaId, transferenciaId);
+        Transferencia transferencia = buscarParaModificar(empresaId, transferenciaId);
 
         EstadoTransferenciaCodigo estadoActual = EstadoTransferenciaCodigo.valueOf(
                 transferencia.getEstadoTransferencia().getCodigo());
@@ -386,13 +378,35 @@ public class TransferenciaServiceImpl implements TransferenciaService {
     @Override
     @Transactional
     public TransferenciaResponse cancelar(Long empresaId, Long transferenciaId) {
-        Transferencia transferencia = buscarTransferencia(empresaId, transferenciaId);
+        Transferencia transferencia = buscarParaModificar(empresaId, transferenciaId);
 
         validarYTransicionar(transferencia, EstadoTransferenciaCodigo.CANCELADO);
+        reservaTraslado.liberar(transferencia);
 
         transferencia = transferenciaRepository.save(transferencia);
         log.info("Transferencia {} cancelada", transferencia.getNumeroTransferencia());
 
+        return transferenciaMapper.toResponse(transferencia);
+    }
+
+    @Override
+    @Transactional
+    public TransferenciaResponse reemplazarLineas(Long empresaId, Long transferenciaId,
+                                                  List<TransferenciaLineaRequest> lineas) {
+        Transferencia transferencia = buscarParaModificar(empresaId, transferenciaId);
+        String estado = transferencia.getEstadoTransferencia().getCodigo();
+        if (!EstadoTransferenciaCodigo.BORRADOR.getCodigo().equals(estado)) {
+            throw new EstadoTransferenciaException(estado, "EDITADA");
+        }
+        productoAdapter.verificar(empresaId, referencias(lineas), java.util.Set.of());
+
+        transferencia.getLineas().clear();
+        agregarLineas(empresaId, transferencia, lineas);
+        validadorTraslado.exigirContenedores(transferencia);
+        validadorTraslado.exigirLineasCoherentes(transferencia);
+
+        transferencia = transferenciaRepository.saveAndFlush(transferencia);
+        log.info("Transferencia {} editada ({} lineas)", transferencia.getNumeroTransferencia(), lineas.size());
         return transferenciaMapper.toResponse(transferencia);
     }
 
@@ -663,6 +677,34 @@ public class TransferenciaServiceImpl implements TransferenciaService {
 
         EstadoTransferencia estado = buscarEstadoTransferencia(nuevoEstado);
         transferencia.setEstadoTransferencia(estado);
+    }
+
+    private static List<ProductoAdapter.Referencia> referencias(List<TransferenciaLineaRequest> lineas) {
+        return lineas.stream()
+                .map(l -> new ProductoAdapter.Referencia(l.productoId(), l.unidadId()))
+                .toList();
+    }
+
+    private void agregarLineas(Long empresaId, Transferencia transferencia, List<TransferenciaLineaRequest> lineas) {
+        for (TransferenciaLineaRequest lineaReq : lineas) {
+            Unidad unidad = unidadRepository.findById(lineaReq.unidadId())
+                    .filter(u -> u.getEmpresa().getId().equals(empresaId))
+                    .filter(u -> Boolean.TRUE.equals(u.getActivo()))
+                    .orElseThrow(() -> new EntidadNoEncontradaException("Unidad", lineaReq.unidadId()));
+
+            transferencia.getLineas().add(TransferenciaLinea.builder()
+                    .transferencia(transferencia)
+                    .productoId(lineaReq.productoId())
+                    .unidad(unidad)
+                    .contenedorId(lineaReq.contenedorId())
+                    .cantidadSolicitada(lineaReq.cantidadSolicitada())
+                    .build());
+        }
+    }
+
+    private Transferencia buscarParaModificar(Long empresaId, Long transferenciaId) {
+        transferenciaRepository.bloquear(empresaId, transferenciaId);
+        return buscarTransferencia(empresaId, transferenciaId);
     }
 
     private Transferencia buscarTransferencia(Long empresaId, Long transferenciaId) {

@@ -32,6 +32,7 @@ class UbicacionServiceTest {
     @Mock private UbicacionRepository ubicacionRepository;
     @Mock private BodegaRepository bodegaRepository;
     @Mock private UbicacionMapper ubicacionMapper;
+    @Mock private com.exodia.inventario.aplicacion.comando.uso.VerificadorUso<com.exodia.inventario.domain.modelo.catalogo.Ubicacion> usoUbicacion;
     @Mock private com.exodia.inventario.aplicacion.comando.UbicacionNodoAsignador asignador;
     @Mock private com.exodia.inventario.aplicacion.comando.VerificadorCodigoLibre verificador;
 

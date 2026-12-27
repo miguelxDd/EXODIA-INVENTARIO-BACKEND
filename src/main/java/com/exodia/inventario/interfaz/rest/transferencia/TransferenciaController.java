@@ -2,9 +2,13 @@ package com.exodia.inventario.interfaz.rest.transferencia;
 
 import com.exodia.sesion.EmpresaActual;
 import com.exodia.inventario.aplicacion.comando.ComandoUnico;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.security.access.prepost.PreAuthorize;
 import com.exodia.inventario.aplicacion.comando.TransferenciaService;
+import com.exodia.inventario.aplicacion.comando.traslado.CierreForzadoTransferencia;
+import com.exodia.inventario.interfaz.dto.request.CierreForzadoRequest;
+import com.exodia.inventario.interfaz.dto.request.ReemplazarLineasTransferenciaRequest;
 import com.exodia.inventario.interfaz.dto.request.CrearTransferenciaRequest;
 import com.exodia.inventario.interfaz.dto.request.RecibirTransferenciaRequest;
 import com.exodia.inventario.interfaz.dto.response.ApiResponse;
@@ -41,6 +45,7 @@ public class TransferenciaController {
 
     private final ComandoUnico comandos;
     private final TransferenciaService transferenciaService;
+    private final CierreForzadoTransferencia cierreForzado;
 
     @PostMapping
     @Operation(summary = "Crear transferencia", description = "Crea una transferencia en estado BORRADOR")
@@ -88,17 +93,55 @@ public class TransferenciaController {
     }
 
     @PatchMapping("/{id}/confirmar")
-    @Operation(summary = "Confirmar transferencia", description = "Transicion BORRADOR -> CONFIRMADO")
+    @Operation(summary = "Confirmar transferencia", description = "Transicion BORRADOR -> CONFIRMADO. Con reservar=true aparta el stock de origen; sin indicarlo manda la configuracion de la empresa")
     @ApiResponses({
             @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Transferencia confirmada"),
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "422", description = "INV-001: stock insuficiente para reservar"),
             @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "400", description = "Transicion de estado invalida"),
             @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "404", description = "Transferencia no encontrada")
     })
     public ResponseEntity<ApiResponse<TransferenciaResponse>> confirmar(
             @EmpresaActual Long empresaId,
-            @PathVariable Long id) {
-        TransferenciaResponse response = transferenciaService.confirmar(empresaId, id);
+            @PathVariable Long id,
+            @RequestParam(required = false) Boolean reservar) {
+        TransferenciaResponse response = transferenciaService.confirmar(empresaId, id, reservar);
         return ResponseEntity.ok(ApiResponse.exitoso(response, "Transferencia confirmada"));
+    }
+
+    @PutMapping("/{id}/lineas")
+    @Operation(summary = "Reemplazar las lineas", description = "Agrega, quita o cambia lineas y contenedores; solo en BORRADOR")
+    @ApiResponses({
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Lineas reemplazadas"),
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "400", description = "Linea invalida o la transferencia no esta en BORRADOR"),
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "404", description = "Transferencia, contenedor o unidad no encontrados"),
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "422", description = "INV-001: stock insuficiente")
+    })
+    public ResponseEntity<ApiResponse<TransferenciaResponse>> reemplazarLineas(
+            @EmpresaActual Long empresaId,
+            @PathVariable Long id,
+            @Valid @RequestBody ReemplazarLineasTransferenciaRequest request) {
+        TransferenciaResponse response = transferenciaService.reemplazarLineas(empresaId, id, request.lineas());
+        return ResponseEntity.ok(ApiResponse.exitoso(response, "Lineas actualizadas"));
+    }
+
+    @PatchMapping("/{id}/cierre-forzado")
+    @Operation(summary = "Cerrar con faltantes",
+            description = "Lo que sigue en transito se registra como faltante con un ajuste y la transferencia queda en CIERRE_FORZADO")
+    @ApiResponses({
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Transferencia cerrada"),
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "400", description = "Estado que no admite cierre forzado o sin motivo"),
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "404", description = "Transferencia o motivo no encontrados"),
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "409", description = "Idempotency-Key reutilizada con otro cuerpo")
+    })
+    public ResponseEntity<ApiResponse<TransferenciaResponse>> cerrarForzado(
+            @EmpresaActual Long empresaId,
+            @PathVariable Long id,
+            @RequestHeader(value = "Idempotency-Key", required = false) String clave,
+            @Valid @RequestBody CierreForzadoRequest request) {
+        TransferenciaResponse response = comandos.ejecutarSiHayClave(empresaId, "CIERRE_TRANSFERENCIA", clave,
+                java.util.List.of(id, request), TransferenciaResponse.class,
+                () -> cierreForzado.cerrar(empresaId, id, request));
+        return ResponseEntity.ok(ApiResponse.exitoso(response, "Transferencia cerrada con faltantes"));
     }
 
     @PatchMapping("/{id}/despachar")

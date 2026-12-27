@@ -16,5 +16,6 @@ public record ConfiguracionEmpresaResponse(
     @Schema(description = "Fecha de modificacion") OffsetDateTime modificadoEn,
     @Schema(description = "Dias para el semaforo critico de vencimiento") Integer diasAlertaCritica,
     @Schema(description = "Se permite vender lotes vencidos") Boolean venderVencidos,
-    @Schema(description = "Se puede reutilizar un codigo de barras en la recepcion") Boolean reusarCodigo
+    @Schema(description = "Se puede reutilizar un codigo de barras en la recepcion") Boolean reusarCodigo,
+    @Schema(description = "Se reserva el stock al confirmar un traslado") Boolean reservarTraslados
 ) {}

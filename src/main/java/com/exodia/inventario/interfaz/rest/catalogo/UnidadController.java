@@ -91,6 +91,7 @@ public class UnidadController {
     @Operation(summary = "Desactivar unidad", description = "Soft delete de la unidad")
     @ApiResponses({
             @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "204", description = "Unidad desactivada"),
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "409", description = "INV-030: esta en uso"),
             @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "404", description = "Unidad no encontrada")
     })
     public ResponseEntity<Void> desactivar(

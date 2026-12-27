@@ -61,6 +61,8 @@ class TransferenciaServiceTest {
     @Mock private PoliticaDeduccionStock politicaDeduccionStock;
     @Mock private TransferenciaMapper transferenciaMapper;
     @Mock private ApplicationEventPublisher eventPublisher;
+    @Mock private com.exodia.inventario.aplicacion.comando.traslado.ValidadorTraslado validadorTraslado;
+    @Mock private com.exodia.inventario.aplicacion.comando.traslado.ReservaTraslado reservaTraslado;
 
     @org.mockito.Mock
     private com.exodia.inventario.infraestructura.integracion.ProductoAdapter productoAdapter;
@@ -117,7 +119,7 @@ class TransferenciaServiceTest {
         when(transferenciaMapper.toResponse(any(Transferencia.class)))
                 .thenReturn(new TransferenciaResponse(1L, "TRF00000001", "POR_PRODUCTO",
                         1L, "BOD-O", 2L, "BOD-D", "BORRADOR", null,
-                        null, null, List.of(), List.of(), null));
+                        null, null, List.of(), List.of(), null, null, null, null));
 
         TransferenciaResponse response = transferenciaService.crear(1L, request);
 

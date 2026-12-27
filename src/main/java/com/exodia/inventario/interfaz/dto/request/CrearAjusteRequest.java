@@ -16,9 +16,10 @@ public record CrearAjusteRequest(
     @Size(max = 2000) @Schema(description = "Motivo del ajuste") String motivo,
     @NotEmpty @Valid @Schema(description = "Lineas del ajuste") List<AjusteLineaRequest> lineas,
     @Valid @Schema(description = "Documento de respaldo (art. 142-A)") DocumentoRequest documento,
-    @Schema(description = "Cliente o proveedor relacionado") Long terceroId
+    @Schema(description = "Cliente o proveedor relacionado") Long terceroId,
+    @Schema(description = "Motivo de ajuste del catalogo de la empresa") Long motivoAjusteId
 ) {
     public CrearAjusteRequest(Long bodegaId, String tipoAjusteCodigo, String motivo, List<AjusteLineaRequest> lineas) {
-        this(bodegaId, tipoAjusteCodigo, motivo, lineas, null, null);
+        this(bodegaId, tipoAjusteCodigo, motivo, lineas, null, null, null);
     }
 }

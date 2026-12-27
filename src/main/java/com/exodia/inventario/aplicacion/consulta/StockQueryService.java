@@ -2,8 +2,6 @@ package com.exodia.inventario.aplicacion.consulta;
 
 import com.exodia.inventario.repository.projection.ContenedorStockProjection;
 import com.exodia.inventario.repository.projection.ProductoBodegaStockProjection;
-import org.springframework.data.domain.Page;
-import org.springframework.data.domain.Pageable;
 
 import java.math.BigDecimal;
 import java.util.List;
@@ -50,26 +48,6 @@ public interface StockQueryService {
      * @return stock total agregado
      */
     BigDecimal obtenerStockPorProductoYBodega(Long empresaId, Long productoId, Long bodegaId);
-
-    /**
-     * Consulta consolidada de stock con filtros opcionales, paginada.
-     *
-     * @param empresaId    ID de la empresa (obligatorio)
-     * @param bodegaId     filtro por bodega (opcional)
-     * @param productoId   filtro por producto (opcional)
-     * @param proveedorId  filtro por proveedor (opcional)
-     * @param codigoBarras filtro por barcode (opcional)
-     * @param numeroLote   filtro por lote (opcional)
-     * @param pageable     paginacion y ordenamiento
-     * @return pagina de proyecciones de stock por contenedor
-     */
-    Page<ContenedorStockProjection> obtenerStockConsolidado(Long empresaId,
-                                                            Long bodegaId,
-                                                            Long productoId,
-                                                            Long proveedorId,
-                                                            String codigoBarras,
-                                                            String numeroLote,
-                                                            Pageable pageable);
 
     /**
      * Obtiene stock agrupado por producto y bodega.

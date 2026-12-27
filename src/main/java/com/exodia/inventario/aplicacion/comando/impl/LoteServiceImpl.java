@@ -26,6 +26,7 @@ public class LoteServiceImpl implements LoteService {
     private final LoteRepository loteRepository;
     private final EmpresaRepository empresaRepository;
     private final LoteMapper loteMapper;
+    private final CorreccionLote correccionLote;
 
     @Override
     @Transactional
@@ -70,6 +71,9 @@ public class LoteServiceImpl implements LoteService {
         Lote lote = loteRepository.findByIdAndEmpresaId(id, empresaId)
                 .orElseThrow(() -> new EntidadNoEncontradaException("Lote", id));
 
+        if (request.numeroLote() != null || request.fechaVencimiento() != null) {
+            correccionLote.corregir(lote, request);
+        }
         if (request.estado() != null) {
             lote.setEstado(EstadoLote.valueOf(request.estado()));
         }

@@ -6,7 +6,9 @@ import com.exodia.inventario.repository.projection.ProductoBodegaStockProjection
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.EntityGraph;
+import org.springframework.data.jpa.domain.Specification;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
@@ -16,7 +18,8 @@ import java.time.OffsetDateTime;
 import java.util.List;
 
 @Repository
-public interface OperacionRepository extends JpaRepository<Operacion, Long> {
+public interface OperacionRepository extends JpaRepository<Operacion, Long>,
+        JpaSpecificationExecutor<Operacion> {
 
     // ── Stock por contenedor (JPQL) ──────────────────────────────────────────────
     @Query("""
@@ -46,44 +49,6 @@ public interface OperacionRepository extends JpaRepository<Operacion, Long> {
                                               @Param("productoId") Long productoId,
                                               @Param("bodegaId") Long bodegaId);
 
-    // ── Stock consolidado (native, paginado) ─────────────────────────────────────
-    @Query(value = """
-            SELECT
-                c.id AS contenedorId, c.codigo_barras AS codigoBarras,
-                c.producto_id AS productoId, c.proveedor_id AS proveedorId,
-                c.unidad_id AS unidadId, c.bodega_id AS bodegaId,
-                c.ubicacion_id AS ubicacionId, c.precio_unitario AS precioUnitario,
-                c.numero_lote AS numeroLote, c.fecha_vencimiento AS fechaVencimiento,
-                ec.codigo AS estadoCodigo,
-                COALESCE(SUM(o.cantidad) FILTER (WHERE o.activo), 0) AS stockCantidad,
-                COALESCE((
-                    SELECT SUM(r.cantidad_reservada - r.cantidad_cumplida)
-                    FROM inv_reservas r
-                    WHERE r.contenedor_id = c.id AND r.estado IN ('PENDIENTE','PARCIAL')
-                ), 0) AS cantidadReservada
-            FROM inv_contenedores c
-            JOIN inv_estados_contenedor ec ON ec.id = c.estado_id
-            LEFT JOIN inv_operaciones o ON o.contenedor_id = c.id AND o.activo = true
-            WHERE c.empresa_id = :empresaId AND c.activo = true
-              AND (:bodegaId IS NULL OR c.bodega_id = :bodegaId)
-              AND (:productoId IS NULL OR c.producto_id = :productoId)
-              AND (:proveedorId IS NULL OR c.proveedor_id = :proveedorId)
-              AND (:codigoBarras IS NULL OR c.codigo_barras = :codigoBarras)
-              AND (:numeroLote IS NULL OR c.numero_lote = :numeroLote)
-            GROUP BY c.id, c.codigo_barras, c.producto_id, c.proveedor_id, c.unidad_id,
-                     c.bodega_id, c.ubicacion_id, c.precio_unitario, c.numero_lote,
-                     c.fecha_vencimiento, ec.codigo
-            HAVING COALESCE(SUM(o.cantidad) FILTER (WHERE o.activo), 0) > 0
-            """, nativeQuery = true)
-    Page<ContenedorStockProjection> findConsolidatedStock(
-            @Param("empresaId") Long empresaId,
-            @Param("bodegaId") Long bodegaId,
-            @Param("productoId") Long productoId,
-            @Param("proveedorId") Long proveedorId,
-            @Param("codigoBarras") String codigoBarras,
-            @Param("numeroLote") String numeroLote,
-            Pageable pageable);
-
     // ── Stock agrupado por producto + bodega (native) ────────────────────────────
     @Query(value = """
             SELECT o.producto_id AS productoId, o.bodega_id AS bodegaId,
@@ -100,28 +65,9 @@ public interface OperacionRepository extends JpaRepository<Operacion, Long> {
             @Param("bodegaId") Long bodegaId,
             @Param("productoId") Long productoId);
 
-    // ── Kardex (JPQL, paginado) ──────────────────────────────────────────────────
-    @Query("""
-            SELECT o FROM Operacion o
-            WHERE o.empresa.id = :empresaId AND o.activo = true
-              AND (:contenedorId IS NULL OR o.contenedor.id = :contenedorId)
-              AND (:codigoBarras IS NULL OR o.codigoBarras = :codigoBarras)
-              AND (:productoId IS NULL OR o.productoId = :productoId)
-              AND (:bodegaId IS NULL OR o.bodega.id = :bodegaId)
-              AND o.fechaOperacion >= COALESCE(:fechaDesde, o.fechaOperacion)
-              AND o.fechaOperacion <= COALESCE(:fechaHasta, o.fechaOperacion)
-            ORDER BY o.fechaOperacion DESC, o.id DESC
-            """)
+    @Override
     @EntityGraph(attributePaths = "tipoOperacion")
-    Page<Operacion> findKardex(
-            @Param("empresaId") Long empresaId,
-            @Param("contenedorId") Long contenedorId,
-            @Param("codigoBarras") String codigoBarras,
-            @Param("productoId") Long productoId,
-            @Param("bodegaId") Long bodegaId,
-            @Param("fechaDesde") OffsetDateTime fechaDesde,
-            @Param("fechaHasta") OffsetDateTime fechaHasta,
-            Pageable pageable);
+    Page<Operacion> findAll(Specification<Operacion> filtro, Pageable pageable);
 
     @Query("""
             SELECT o FROM Operacion o

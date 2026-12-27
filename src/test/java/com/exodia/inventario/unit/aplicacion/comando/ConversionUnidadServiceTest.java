@@ -35,6 +35,7 @@ class ConversionUnidadServiceTest {
     @Mock private UnidadRepository unidadRepository;
     @Mock private EmpresaRepository empresaRepository;
     @Mock private ConversionUnidadMapper conversionUnidadMapper;
+    @Mock private com.exodia.inventario.aplicacion.comando.uso.VerificadorUso<com.exodia.inventario.domain.modelo.catalogo.ConversionUnidad> usoConversion;
 
     @org.mockito.Mock
     private com.exodia.inventario.infraestructura.integracion.ProductoAdapter productoAdapter;

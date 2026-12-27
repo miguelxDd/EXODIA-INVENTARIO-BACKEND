@@ -3,6 +3,9 @@ package com.exodia.inventario.interfaz.rest.extension;
 import com.exodia.sesion.EmpresaActual;
 import org.springframework.security.access.prepost.PreAuthorize;
 import com.exodia.inventario.aplicacion.comando.MaximoMinimoService;
+import com.exodia.inventario.aplicacion.comando.RecalculoMaximoMinimo;
+import com.exodia.inventario.domain.enums.EstadoStock;
+import com.exodia.inventario.interfaz.dto.response.ResumenMaximoMinimoResponse;
 import com.exodia.inventario.interfaz.dto.request.ActualizarMaximoMinimoRequest;
 import com.exodia.inventario.interfaz.dto.request.CrearMaximoMinimoRequest;
 import com.exodia.inventario.interfaz.dto.response.ApiResponse;
@@ -34,6 +37,7 @@ import java.util.List;
 public class MaximoMinimoController {
 
     private final MaximoMinimoService maximoMinimoService;
+    private final RecalculoMaximoMinimo recalculo;
 
     @PostMapping
     @Operation(summary = "Crear configuracion", description = "Crea regla de maximo/minimo para producto-bodega")
@@ -64,15 +68,40 @@ public class MaximoMinimoController {
     }
 
     @GetMapping
-    @Operation(summary = "Listar por bodega", description = "Lista configuraciones de max/min por bodega")
+    @Operation(summary = "Listar configuraciones", description = "Todas las de la empresa, con filtros por bodega, producto y estado; el saldo se calcula al momento")
     @ApiResponses({
-            @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Lista de configuraciones")
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Lista de configuraciones"),
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "400", description = "Estado no valido")
     })
-    public ResponseEntity<ApiResponse<List<MaximoMinimoResponse>>> listarPorBodega(
+    public ResponseEntity<ApiResponse<List<MaximoMinimoResponse>>> listar(
             @EmpresaActual Long empresaId,
-            @RequestParam Long bodegaId) {
-        List<MaximoMinimoResponse> response = maximoMinimoService.listarPorBodega(empresaId, bodegaId);
-        return ResponseEntity.ok(ApiResponse.exitoso(response));
+            @RequestParam(required = false) Long bodegaId,
+            @RequestParam(required = false) Long productoId,
+            @RequestParam(required = false) EstadoStock estado) {
+        return ResponseEntity.ok(ApiResponse.exitoso(
+                maximoMinimoService.listar(empresaId, bodegaId, productoId, estado)));
+    }
+
+    @GetMapping("/resumen")
+    @Operation(summary = "Conteo por estado", description = "Cuantas configuraciones estan debajo, en rango y arriba")
+    @ApiResponses(@io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Conteos"))
+    public ResponseEntity<ApiResponse<ResumenMaximoMinimoResponse>> resumen(
+            @EmpresaActual Long empresaId,
+            @RequestParam(required = false) Long bodegaId) {
+        return ResponseEntity.ok(ApiResponse.exitoso(ResumenMaximoMinimoResponse.de(
+                maximoMinimoService.listar(empresaId, bodegaId, null, null))));
+    }
+
+    @PostMapping("/recalculo")
+    @Operation(summary = "Releer el stock ahora", description = "Guarda la verificacion de las configuraciones filtradas y avisa las que acaban de quedar debajo del minimo; repetirlo no repite avisos")
+    @ApiResponses(@io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Configuraciones verificadas"))
+    public ResponseEntity<ApiResponse<List<MaximoMinimoResponse>>> recalcular(
+            @EmpresaActual Long empresaId,
+            @RequestParam(required = false) Long bodegaId,
+            @RequestParam(required = false) Long productoId) {
+        recalculo.recalcular(empresaId, bodegaId, productoId, false);
+        return ResponseEntity.ok(ApiResponse.exitoso(
+                maximoMinimoService.listar(empresaId, bodegaId, productoId, null), "Stock releido"));
     }
 
     @PatchMapping("/{id}")

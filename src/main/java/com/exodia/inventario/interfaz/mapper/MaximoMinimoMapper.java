@@ -12,6 +12,7 @@ public interface MaximoMinimoMapper {
 
     @Mapping(source = "bodega.id", target = "bodegaId")
     @Mapping(source = "unidad.id", target = "unidadId")
+    @Mapping(target = "estado", ignore = true)
     MaximoMinimoResponse toResponse(MaximoMinimo maximoMinimo);
 
     List<MaximoMinimoResponse> toResponseList(List<MaximoMinimo> lista);

@@ -20,5 +20,8 @@ public record TransferenciaResponse(
     @Schema(description = "Fecha de recepcion") OffsetDateTime fechaRecepcion,
     @Schema(description = "Lineas de la transferencia") List<TransferenciaLineaResponse> lineas,
     @Schema(description = "Contenedores asignados") List<TransferenciaContenedorResponse> contenedores,
-    @Schema(description = "Fecha de creacion") OffsetDateTime creadoEn
+    @Schema(description = "Fecha de creacion") OffsetDateTime creadoEn,
+    @Schema(description = "Motivo del cierre forzado") String motivoCierre,
+    @Schema(description = "Fecha del cierre forzado") OffsetDateTime fechaCierre,
+    @Schema(description = "Ajuste que registra el faltante") Long ajusteCierreId
 ) {}

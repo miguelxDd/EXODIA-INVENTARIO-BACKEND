@@ -2,7 +2,9 @@ package com.exodia.inventario.aplicacion.comando;
 
 import com.exodia.inventario.interfaz.dto.request.CrearTransferenciaRequest;
 import com.exodia.inventario.interfaz.dto.request.RecibirTransferenciaRequest;
+import com.exodia.inventario.interfaz.dto.request.TransferenciaLineaRequest;
 import com.exodia.inventario.interfaz.dto.response.TransferenciaResponse;
+import java.util.List;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 
@@ -37,7 +39,9 @@ public interface TransferenciaService {
     /**
      * BORRADOR -> CONFIRMADO. Valida que las lineas tengan datos completos.
      */
-    TransferenciaResponse confirmar(Long empresaId, Long transferenciaId);
+    TransferenciaResponse confirmar(Long empresaId, Long transferenciaId, Boolean reservar);
+
+    TransferenciaResponse reemplazarLineas(Long empresaId, Long transferenciaId, List<TransferenciaLineaRequest> lineas);
 
     /**
      * CONFIRMADO -> DESPACHADO -> EN_TRANSITO.

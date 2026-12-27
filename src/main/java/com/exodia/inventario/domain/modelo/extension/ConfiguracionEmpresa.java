@@ -64,4 +64,8 @@ public class ConfiguracionEmpresa extends EntidadAuditable {
     @Column(name = "reusar_codigo", nullable = false)
     @Builder.Default
     private Boolean reusarCodigo = true;
+
+    @Column(name = "reservar_traslados", nullable = false)
+    @Builder.Default
+    private Boolean reservarTraslados = false;
 }

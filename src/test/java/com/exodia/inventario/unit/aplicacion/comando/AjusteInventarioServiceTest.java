@@ -44,6 +44,7 @@ import static org.mockito.Mockito.*;
 class AjusteInventarioServiceTest {
 
     @Mock private AjusteRepository ajusteRepository;
+    @Mock private com.exodia.inventario.aplicacion.comando.MotivoAjusteService motivos;
     @Mock private EmpresaRepository empresaRepository;
     @Mock private BodegaRepository bodegaRepository;
     @Mock private TipoAjusteRepository tipoAjusteRepository;
