@@ -16,7 +16,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.TreeSet;
 
-/** Consulta la venta en Ventas con la sesión del usuario. */
+/** Consulta la venta en Ventas con la sesión del usuario y compara la salida en unidad base. */
 @Component
 @ConditionalOnProperty(name = "inventario.ventas.adaptador", havingValue = "rest", matchIfMissing = true)
 public class VentasAdapterRest implements VentasAdapter {
@@ -53,8 +53,8 @@ public class VentasAdapterRest implements VentasAdapter {
                     + " se despacha desde la bodega " + venta.bodegaId() + ", no desde la " + bodegaId);
         }
         var vendido = new HashMap<Clave, BigDecimal>();
-        venta.lineas().forEach(l -> vendido.merge(new Clave(l.productoId(), l.unidadId()), l.cantidad(),
-                BigDecimal::add));
+        venta.lineas().stream().flatMap(l -> l.salidas().stream()).forEach(s -> vendido.merge(
+                new Clave(s.productoId(), s.unidadId()), s.cantidad(), BigDecimal::add));
         var pedido = new HashMap<Clave, BigDecimal>();
         pedidas.forEach(l -> pedido.merge(new Clave(l.productoId(), l.unidadId()), l.cantidadSolicitada(),
                 BigDecimal::add));
@@ -82,8 +82,8 @@ public class VentasAdapterRest implements VentasAdapter {
             var respuesta = ventas.consultar(empresaId, "/api/v1/ventas/" + ventaId, Respuesta.class);
             Venta venta = respuesta.datos();
             if (!respuesta.exito() || venta == null || !ventaId.equals(venta.id()) || venta.estado() == null
-                    || venta.bodegaId() == null || venta.lineas() == null || venta.lineas().stream().anyMatch(
-                    l -> l.productoId() == null || l.unidadId() == null || l.cantidad() == null)) {
+                    || venta.bodegaId() == null || venta.lineas() == null || venta.lineas().stream()
+                    .flatMap(l -> l.salidas().stream()).anyMatch(Salida::incompleta)) {
                 throw new ClienteErp.Fallo(503);
             }
             return venta;
@@ -112,5 +112,32 @@ public class VentasAdapterRest implements VentasAdapter {
     }
 
     @JsonIgnoreProperties(ignoreUnknown = true)
-    record Linea(Long productoId, Long unidadId, BigDecimal cantidad) {}
+    record Linea(Long productoId, Long unidadId, BigDecimal cantidad, Long unidadBaseId, BigDecimal cantidadBase,
+                 List<Componente> componentes) {
+
+        // Un kit confirmado sale por sus componentes; sin unidad base es una venta anterior a las presentaciones.
+        List<Salida> salidas() {
+            if (componentes != null && !componentes.isEmpty()) {
+                return componentes.stream().map(c -> Salida.de(c.productoId(), c.unidadBaseId(), c.cantidadBase(),
+                        c.unidadId(), c.cantidad())).toList();
+            }
+            return List.of(Salida.de(productoId, unidadBaseId, cantidadBase, unidadId, cantidad));
+        }
+    }
+
+    @JsonIgnoreProperties(ignoreUnknown = true)
+    record Componente(Long productoId, Long unidadBaseId, BigDecimal cantidadBase, Long unidadId,
+                      BigDecimal cantidad) {}
+
+    record Salida(Long productoId, Long unidadId, BigDecimal cantidad) {
+        static Salida de(Long productoId, Long unidadBaseId, BigDecimal cantidadBase, Long unidadId,
+                         BigDecimal cantidad) {
+            return unidadBaseId != null && cantidadBase != null ? new Salida(productoId, unidadBaseId, cantidadBase)
+                    : new Salida(productoId, unidadId, cantidad);
+        }
+
+        boolean incompleta() {
+            return productoId == null || unidadId == null || cantidad == null;
+        }
+    }
 }
