@@ -22,9 +22,14 @@ public interface ComprasAdapter {
         }
     }
 
-    record LineaOrden(Long productoId, BigDecimal saldo, BigDecimal precioUnitario) {
-        public LineaOrden(Long productoId, BigDecimal saldo) {
-            this(productoId, saldo, null);
+    /** En unidad base; {@code unidadBaseId} es nulo en órdenes anteriores a las presentaciones. */
+    record LineaOrden(Long productoId, BigDecimal saldoBase, BigDecimal precioBase, Long unidadBaseId) {
+        public LineaOrden(Long productoId, BigDecimal saldoBase, BigDecimal precioBase) {
+            this(productoId, saldoBase, precioBase, null);
+        }
+
+        public LineaOrden(Long productoId, BigDecimal saldoBase) {
+            this(productoId, saldoBase, null, null);
         }
     }
 

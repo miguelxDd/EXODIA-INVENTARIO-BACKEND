@@ -74,6 +74,17 @@ class OrigenOrdenCompraTest {
     }
 
     @Test
+    void elCostoEsElPrecioPorUnidadBaseYSeExigeEsaUnidad() {
+        var caja = new OrdenCompra(5L, 9L, "APROBADA", List.of(
+                new LineaOrden(11L, new BigDecimal("48"), BigDecimal.ONE, 1L)));
+        when(compras.consultarOrden(1L, 5L)).thenReturn(caja);
+        assertEquals(0, BigDecimal.ONE.compareTo(
+                origen.preparar(1L, pedido(null, linea(11L, "48", null))).costos().get(11L)));
+        var otraUnidad = new RecepcionLineaRequest(11L, 2L, 1L, BigDecimal.ONE, null, null, null, null, null, null);
+        assertThrows(OperacionInvalidaException.class, () -> origen.preparar(1L, pedido(null, otraUnidad)));
+    }
+
+    @Test
     void exigeReferenciaDeOrigen() {
         var sinReferencia = new CrearRecepcionRequest(1L, "ORDEN_COMPRA", null, null, null, List.of(linea(11L, "1", null)));
         assertThrows(OperacionInvalidaException.class, () -> origen.preparar(1L, sinReferencia));

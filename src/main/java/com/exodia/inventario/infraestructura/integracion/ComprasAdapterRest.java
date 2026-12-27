@@ -32,7 +32,7 @@ public class ComprasAdapterRest implements ComprasAdapter {
             if (!respuesta.exito() || orden == null || orden.id() == null || orden.proveedorId() == null
                     || orden.estado() == null || orden.lineas() == null) throw new ClienteErp.Fallo(503);
             return new OrdenCompra(orden.id(), orden.proveedorId(), orden.estado(), orden.lineas().stream()
-                    .map(l -> new LineaOrden(l.productoId(), l.saldo(), l.precioUnitario())).toList());
+                    .map(Linea::enBase).toList());
         } catch (ClienteErp.Fallo fallo) {
             throw traducir(fallo, ordenCompraId);
         }
@@ -84,7 +84,13 @@ public class ComprasAdapterRest implements ComprasAdapter {
     record Orden(Long id, Long proveedorId, String estado, List<Linea> lineas) {}
 
     @JsonIgnoreProperties(ignoreUnknown = true)
-    record Linea(Long productoId, BigDecimal saldo, BigDecimal precioUnitario) {}
+    record Linea(Long productoId, BigDecimal saldo, BigDecimal precioUnitario, BigDecimal saldoBase,
+                 BigDecimal precioBase, Long unidadBaseId) {
+        LineaOrden enBase() {
+            return new LineaOrden(productoId, saldoBase != null ? saldoBase : saldo,
+                    precioBase != null ? precioBase : precioUnitario, unidadBaseId);
+        }
+    }
 
     @JsonIgnoreProperties(ignoreUnknown = true)
     record RespuestaRecepcion(boolean exito, IdRecepcion datos) {}

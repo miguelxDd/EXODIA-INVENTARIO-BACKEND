@@ -86,8 +86,28 @@ class ComprasAdapterRestTest {
         var orden = adapter.consultarOrden(1L, 5L);
         assertEquals(9L, orden.proveedorId());
         assertTrue(orden.admiteRecepciones());
-        assertEquals(new BigDecimal("10"), orden.lineas().get(0).saldo());
+        assertEquals(new BigDecimal("10"), orden.lineas().get(0).saldoBase());
         assertEquals("GET /api/v1/ordenes-compra/5 Bearer " + TOKEN + " 1 null ", peticiones.get(0));
+    }
+
+    @Test
+    void tomaSaldoYPrecioEnUnidadBase() {
+        respuesta = """
+                {"exito":true,"datos":{"id":5,"proveedorId":9,"estado":"PARCIAL",
+                 "lineas":[{"productoId":11,"presentacionId":100,"unidadBaseId":1,"factor":24,"cantidad":2,
+                   "cantidadBase":48,"precioUnitario":24,"precioBase":1,"saldo":0.75,"saldoBase":18}]}}
+                """;
+        var linea = adapter.consultarOrden(1L, 5L).lineas().get(0);
+        assertEquals(new BigDecimal("18"), linea.saldoBase());
+        assertEquals(new BigDecimal("1"), linea.precioBase());
+        assertEquals(1L, linea.unidadBaseId());
+    }
+
+    @Test
+    void unaOrdenSinDatosDeUnidadUsaSaldoYPrecioDeSiempre() {
+        var linea = adapter.consultarOrden(1L, 5L).lineas().get(0);
+        assertEquals(new BigDecimal("2.5"), linea.precioBase());
+        assertEquals(null, linea.unidadBaseId());
     }
 
     @Test

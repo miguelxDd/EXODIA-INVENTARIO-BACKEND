@@ -131,6 +131,26 @@ class RecepcionIntegrationTest extends BaseIntegrationTest {
     }
 
     @Test
+    void recepcionDeCompraPorCajaEntraEnUnidadBaseConSuCosto() throws Exception {
+        Mockito.when(comprasAdapter.consultarOrden(empresaId, 7L)).thenReturn(new ComprasAdapter.OrdenCompra(
+                7L, 9L, "APROBADA", List.of(new ComprasAdapter.LineaOrden(100L, new BigDecimal("48"),
+                        BigDecimal.ONE, unidadId))));
+        String clave = "caja-" + java.util.UUID.randomUUID();
+        String datos = """
+                {"bodegaId":%d,"tipoRecepcion":"ORDEN_COMPRA","referenciaOrigenId":7,"lineas":[
+                {"productoId":100,"unidadId":%d,"ubicacionId":%d,"cantidad":48}]}
+                """.formatted(bodegaId, unidadId, ubicacionId);
+        mockMvc.perform(post("/api/v1/recepciones").header("Idempotency-Key", clave)
+                        .header("Authorization", AUTORIZACION).contentType(MediaType.APPLICATION_JSON).content(datos))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.datos.lineas[0].unidadId").value(unidadId))
+                .andExpect(jsonPath("$.datos.lineas[0].cantidad").value(48.0))
+                .andExpect(jsonPath("$.datos.lineas[0].precioUnitario").value(1.0));
+        Mockito.verify(comprasAdapter).registrarRecepcion(empresaId, 7L, clave, 9L,
+                List.of(new ComprasAdapter.LineaRecepcionCompra(100L, new BigDecimal("48"))));
+    }
+
+    @Test
     void recepcionDeOrdenDeCompraRechazadaPorComprasNoDejaStockNiRecepcion() throws Exception {
         Mockito.when(comprasAdapter.consultarOrden(empresaId, 6L)).thenReturn(new ComprasAdapter.OrdenCompra(
                 6L, 9L, "APROBADA", List.of(new ComprasAdapter.LineaOrden(100L, new BigDecimal("50")))));
