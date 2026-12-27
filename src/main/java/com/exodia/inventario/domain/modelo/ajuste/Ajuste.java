@@ -54,6 +54,10 @@ public class Ajuste extends EntidadAuditable {
     @Column(name = "motivo", columnDefinition = "TEXT")
     private String motivo;
 
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "motivo_ajuste_id")
+    private MotivoAjuste motivoAjuste;
+
     @Column(name = "estado", nullable = false, length = 20)
     @Builder.Default
     private String estado = "APLICADO";

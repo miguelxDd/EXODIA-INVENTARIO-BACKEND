@@ -40,6 +40,8 @@ class MaximoMinimoServiceTest {
     @Mock private BodegaRepository bodegaRepository;
     @Mock private UnidadRepository unidadRepository;
     @Mock private MaximoMinimoMapper maximoMinimoMapper;
+    @Mock(answer = org.mockito.Answers.RETURNS_DEEP_STUBS)
+    private com.exodia.inventario.aplicacion.comando.SaldoMaximoMinimo saldos;
 
     @org.mockito.Mock
     private com.exodia.inventario.infraestructura.integracion.ProductoAdapter productoAdapter;
@@ -83,7 +85,7 @@ class MaximoMinimoServiceTest {
         when(maximoMinimoMapper.toResponse(any(MaximoMinimo.class)))
                 .thenReturn(new MaximoMinimoResponse(1L, 100L, 1L, 1L,
                         new BigDecimal("10"), new BigDecimal("100"), new BigDecimal("30"),
-                        null, null, true));
+                        null, null, true, null));
 
         MaximoMinimoResponse response = maximoMinimoService.crear(1L, request);
 
@@ -154,7 +156,7 @@ class MaximoMinimoServiceTest {
         when(maximoMinimoMapper.toResponse(any(MaximoMinimo.class)))
                 .thenReturn(new MaximoMinimoResponse(1L, 100L, 1L, 1L,
                         new BigDecimal("20"), new BigDecimal("100"), null,
-                        null, null, true));
+                        null, null, true, null));
 
         ActualizarMaximoMinimoRequest request = new ActualizarMaximoMinimoRequest(
                 new BigDecimal("20"), null, null);

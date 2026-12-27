@@ -8,6 +8,7 @@ import com.exodia.inventario.interfaz.dto.response.ApiResponse;
 import com.exodia.inventario.interfaz.dto.response.OperacionResponse;
 import com.exodia.inventario.interfaz.dto.response.PaginaResponse;
 import com.exodia.inventario.interfaz.mapper.OperacionMapper;
+import com.exodia.inventario.repository.projection.FiltroKardex;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -50,15 +51,29 @@ public class KardexController {
             @RequestParam(required = false) Long bodegaId,
             @RequestParam(required = false) OffsetDateTime fechaDesde,
             @RequestParam(required = false) OffsetDateTime fechaHasta,
+            @RequestParam(required = false) Long ubicacionId,
+            @RequestParam(required = false) Long proveedorId,
+            @RequestParam(required = false) String numeroLote,
+            @RequestParam(required = false) java.util.List<String> tipoOperacion,
+            @RequestParam(required = false) java.util.List<Long> productoIds,
+            @RequestParam(required = false) java.util.List<Long> bodegaIds,
             @RequestParam(defaultValue = "0") int pagina,
             @RequestParam(defaultValue = "" + TAMANIO_PAGINA_DEFAULT) int tamanio) {
         Pageable pageable = PageRequest.of(pagina, Math.min(tamanio, MAX_RESULTADOS_PAGINA),
-                Sort.by(Sort.Direction.DESC, "fechaOperacion"));
+                Sort.by(Sort.Direction.DESC, "fechaOperacion", "id"));
+        var filtro = new FiltroKardex(contenedorId, codigoBarras, unir(productoId, productoIds),
+                unir(bodegaId, bodegaIds), ubicacionId, proveedorId, numeroLote, tipoOperacion, fechaDesde, fechaHasta);
         Page<com.exodia.inventario.domain.modelo.contenedor.Operacion> page =
-                kardexQueryService.consultarKardex(
-                        empresaId, contenedorId, codigoBarras, productoId,
-                        bodegaId, fechaDesde, fechaHasta, pageable);
+                kardexQueryService.consultarKardex(empresaId, filtro, pageable);
         Page<OperacionResponse> responsePage = page.map(operacionMapper::toResponse);
         return ResponseEntity.ok(ApiResponse.exitoso(PaginaResponse.de(responsePage)));
+    }
+
+    private static java.util.List<Long> unir(Long uno, java.util.List<Long> varios) {
+        var ids = new java.util.ArrayList<Long>(varios == null ? java.util.List.of() : varios);
+        if (uno != null) {
+            ids.add(uno);
+        }
+        return ids;
     }
 }

@@ -69,6 +69,15 @@ public class Transferencia extends EntidadAuditable {
     @Column(name = "fecha_recepcion")
     private OffsetDateTime fechaRecepcion;
 
+    @Column(name = "motivo_cierre", columnDefinition = "TEXT")
+    private String motivoCierre;
+
+    @Column(name = "fecha_cierre")
+    private OffsetDateTime fechaCierre;
+
+    @Column(name = "ajuste_cierre_id")
+    private Long ajusteCierreId;
+
     @OneToMany(mappedBy = "transferencia", cascade = CascadeType.ALL, orphanRemoval = true)
     @Builder.Default
     private List<TransferenciaLinea> lineas = new ArrayList<>();

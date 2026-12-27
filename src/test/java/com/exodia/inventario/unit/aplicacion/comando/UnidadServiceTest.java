@@ -32,6 +32,7 @@ class UnidadServiceTest {
     @Mock private UnidadRepository unidadRepository;
     @Mock private EmpresaRepository empresaRepository;
     @Mock private UnidadMapper unidadMapper;
+    @Mock private com.exodia.inventario.aplicacion.comando.uso.VerificadorUso<com.exodia.inventario.domain.modelo.catalogo.Unidad> usoUnidad;
 
     @InjectMocks
     private UnidadServiceImpl unidadService;

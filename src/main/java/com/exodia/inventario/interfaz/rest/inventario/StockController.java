@@ -14,7 +14,6 @@ import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
-import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.http.ResponseEntity;
@@ -25,7 +24,13 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.math.BigDecimal;
+import com.exodia.inventario.aplicacion.consulta.ConsultaStockService;
+import com.exodia.inventario.interfaz.dto.response.ContenedorConsolidadoResponse;
+import com.exodia.inventario.interfaz.dto.response.TotalStockResponse;
+import com.exodia.inventario.repository.projection.FiltroStock;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 
 import static com.exodia.inventario.util.InventarioConstantes.MAX_RESULTADOS_PAGINA;
 import static com.exodia.inventario.util.InventarioConstantes.TAMANIO_PAGINA_DEFAULT;
@@ -39,6 +44,7 @@ public class StockController {
 
     private final StockQueryService stockQueryService;
     private final StockMapper stockMapper;
+    private final ConsultaStockService consultaStockService;
 
     @GetMapping("/contenedor/{contenedorId}")
     @Operation(summary = "Stock de un contenedor", description = "Obtiene el stock total calculado de un contenedor")
@@ -83,35 +89,56 @@ public class StockController {
     @ApiResponses({
             @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Stock consolidado paginado")
     })
-    public ResponseEntity<ApiResponse<PaginaResponse<ContenedorStockResponse>>> stockConsolidado(
+    public ResponseEntity<ApiResponse<PaginaResponse<ContenedorConsolidadoResponse>>> stockConsolidado(
             @EmpresaActual Long empresaId,
             @RequestParam(required = false) Long bodegaId,
             @RequestParam(required = false) Long productoId,
             @RequestParam(required = false) Long proveedorId,
             @RequestParam(required = false) String codigoBarras,
             @RequestParam(required = false) String numeroLote,
+            @RequestParam(required = false) Long ubicacionId,
+            @RequestParam(required = false) List<Long> bodegaIds,
+            @RequestParam(required = false) List<Long> productoIds,
             @RequestParam(defaultValue = "0") int pagina,
             @RequestParam(defaultValue = "" + TAMANIO_PAGINA_DEFAULT) int tamanio) {
         Pageable pageable = PageRequest.of(pagina, Math.min(tamanio, MAX_RESULTADOS_PAGINA));
-        Page<ContenedorStockProjection> page = stockQueryService.obtenerStockConsolidado(
-                empresaId, bodegaId, productoId, proveedorId, codigoBarras, numeroLote, pageable);
-        Page<ContenedorStockResponse> responsePage = page.map(stockMapper::toResponse);
-        return ResponseEntity.ok(ApiResponse.exitoso(PaginaResponse.de(responsePage)));
+        var filtro = new FiltroStock(unir(bodegaId, bodegaIds), unir(productoId, productoIds), proveedorId,
+                ubicacionId, codigoBarras, numeroLote);
+        return ResponseEntity.ok(ApiResponse.exitoso(
+                PaginaResponse.de(consultaStockService.consolidado(empresaId, filtro, pageable))));
+    }
+
+    @GetMapping("/consolidado/total")
+    @Operation(summary = "Totales del stock consolidado", description = "Numero de contenedores y valor total con los mismos filtros")
+    @ApiResponses(@io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Totales"))
+    public ResponseEntity<ApiResponse<TotalStockResponse>> totalConsolidado(
+            @EmpresaActual Long empresaId,
+            @RequestParam(required = false) Long bodegaId,
+            @RequestParam(required = false) Long productoId,
+            @RequestParam(required = false) Long proveedorId,
+            @RequestParam(required = false) String codigoBarras,
+            @RequestParam(required = false) String numeroLote,
+            @RequestParam(required = false) Long ubicacionId,
+            @RequestParam(required = false) List<Long> bodegaIds,
+            @RequestParam(required = false) List<Long> productoIds) {
+        var filtro = new FiltroStock(unir(bodegaId, bodegaIds), unir(productoId, productoIds), proveedorId,
+                ubicacionId, codigoBarras, numeroLote);
+        return ResponseEntity.ok(ApiResponse.exitoso(consultaStockService.total(empresaId, filtro)));
     }
 
     @GetMapping("/agrupado")
-    @Operation(summary = "Stock agrupado por producto-bodega", description = "Obtiene stock agrupado por producto y bodega")
+    @Operation(summary = "Stock agrupado por producto-bodega", description = "Compara uno o varios productos contra una o varias bodegas")
     @ApiResponses({
             @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Stock agrupado")
     })
     public ResponseEntity<ApiResponse<List<ProductoBodegaStockResponse>>> stockAgrupado(
             @EmpresaActual Long empresaId,
             @RequestParam(required = false) Long bodegaId,
-            @RequestParam(required = false) Long productoId) {
-        List<ProductoBodegaStockProjection> projections =
-                stockQueryService.obtenerStockPorProductoBodega(empresaId, bodegaId, productoId);
-        List<ProductoBodegaStockResponse> response = stockMapper.toProductoBodegaResponseList(projections);
-        return ResponseEntity.ok(ApiResponse.exitoso(response));
+            @RequestParam(required = false) Long productoId,
+            @RequestParam(required = false) List<Long> bodegaIds,
+            @RequestParam(required = false) List<Long> productoIds) {
+        return ResponseEntity.ok(ApiResponse.exitoso(stockMapper.toProductoBodegaResponseList(
+                consultaStockService.agrupado(empresaId, unir(bodegaId, bodegaIds), unir(productoId, productoIds)))));
     }
 
     @GetMapping("/proximos-a-vencer")
@@ -142,5 +169,13 @@ public class StockController {
                 stockQueryService.obtenerContenedoresDisponiblesFEFO(empresaId, productoId, bodegaId);
         List<ContenedorStockResponse> response = stockMapper.toResponseList(projections);
         return ResponseEntity.ok(ApiResponse.exitoso(response));
+    }
+
+    private static Set<Long> unir(Long uno, List<Long> varios) {
+        Set<Long> ids = new HashSet<>(varios == null ? List.of() : varios);
+        if (uno != null) {
+            ids.add(uno);
+        }
+        return ids;
     }
 }

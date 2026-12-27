@@ -12,6 +12,7 @@ import com.exodia.inventario.interfaz.dto.response.BodegaResponse;
 import com.exodia.inventario.interfaz.mapper.BodegaMapper;
 import com.exodia.inventario.repository.catalogo.BodegaRepository;
 import com.exodia.inventario.repository.catalogo.EmpresaRepository;
+import com.exodia.inventario.aplicacion.comando.uso.VerificadorUso;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -28,6 +29,7 @@ public class BodegaServiceImpl implements BodegaService {
     private final EmpresaRepository empresaRepository;
     private final BodegaMapper bodegaMapper;
     private final VerificadorCodigoLibre verificadorCodigoLibre;
+    private final VerificadorUso<Bodega> usoBodega;
 
     @Override
     @Transactional
@@ -120,6 +122,7 @@ public class BodegaServiceImpl implements BodegaService {
     @Transactional
     public void desactivar(Long empresaId, Long bodegaId) {
         Bodega bodega = buscarBodega(empresaId, bodegaId);
+        usoBodega.exigirSinUso(bodega);
         bodega.setActivo(false);
         bodegaRepository.save(bodega);
         log.info("Bodega {} desactivada", bodegaId);

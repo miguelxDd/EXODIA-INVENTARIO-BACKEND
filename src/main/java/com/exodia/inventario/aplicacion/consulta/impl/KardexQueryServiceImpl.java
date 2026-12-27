@@ -2,14 +2,15 @@ package com.exodia.inventario.aplicacion.consulta.impl;
 
 import com.exodia.inventario.aplicacion.consulta.KardexQueryService;
 import com.exodia.inventario.domain.modelo.contenedor.Operacion;
+import com.exodia.inventario.repository.contenedor.EspecificacionKardex;
 import com.exodia.inventario.repository.contenedor.OperacionRepository;
+import com.exodia.inventario.repository.projection.FiltroKardex;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.time.OffsetDateTime;
 
 /**
  * Implementacion del servicio de consultas de kardex.
@@ -23,16 +24,7 @@ public class KardexQueryServiceImpl implements KardexQueryService {
     private final OperacionRepository operacionRepository;
 
     @Override
-    public Page<Operacion> consultarKardex(Long empresaId,
-                                            Long contenedorId,
-                                            String codigoBarras,
-                                            Long productoId,
-                                            Long bodegaId,
-                                            OffsetDateTime fechaDesde,
-                                            OffsetDateTime fechaHasta,
-                                            Pageable pageable) {
-        return operacionRepository.findKardex(
-                empresaId, contenedorId, codigoBarras, productoId,
-                bodegaId, fechaDesde, fechaHasta, pageable);
+    public Page<Operacion> consultarKardex(Long empresaId, FiltroKardex filtro, Pageable pageable) {
+        return operacionRepository.findAll(EspecificacionKardex.de(empresaId, filtro), pageable);
     }
 }

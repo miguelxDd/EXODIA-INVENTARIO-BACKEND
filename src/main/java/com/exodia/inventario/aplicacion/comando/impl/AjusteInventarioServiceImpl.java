@@ -27,6 +27,8 @@ import com.exodia.inventario.repository.catalogo.BodegaRepository;
 import com.exodia.inventario.repository.catalogo.EmpresaRepository;
 import com.exodia.inventario.repository.catalogo.TipoAjusteRepository;
 import com.exodia.inventario.repository.contenedor.ContenedorRepository;
+import com.exodia.inventario.aplicacion.comando.MotivoAjusteService;
+import com.exodia.inventario.domain.modelo.ajuste.MotivoAjuste;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.ApplicationEventPublisher;
@@ -53,6 +55,7 @@ public class AjusteInventarioServiceImpl implements AjusteInventarioService {
     private final AjusteMapper ajusteMapper;
     private final ApplicationEventPublisher eventPublisher;
     private final PoliticaDeduccionStock politicaDeduccionStock;
+    private final MotivoAjusteService motivos;
 
     @Override
     @Transactional
@@ -69,6 +72,7 @@ public class AjusteInventarioServiceImpl implements AjusteInventarioService {
                 .orElseThrow(() -> new OperacionInvalidaException(
                         "Tipo de ajuste no encontrado: " + request.tipoAjusteCodigo()));
 
+        MotivoAjuste motivoAjuste = motivos.exigir(empresaId, request.motivoAjusteId());
         String numeroAjuste = barcodeService.generarBarcode(empresaId, "AJU");
 
         Ajuste ajuste = Ajuste.builder()
@@ -76,7 +80,8 @@ public class AjusteInventarioServiceImpl implements AjusteInventarioService {
                 .numeroAjuste(numeroAjuste)
                 .bodega(bodega)
                 .tipoAjuste(tipoAjuste)
-                .motivo(request.motivo())
+                .motivo(request.motivo() == null && motivoAjuste != null ? motivoAjuste.getNombre() : request.motivo())
+                .motivoAjuste(motivoAjuste)
                 .tipoReferencia(TipoReferencia.AJUSTE)
                 .build();
 

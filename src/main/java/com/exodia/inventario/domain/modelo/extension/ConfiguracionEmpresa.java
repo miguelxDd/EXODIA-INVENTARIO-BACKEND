@@ -60,4 +60,8 @@ public class ConfiguracionEmpresa extends EntidadAuditable {
     @Column(name = "politica_salida", nullable = false, length = 20)
     @Builder.Default
     private String politicaSalida = "FEFO";
+
+    @Column(name = "reservar_traslados", nullable = false)
+    @Builder.Default
+    private Boolean reservarTraslados = false;
 }

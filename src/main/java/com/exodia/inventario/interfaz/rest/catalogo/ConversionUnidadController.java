@@ -6,6 +6,7 @@ import com.exodia.inventario.aplicacion.comando.ConversionUnidadService;
 import com.exodia.inventario.interfaz.dto.request.ActualizarConversionUnidadRequest;
 import com.exodia.inventario.interfaz.dto.request.CrearConversionUnidadRequest;
 import com.exodia.inventario.interfaz.dto.response.ApiResponse;
+import com.exodia.inventario.interfaz.dto.response.CalculoConversionResponse;
 import com.exodia.inventario.interfaz.dto.response.ConversionUnidadResponse;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
@@ -14,6 +15,7 @@ import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -49,6 +51,24 @@ public class ConversionUnidadController {
                 .body(ApiResponse.exitoso(response, "Conversion de unidad creada exitosamente"));
     }
 
+    @GetMapping("/calculo")
+    @Operation(summary = "Calcular una conversion sin aplicarla",
+            description = "Usa la regla del producto y, si no la hay, la general")
+    @ApiResponses({
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Resultado"),
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "400", description = "Datos invalidos"),
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "404", description = "No hay regla de conversion")
+    })
+    public ResponseEntity<ApiResponse<CalculoConversionResponse>> calcular(
+            @EmpresaActual Long empresaId,
+            @RequestParam Long unidadOrigenId,
+            @RequestParam Long unidadDestinoId,
+            @RequestParam java.math.BigDecimal cantidad,
+            @RequestParam(required = false) Long productoId) {
+        return ResponseEntity.ok(ApiResponse.exitoso(conversionUnidadService.calcular(
+                empresaId, unidadOrigenId, unidadDestinoId, productoId, cantidad)));
+    }
+
     @GetMapping("/{id}")
     @Operation(summary = "Obtener conversion por ID")
     @ApiResponses({
@@ -68,8 +88,13 @@ public class ConversionUnidadController {
             @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Lista de conversiones")
     })
     public ResponseEntity<ApiResponse<List<ConversionUnidadResponse>>> listarPorEmpresa(
-            @EmpresaActual Long empresaId) {
-        List<ConversionUnidadResponse> response = conversionUnidadService.listarPorEmpresa(empresaId);
+            @EmpresaActual Long empresaId,
+            @RequestParam(required = false) Long unidadOrigenId,
+            @RequestParam(required = false) Long productoId) {
+        List<ConversionUnidadResponse> response = conversionUnidadService.listarPorEmpresa(empresaId).stream()
+                .filter(c -> unidadOrigenId == null || unidadOrigenId.equals(c.unidadOrigenId()))
+                .filter(c -> productoId == null || productoId.equals(c.productoId()))
+                .toList();
         return ResponseEntity.ok(ApiResponse.exitoso(response));
     }
 
@@ -91,6 +116,7 @@ public class ConversionUnidadController {
     @Operation(summary = "Desactivar conversion", description = "Soft delete de la conversion de unidad")
     @ApiResponses({
             @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "204", description = "Conversion desactivada"),
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "409", description = "INV-030: esta en uso"),
             @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "404", description = "Conversion no encontrada")
     })
     public ResponseEntity<Void> desactivar(

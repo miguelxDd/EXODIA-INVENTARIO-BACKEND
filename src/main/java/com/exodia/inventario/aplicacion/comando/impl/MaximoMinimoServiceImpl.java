@@ -16,11 +16,14 @@ import com.exodia.inventario.repository.catalogo.BodegaRepository;
 import com.exodia.inventario.repository.catalogo.EmpresaRepository;
 import com.exodia.inventario.repository.catalogo.UnidadRepository;
 import com.exodia.inventario.repository.extension.MaximoMinimoRepository;
+import com.exodia.inventario.aplicacion.comando.SaldoMaximoMinimo;
+import com.exodia.inventario.domain.enums.EstadoStock;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.math.BigDecimal;
 import java.util.List;
 
 @Service
@@ -34,6 +37,7 @@ public class MaximoMinimoServiceImpl implements MaximoMinimoService {
     private final BodegaRepository bodegaRepository;
     private final UnidadRepository unidadRepository;
     private final MaximoMinimoMapper maximoMinimoMapper;
+    private final SaldoMaximoMinimo saldos;
 
     @Override
     @Transactional
@@ -82,7 +86,7 @@ public class MaximoMinimoServiceImpl implements MaximoMinimoService {
                 request.productoId(), bodega.getCodigo(),
                 request.stockMinimo(), request.stockMaximo());
 
-        return maximoMinimoMapper.toResponse(maxMin);
+        return conSaldo(empresaId, maxMin);
     }
 
     @Override
@@ -92,14 +96,18 @@ public class MaximoMinimoServiceImpl implements MaximoMinimoService {
                 .filter(m -> m.getEmpresa().getId().equals(empresaId))
                 .filter(m -> Boolean.TRUE.equals(m.getActivo()))
                 .orElseThrow(() -> new EntidadNoEncontradaException("MaximoMinimo", id));
-        return maximoMinimoMapper.toResponse(maxMin);
+        return conSaldo(empresaId, maxMin);
     }
 
     @Override
     @Transactional(readOnly = true)
-    public List<MaximoMinimoResponse> listarPorBodega(Long empresaId, Long bodegaId) {
-        return maximoMinimoMapper.toResponseList(
-                maximoMinimoRepository.findByEmpresaIdAndBodegaId(empresaId, bodegaId));
+    public List<MaximoMinimoResponse> listar(Long empresaId, Long bodegaId, Long productoId, EstadoStock estado) {
+        List<MaximoMinimo> reglas = maximoMinimoRepository.buscar(empresaId, bodegaId, productoId);
+        var actuales = saldos.de(empresaId, bodegaId, productoId);
+        return reglas.stream()
+                .map(m -> conSaldo(m, actuales.de(m)))
+                .filter(r -> estado == null || r.estado() == estado)
+                .toList();
     }
 
     @Override
@@ -126,7 +134,7 @@ public class MaximoMinimoServiceImpl implements MaximoMinimoService {
         }
 
         maxMin = maximoMinimoRepository.save(maxMin);
-        return maximoMinimoMapper.toResponse(maxMin);
+        return conSaldo(empresaId, maxMin);
     }
 
     @Override
@@ -141,5 +149,14 @@ public class MaximoMinimoServiceImpl implements MaximoMinimoService {
         maximoMinimoRepository.save(maxMin);
 
         log.info("MaximoMinimo {} desactivado", id);
+    }
+
+    private MaximoMinimoResponse conSaldo(Long empresaId, MaximoMinimo regla) {
+        return conSaldo(regla, saldos.de(empresaId, regla.getBodega().getId(), regla.getProductoId()).de(regla));
+    }
+
+    private MaximoMinimoResponse conSaldo(MaximoMinimo regla, BigDecimal saldo) {
+        return maximoMinimoMapper.toResponse(regla)
+                .conSaldo(saldo, EstadoStock.de(saldo, regla.getStockMinimo(), regla.getStockMaximo()));
     }
 }

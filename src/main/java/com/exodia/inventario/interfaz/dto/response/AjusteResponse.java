@@ -17,16 +17,19 @@ public record AjusteResponse(
     @Schema(description = "Lineas del ajuste") List<AjusteLineaResponse> lineas,
     @Schema(description = "Fecha de creacion") OffsetDateTime creadoEn,
     @Schema(description = "Contenedor y lote de donde salio cada linea; solo en salidas por venta")
-    List<AsignacionSalidaResponse> asignaciones
+    List<AsignacionSalidaResponse> asignaciones,
+    @Schema(description = "Motivo de ajuste del catalogo") Long motivoAjusteId,
+    @Schema(description = "Nombre del motivo de ajuste") String motivoAjusteNombre
 ) {
     public AjusteResponse(Long id, String numeroAjuste, Long bodegaId, String tipoAjusteCodigo,
                           String tipoAjusteNombre, String motivo, String estado, List<AjusteLineaResponse> lineas,
                           OffsetDateTime creadoEn) {
-        this(id, numeroAjuste, bodegaId, tipoAjusteCodigo, tipoAjusteNombre, motivo, estado, lineas, creadoEn, null);
+        this(id, numeroAjuste, bodegaId, tipoAjusteCodigo, tipoAjusteNombre, motivo, estado, lineas, creadoEn,
+                null, null, null);
     }
 
     public AjusteResponse conAsignaciones(List<AsignacionSalidaResponse> detalle) {
         return new AjusteResponse(id, numeroAjuste, bodegaId, tipoAjusteCodigo, tipoAjusteNombre, motivo, estado,
-                lineas, creadoEn, detalle);
+                lineas, creadoEn, detalle, motivoAjusteId, motivoAjusteNombre);
     }
 }

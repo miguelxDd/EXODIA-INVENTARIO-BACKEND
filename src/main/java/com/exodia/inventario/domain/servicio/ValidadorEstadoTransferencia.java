@@ -30,7 +30,8 @@ public class ValidadorEstadoTransferencia {
 
                     EstadoTransferenciaCodigo.EN_TRANSITO,
                     Set.of(EstadoTransferenciaCodigo.RECIBIDO_PARCIAL,
-                            EstadoTransferenciaCodigo.RECIBIDO_COMPLETO),
+                            EstadoTransferenciaCodigo.RECIBIDO_COMPLETO,
+                            EstadoTransferenciaCodigo.CIERRE_FORZADO),
 
                     EstadoTransferenciaCodigo.RECIBIDO_PARCIAL,
                     Set.of(EstadoTransferenciaCodigo.RECIBIDO_COMPLETO,

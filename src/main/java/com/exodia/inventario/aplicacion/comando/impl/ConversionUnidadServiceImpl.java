@@ -14,6 +14,10 @@ import com.exodia.inventario.interfaz.mapper.ConversionUnidadMapper;
 import com.exodia.inventario.repository.catalogo.ConversionUnidadRepository;
 import com.exodia.inventario.repository.catalogo.EmpresaRepository;
 import com.exodia.inventario.repository.catalogo.UnidadRepository;
+import com.exodia.inventario.aplicacion.comando.uso.VerificadorUso;
+import com.exodia.inventario.exception.ConversionNoEncontradaException;
+import com.exodia.inventario.exception.OperacionInvalidaException;
+import com.exodia.inventario.interfaz.dto.response.CalculoConversionResponse;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -31,6 +35,7 @@ public class ConversionUnidadServiceImpl implements ConversionUnidadService {
     private final UnidadRepository unidadRepository;
     private final EmpresaRepository empresaRepository;
     private final ConversionUnidadMapper conversionUnidadMapper;
+    private final VerificadorUso<ConversionUnidad> usoConversion;
 
     @Override
     @Transactional
@@ -100,9 +105,30 @@ public class ConversionUnidadServiceImpl implements ConversionUnidadService {
     @Transactional
     public void desactivar(Long empresaId, Long conversionId) {
         ConversionUnidad conversion = buscarConversion(empresaId, conversionId);
+        usoConversion.exigirSinUso(conversion);
         conversion.setActivo(false);
         conversionUnidadRepository.save(conversion);
         log.info("Conversion de unidad {} desactivada", conversionId);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public CalculoConversionResponse calcular(Long empresaId, Long unidadOrigenId, Long unidadDestinoId,
+                                              Long productoId, java.math.BigDecimal cantidad) {
+        if (cantidad.signum() <= 0) {
+            throw new OperacionInvalidaException("La cantidad debe ser mayor a cero");
+        }
+        ConversionUnidad regla = java.util.Optional.ofNullable(productoId)
+                .flatMap(p -> conversionUnidadRepository.findByEmpresaIdAndUnidadOrigenIdAndUnidadDestinoIdAndProductoId(
+                        empresaId, unidadOrigenId, unidadDestinoId, p))
+                .filter(ConversionUnidad::getActivo)
+                .or(() -> conversionUnidadRepository
+                        .findByEmpresaIdAndUnidadOrigenIdAndUnidadDestinoIdAndProductoIdIsNull(
+                                empresaId, unidadOrigenId, unidadDestinoId)
+                        .filter(ConversionUnidad::getActivo))
+                .orElseThrow(() -> new ConversionNoEncontradaException(unidadOrigenId, unidadDestinoId));
+        return new CalculoConversionResponse(regla.getId(), regla.getFactorConversion(),
+                regla.getTipoOperacion().name(), cantidad, regla.convertir(cantidad), regla.getProductoId() != null);
     }
 
     private ConversionUnidad buscarConversion(Long empresaId, Long conversionId) {

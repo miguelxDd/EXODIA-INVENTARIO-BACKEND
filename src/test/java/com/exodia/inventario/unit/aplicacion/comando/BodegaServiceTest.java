@@ -32,6 +32,7 @@ class BodegaServiceTest {
     @Mock private BodegaRepository bodegaRepository;
     @Mock private EmpresaRepository empresaRepository;
     @Mock private BodegaMapper bodegaMapper;
+    @Mock private com.exodia.inventario.aplicacion.comando.uso.VerificadorUso<com.exodia.inventario.domain.modelo.catalogo.Bodega> usoBodega;
 
     @Mock private com.exodia.inventario.aplicacion.comando.VerificadorCodigoLibre verificadorCodigoLibre;
 

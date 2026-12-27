@@ -16,6 +16,8 @@ public interface AjusteMapper {
     @Mapping(source = "bodega.id", target = "bodegaId")
     @Mapping(source = "tipoAjuste.codigo", target = "tipoAjusteCodigo")
     @Mapping(source = "tipoAjuste.nombre", target = "tipoAjusteNombre")
+    @Mapping(source = "motivoAjuste.id", target = "motivoAjusteId")
+    @Mapping(source = "motivoAjuste.nombre", target = "motivoAjusteNombre")
     @Mapping(target = "asignaciones", ignore = true)
     AjusteResponse toResponse(Ajuste ajuste);
 
