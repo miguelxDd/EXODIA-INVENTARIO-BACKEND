@@ -14,5 +14,6 @@ public record MermaResponse(
     @Schema(description = "Motivo estructurado de la merma") String motivoCodigo,
     @Schema(description = "Comentarios") String comentarios,
     @Schema(description = "ID de la operacion generada") Long operacionId,
-    @Schema(description = "Fecha de creacion") OffsetDateTime creadoEn
+    @Schema(description = "Fecha de creacion") OffsetDateTime creadoEn,
+    @Schema(description = "Unidad de la cantidad") Long unidadId
 ) {}

@@ -12,7 +12,7 @@ import com.exodia.inventario.interfaz.dto.request.CrearConfiguracionProductoRequ
 import com.exodia.inventario.interfaz.dto.response.ConfiguracionProductoResponse;
 import com.exodia.inventario.interfaz.mapper.ConfiguracionProductoMapper;
 import com.exodia.inventario.repository.catalogo.EmpresaRepository;
-import com.exodia.inventario.repository.catalogo.UnidadRepository;
+import com.exodia.inventario.aplicacion.comando.unidad.LocalizadorUnidad;
 import com.exodia.inventario.repository.extension.ConfiguracionProductoRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -29,7 +29,7 @@ public class ConfiguracionProductoServiceImpl implements ConfiguracionProductoSe
     private final ProductoAdapter productoAdapter;
     private final ConfiguracionProductoRepository configuracionProductoRepository;
     private final EmpresaRepository empresaRepository;
-    private final UnidadRepository unidadRepository;
+    private final LocalizadorUnidad unidades;
     private final ConfiguracionProductoMapper configuracionProductoMapper;
 
     @Override
@@ -57,7 +57,7 @@ public class ConfiguracionProductoServiceImpl implements ConfiguracionProductoSe
 
         Unidad unidadBase = null;
         if (request.unidadBaseId() != null) {
-            unidadBase = unidadRepository.findById(request.unidadBaseId())
+            unidadBase = unidades.buscar(empresaId, request.unidadBaseId())
                     .filter(u -> u.getEmpresa().getId().equals(empresaId))
                     .filter(u -> Boolean.TRUE.equals(u.getActivo()))
                     .orElseThrow(() -> new EntidadNoEncontradaException("Unidad", request.unidadBaseId()));
@@ -100,7 +100,7 @@ public class ConfiguracionProductoServiceImpl implements ConfiguracionProductoSe
             config.setToleranciaMerma(request.toleranciaMerma());
         }
         if (request.unidadBaseId() != null) {
-            Unidad unidadBase = unidadRepository.findById(request.unidadBaseId())
+            Unidad unidadBase = unidades.buscar(empresaId, request.unidadBaseId())
                     .filter(u -> u.getEmpresa().getId().equals(empresaId))
                     .filter(u -> Boolean.TRUE.equals(u.getActivo()))
                     .orElseThrow(() -> new EntidadNoEncontradaException("Unidad", request.unidadBaseId()));

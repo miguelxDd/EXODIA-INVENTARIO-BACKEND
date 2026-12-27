@@ -12,5 +12,7 @@ public interface UnidadRepository extends JpaRepository<Unidad, Long> {
 
     List<Unidad> findByEmpresaIdAndActivoTrue(Long empresaId);
 
+    List<Unidad> findByEmpresaIdOrderById(Long empresaId);
+
     Optional<Unidad> findByEmpresaIdAndCodigo(Long empresaId, String codigo);
 }

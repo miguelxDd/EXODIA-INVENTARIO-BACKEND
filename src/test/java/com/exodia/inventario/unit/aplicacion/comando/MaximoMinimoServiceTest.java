@@ -46,6 +46,7 @@ class MaximoMinimoServiceTest {
     @org.mockito.Mock
     private com.exodia.inventario.infraestructura.integracion.ProductoAdapter productoAdapter;
 
+        @Mock private com.exodia.inventario.aplicacion.comando.unidad.LocalizadorUnidad unidades;
     @InjectMocks
     private MaximoMinimoServiceImpl maximoMinimoService;
 
@@ -55,6 +56,8 @@ class MaximoMinimoServiceTest {
 
     @BeforeEach
     void setUp() {
+        org.mockito.Mockito.lenient().when(unidades.buscar(org.mockito.ArgumentMatchers.any(),
+                org.mockito.ArgumentMatchers.any())).thenAnswer(i -> unidadRepository.findById(i.getArgument(1)));
         empresa = Empresa.builder().codigo("EMP1").nombre("Test").build();
         empresa.setId(1L);
 

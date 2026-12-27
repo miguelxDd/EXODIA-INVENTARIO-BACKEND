@@ -46,7 +46,7 @@ import com.exodia.inventario.repository.catalogo.EmpresaRepository;
 import com.exodia.inventario.repository.catalogo.EstadoContenedorRepository;
 import com.exodia.inventario.repository.catalogo.EstadoTransferenciaRepository;
 import com.exodia.inventario.repository.catalogo.UbicacionRepository;
-import com.exodia.inventario.repository.catalogo.UnidadRepository;
+import com.exodia.inventario.aplicacion.comando.unidad.LocalizadorUnidad;
 import com.exodia.inventario.repository.contenedor.ContenedorRepository;
 import com.exodia.inventario.repository.projection.ContenedorStockProjection;
 import com.exodia.inventario.repository.transferencia.TransferenciaRepository;
@@ -73,7 +73,7 @@ public class TransferenciaServiceImpl implements TransferenciaService {
     private final EmpresaRepository empresaRepository;
     private final BodegaRepository bodegaRepository;
     private final UbicacionRepository ubicacionRepository;
-    private final UnidadRepository unidadRepository;
+    private final LocalizadorUnidad unidades;
     private final ContenedorRepository contenedorRepository;
     private final EstadoTransferenciaRepository estadoTransferenciaRepository;
     private final EstadoContenedorRepository estadoContenedorRepository;
@@ -689,7 +689,7 @@ public class TransferenciaServiceImpl implements TransferenciaService {
 
     private void agregarLineas(Long empresaId, Transferencia transferencia, List<TransferenciaLineaRequest> lineas) {
         for (TransferenciaLineaRequest lineaReq : lineas) {
-            Unidad unidad = unidadRepository.findById(lineaReq.unidadId())
+            Unidad unidad = unidades.buscar(empresaId, lineaReq.unidadId())
                     .filter(u -> u.getEmpresa().getId().equals(empresaId))
                     .filter(u -> Boolean.TRUE.equals(u.getActivo()))
                     .orElseThrow(() -> new EntidadNoEncontradaException("Unidad", lineaReq.unidadId()));

@@ -76,6 +76,7 @@ class RecepcionServiceTest {
     @Mock private com.exodia.inventario.aplicacion.comando.VerificadorCodigoLibre codigos;
     @Mock private com.exodia.inventario.aplicacion.comando.ConfiguracionEmpresaService configuracionEmpresa;
 
+        @Mock private com.exodia.inventario.aplicacion.comando.unidad.LocalizadorUnidad unidades;
     @InjectMocks
     private RecepcionServiceImpl recepcionService;
 
@@ -86,6 +87,8 @@ class RecepcionServiceTest {
 
     @BeforeEach
     void setUp() {
+        org.mockito.Mockito.lenient().when(unidades.buscar(org.mockito.ArgumentMatchers.any(),
+                org.mockito.ArgumentMatchers.any())).thenAnswer(i -> unidadRepository.findById(i.getArgument(1)));
         empresa = Empresa.builder().codigo("EMP1").nombre("Test").build();
         empresa.setId(1L);
 

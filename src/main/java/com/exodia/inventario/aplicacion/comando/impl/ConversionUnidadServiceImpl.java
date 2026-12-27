@@ -2,6 +2,8 @@ package com.exodia.inventario.aplicacion.comando.impl;
 
 import com.exodia.inventario.infraestructura.integracion.ProductoAdapter;
 import com.exodia.inventario.aplicacion.comando.ConversionUnidadService;
+import com.exodia.inventario.aplicacion.comando.unidad.LocalizadorUnidad;
+import com.exodia.inventario.domain.servicio.EquivalenciaUnidad;
 import com.exodia.inventario.domain.enums.TipoOperacionConversion;
 import com.exodia.inventario.domain.modelo.catalogo.ConversionUnidad;
 import com.exodia.inventario.domain.modelo.catalogo.Empresa;
@@ -13,7 +15,6 @@ import com.exodia.inventario.interfaz.dto.response.ConversionUnidadResponse;
 import com.exodia.inventario.interfaz.mapper.ConversionUnidadMapper;
 import com.exodia.inventario.repository.catalogo.ConversionUnidadRepository;
 import com.exodia.inventario.repository.catalogo.EmpresaRepository;
-import com.exodia.inventario.repository.catalogo.UnidadRepository;
 import com.exodia.inventario.aplicacion.comando.uso.VerificadorUso;
 import com.exodia.inventario.exception.ConversionNoEncontradaException;
 import com.exodia.inventario.exception.OperacionInvalidaException;
@@ -32,10 +33,11 @@ public class ConversionUnidadServiceImpl implements ConversionUnidadService {
 
     private final ProductoAdapter productoAdapter;
     private final ConversionUnidadRepository conversionUnidadRepository;
-    private final UnidadRepository unidadRepository;
     private final EmpresaRepository empresaRepository;
     private final ConversionUnidadMapper conversionUnidadMapper;
     private final VerificadorUso<ConversionUnidad> usoConversion;
+    private final EquivalenciaUnidad equivalencias;
+    private final LocalizadorUnidad unidades;
 
     @Override
     @Transactional
@@ -46,11 +48,11 @@ public class ConversionUnidadServiceImpl implements ConversionUnidadService {
         Empresa empresa = empresaRepository.findById(empresaId)
                 .orElseThrow(() -> new EntidadNoEncontradaException("Empresa", empresaId));
 
-        Unidad unidadOrigen = unidadRepository.findById(request.unidadOrigenId())
+        Unidad unidadOrigen = unidades.buscar(empresaId, request.unidadOrigenId())
                 .filter(u -> u.getEmpresa().getId().equals(empresaId))
                 .orElseThrow(() -> new EntidadNoEncontradaException("Unidad origen", request.unidadOrigenId()));
 
-        Unidad unidadDestino = unidadRepository.findById(request.unidadDestinoId())
+        Unidad unidadDestino = unidades.buscar(empresaId, request.unidadDestinoId())
                 .filter(u -> u.getEmpresa().getId().equals(empresaId))
                 .orElseThrow(() -> new EntidadNoEncontradaException("Unidad destino", request.unidadDestinoId()));
 
@@ -118,17 +120,17 @@ public class ConversionUnidadServiceImpl implements ConversionUnidadService {
         if (cantidad.signum() <= 0) {
             throw new OperacionInvalidaException("La cantidad debe ser mayor a cero");
         }
-        ConversionUnidad regla = java.util.Optional.ofNullable(productoId)
-                .flatMap(p -> conversionUnidadRepository.findByEmpresaIdAndUnidadOrigenIdAndUnidadDestinoIdAndProductoId(
-                        empresaId, unidadOrigenId, unidadDestinoId, p))
-                .filter(ConversionUnidad::getActivo)
-                .or(() -> conversionUnidadRepository
-                        .findByEmpresaIdAndUnidadOrigenIdAndUnidadDestinoIdAndProductoIdIsNull(
-                                empresaId, unidadOrigenId, unidadDestinoId)
-                        .filter(ConversionUnidad::getActivo))
+        var resolucion = equivalencias.explicar(empresaId, productoId, unidadOrigenId, unidadDestinoId)
                 .orElseThrow(() -> new ConversionNoEncontradaException(unidadOrigenId, unidadDestinoId));
-        return new CalculoConversionResponse(regla.getId(), regla.getFactorConversion(),
-                regla.getTipoOperacion().name(), cantidad, regla.convertir(cantidad), regla.getProductoId() != null);
+        var regla = resolucion.regla();
+        var resultado = resolucion.equivalencia().convertir(cantidad, 6);
+        if (regla == null) {
+            return new CalculoConversionResponse(null, resolucion.equivalencia().factor(),
+                    TipoOperacionConversion.MULTIPLICAR.name(), cantidad, resultado, false);
+        }
+        var tipo = resolucion.inversa() ? regla.tipo().opuesta() : regla.tipo();
+        return new CalculoConversionResponse(regla.id(), regla.factor(), tipo.name(), cantidad, resultado,
+                regla.productoId() != null);
     }
 
     private ConversionUnidad buscarConversion(Long empresaId, Long conversionId) {

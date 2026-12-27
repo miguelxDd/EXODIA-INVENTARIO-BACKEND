@@ -82,6 +82,7 @@ class VentaAjusteServiceTest {
     @Mock private com.exodia.inventario.aplicacion.comando.costeo.CosteoService costeo;
     @Mock private com.exodia.inventario.aplicacion.comando.RespaldoService respaldos;
 
+        @Mock private com.exodia.inventario.aplicacion.comando.unidad.LocalizadorUnidad unidades;
     @InjectMocks
     private VentaAjusteServiceImpl ventaAjusteService;
 
@@ -92,6 +93,8 @@ class VentaAjusteServiceTest {
 
     @BeforeEach
     void setUp() {
+        org.mockito.Mockito.lenient().when(unidades.buscar(org.mockito.ArgumentMatchers.any(),
+                org.mockito.ArgumentMatchers.any())).thenAnswer(i -> unidadRepository.findById(i.getArgument(1)));
         org.springframework.test.util.ReflectionTestUtils.setField(ventaAjusteService, "selector",
                 new com.exodia.inventario.aplicacion.comando.salida.SelectorStockVenta(stockQueryService,
                         contenedorRepository, loteRepository,

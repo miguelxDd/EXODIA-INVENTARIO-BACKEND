@@ -5,6 +5,8 @@ import com.exodia.inventario.domain.enums.OrigenCosto;
 import com.exodia.inventario.domain.enums.TipoOperacionCodigo;
 import com.exodia.inventario.domain.modelo.contenedor.Operacion;
 import com.exodia.inventario.domain.politica.MetodoValuacion;
+import com.exodia.inventario.domain.servicio.EquivalenciaUnidad;
+import com.exodia.inventario.domain.vo.Equivalencia;
 import com.exodia.inventario.domain.vo.SaldoCosto;
 import com.exodia.inventario.exception.OperacionInvalidaException;
 import com.exodia.inventario.repository.costeo.CostoRepository;
@@ -28,6 +30,7 @@ public class CosteoService {
 
     private final CostoRepository costos;
     private final List<MetodoValuacion> metodos;
+    private final EquivalenciaUnidad equivalencias;
 
     /**
      * Los casos de uso con varios productos los bloquean de una vez, ordenados y después de sus
@@ -50,8 +53,8 @@ public class CosteoService {
         var producto = costos.buscar(empresaId, productoId).orElseGet(() -> new CostoRepository.Producto(
                 costos.unidadBaseConfigurada(empresaId, productoId).orElse(unidadId),
                 new SaldoCosto(empresaId, productoId, BigDecimal.ZERO, BigDecimal.ZERO, BigDecimal.ZERO)));
-        BigDecimal factor = factor(empresaId, productoId, unidadId, producto.unidadBaseId(), interno);
-        BigDecimal base = cantidad.multiply(factor).setScale(ESCALA, RoundingMode.HALF_UP);
+        Equivalencia aBase = equivalencia(empresaId, productoId, unidadId, producto.unidadBaseId(), interno);
+        BigDecimal base = aBase.convertir(cantidad, ESCALA);
         SaldoCosto saldo = producto.saldo();
         MetodoValuacion metodo = metodo(empresaId);
 
@@ -68,7 +71,7 @@ public class CosteoService {
             }
             case ENTRADA_AL_PROMEDIO -> {
                 BigDecimal costo = saldo.costoVigente();
-                if (costo.signum() == 0) costo = operacion.getPrecioUnitario().divide(factor, ESCALA, RoundingMode.HALF_UP);
+                if (costo.signum() == 0) costo = aBase.convertirUnitario(operacion.getPrecioUnitario(), ESCALA);
                 var v = metodo.entrada(saldo, base, base.multiply(costo).setScale(ESCALA, RoundingMode.HALF_UP));
                 importe = v.importe();
                 saldo = v.saldo();
@@ -106,16 +109,14 @@ public class CosteoService {
                 datos.terceroId(), datos.terceroNombre(), datos.terceroPais()));
     }
 
-    private BigDecimal factor(long empresaId, long productoId, long unidadId, long unidadBaseId, boolean interno) {
-        if (unidadId == unidadBaseId) {
-            return BigDecimal.ONE;
-        }
-        var factor = costos.factor(empresaId, productoId, unidadId, unidadBaseId);
-        if (factor.isEmpty() && !interno) {
+    private Equivalencia equivalencia(long empresaId, long productoId, long unidadId, long unidadBaseId,
+                                      boolean interno) {
+        var equivalencia = equivalencias.resolver(empresaId, productoId, unidadId, unidadBaseId);
+        if (equivalencia.isEmpty() && !interno) {
             throw new OperacionInvalidaException("No hay conversión a la unidad base del producto " + productoId
                     + ": créela antes de mover esta unidad");
         }
-        return factor.orElse(BigDecimal.ONE);
+        return equivalencia.orElse(Equivalencia.IDENTIDAD);
     }
 
     private MetodoValuacion metodo(long empresaId) {

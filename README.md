@@ -1,6 +1,6 @@
 # Exodia Inventario
 
-[Catálogo](../catalogo/README.md) administra productos y proveedores. Configura `CATALOGO_BASE_URL` para validar referencias por empresa en recepción, picking, transferencia, salida de venta y configuración de productos. El adaptador REST envía los IDs de cada operación en una sola consulta. El permiso `inventario` permite esta comprobación. El alta de unidades sigue en Inventario.
+[Catálogo](../catalogo/README.md) administra productos y proveedores. Configura `CATALOGO_BASE_URL` para validar referencias por empresa en recepción, picking, transferencia, salida de venta y configuración de productos. El adaptador REST envía los IDs de cada operación en una sola consulta. El permiso `inventario` permite esta comprobación. El alta de unidades sigue en Inventario mientras `INVENTARIO_UNIDADES_ADMINISTRACION` sea `inventario` (ver «Unidades»).
 
 Las recepciones `ORDEN_COMPRA` se registran contra [Compras](../compras/README.md#recepción-e-inventario) con `COMPRAS_BASE_URL` (en desarrollo `http://localhost:8085`; HTTPS obligatorio en producción). Inventario consulta la orden con la sesión del usuario, crea el stock y registra la recepción en Compras al final de la misma transacción con una `Idempotency-Key` derivada de la clave del comando; si Compras rechaza, no se crea stock. El permiso `inventario` basta para recibir contra una orden aprobada.
 
@@ -222,7 +222,7 @@ Módulos expuestos:
 
 - `/api/v1/bodegas`: `POST`, `GET/{id}`, `GET`, `PATCH/{id}`, `DELETE/{id}/desactivar`
 - `/api/v1/ubicaciones`: `POST`, `GET/{id}`, `GET?bodegaId=...`, `PATCH/{id}`, `DELETE/{id}/desactivar`
-- `/api/v1/unidades`: `POST`, `GET/{id}`, `GET`, `PATCH/{id}`, `DELETE/{id}/desactivar`
+- `/api/v1/unidades`: `POST`, `GET/{id}`, `GET` (`?incluirInactivas=true`), `PATCH/{id}`, `DELETE/{id}/desactivar`, `PUT/{id}/proyeccion`, `GET/{id}/uso`
 - `/api/v1/conversiones-unidad`: `POST`, `GET/{id}`, `GET`, `DELETE/{id}/desactivar`
 - `/api/v1/inventario/conversiones`: `POST`
 - `/api/v1/inventario/stock`: `GET /contenedor/{id}`, `GET /barcode/{codigoBarras}`, `GET /producto-bodega`, `GET /consolidado`, `GET /agrupado`, `GET /proximos-a-vencer`, `GET /disponible-fefo`
@@ -252,6 +252,14 @@ Detalles de estos contratos:
 - **Etiquetas**: el SVG y el PNG dibujan un CODE_128 o un QR reales (biblioteca `codigos`) con el código grande y legible debajo; el ZPL usa `^BC` o `^BQ` según la simbología (`BloqueZpl`, uno por simbología). Las etiquetas de nodos y ubicaciones llevan la ruta (Bodega, Zona, Pasillo, Estante, Nivel). `POST /lotes/zpl` acepta `nodoIds`, `ubicacionIds` y/o `raizNodoId` (todo lo que cuelga, con `incluirNodos` e `incluirUbicaciones`) y rechaza más de 500 etiquetas. El PNG necesita fuentes en el JRE; sin ellas se entrega solo el código de barras.
 - **Lecturas**: resuelve el código de un lector láser o de cámara a `{ tipo, id, codigo, descripcion, bodegaId?, productoId? }` con `tipo` en `CONTENEDOR`, `UBICACION`, `ZONA`, `PASILLO`, `ESTANTE`, `NIVEL`, `RECEPCION`, `TRANSFERENCIA`, `PICKING` o `CONTEO`. Cada tipo es una implementación de `ResolutorLectura` (los documentos se reconocen por el prefijo de `BarcodeService`: `REC`, `TRF`, `PKG`, `CNT`) y siempre se filtra por la empresa de la sesión; si ninguna lo reconoce, 404. Una ubicación se busca por código de barras y después por código; si dos bodegas repiten el código, gana la de menor id.
 - **Saldo inicial**: `tipoRecepcion=SALDO_INICIAL` registra saldos de apertura de una migración sin referencia de origen. Genera operaciones `SALDO_INICIAL` (signo +1, migración V417) en lugar de `RECEPCION`, de modo que el kardex distingue la carga inicial.
+
+## Unidades
+
+- `inv_unidades` guarda `magnitud`, `factor_referencia` y `decimales`. Dos unidades de la misma magnitud convierten solas (1 lb = 0.45359237 kg); las propias (`OTRA`) y los cruces entre magnitudes necesitan una regla en `inv_conversiones`. `EquivalenciaUnidad` es la única fuente de factores.
+- `INVENTARIO_UNIDADES_ADMINISTRACION=catalogo` (tras migrar): `POST/PATCH/DELETE /api/v1/unidades` responden 409 `INV-034` y una unidad desconocida se trae de `GET /api/v1/unidades/{id}` de Catálogo.
+- `PUT /api/v1/unidades/{id}/proyeccion` (permiso `catalogo`): conserva el id e ignora con 200 una versión que no sea mayor que la guardada.
+- `GET /api/v1/unidades/{id}/uso` devuelve `{unidadId, enUso, usos[]}`.
+- Las líneas de ajuste, conteo y merma guardan su `unidadId`: convertir un contenedor después no reescribe el histórico.
 
 ## Swagger y OpenAPI
 

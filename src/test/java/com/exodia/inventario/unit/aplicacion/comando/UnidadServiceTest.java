@@ -34,6 +34,7 @@ class UnidadServiceTest {
     @Mock private UnidadMapper unidadMapper;
     @Mock private com.exodia.inventario.aplicacion.comando.uso.VerificadorUso<com.exodia.inventario.domain.modelo.catalogo.Unidad> usoUnidad;
 
+        @Mock private com.exodia.inventario.aplicacion.comando.unidad.AdministracionUnidades administracion;
     @InjectMocks
     private UnidadServiceImpl unidadService;
 
@@ -61,7 +62,7 @@ class UnidadServiceTest {
             return u;
         });
         when(unidadMapper.toResponse(any(Unidad.class)))
-                .thenReturn(new UnidadResponse(1L, "KG", "Kilogramo", "kg"));
+                .thenReturn(new UnidadResponse(1L, "KG", "Kilogramo", "kg", "OTRA", null, 6, true));
 
         UnidadResponse response = unidadService.crear(1L, request);
 
@@ -84,7 +85,7 @@ class UnidadServiceTest {
     void deberiaObtenerUnidadPorId() {
         when(unidadRepository.findById(1L)).thenReturn(Optional.of(unidad));
         when(unidadMapper.toResponse(unidad))
-                .thenReturn(new UnidadResponse(1L, "KG", "Kilogramo", "kg"));
+                .thenReturn(new UnidadResponse(1L, "KG", "Kilogramo", "kg", "OTRA", null, 6, true));
 
         UnidadResponse response = unidadService.obtenerPorId(1L, 1L);
 
@@ -108,9 +109,9 @@ class UnidadServiceTest {
     void deberiaListarUnidadesPorEmpresa() {
         when(unidadRepository.findByEmpresaIdAndActivoTrue(1L)).thenReturn(List.of(unidad));
         when(unidadMapper.toResponseList(any())).thenReturn(List.of(
-                new UnidadResponse(1L, "KG", "Kilogramo", "kg")));
+                new UnidadResponse(1L, "KG", "Kilogramo", "kg", "OTRA", null, 6, true)));
 
-        List<UnidadResponse> response = unidadService.listarPorEmpresa(1L);
+        List<UnidadResponse> response = unidadService.listarPorEmpresa(1L, false);
 
         assertEquals(1, response.size());
     }
@@ -120,7 +121,7 @@ class UnidadServiceTest {
         when(unidadRepository.findById(1L)).thenReturn(Optional.of(unidad));
         when(unidadRepository.save(any(Unidad.class))).thenReturn(unidad);
         when(unidadMapper.toResponse(any(Unidad.class)))
-                .thenReturn(new UnidadResponse(1L, "KG", "Nuevo Nombre", "kg"));
+                .thenReturn(new UnidadResponse(1L, "KG", "Nuevo Nombre", "kg", "OTRA", null, 6, true));
 
         ActualizarUnidadRequest request = new ActualizarUnidadRequest("Nuevo Nombre", null);
 

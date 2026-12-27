@@ -21,6 +21,7 @@ public interface ConteoFisicoMapper {
     @Mapping(source = "contenedor.productoId", target = "productoId")
     @Mapping(source = "contenedor.numeroLote", target = "numeroLote")
     @Mapping(source = "contenedor.ubicacion.id", target = "ubicacionId")
+    @Mapping(source = "unidad.id", target = "unidadId")
     ConteoLineaResponse toLineaResponse(ConteoLinea linea);
 
     List<ConteoLineaResponse> toLineaResponseList(List<ConteoLinea> lineas);

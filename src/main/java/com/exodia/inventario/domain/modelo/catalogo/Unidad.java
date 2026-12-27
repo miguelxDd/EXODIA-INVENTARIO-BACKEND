@@ -1,11 +1,16 @@
 package com.exodia.inventario.domain.modelo.catalogo;
 
+import java.math.BigDecimal;
 import java.time.OffsetDateTime;
+
+import com.exodia.inventario.domain.enums.Magnitud;
 
 import com.exodia.inventario.domain.base.EntidadBase;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
 import jakarta.persistence.FetchType;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
@@ -44,6 +49,21 @@ public class Unidad extends EntidadBase {
 
     @Column(name = "abreviatura", length = 10)
     private String abreviatura;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "magnitud", nullable = false, length = 12)
+    @Builder.Default
+    private Magnitud magnitud = Magnitud.OTRA;
+
+    @Column(name = "factor_referencia", precision = 24, scale = 12)
+    private BigDecimal factorReferencia;
+
+    @Column(name = "decimales", nullable = false)
+    @Builder.Default
+    private Short decimales = 6;
+
+    @Column(name = "version_catalogo")
+    private Long versionCatalogo;
 
     @Column(name = "activo", nullable = false)
     @Builder.Default

@@ -95,7 +95,7 @@ class MermaServiceTest {
         });
         when(mermaMapper.toResponse(any(RegistroMerma.class)))
                 .thenReturn(new MermaResponse(1L, 1L, new BigDecimal("2"),
-                        "MANUAL", "ROTURA", "Merma test", 1L, null));
+                        "MANUAL", "ROTURA", "Merma test", 1L, null, 1L));
 
         MermaResponse response = mermaService.registrar(1L, request);
 
@@ -134,7 +134,7 @@ class MermaServiceTest {
         });
         when(mermaMapper.toResponse(any(RegistroMerma.class)))
                 .thenReturn(new MermaResponse(2L, 1L, new BigDecimal("1"),
-                        "AUTOMATICA", "RECEPCION", "Recepcion REC0001", 1L, null));
+                        "AUTOMATICA", "RECEPCION", "Recepcion REC0001", 1L, null, 1L));
 
         MermaResponse response = mermaService.registrarAutomaticaEnRecepcion(
                 1L, 1L, new BigDecimal("1"), "Recepcion REC0001");

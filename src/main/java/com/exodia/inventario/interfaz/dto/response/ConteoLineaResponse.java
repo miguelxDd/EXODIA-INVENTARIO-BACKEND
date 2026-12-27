@@ -15,10 +15,11 @@ public record ConteoLineaResponse(
     @Schema(description = "Codigo del contenedor") String codigoBarras,
     @Schema(description = "ID del producto") Long productoId,
     @Schema(description = "Numero de lote") String numeroLote,
-    @Schema(description = "Ubicacion donde esta") Long ubicacionId
+    @Schema(description = "Ubicacion donde esta") Long ubicacionId,
+    @Schema(description = "Unidad en que se conto") Long unidadId
 ) {
     public ConteoLineaResponse sinEsperado() {
         return new ConteoLineaResponse(id, contenedorId, null, cantidadContada, null, aplicado, codigoBarras,
-                productoId, numeroLote, ubicacionId);
+                productoId, numeroLote, ubicacionId, unidadId);
     }
 }

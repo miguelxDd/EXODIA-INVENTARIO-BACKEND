@@ -181,6 +181,7 @@ public class ConteoFisicoServiceImpl implements ConteoFisicoService {
                     .build();
             conteo.getLineas().add(linea);
         }
+        linea.setUnidad(contenedor.getUnidad());
         linea.setCantidadSistema(cantidadSistema);
         linea.setCantidadContada(request.cantidadContada());
         linea.setDiferencia(diferencia);
@@ -257,6 +258,11 @@ public class ConteoFisicoServiceImpl implements ConteoFisicoService {
             Contenedor contenedor = contenedorRepository.findByIdForUpdate(linea.getContenedor().getId())
                     .orElseThrow(() -> new EntidadNoEncontradaException(
                             "Contenedor", linea.getContenedor().getId()));
+
+            if (linea.contadaEnOtraUnidad()) {
+                throw new OperacionInvalidaException("El contenedor " + contenedor.getCodigoBarras()
+                        + " cambió de unidad después de contarlo: cancela el conteo y vuelve a contar");
+            }
 
             // Recalcular diferencia con lock
             BigDecimal stockActual = stockQueryService.obtenerStockContenedor(contenedor.getId());

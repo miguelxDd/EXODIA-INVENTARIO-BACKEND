@@ -22,7 +22,7 @@ public class SalidaVentaQueryService {
                     FROM salida s JOIN inv_picking_lineas p ON p.orden_picking_id = s.origen_id
                     WHERE s.origen = 'inv_ordenes_picking'
                     UNION ALL
-                    SELECT o.producto_id, o.unidad_id, -a.cantidad_ajuste
+                    SELECT o.producto_id, a.unidad_id, -a.cantidad_ajuste
                     FROM salida s JOIN inv_ajuste_lineas a ON a.ajuste_id = s.origen_id
                     JOIN inv_operaciones o ON o.id = a.operacion_id
                     WHERE s.origen = 'inv_ajustes' AND o.empresa_id = ?

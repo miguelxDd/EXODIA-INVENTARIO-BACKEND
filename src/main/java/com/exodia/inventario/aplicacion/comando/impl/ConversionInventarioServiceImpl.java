@@ -3,21 +3,22 @@ package com.exodia.inventario.aplicacion.comando.impl;
 import com.exodia.inventario.aplicacion.comando.BarcodeService;
 import com.exodia.inventario.aplicacion.comando.ConversionInventarioService;
 import com.exodia.inventario.aplicacion.comando.OperacionService;
+import com.exodia.inventario.aplicacion.comando.unidad.LocalizadorUnidad;
+import com.exodia.inventario.domain.servicio.EquivalenciaUnidad;
+import com.exodia.inventario.domain.vo.Equivalencia;
 import com.exodia.inventario.aplicacion.consulta.StockQueryService;
 import com.exodia.inventario.domain.enums.TipoOperacionCodigo;
 import com.exodia.inventario.domain.enums.TipoReferencia;
 import com.exodia.inventario.domain.evento.ConversionInventarioRealizadaEvent;
-import com.exodia.inventario.domain.modelo.catalogo.ConversionUnidad;
 import com.exodia.inventario.domain.modelo.catalogo.Unidad;
 import com.exodia.inventario.domain.modelo.contenedor.Contenedor;
 import com.exodia.inventario.domain.modelo.contenedor.Operacion;
 import com.exodia.inventario.exception.ConversionNoEncontradaException;
+import com.exodia.inventario.exception.ConversionNoExactaException;
 import com.exodia.inventario.exception.EntidadNoEncontradaException;
 import com.exodia.inventario.exception.OperacionInvalidaException;
 import com.exodia.inventario.interfaz.dto.request.ConvertirInventarioRequest;
 import com.exodia.inventario.interfaz.dto.response.ConversionInventarioResponse;
-import com.exodia.inventario.repository.catalogo.ConversionUnidadRepository;
-import com.exodia.inventario.repository.catalogo.UnidadRepository;
 import com.exodia.inventario.repository.contenedor.ContenedorRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -34,8 +35,8 @@ import java.math.RoundingMode;
 public class ConversionInventarioServiceImpl implements ConversionInventarioService {
 
     private final ContenedorRepository contenedorRepository;
-    private final UnidadRepository unidadRepository;
-    private final ConversionUnidadRepository conversionUnidadRepository;
+    private final LocalizadorUnidad unidades;
+    private final EquivalenciaUnidad equivalencias;
     private final StockQueryService stockQueryService;
     private final OperacionService operacionService;
     private final BarcodeService barcodeService;
@@ -49,7 +50,7 @@ public class ConversionInventarioServiceImpl implements ConversionInventarioServ
                 .filter(c -> Boolean.TRUE.equals(c.getActivo()))
                 .orElseThrow(() -> new EntidadNoEncontradaException("Contenedor", request.contenedorId()));
 
-        Unidad unidadDestino = unidadRepository.findById(request.unidadDestinoId())
+        Unidad unidadDestino = unidades.buscar(empresaId, request.unidadDestinoId())
                 .filter(u -> u.getEmpresa().getId().equals(empresaId))
                 .filter(u -> Boolean.TRUE.equals(u.getActivo()))
                 .orElseThrow(() -> new EntidadNoEncontradaException("Unidad", request.unidadDestinoId()));
@@ -76,16 +77,15 @@ public class ConversionInventarioServiceImpl implements ConversionInventarioServ
                     request.cantidadOrigen(), stockActual));
         }
 
-        ConversionUnidad conversion = conversionUnidadRepository
-                .findByEmpresaIdAndUnidadOrigenIdAndUnidadDestinoIdAndProductoId(
-                        empresaId, unidadOrigenId, unidadDestino.getId(), contenedorOrigen.getProductoId())
-                .or(() -> conversionUnidadRepository.findByEmpresaIdAndUnidadOrigenIdAndUnidadDestinoIdAndProductoIdIsNull(
-                        empresaId, unidadOrigenId, unidadDestino.getId()))
-                .filter(ConversionUnidad::getActivo)
+        Equivalencia equivalencia = equivalencias
+                .resolver(empresaId, contenedorOrigen.getProductoId(), unidadOrigenId, unidadDestino.getId())
                 .orElseThrow(() -> new ConversionNoEncontradaException(unidadOrigenId, unidadDestino.getId()));
 
-        BigDecimal cantidadDestino = conversion.convertir(request.cantidadOrigen())
-                .setScale(6, RoundingMode.HALF_UP);
+        int decimales = unidadDestino.getDecimales();
+        BigDecimal cantidadDestino = equivalencia.convertir(request.cantidadOrigen(), decimales);
+        if (decimales == 0 && equivalencia.convertir(request.cantidadOrigen(), 6).compareTo(cantidadDestino) != 0) {
+            throw new ConversionNoExactaException(unidadDestino.getCodigo());
+        }
         if (cantidadDestino.compareTo(BigDecimal.ZERO) <= 0) {
             throw new OperacionInvalidaException("La cantidad resultante de la conversion debe ser mayor a cero");
         }

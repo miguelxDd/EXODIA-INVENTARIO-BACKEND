@@ -3,6 +3,7 @@ package com.exodia.inventario.aplicacion.comando;
 import com.exodia.inventario.interfaz.dto.request.ActualizarUnidadRequest;
 import com.exodia.inventario.interfaz.dto.request.CrearUnidadRequest;
 import com.exodia.inventario.interfaz.dto.response.UnidadResponse;
+import com.exodia.inventario.interfaz.dto.response.UsoUnidadResponse;
 
 import java.util.List;
 
@@ -15,7 +16,9 @@ public interface UnidadService {
 
     UnidadResponse obtenerPorId(Long empresaId, Long unidadId);
 
-    List<UnidadResponse> listarPorEmpresa(Long empresaId);
+    List<UnidadResponse> listarPorEmpresa(Long empresaId, boolean incluirInactivas);
+
+    UsoUnidadResponse uso(Long empresaId, Long unidadId);
 
     UnidadResponse actualizar(Long empresaId, Long unidadId, ActualizarUnidadRequest request);
 

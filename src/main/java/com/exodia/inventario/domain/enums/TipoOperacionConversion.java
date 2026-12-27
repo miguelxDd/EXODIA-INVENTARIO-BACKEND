@@ -10,4 +10,8 @@ public enum TipoOperacionConversion {
     DIVIDIR("DIVIDIR");
 
     private final String codigo;
+
+    public TipoOperacionConversion opuesta() {
+        return this == MULTIPLICAR ? DIVIDIR : MULTIPLICAR;
+    }
 }

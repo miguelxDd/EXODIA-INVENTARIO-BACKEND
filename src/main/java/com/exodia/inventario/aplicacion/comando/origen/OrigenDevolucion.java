@@ -2,6 +2,9 @@ package com.exodia.inventario.aplicacion.comando.origen;
 
 import com.exodia.inventario.domain.enums.ReferenciaRespaldo;
 import com.exodia.inventario.domain.enums.TipoRecepcion;
+import com.exodia.inventario.domain.servicio.EquivalenciaUnidad;
+import com.exodia.inventario.domain.vo.Equivalencia;
+import com.exodia.inventario.domain.vo.SaldoCosto;
 import com.exodia.inventario.exception.OperacionInvalidaException;
 import com.exodia.inventario.interfaz.dto.request.CrearRecepcionRequest;
 import com.exodia.inventario.interfaz.dto.request.RecepcionLineaRequest;
@@ -26,6 +29,7 @@ public class OrigenDevolucion implements OrigenRecepcion {
 
     private final CostoRepository costos;
     private final RespaldoRepository respaldos;
+    private final EquivalenciaUnidad equivalencias;
 
     @Override
     public TipoRecepcion tipo() {
@@ -50,23 +54,36 @@ public class OrigenDevolucion implements OrigenRecepcion {
             costos.bloquear(empresaId, producto);
             Long unidad = unidades.iterator().next();
             // Lo que salió está en unidad base; la línea puede venir en otra unidad del producto.
-            BigDecimal factor = costos.factorABase(empresaId, producto, unidad)
-                    .orElseThrow(() -> new OperacionInvalidaException("No hay conversión a la unidad base del producto "
-                            + producto + " desde la unidad " + unidad));
-            BigDecimal cantidad = lineas.stream().map(RecepcionLineaRequest::cantidad)
-                    .reduce(BigDecimal.ZERO, BigDecimal::add).multiply(factor);
+            long base = costos.unidadBase(empresaId, producto).orElse(unidad);
+            Equivalencia aBase = aBase(empresaId, producto, unidad, base);
+            BigDecimal cantidad = aBase.convertir(lineas.stream().map(RecepcionLineaRequest::cantidad)
+                    .reduce(BigDecimal.ZERO, BigDecimal::add), SaldoCosto.ESCALA);
             var salida = costos.salidaDeVenta(empresaId, ventaId, producto);
-            if (salida.cantidad().signum() <= 0) {
+            BigDecimal sacado = sumar(empresaId, producto, salida.salida(), base);
+            if (sacado.signum() <= 0) {
                 throw new OperacionInvalidaException("La venta " + ventaId + " no sacó el producto " + producto);
             }
-            if (cantidad.compareTo(salida.cantidad().subtract(salida.devuelta())) > 0) {
+            if (cantidad.compareTo(sacado.subtract(sumar(empresaId, producto, salida.devuelta(), base))) > 0) {
                 throw new OperacionInvalidaException("La devolución del producto " + producto
                         + " supera lo que salió en la venta " + ventaId);
             }
-            precios.put(producto, salida.importe().divide(salida.cantidad(), 6, RoundingMode.HALF_UP).multiply(factor));
+            precios.put(producto, aBase.convertir(salida.importe().divide(sacado, 6, RoundingMode.HALF_UP),
+                    SaldoCosto.ESCALA));
         });
         Long cliente = respaldos.buscar(empresaId, ReferenciaRespaldo.VENTA, ventaId)
                 .map(RespaldoRepository.Respaldo::terceroId).orElse(null);
         return new Preparacion(request.proveedorId(), cliente, precios, true);
+    }
+
+    private BigDecimal sumar(Long empresaId, Long producto, Map<Long, BigDecimal> porUnidad, long base) {
+        return porUnidad.entrySet().stream()
+                .map(e -> aBase(empresaId, producto, e.getKey(), base).convertir(e.getValue(), SaldoCosto.ESCALA))
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+    }
+
+    private Equivalencia aBase(Long empresaId, Long producto, long unidad, long base) {
+        return equivalencias.resolver(empresaId, producto, unidad, base)
+                .orElseThrow(() -> new OperacionInvalidaException("No hay conversión a la unidad base del producto "
+                        + producto + " desde la unidad " + unidad));
     }
 }

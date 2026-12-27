@@ -4,6 +4,9 @@ import com.exodia.inventario.domain.politica.PoliticaDeduccionStock;
 import com.exodia.inventario.domain.politica.PoliticaReserva;
 import com.exodia.inventario.domain.servicio.CalculadorCosto;
 import com.exodia.inventario.domain.servicio.CalculadorStock;
+import com.exodia.inventario.domain.servicio.EquivalenciaUnidad;
+import com.exodia.inventario.domain.servicio.MedidasUnidad;
+import com.exodia.inventario.domain.servicio.ReglasConversion;
 import com.exodia.inventario.domain.servicio.PoliticaFEFO;
 import com.exodia.inventario.domain.servicio.ValidadorEstadoTransferencia;
 import com.exodia.codigos.estandar.Codigos;
@@ -25,6 +28,11 @@ public class InventarioConfig {
     @Bean
     public GeneradorCodigos generadorCodigos() {
         return Codigos.generador();
+    }
+
+    @Bean
+    public EquivalenciaUnidad equivalenciaUnidad(MedidasUnidad medidas, ReglasConversion reglas) {
+        return new EquivalenciaUnidad(medidas, reglas);
     }
 
     @Bean

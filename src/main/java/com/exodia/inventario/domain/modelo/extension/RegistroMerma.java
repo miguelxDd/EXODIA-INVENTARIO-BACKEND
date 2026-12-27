@@ -10,6 +10,7 @@ import com.exodia.inventario.domain.modelo.catalogo.Empresa;
 import com.exodia.inventario.domain.modelo.contenedor.Contenedor;
 import com.exodia.inventario.domain.modelo.contenedor.Operacion;
 
+import com.exodia.inventario.domain.modelo.catalogo.Unidad;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
@@ -66,6 +67,10 @@ public class RegistroMerma extends EntidadBase {
     @Column(name = "comentarios", columnDefinition = "TEXT")
     private String comentarios;
 
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "unidad_id", nullable = false)
+    private Unidad unidad;
+
     @Column(name = "creado_en", updatable = false, nullable = false)
     private OffsetDateTime creadoEn;
 
@@ -75,5 +80,8 @@ public class RegistroMerma extends EntidadBase {
     @PrePersist
     protected void onCreate() {
         this.creadoEn = OffsetDateTime.now();
+        if (unidad == null) {
+            unidad = operacion != null ? operacion.getUnidad() : contenedor.getUnidad();
+        }
     }
 }

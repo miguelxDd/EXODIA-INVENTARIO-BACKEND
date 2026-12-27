@@ -66,6 +66,9 @@ inventario:
     horas-expiracion-defecto: 48
   outbox:
     max-intentos: 5
+  unidades:
+    # "catalogo" tras migrar: las unidades dejan de editarse aquí
+    administracion: ${INVENTARIO_UNIDADES_ADMINISTRACION:inventario}
   ventas:
     # "simulado" solo para pruebas; "rest" consulta la venta en Ventas (VENTAS_BASE_URL)
     adaptador: ${INVENTARIO_VENTAS_ADAPTADOR:rest}

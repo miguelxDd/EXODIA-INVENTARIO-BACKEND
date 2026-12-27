@@ -7,6 +7,7 @@ import com.exodia.inventario.domain.base.EntidadBase;
 import com.exodia.inventario.domain.modelo.contenedor.Contenedor;
 import com.exodia.inventario.domain.modelo.contenedor.Operacion;
 
+import com.exodia.inventario.domain.modelo.catalogo.Unidad;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.FetchType;
@@ -58,11 +59,18 @@ public class AjusteLinea extends EntidadBase {
     @JoinColumn(name = "operacion_id")
     private Operacion operacion;
 
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "unidad_id", nullable = false)
+    private Unidad unidad;
+
     @Column(name = "creado_en", updatable = false)
     private OffsetDateTime creadoEn;
 
     @PrePersist
     protected void onCreate() {
         this.creadoEn = OffsetDateTime.now();
+        if (unidad == null) {
+            unidad = operacion != null ? operacion.getUnidad() : contenedor.getUnidad();
+        }
     }
 }

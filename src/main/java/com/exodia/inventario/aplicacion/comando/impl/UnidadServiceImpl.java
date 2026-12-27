@@ -1,6 +1,8 @@
 package com.exodia.inventario.aplicacion.comando.impl;
 
 import com.exodia.inventario.aplicacion.comando.UnidadService;
+import com.exodia.inventario.aplicacion.comando.unidad.AdministracionUnidades;
+import com.exodia.inventario.interfaz.dto.response.UsoUnidadResponse;
 import com.exodia.inventario.domain.modelo.catalogo.Empresa;
 import com.exodia.inventario.domain.modelo.catalogo.Unidad;
 import com.exodia.inventario.exception.EntidadNoEncontradaException;
@@ -27,10 +29,12 @@ public class UnidadServiceImpl implements UnidadService {
     private final EmpresaRepository empresaRepository;
     private final UnidadMapper unidadMapper;
     private final VerificadorUso<Unidad> usoUnidad;
+    private final AdministracionUnidades administracion;
 
     @Override
     @Transactional
     public UnidadResponse crear(Long empresaId, CrearUnidadRequest request) {
+        administracion.exigirLocal();
         Empresa empresa = empresaRepository.findById(empresaId)
                 .orElseThrow(() -> new EntidadNoEncontradaException("Empresa", empresaId));
 
@@ -55,14 +59,16 @@ public class UnidadServiceImpl implements UnidadService {
 
     @Override
     @Transactional(readOnly = true)
-    public List<UnidadResponse> listarPorEmpresa(Long empresaId) {
-        List<Unidad> unidades = unidadRepository.findByEmpresaIdAndActivoTrue(empresaId);
+    public List<UnidadResponse> listarPorEmpresa(Long empresaId, boolean incluirInactivas) {
+        List<Unidad> unidades = incluirInactivas ? unidadRepository.findByEmpresaIdOrderById(empresaId)
+                : unidadRepository.findByEmpresaIdAndActivoTrue(empresaId);
         return unidadMapper.toResponseList(unidades);
     }
 
     @Override
     @Transactional
     public UnidadResponse actualizar(Long empresaId, Long unidadId, ActualizarUnidadRequest request) {
+        administracion.exigirLocal();
         Unidad unidad = buscarUnidad(empresaId, unidadId);
 
         if (request.nombre() != null) unidad.setNombre(request.nombre());
@@ -76,11 +82,22 @@ public class UnidadServiceImpl implements UnidadService {
     @Override
     @Transactional
     public void desactivar(Long empresaId, Long unidadId) {
+        administracion.exigirLocal();
         Unidad unidad = buscarUnidad(empresaId, unidadId);
         usoUnidad.exigirSinUso(unidad);
         unidad.setActivo(false);
         unidadRepository.save(unidad);
         log.info("Unidad {} desactivada", unidadId);
+    }
+
+    @Override
+    @Transactional
+    public UsoUnidadResponse uso(Long empresaId, Long unidadId) {
+        Unidad unidad = unidadRepository.findById(unidadId)
+                .filter(u -> u.getEmpresa().getId().equals(empresaId))
+                .orElseThrow(() -> new EntidadNoEncontradaException("Unidad", unidadId));
+        List<String> usos = usoUnidad.usos(unidad);
+        return new UsoUnidadResponse(unidadId, !usos.isEmpty(), usos);
     }
 
     private Unidad buscarUnidad(Long empresaId, Long unidadId) {

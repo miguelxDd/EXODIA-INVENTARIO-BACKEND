@@ -73,6 +73,7 @@ class PickingServiceTest {
     @Mock private com.exodia.inventario.aplicacion.comando.salida.ValidadorVentaPicking validadorVenta;
     @Mock private com.exodia.inventario.aplicacion.consulta.Rotulos rotulos;
 
+        @Mock private com.exodia.inventario.aplicacion.comando.unidad.LocalizadorUnidad unidades;
     @InjectMocks
     private PickingServiceImpl pickingService;
 
@@ -81,6 +82,8 @@ class PickingServiceTest {
 
     @BeforeEach
     void setUp() {
+        org.mockito.Mockito.lenient().when(unidades.buscar(org.mockito.ArgumentMatchers.any(),
+                org.mockito.ArgumentMatchers.any())).thenAnswer(i -> unidadRepository.findById(i.getArgument(1)));
         org.springframework.test.util.ReflectionTestUtils.setField(pickingService, "surtidor",
                 new com.exodia.inventario.aplicacion.comando.salida.SurtidorPicking(
                         filtroVendible, stockQueryService, politicaDeduccionStock, operacionService, rotulos));

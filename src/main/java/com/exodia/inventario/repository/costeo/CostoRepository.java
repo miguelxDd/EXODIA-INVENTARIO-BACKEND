@@ -10,6 +10,7 @@ import org.springframework.stereotype.Repository;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashMap;
 import java.util.List;
@@ -52,26 +53,9 @@ public class CostoRepository {
                 """, Map.of("e", empresaId, "p", productoId), Long.class).stream().findFirst();
     }
 
-    public Optional<BigDecimal> factorABase(long empresaId, long productoId, long unidadId) {
-        long base = buscar(empresaId, productoId).map(Producto::unidadBaseId)
-                .or(() -> unidadBaseConfigurada(empresaId, productoId)).orElse(unidadId);
-        return unidadId == base ? Optional.of(BigDecimal.ONE) : factor(empresaId, productoId, unidadId, base);
-    }
-
-    /** Unidades base por cada unidad del movimiento, con la conversión directa o su inversa. */
-    public Optional<BigDecimal> factor(long empresaId, long productoId, long unidadId, long unidadBaseId) {
-        return jdbc.queryForList("""
-                SELECT CASE WHEN (c.unidad_origen_id = :u) = (c.tipo_operacion = 'MULTIPLICAR')
-                            THEN c.factor_conversion ELSE 1.0000000000000000 / c.factor_conversion END
-                FROM inv_conversiones c
-                WHERE c.empresa_id = :e AND c.activo AND c.factor_conversion > 0
-                  AND (c.producto_id IS NULL OR c.producto_id = :p)
-                  AND ((c.unidad_origen_id = :u AND c.unidad_destino_id = :b)
-                    OR (c.unidad_origen_id = :b AND c.unidad_destino_id = :u))
-                ORDER BY c.producto_id NULLS LAST, (c.unidad_origen_id = :u) DESC
-                LIMIT 1
-                """, Map.of("e", empresaId, "p", productoId, "u", unidadId, "b", unidadBaseId), BigDecimal.class)
-                .stream().findFirst();
+    public Optional<Long> unidadBase(long empresaId, long productoId) {
+        return buscar(empresaId, productoId).map(Producto::unidadBaseId)
+                .or(() -> unidadBaseConfigurada(empresaId, productoId));
     }
 
     public void guardarSaldo(long unidadBaseId, SaldoCosto saldo) {
@@ -151,27 +135,38 @@ public class CostoRepository {
                 """, Map.of("e", empresaId, "m", mermaId), BigDecimal.class);
     }
 
-    public record SalidaVenta(BigDecimal cantidad, BigDecimal importe, BigDecimal devuelta) {}
+    /** Cantidades agrupadas por la unidad base vigente en cada movimiento: distintas unidades no se suman. */
+    public record SalidaVenta(Map<Long, BigDecimal> salida, BigDecimal importe, Map<Long, BigDecimal> devuelta) {}
 
-    /** Lo que salió por una venta (picking o ajuste) y lo que ya volvió de ese producto, en unidad base. */
+    /** Lo que salió por una venta (picking o ajuste) y lo que ya volvió de ese producto. */
     public SalidaVenta salidaDeVenta(long empresaId, long ventaId, long productoId) {
         var parametros = Map.of("e", empresaId, "v", ventaId, "p", productoId);
-        List<BigDecimal[]> salida = jdbc.query("""
-                SELECT COALESCE(-SUM(c.cantidad), 0), COALESCE(-SUM(c.importe), 0)
+        var salida = new HashMap<Long, BigDecimal>();
+        var importes = new ArrayList<BigDecimal>();
+        jdbc.query("""
+                SELECT c.unidad_id, -SUM(c.cantidad), -SUM(c.importe)
                 FROM inv_costos_operacion c JOIN inv_operaciones o ON o.id = c.operacion_id
                 WHERE c.empresa_id = :e AND c.producto_id = :p AND c.cantidad < 0 AND NOT c.interno
                   AND ((o.tipo_referencia = 'VENTA' AND o.referencia_id = :v)
                     OR (o.tipo_referencia = 'PICKING' AND o.referencia_id IN (
                         SELECT id FROM inv_ordenes_picking
                         WHERE empresa_id = :e AND tipo_referencia = 'VENTA' AND referencia_id = :v)))
-                """, parametros, (rs, i) -> new BigDecimal[]{rs.getBigDecimal(1), rs.getBigDecimal(2)});
-        BigDecimal devuelta = jdbc.queryForObject("""
-                SELECT COALESCE(SUM(c.cantidad), 0)
+                GROUP BY c.unidad_id
+                """, parametros, rs -> {
+            salida.put(rs.getLong(1), rs.getBigDecimal(2));
+            importes.add(rs.getBigDecimal(3));
+        });
+        var devuelta = new HashMap<Long, BigDecimal>();
+        jdbc.query("""
+                SELECT c.unidad_id, SUM(c.cantidad)
                 FROM inv_costos_operacion c JOIN inv_operaciones o ON o.id = c.operacion_id
                 JOIN inv_recepciones r ON o.tipo_referencia = 'RECEPCION' AND r.id = o.referencia_id
                 WHERE c.empresa_id = :e AND c.producto_id = :p AND c.cantidad > 0
                   AND r.tipo_recepcion = 'DEVOLUCION' AND r.referencia_origen_id = :v
-                """, parametros, BigDecimal.class);
-        return new SalidaVenta(salida.getFirst()[0], salida.getFirst()[1], devuelta);
+                GROUP BY c.unidad_id
+                """, parametros, rs -> {
+            devuelta.put(rs.getLong(1), rs.getBigDecimal(2));
+        });
+        return new SalidaVenta(salida, importes.stream().reduce(BigDecimal.ZERO, BigDecimal::add), devuelta);
     }
 }

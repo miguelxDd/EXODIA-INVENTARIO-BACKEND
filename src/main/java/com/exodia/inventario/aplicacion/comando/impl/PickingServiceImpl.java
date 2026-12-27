@@ -32,7 +32,7 @@ import com.exodia.inventario.interfaz.dto.response.OrdenPickingResponse;
 import com.exodia.inventario.interfaz.mapper.PickingMapper;
 import com.exodia.inventario.repository.catalogo.BodegaRepository;
 import com.exodia.inventario.repository.catalogo.EmpresaRepository;
-import com.exodia.inventario.repository.catalogo.UnidadRepository;
+import com.exodia.inventario.aplicacion.comando.unidad.LocalizadorUnidad;
 import com.exodia.inventario.repository.contenedor.ContenedorRepository;
 import com.exodia.inventario.repository.picking.OrdenPickingRepository;
 import com.exodia.inventario.repository.projection.ContenedorStockProjection;
@@ -57,7 +57,7 @@ public class PickingServiceImpl implements PickingService {
     private final OrdenPickingRepository ordenPickingRepository;
     private final EmpresaRepository empresaRepository;
     private final BodegaRepository bodegaRepository;
-    private final UnidadRepository unidadRepository;
+    private final LocalizadorUnidad unidades;
     private final ContenedorRepository contenedorRepository;
     private final StockQueryService stockQueryService;
     private final BarcodeService barcodeService;
@@ -113,7 +113,7 @@ public class PickingServiceImpl implements PickingService {
                 .build();
 
         for (PickingLineaRequest lineaReq : request.lineas()) {
-            Unidad unidad = unidadRepository.findById(lineaReq.unidadId())
+            Unidad unidad = unidades.buscar(empresaId, lineaReq.unidadId())
                     .filter(u -> u.getEmpresa().getId().equals(empresaId))
                     .filter(u -> Boolean.TRUE.equals(u.getActivo()))
                     .orElseThrow(() -> new EntidadNoEncontradaException("Unidad", lineaReq.unidadId()));

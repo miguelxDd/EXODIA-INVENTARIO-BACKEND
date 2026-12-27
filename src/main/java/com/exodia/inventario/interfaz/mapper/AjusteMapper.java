@@ -33,6 +33,7 @@ public interface AjusteMapper {
 
     @Mapping(source = "contenedor.id", target = "contenedorId")
     @Mapping(source = "contenedor.codigoBarras", target = "codigoBarras")
+    @Mapping(source = "unidad.id", target = "unidadId")
     AjusteLineaResponse toLineaResponse(AjusteLinea linea);
 
     List<AjusteLineaResponse> toLineaResponseList(List<AjusteLinea> lineas);

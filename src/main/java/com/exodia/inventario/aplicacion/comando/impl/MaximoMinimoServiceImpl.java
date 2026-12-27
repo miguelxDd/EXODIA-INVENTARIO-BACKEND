@@ -14,7 +14,7 @@ import com.exodia.inventario.interfaz.dto.response.MaximoMinimoResponse;
 import com.exodia.inventario.interfaz.mapper.MaximoMinimoMapper;
 import com.exodia.inventario.repository.catalogo.BodegaRepository;
 import com.exodia.inventario.repository.catalogo.EmpresaRepository;
-import com.exodia.inventario.repository.catalogo.UnidadRepository;
+import com.exodia.inventario.aplicacion.comando.unidad.LocalizadorUnidad;
 import com.exodia.inventario.repository.extension.MaximoMinimoRepository;
 import com.exodia.inventario.aplicacion.comando.SaldoMaximoMinimo;
 import com.exodia.inventario.domain.enums.EstadoStock;
@@ -35,7 +35,7 @@ public class MaximoMinimoServiceImpl implements MaximoMinimoService {
     private final MaximoMinimoRepository maximoMinimoRepository;
     private final EmpresaRepository empresaRepository;
     private final BodegaRepository bodegaRepository;
-    private final UnidadRepository unidadRepository;
+    private final LocalizadorUnidad unidades;
     private final MaximoMinimoMapper maximoMinimoMapper;
     private final SaldoMaximoMinimo saldos;
 
@@ -51,7 +51,7 @@ public class MaximoMinimoServiceImpl implements MaximoMinimoService {
                 .filter(b -> Boolean.TRUE.equals(b.getActivo()))
                 .orElseThrow(() -> new EntidadNoEncontradaException("Bodega", request.bodegaId()));
 
-        Unidad unidad = unidadRepository.findById(request.unidadId())
+        Unidad unidad = unidades.buscar(empresaId, request.unidadId())
                 .filter(u -> u.getEmpresa().getId().equals(empresaId))
                 .filter(u -> Boolean.TRUE.equals(u.getActivo()))
                 .orElseThrow(() -> new EntidadNoEncontradaException("Unidad", request.unidadId()));

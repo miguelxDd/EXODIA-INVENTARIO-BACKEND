@@ -117,8 +117,9 @@ class CoberturaMaestrosTrasladosIntegrationTest extends BaseIntegrationTest {
         JsonNode calculo = llamar(HttpMethod.GET, "/api/v1/conversiones-unidad/calculo?unidadOrigenId=" + unidad
                 + "&unidadDestinoId=" + caja + "&cantidad=5", null, 200);
         assertEquals(0, new BigDecimal("10").compareTo(calculo.at("/datos/cantidadDestino").decimalValue()));
-        llamar(HttpMethod.GET, "/api/v1/conversiones-unidad/calculo?unidadOrigenId=" + caja
-                + "&unidadDestinoId=" + unidad + "&cantidad=5", null, 404);
+        JsonNode inversa = llamar(HttpMethod.GET, "/api/v1/conversiones-unidad/calculo?unidadOrigenId=" + caja
+                + "&unidadDestinoId=" + unidad + "&cantidad=5", null, 200);
+        assertEquals(0, new BigDecimal("2.5").compareTo(inversa.at("/datos/cantidadDestino").decimalValue()));
     }
 
     // ── #8 lotes ──

@@ -35,7 +35,7 @@ import com.exodia.inventario.repository.ajuste.AjusteRepository;
 import com.exodia.inventario.repository.catalogo.BodegaRepository;
 import com.exodia.inventario.repository.catalogo.EmpresaRepository;
 import com.exodia.inventario.repository.catalogo.TipoAjusteRepository;
-import com.exodia.inventario.repository.catalogo.UnidadRepository;
+import com.exodia.inventario.aplicacion.comando.unidad.LocalizadorUnidad;
 import com.exodia.inventario.repository.contenedor.ContenedorRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -59,7 +59,7 @@ public class VentaAjusteServiceImpl implements VentaAjusteService {
     private final EmpresaRepository empresaRepository;
     private final BodegaRepository bodegaRepository;
     private final TipoAjusteRepository tipoAjusteRepository;
-    private final UnidadRepository unidadRepository;
+    private final LocalizadorUnidad unidades;
     private final ContenedorRepository contenedorRepository;
     private final OperacionService operacionService;
     private final StockQueryService stockQueryService;
@@ -129,7 +129,7 @@ public class VentaAjusteServiceImpl implements VentaAjusteService {
         costeo.bloquear(empresaId, request.lineas().stream().map(AjusteVentaLineaRequest::productoId).toList());
 
         for (AjusteVentaLineaRequest lineaReq : seleccion.lineasEnOrdenDeAsignacion()) {
-            Unidad unidad = unidadRepository.findById(lineaReq.unidadId())
+            Unidad unidad = unidades.buscar(empresaId, lineaReq.unidadId())
                     .filter(u -> u.getEmpresa().getId().equals(empresaId))
                     .filter(u -> Boolean.TRUE.equals(u.getActivo()))
                     .orElseThrow(() -> new EntidadNoEncontradaException("Unidad", lineaReq.unidadId()));
