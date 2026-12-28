@@ -12,7 +12,7 @@ public class CuadreConfig {
 
     @Bean
     ReglaCuadre cuadreSaldoNegativo(NamedParameterJdbcTemplate jdbc) {
-        return new ReglaCuadreSql("SALDO_NEGATIVO", 1, "Ningun contenedor tiene saldo negativo en el kardex", """
+        return new ReglaCuadreSql("SALDO_NEGATIVO", 1, "Ningún contenedor tiene saldo negativo en el kardex", """
                 SELECT 'CONTENEDOR' AS entidad, c.id AS entidad_id, '>= 0' AS esperado,
                        SUM(o.cantidad)::text AS encontrado, c.codigo_barras::text AS detalle
                 FROM inv_contenedores c JOIN inv_operaciones o ON o.contenedor_id = c.id AND o.activo
@@ -23,7 +23,7 @@ public class CuadreConfig {
 
     @Bean
     ReglaCuadre cuadreAgotadoConSaldo(NamedParameterJdbcTemplate jdbc) {
-        return new ReglaCuadreSql("AGOTADO_CON_SALDO", 1, "Ningun contenedor marcado AGOTADO conserva saldo", """
+        return new ReglaCuadreSql("AGOTADO_CON_SALDO", 1, "Ningún contenedor marcado AGOTADO conserva saldo", """
                 SELECT 'CONTENEDOR' AS entidad, c.id AS entidad_id, '0' AS esperado,
                        SUM(o.cantidad)::text AS encontrado, c.codigo_barras::text AS detalle
                 FROM inv_contenedores c
@@ -54,7 +54,7 @@ public class CuadreConfig {
                 "Lo que dice cada documento coincide con su movimiento del kardex", """
                 SELECT d.entidad, d.id AS entidad_id, d.cantidad::text AS esperado,
                        (CASE WHEN o.activo THEN d.factor * o.cantidad ELSE 0 END)::text AS encontrado,
-                       'operacion ' || o.id AS detalle
+                       'operación ' || o.id AS detalle
                 FROM (
                     SELECT 'RECEPCION_LINEA' AS entidad, l.id, l.cantidad, 1 AS factor, l.operacion_id
                     FROM inv_recepcion_lineas l JOIN inv_recepciones r ON r.id = l.recepcion_id
@@ -78,7 +78,7 @@ public class CuadreConfig {
     @Bean
     ReglaCuadre cuadreLoteContenedores(NamedParameterJdbcTemplate jdbc) {
         return new ReglaCuadreSql("LOTE_INCOHERENTE", 2,
-                "El contenedor y su lote coinciden en empresa, producto, numero y vencimiento", """
+                "El contenedor y su lote coinciden en empresa, producto, número y vencimiento", """
                 SELECT 'CONTENEDOR' AS entidad, c.id AS entidad_id,
                        COALESCE(l.numero_lote || ' ' || COALESCE(l.fecha_vencimiento::text, ''), 'lote registrado') AS esperado,
                        c.numero_lote || ' ' || COALESCE(c.fecha_vencimiento::text, '') AS encontrado,
@@ -115,9 +115,9 @@ public class CuadreConfig {
     @Bean
     ReglaCuadre cuadreUbicacionKardex(NamedParameterJdbcTemplate jdbc) {
         return new ReglaCuadreSql("UBICACION_DISTINTA_DEL_KARDEX", 3,
-                "El saldo de cada contenedor esta en la ubicacion donde figura", """
-                SELECT 'CONTENEDOR' AS entidad, c.id AS entidad_id, '0 fuera de la ubicacion ' || c.ubicacion_id AS esperado,
-                       SUM(o.cantidad)::text AS encontrado, 'en la ubicacion ' || o.ubicacion_id AS detalle
+                "El saldo de cada contenedor está en la ubicación donde figura", """
+                SELECT 'CONTENEDOR' AS entidad, c.id AS entidad_id, '0 fuera de la ubicación ' || c.ubicacion_id AS esperado,
+                       SUM(o.cantidad)::text AS encontrado, 'en la ubicación ' || o.ubicacion_id AS detalle
                 FROM inv_contenedores c JOIN inv_operaciones o ON o.contenedor_id = c.id AND o.activo
                 WHERE c.empresa_id = :empresaId AND (o.ubicacion_id <> c.ubicacion_id OR o.bodega_id <> c.bodega_id)
                 GROUP BY c.id, o.ubicacion_id, o.bodega_id HAVING SUM(o.cantidad) <> 0
@@ -127,9 +127,9 @@ public class CuadreConfig {
     @Bean
     ReglaCuadre cuadreUbicacionBodega(NamedParameterJdbcTemplate jdbc) {
         return new ReglaCuadreSql("UBICACION_DE_OTRA_BODEGA", 3,
-                "Contenedor, ubicacion y nodo pertenecen a la misma bodega", """
+                "Contenedor, ubicación y nodo pertenecen a la misma bodega", """
                 SELECT 'CONTENEDOR' AS entidad, c.id AS entidad_id, 'bodega ' || c.bodega_id AS esperado,
-                       'bodega ' || u.bodega_id AS encontrado, 'ubicacion ' || u.codigo AS detalle
+                       'bodega ' || u.bodega_id AS encontrado, 'ubicación ' || u.codigo AS detalle
                 FROM inv_contenedores c JOIN inv_ubicaciones u ON u.id = c.ubicacion_id
                 WHERE c.empresa_id = :empresaId AND u.bodega_id <> c.bodega_id
                 UNION ALL

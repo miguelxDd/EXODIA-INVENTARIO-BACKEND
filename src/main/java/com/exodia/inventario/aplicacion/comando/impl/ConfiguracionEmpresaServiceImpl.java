@@ -53,7 +53,7 @@ public class ConfiguracionEmpresaServiceImpl implements ConfiguracionEmpresaServ
         }
         if (config.getDiasAlertaCritica() > config.getDiasAlertaVencimiento()) {
             if (request.diasAlertaCritica() != null) {
-                throw new OperacionInvalidaException("Los dias criticos no pueden superar los dias de alerta");
+                throw new OperacionInvalidaException("Los días críticos no pueden superar los días de alerta");
             }
             config.setDiasAlertaCritica(config.getDiasAlertaVencimiento());
         }
@@ -87,7 +87,7 @@ public class ConfiguracionEmpresaServiceImpl implements ConfiguracionEmpresaServ
             }
             if (!POLITICAS_VALIDAS.contains(request.politicaSalida())) {
                 throw new OperacionInvalidaException(
-                        "Politica de salida invalida: " + request.politicaSalida()
+                        "Política de salida inválida: " + request.politicaSalida()
                                 + ". Valores validos: " + POLITICAS_VALIDAS);
             }
             config.setPoliticaSalida(request.politicaSalida());

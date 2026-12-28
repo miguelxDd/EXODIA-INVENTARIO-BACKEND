@@ -143,7 +143,7 @@ public class EstructuraController {
             @PathVariable Long id,
             @Valid @RequestBody CrearUbicacionEnNodoRequest request) {
         return ResponseEntity.status(HttpStatus.CREATED).body(ApiResponse.exitoso(
-                estructuraService.crearUbicacion(empresaId, id, request), "Ubicacion creada exitosamente"));
+                estructuraService.crearUbicacion(empresaId, id, request), "Ubicación creada exitosamente"));
     }
 
     @PostMapping("/bodegas/{bodegaId}/generaciones")

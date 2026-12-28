@@ -23,11 +23,11 @@ public class SelectorAlcance {
         if (codigo != null && !codigo.isBlank()) {
             var lectura = lecturas.resolver(empresaId, codigo);
             TipoAlcance leido = TipoAlcance.de(lectura.tipo()).orElseThrow(() -> new OperacionInvalidaException(
-                    "El codigo identifica " + lectura.tipo().name().toLowerCase() + ", no un alcance de existencias"));
+                    "El código identifica " + lectura.tipo().name().toLowerCase() + ", no un alcance de existencias"));
             return resolver(empresaId, leido, lectura.id());
         }
         if (tipo == null || id == null) {
-            throw new OperacionInvalidaException("Indica un codigo leido o el tipo y el id del alcance");
+            throw new OperacionInvalidaException("Indica un código leído o el tipo y el id del alcance");
         }
         return resolver(empresaId, tipo, id);
     }

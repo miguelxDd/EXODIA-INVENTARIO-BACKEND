@@ -33,6 +33,7 @@ public class DivisorContenedor {
                 .fechaVencimiento(origen.getFechaVencimiento())
                 .marcaId(origen.getMarcaId())
                 .origenId(origen.getOrigenId())
+                .paisOrigenCodigo(origen.getPaisOrigenCodigo())
                 .infoGarantia(origen.getInfoGarantia())
                 .estado(origen.getEstado())
                 .build();

@@ -13,17 +13,17 @@ public record CodigoBarras(String valor) {
     private static final Pattern PATRON_VALIDO = Pattern.compile("^[A-Za-z0-9\\-_]+$");
 
     public CodigoBarras {
-        Objects.requireNonNull(valor, "El codigo de barras no puede ser nulo");
+        Objects.requireNonNull(valor, "El código de barras no puede ser nulo");
         if (valor.isBlank()) {
-            throw new IllegalArgumentException("El codigo de barras no puede estar vacio");
+            throw new IllegalArgumentException("El código de barras no puede estar vacío");
         }
         if (valor.length() > MAX_LONGITUD) {
             throw new IllegalArgumentException(
-                    "El codigo de barras no puede exceder " + MAX_LONGITUD + " caracteres: " + valor.length());
+                    "El código de barras no puede exceder " + MAX_LONGITUD + " caracteres: " + valor.length());
         }
         if (!PATRON_VALIDO.matcher(valor).matches()) {
             throw new IllegalArgumentException(
-                    "El codigo de barras contiene caracteres invalidos: " + valor);
+                    "El código de barras contiene caracteres inválidos: " + valor);
         }
     }
 

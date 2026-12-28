@@ -41,7 +41,7 @@ public class MovimientoBloqueService {
         }
         List<Long> ids = seleccionar(empresaId, request);
         if (ids.isEmpty()) {
-            throw new OperacionInvalidaException("No hay contenedores que mover a esa ubicacion");
+            throw new OperacionInvalidaException("No hay contenedores que mover a esa ubicación");
         }
         if (ids.size() > MAXIMO) {
             throw new OperacionInvalidaException("El bloque supera " + MAXIMO + " contenedores; dividelo");
@@ -56,7 +56,7 @@ public class MovimientoBloqueService {
         Ubicacion destino = ubicaciones.findById(request.ubicacionDestinoId())
                 .filter(u -> u.getBodega().getEmpresa().getId().equals(empresaId))
                 .filter(u -> Boolean.TRUE.equals(u.getActivo()))
-                .orElseThrow(() -> new EntidadNoEncontradaException("Ubicacion", request.ubicacionDestinoId()));
+                .orElseThrow(() -> new EntidadNoEncontradaException("Ubicación", request.ubicacionDestinoId()));
         if (request.contenedorIds() != null) {
             return request.contenedorIds().stream().distinct().sorted().toList();
         }
@@ -68,7 +68,7 @@ public class MovimientoBloqueService {
         }
         recepciones.findById(request.recepcionId())
                 .filter(r -> r.getEmpresa().getId().equals(empresaId))
-                .orElseThrow(() -> new EntidadNoEncontradaException("Recepcion", request.recepcionId()));
+                .orElseThrow(() -> new EntidadNoEncontradaException("Recepción", request.recepcionId()));
         return seleccion.idsMoviblesDeRecepcion(empresaId, request.recepcionId(), bodegaId, destino.getId());
     }
 }

@@ -155,7 +155,7 @@ public class TransferenciaServiceImpl implements TransferenciaService {
 
         if (transferencia.getLineas().isEmpty()) {
             throw new OperacionInvalidaException(
-                    "No se puede confirmar una transferencia sin lineas");
+                    "No se puede confirmar una transferencia sin líneas");
         }
         validadorTraslado.exigirContenedores(transferencia);
         reservaTraslado.reservarSiProcede(transferencia, reservar);
@@ -178,7 +178,7 @@ public class TransferenciaServiceImpl implements TransferenciaService {
         EstadoContenedor estadoEnTransito = estadoContenedorRepository
                 .findByCodigo(EstadoContenedorCodigo.EN_TRANSITO.getCodigo())
                 .orElseThrow(() -> new OperacionInvalidaException(
-                        "Estado EN_TRANSITO no encontrado en catalogo"));
+                        "Estado EN_TRANSITO no encontrado en catálogo"));
 
         reservaTraslado.consumir(transferencia);
 
@@ -261,12 +261,12 @@ public class TransferenciaServiceImpl implements TransferenciaService {
         Ubicacion ubicacionDestino = ubicacionRepository.findById(request.ubicacionDestinoId())
                 .filter(u -> u.getBodega().getId().equals(bodegaDestinoId))
                 .orElseThrow(() -> new EntidadNoEncontradaException(
-                        "Ubicacion", request.ubicacionDestinoId()));
+                        "Ubicación", request.ubicacionDestinoId()));
 
         EstadoContenedor estadoDisponible = estadoContenedorRepository
                 .findByCodigo(EstadoContenedorCodigo.DISPONIBLE.getCodigo())
                 .orElseThrow(() -> new OperacionInvalidaException(
-                        "Estado DISPONIBLE no encontrado en catalogo"));
+                        "Estado DISPONIBLE no encontrado en catálogo"));
 
         List<Long> contenedorIdsRecibidos = new ArrayList<>();
 
@@ -334,7 +334,7 @@ public class TransferenciaServiceImpl implements TransferenciaService {
                     contenedorDestino,
                     TipoOperacionCodigo.ENTRADA_TRANSFERENCIA,
                     cantidadRecibida,
-                    "Recepcion transferencia " + transferencia.getNumeroTransferencia(),
+                    "Recepción transferencia " + transferencia.getNumeroTransferencia(),
                     TipoReferencia.TRANSFERENCIA,
                     transferencia.getId(),
                     tc.getId());
@@ -460,8 +460,8 @@ public class TransferenciaServiceImpl implements TransferenciaService {
 
         if ("MANUAL".equals(politica)) {
             throw new OperacionInvalidaException(
-                    "Politica MANUAL no es compatible con transferencia POR_PRODUCTO. "
-                            + "Use tipo POR_CONTENEDOR o cambie la politica de salida.");
+                    "Política MANUAL no es compatible con transferencia POR_PRODUCTO. "
+                            + "Use tipo POR_CONTENEDOR o cambie la política de salida.");
         }
 
         // Obtener contenedores disponibles segun politica

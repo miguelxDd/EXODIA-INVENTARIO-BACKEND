@@ -23,6 +23,7 @@ public interface RecepcionMapper {
     @Mapping(source = "contenedor.numeroSerie", target = "numeroSerie")
     @Mapping(source = "contenedor.marcaId", target = "marcaId")
     @Mapping(source = "contenedor.origenId", target = "origenId")
+    @Mapping(source = "contenedor.paisOrigenCodigo", target = "paisOrigenCodigo")
     @Mapping(source = "contenedor.infoGarantia", target = "infoGarantia")
     RecepcionLineaResponse toLineaResponse(RecepcionLinea linea);
 

@@ -500,6 +500,11 @@ Los tipos de zona y de ubicación son una lista fija del sistema. Cada empresa l
 - Las salidas por venta se comentan con el número de la venta que Ventas manda en `comentarios`; las anteriores conservan el texto con el id.
 - Auxiliar: `totalEntradasBase`, `totalSalidasBase` y `unidadBaseId` por movimiento, sin contar el cambio de unidad. Con `bodegaId`, `saldoFinalValorPromedio` usa el promedio vigente al cierre del período.
 
+## Datos para las pantallas
+
+- Toda bodega tiene ubicación de standby: `PATCH /api/v1/bodegas/{id}` con `limpiar` responde 400 sin cambiar nada; para cambiarla se envía otro `ubicacionStandbyId`.
+- La línea de recepción admite `paisOrigenCodigo` (CAT-020, dos letras mayúsculas). Solo se valida el formato, porque la lista es de Catálogo. `origenId` queda obsoleto y se sigue aceptando.
+
 ## Cambio de unidad base
 
 Catálogo orquesta el cambio e Inventario participa en `/api/v1/inventario/cambios-unidad` (administrador con `inventario`): `POST /simulacion`, `PUT /{cambioId}`, `POST /{cambioId}/aplicar`, `POST /{cambioId}/finalizar`, `DELETE /{cambioId}` y `GET /{cambioId}`.

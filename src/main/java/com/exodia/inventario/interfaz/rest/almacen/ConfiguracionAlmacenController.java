@@ -45,7 +45,7 @@ public class ConfiguracionAlmacenController {
     })
     public ApiResponse<ConfigAlmacenResponse> actualizar(@EmpresaActual Long empresaId,
                                                          @Valid @RequestBody ActualizarConfigAlmacenRequest request) {
-        return ApiResponse.exitoso(configuracion.actualizar(empresaId, request), "Configuracion actualizada");
+        return ApiResponse.exitoso(configuracion.actualizar(empresaId, request), "Configuración actualizada");
     }
 
     @GetMapping("/bodegas/{bodegaId}/ubicaciones-defecto")

@@ -29,7 +29,7 @@ public class FuenteEtiquetaBodega implements FuenteEtiqueta {
         var detalles = new ArrayList<String>();
         detalles.add("Bodega: " + bodega.getCodigo());
         if (bodega.getDireccion() != null && !bodega.getDireccion().isBlank()) {
-            detalles.add("Direccion: " + bodega.getDireccion());
+            detalles.add("Dirección: " + bodega.getDireccion());
         }
         return new ContenidoEtiqueta(tipo().name(), id, CodigosImpresos.bodega(bodega.getCodigo()), bodega.getCodigo(),
                 bodega.getNombre(), detalles, false, null);

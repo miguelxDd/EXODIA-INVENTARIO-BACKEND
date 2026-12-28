@@ -134,7 +134,7 @@ public class RecepcionServiceImpl implements RecepcionService {
         EstadoContenedor estadoDisponible = estadoContenedorRepository
                 .findByCodigo(EstadoContenedorCodigo.DISPONIBLE.getCodigo())
                 .orElseThrow(() -> new OperacionInvalidaException(
-                        "Estado DISPONIBLE no encontrado en catalogo"));
+                        "Estado DISPONIBLE no encontrado en catálogo"));
 
         Map<Long, TerceroAdapter.Tercero> fichas = new HashMap<>();
         var porDescribir = new java.util.HashSet<>(proveedores);
@@ -201,7 +201,7 @@ public class RecepcionServiceImpl implements RecepcionService {
         Recepcion recepcion = recepcionRepository.findById(recepcionId)
                 .filter(r -> r.getEmpresa().getId().equals(empresaId))
                 .filter(r -> Boolean.TRUE.equals(r.getActivo()))
-                .orElseThrow(() -> new EntidadNoEncontradaException("Recepcion", recepcionId));
+                .orElseThrow(() -> new EntidadNoEncontradaException("Recepción", recepcionId));
         return recepcionMapper.toResponse(recepcion);
     }
 
@@ -266,7 +266,7 @@ public class RecepcionServiceImpl implements RecepcionService {
         if (conCodigo && !codigoNuevo) {
             if (Boolean.FALSE.equals(configuracionEmpresa.obtenerEntidadOCrear(empresa.getId()).getReusarCodigo())) {
                 throw new OperacionInvalidaException(
-                        "La empresa no permite reutilizar codigos de barras: deje la linea sin codigo");
+                        "La empresa no permite reutilizar códigos de barras: deje la línea sin código");
             }
             // Reutilizar contenedor existente
             contenedor = contenedorRepository
@@ -336,6 +336,7 @@ public class RecepcionServiceImpl implements RecepcionService {
                     .numeroSerie(lineaReq.numeroSerie())
                     .marcaId(lineaReq.marcaId())
                     .origenId(lineaReq.origenId())
+                    .paisOrigenCodigo(lineaReq.paisOrigenCodigo())
                     .infoGarantia(lineaReq.infoGarantia())
                     .estado(estadoDisponible)
                     .build();
@@ -356,7 +357,7 @@ public class RecepcionServiceImpl implements RecepcionService {
                 contenedor,
                 tipoOperacion,
                 lineaReq.cantidad(),
-                "Recepcion " + recepcion.getNumeroRecepcion(),
+                "Recepción " + recepcion.getNumeroRecepcion(),
                 TipoReferencia.RECEPCION,
                 recepcion.getId(),
                 null,
@@ -370,7 +371,7 @@ public class RecepcionServiceImpl implements RecepcionService {
                     empresa.getId(),
                     contenedor.getId(),
                     cantidadMerma,
-                    "Recepcion " + recepcion.getNumeroRecepcion());
+                    "Recepción " + recepcion.getNumeroRecepcion());
         }
 
         // Crear linea de recepcion
@@ -402,7 +403,7 @@ public class RecepcionServiceImpl implements RecepcionService {
         }
         return ubicacionRepository.findById(ubicacionId)
                 .filter(u -> u.getBodega().getId().equals(bodega.getId()))
-                .orElseThrow(() -> new EntidadNoEncontradaException("Ubicacion", ubicacionId));
+                .orElseThrow(() -> new EntidadNoEncontradaException("Ubicación", ubicacionId));
     }
 
     private String nombreProducto(Long empresaId, Long productoId) {
@@ -413,10 +414,10 @@ public class RecepcionServiceImpl implements RecepcionService {
     private String validarCodigoPropio(Long empresaId, String codigo) {
         String prefijo = configuracionEmpresa.obtenerEntidadOCrear(empresaId).getBarcodePrefijo();
         if (!codigo.matches("[\\x21-\\x7E]{1,100}")) {
-            throw new OperacionInvalidaException("El codigo de barras solo admite caracteres imprimibles sin espacios");
+            throw new OperacionInvalidaException("El código de barras solo admite caracteres imprimibles sin espacios");
         }
         if (codigo.startsWith(prefijo) && !codigosReservados.sinUsar(empresaId, codigo)) {
-            throw new OperacionInvalidaException("El prefijo " + prefijo + " queda reservado a los codigos generados");
+            throw new OperacionInvalidaException("El prefijo " + prefijo + " queda reservado a los códigos generados");
         }
         codigos.exigirLibreParaContenedor(empresaId, codigo);
         return codigo;

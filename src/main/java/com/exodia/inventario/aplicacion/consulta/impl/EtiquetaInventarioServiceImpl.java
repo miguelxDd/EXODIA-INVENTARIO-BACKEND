@@ -125,7 +125,7 @@ public class EtiquetaInventarioServiceImpl implements EtiquetaInventarioService 
         if (request.recepcionId() != null) {
             recepcionRepository.findById(request.recepcionId())
                     .filter(r -> r.getEmpresa().getId().equals(empresaId))
-                    .orElseThrow(() -> new EntidadNoEncontradaException("Recepcion", request.recepcionId()))
+                    .orElseThrow(() -> new EntidadNoEncontradaException("Recepción", request.recepcionId()))
                     .getLineas().forEach(l -> contenedorIds.add(l.getContenedor().getId()));
         }
         if (nodoIds.size() + ubicacionIds.size() + contenedorIds.size() > MAX_ETIQUETAS_LOTE) {
@@ -140,7 +140,7 @@ public class EtiquetaInventarioServiceImpl implements EtiquetaInventarioService 
         ubicaciones = new ArrayList<>(new LinkedHashSet<>(ubicaciones));
         int total = nodos.size() + ubicaciones.size() + contenedorIds.size();
         if (total == 0) {
-            throw new OperacionInvalidaException("Indica nodos, ubicaciones, contenedores, una recepcion o un nodo raiz");
+            throw new OperacionInvalidaException("Indica nodos, ubicaciones, contenedores, una recepción o un nodo raíz");
         }
         if (total > MAX_ETIQUETAS_LOTE) {
             throw topeSuperado();
@@ -287,7 +287,7 @@ public class EtiquetaInventarioServiceImpl implements EtiquetaInventarioService 
         }
         detalles.add("Bodega: " + contenedor.getBodega().getCodigo());
         if (contenedor.getUbicacion() != null) {
-            detalles.add("Ubicacion: " + contenedor.getUbicacion().getCodigo());
+            detalles.add("Ubicación: " + contenedor.getUbicacion().getCodigo());
         }
         detalles.add("Unidad: " + contenedor.getUnidad().getNombre());
         detalles.add("Stock: " + formatearDecimal(stock));
@@ -310,7 +310,7 @@ public class EtiquetaInventarioServiceImpl implements EtiquetaInventarioService 
         return ubicacionRepository.findById(ubicacionId)
                 .filter(u -> u.getBodega().getEmpresa().getId().equals(empresaId))
                 .filter(u -> Boolean.TRUE.equals(u.getActivo()))
-                .orElseThrow(() -> new EntidadNoEncontradaException("Ubicacion", ubicacionId));
+                .orElseThrow(() -> new EntidadNoEncontradaException("Ubicación", ubicacionId));
     }
 
     private ContenidoEtiqueta contenidoUbicacion(Ubicacion ubicacion) {

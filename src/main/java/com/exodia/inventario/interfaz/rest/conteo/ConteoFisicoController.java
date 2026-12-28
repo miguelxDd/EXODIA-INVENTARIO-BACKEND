@@ -59,7 +59,7 @@ public class ConteoFisicoController {
         ConteoFisicoResponse response = comandos.ejecutarSiHayClave(empresaId, "CONTEO", clave, request,
                 ConteoFisicoResponse.class, () -> conteoFisicoService.crear(empresaId, request));
         return ResponseEntity.status(HttpStatus.CREATED)
-                .body(ApiResponse.exitoso(response, "Conteo fisico creado exitosamente"));
+                .body(ApiResponse.exitoso(response, "Conteo físico creado exitosamente"));
     }
 
     @PostMapping("/por-alcance")
@@ -78,7 +78,7 @@ public class ConteoFisicoController {
         ConteoFisicoResponse response = comandos.ejecutarSiHayClave(empresaId, "CONTEO_ALCANCE", clave, request,
                 ConteoFisicoResponse.class, () -> conteoFisicoService.crearPorAlcance(empresaId, request));
         return ResponseEntity.status(HttpStatus.CREATED)
-                .body(ApiResponse.exitoso(response, "Conteo fisico creado exitosamente"));
+                .body(ApiResponse.exitoso(response, "Conteo físico creado exitosamente"));
     }
 
     @PostMapping("/{id}/lineas")
@@ -93,7 +93,7 @@ public class ConteoFisicoController {
             @PathVariable Long id,
             @Valid @RequestBody RegistrarConteoLineaRequest request) {
         ConteoFisicoResponse response = conteoFisicoService.registrarLinea(empresaId, id, request);
-        return ResponseEntity.ok(ApiResponse.exitoso(response, "Linea de conteo registrada"));
+        return ResponseEntity.ok(ApiResponse.exitoso(response, "Línea de conteo registrada"));
     }
 
     @PatchMapping("/{id}/aplicar")
@@ -106,7 +106,7 @@ public class ConteoFisicoController {
             @EmpresaActual Long empresaId,
             @PathVariable Long id) {
         ConteoFisicoResponse response = conteoFisicoService.aplicar(empresaId, id);
-        return ResponseEntity.ok(ApiResponse.exitoso(response, "Conteo fisico aplicado exitosamente"));
+        return ResponseEntity.ok(ApiResponse.exitoso(response, "Conteo físico aplicado exitosamente"));
     }
 
     @GetMapping("/{id}")
@@ -147,6 +147,6 @@ public class ConteoFisicoController {
             @EmpresaActual Long empresaId,
             @PathVariable Long id) {
         ConteoFisicoResponse response = conteoFisicoService.cancelar(empresaId, id);
-        return ResponseEntity.ok(ApiResponse.exitoso(response, "Conteo fisico cancelado"));
+        return ResponseEntity.ok(ApiResponse.exitoso(response, "Conteo físico cancelado"));
     }
 }

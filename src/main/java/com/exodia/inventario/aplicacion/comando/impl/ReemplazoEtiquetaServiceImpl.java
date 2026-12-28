@@ -47,10 +47,10 @@ public class ReemplazoEtiquetaServiceImpl implements ReemplazoEtiquetaService {
         String nuevo = request.codigoNuevo() == null || request.codigoNuevo().isBlank()
                 ? siguiente(empresaId, etiquetado.impreso()) : request.codigoNuevo().strip();
         if (nuevo.equals(etiquetado.impreso())) {
-            throw new OperacionInvalidaException("El codigo nuevo es el que ya esta impreso");
+            throw new OperacionInvalidaException("El código nuevo es el que ya está impreso");
         }
         if (!libre(empresaId, nuevo)) {
-            throw new EstructuraConflictoException("El codigo " + nuevo + " ya esta en uso o fue reemplazado");
+            throw new EstructuraConflictoException("El código " + nuevo + " ya está en uso o fue reemplazado");
         }
         etiquetado.imprimir().accept(nuevo);
         return mapper.toResponse(historial.registrar(empresaId, tipo, id, etiquetado.impreso(), nuevo,
@@ -75,7 +75,7 @@ public class ReemplazoEtiquetaServiceImpl implements ReemplazoEtiquetaService {
         Ubicacion ubicacion = ubicaciones.findById(id)
                 .filter(u -> u.getBodega().getEmpresa().getId().equals(empresaId))
                 .filter(u -> Boolean.TRUE.equals(u.getActivo()))
-                .orElseThrow(() -> new EntidadNoEncontradaException("Ubicacion", id));
+                .orElseThrow(() -> new EntidadNoEncontradaException("Ubicación", id));
         String impreso = ubicacion.getCodigoBarras() == null || ubicacion.getCodigoBarras().isBlank()
                 ? ubicacion.getCodigo() : ubicacion.getCodigoBarras();
         return new Etiquetado(impreso, ubicacion::setCodigoBarras);
@@ -92,7 +92,7 @@ public class ReemplazoEtiquetaServiceImpl implements ReemplazoEtiquetaService {
                 return candidato;
             }
         }
-        throw new OperacionInvalidaException("No se pudo generar un codigo nuevo: indicalo");
+        throw new OperacionInvalidaException("No se pudo generar un código nuevo: indícalo");
     }
 
     private boolean libre(Long empresaId, String codigo) {

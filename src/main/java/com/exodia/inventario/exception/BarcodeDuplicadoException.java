@@ -6,7 +6,7 @@ public class BarcodeDuplicadoException extends InventarioException {
         super(
             "INV-002",
             409,
-            String.format("El codigo de barras '%s' ya existe en el sistema", codigoBarras)
+            String.format("El código de barras '%s' ya existe en el sistema", codigoBarras)
         );
     }
 }

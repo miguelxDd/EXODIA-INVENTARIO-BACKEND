@@ -55,7 +55,7 @@ public class ConfiguracionProductoServiceImpl implements ConfiguracionProductoSe
         configuracionProductoRepository.findByEmpresaIdAndProductoId(empresaId, request.productoId())
                 .ifPresent(existing -> {
                     throw new OperacionInvalidaException(
-                            "Ya existe configuracion para producto " + request.productoId());
+                            "Ya existe configuración para producto " + request.productoId());
                 });
 
         Unidad unidadBase = null;

@@ -11,7 +11,7 @@ public class PoliticaLoteVendiblePorDefecto implements PoliticaLoteVendible {
     @Override
     public Optional<String> impedimento(Contenedor contenedor, LocalDate hoy, boolean venderVencidos) {
         if (contenedor.getLote() != null && contenedor.getLote().getEstado() != EstadoLote.ACTIVO) {
-            return Optional.of("el lote esta en estado " + contenedor.getLote().getEstado());
+            return Optional.of("el lote está en estado " + contenedor.getLote().getEstado());
         }
         if (!venderVencidos && contenedor.getFechaVencimiento() != null && contenedor.getFechaVencimiento().isBefore(hoy)) {
             return Optional.of("vencio el " + contenedor.getFechaVencimiento());

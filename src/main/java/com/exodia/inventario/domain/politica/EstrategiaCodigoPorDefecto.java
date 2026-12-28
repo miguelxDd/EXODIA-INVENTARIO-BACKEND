@@ -22,7 +22,7 @@ public class EstrategiaCodigoPorDefecto implements EstrategiaCodigoEstructura {
     public String segmento(TipoNodo tipo, String valor) {
         String limpio = normalizar(valor);
         if (limpio.isEmpty()) {
-            throw new IllegalArgumentException("El segmento solo admite letras y numeros");
+            throw new IllegalArgumentException("El segmento solo admite letras y números");
         }
         String prefijo = prefijo(tipo);
         String segmento = limpio.length() > prefijo.length() && limpio.startsWith(prefijo) ? limpio : prefijo + limpio;

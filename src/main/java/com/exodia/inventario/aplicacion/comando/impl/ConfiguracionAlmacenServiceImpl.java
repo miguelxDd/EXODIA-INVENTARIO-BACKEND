@@ -114,7 +114,7 @@ public class ConfiguracionAlmacenServiceImpl implements ConfiguracionAlmacenServ
         Ubicacion ubicacion = ubicaciones.findById(ubicacionId)
                 .filter(u -> u.getBodega().getId().equals(defectos.getBodega().getId()))
                 .filter(u -> Boolean.TRUE.equals(u.getActivo()))
-                .orElseThrow(() -> new EntidadNoEncontradaException("Ubicacion", ubicacionId));
+                .orElseThrow(() -> new EntidadNoEncontradaException("Ubicación", ubicacionId));
         if (!UbicacionesDeBodega.admite(proposito, ubicacion)) {
             throw new OperacionInvalidaException("La ubicación " + ubicacion.getCodigo() + " no sirve para "
                     + proposito.name().toLowerCase() + ": márcala con la zona " + zonas.de(proposito.zona()).nombre());

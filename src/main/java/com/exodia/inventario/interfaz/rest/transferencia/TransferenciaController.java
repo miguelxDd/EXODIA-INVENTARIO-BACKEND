@@ -124,7 +124,7 @@ public class TransferenciaController {
             @PathVariable Long id,
             @Valid @RequestBody ReemplazarLineasTransferenciaRequest request) {
         TransferenciaResponse response = transferenciaService.reemplazarLineas(empresaId, id, request.lineas());
-        return ResponseEntity.ok(ApiResponse.exitoso(response, "Lineas actualizadas"));
+        return ResponseEntity.ok(ApiResponse.exitoso(response, "Líneas actualizadas"));
     }
 
     @PatchMapping("/{id}/cierre-forzado")

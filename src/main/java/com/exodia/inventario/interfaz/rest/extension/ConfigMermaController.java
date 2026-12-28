@@ -46,7 +46,7 @@ public class ConfigMermaController {
             @Valid @RequestBody CrearConfigMermaRequest request) {
         ConfigMermaResponse response = configMermaService.crear(empresaId, request);
         return ResponseEntity.status(HttpStatus.CREATED)
-                .body(ApiResponse.exitoso(response, "Configuracion de merma creada"));
+                .body(ApiResponse.exitoso(response, "Configuración de merma creada"));
     }
 
     @GetMapping("/{id}")
@@ -85,7 +85,7 @@ public class ConfigMermaController {
             @PathVariable Long id,
             @Valid @RequestBody ActualizarConfigMermaRequest request) {
         ConfigMermaResponse response = configMermaService.actualizar(empresaId, id, request);
-        return ResponseEntity.ok(ApiResponse.exitoso(response, "Configuracion actualizada"));
+        return ResponseEntity.ok(ApiResponse.exitoso(response, "Configuración actualizada"));
     }
 
     @DeleteMapping("/{id}/desactivar")

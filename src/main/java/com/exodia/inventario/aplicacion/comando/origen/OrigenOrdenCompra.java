@@ -32,7 +32,7 @@ public class OrigenOrdenCompra implements OrigenRecepcion {
     @Override
     public Preparacion preparar(Long empresaId, CrearRecepcionRequest request) {
         if (request.referenciaOrigenId() == null) {
-            throw new OperacionInvalidaException("Recepcion tipo ORDEN_COMPRA requiere referenciaOrigenId");
+            throw new OperacionInvalidaException("Recepción tipo ORDEN_COMPRA requiere referenciaOrigenId");
         }
         var orden = compras.consultarOrden(empresaId, request.referenciaOrigenId());
         if (!orden.admiteRecepciones()) {

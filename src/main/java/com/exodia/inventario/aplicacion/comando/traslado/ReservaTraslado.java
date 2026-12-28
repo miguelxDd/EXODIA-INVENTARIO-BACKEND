@@ -87,7 +87,7 @@ public class ReservaTraslado {
     private void reservarProductos(Transferencia transferencia, String politica) {
         if ("MANUAL".equals(politica)) {
             throw new OperacionInvalidaException(
-                    "Con politica de salida MANUAL solo se reserva un traslado POR_CONTENEDOR");
+                    "Con política de salida MANUAL solo se reserva un traslado POR_CONTENEDOR");
         }
         var ids = new TreeSet<Long>();
         transferencia.getLineas().forEach(linea ->

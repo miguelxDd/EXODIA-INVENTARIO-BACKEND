@@ -48,7 +48,7 @@ public class ConversionUnidadController {
             @Valid @RequestBody CrearConversionUnidadRequest request) {
         ConversionUnidadResponse response = conversionUnidadService.crear(empresaId, request);
         return ResponseEntity.status(HttpStatus.CREATED)
-                .body(ApiResponse.exitoso(response, "Conversion de unidad creada exitosamente"));
+                .body(ApiResponse.exitoso(response, "Conversión de unidad creada exitosamente"));
     }
 
     @GetMapping("/calculo")
@@ -109,7 +109,7 @@ public class ConversionUnidadController {
             @PathVariable Long id,
             @Valid @RequestBody ActualizarConversionUnidadRequest request) {
         ConversionUnidadResponse response = conversionUnidadService.actualizar(empresaId, id, request);
-        return ResponseEntity.ok(ApiResponse.exitoso(response, "Conversion actualizada exitosamente"));
+        return ResponseEntity.ok(ApiResponse.exitoso(response, "Conversión actualizada exitosamente"));
     }
 
     @DeleteMapping("/{id}/desactivar")

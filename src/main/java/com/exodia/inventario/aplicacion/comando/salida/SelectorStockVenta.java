@@ -127,7 +127,7 @@ public class SelectorStockVenta {
             if (!lote.getProductoId().equals(linea.productoId())
                     || linea.numeroLote() != null && !linea.numeroLote().equals(lote.getNumeroLote())) {
                 throw new OperacionInvalidaException("El lote " + lote.getNumeroLote() + " no corresponde al "
-                        + rotulos.producto(empresaId, linea.productoId()) + " o al numero de lote pedido");
+                        + rotulos.producto(empresaId, linea.productoId()) + " o al número de lote pedido");
             }
             encontrados = List.of(lote);
         } else {
@@ -241,7 +241,7 @@ public class SelectorStockVenta {
         private PoliticaOrdenSalida orden() {
             String codigo = MANUAL.equals(politica) ? "FEFO" : politica;
             return ordenes.stream().filter(o -> o.codigo().equals(codigo)).findFirst()
-                    .orElseThrow(() -> new OperacionInvalidaException("Politica de salida no admitida: " + codigo));
+                    .orElseThrow(() -> new OperacionInvalidaException("Política de salida no admitida: " + codigo));
         }
 
         public void consumir(Long contenedorId, BigDecimal cantidad) {

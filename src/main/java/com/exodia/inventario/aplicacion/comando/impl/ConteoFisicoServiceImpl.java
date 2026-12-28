@@ -115,7 +115,7 @@ public class ConteoFisicoServiceImpl implements ConteoFisicoService {
         }
         if (contenidos.size() > MAX_CONTENEDORES) {
             throw new OperacionInvalidaException("El alcance supera " + MAX_CONTENEDORES
-                    + " contenedores; cuenta un nivel mas abajo");
+                    + " contenedores; cuenta un nivel más abajo");
         }
         long bodegaId = contenidos.getFirst().bodegaId();
         bloqueoProducto.exigirLibre(empresaId, contenidos.stream().map(ContenedorExistencia::productoId).toList());
@@ -159,7 +159,7 @@ public class ConteoFisicoServiceImpl implements ConteoFisicoService {
 
         if (!"EN_PROGRESO".equals(conteo.getEstado())) {
             throw new OperacionInvalidaException(
-                    "Solo se pueden registrar lineas en conteos EN_PROGRESO, actual: " + conteo.getEstado());
+                    "Solo se pueden registrar líneas en conteos EN_PROGRESO, actual: " + conteo.getEstado());
         }
 
         Long bodegaIdConteo = conteo.getBodega().getId();
@@ -217,7 +217,7 @@ public class ConteoFisicoServiceImpl implements ConteoFisicoService {
         }
 
         if (conteo.getLineas().isEmpty()) {
-            throw new OperacionInvalidaException("El conteo no tiene lineas registradas");
+            throw new OperacionInvalidaException("El conteo no tiene líneas registradas");
         }
 
         if (conteo.getLineas().stream().anyMatch(l -> l.getCantidadContada() == null)) {
@@ -236,14 +236,14 @@ public class ConteoFisicoServiceImpl implements ConteoFisicoService {
         TipoAjuste tipoAjusteDiferenciaConteo = tipoAjusteRepository
                 .findByCodigo("DIFERENCIA_CONTEO")
                 .orElseThrow(() -> new OperacionInvalidaException(
-                        "TipoAjuste DIFERENCIA_CONTEO no encontrado en catalogo"));
+                        "TipoAjuste DIFERENCIA_CONTEO no encontrado en catálogo"));
 
         Ajuste ajuste = Ajuste.builder()
                 .empresa(conteo.getEmpresa())
                 .numeroAjuste(numeroAjuste)
                 .bodega(conteo.getBodega())
                 .tipoAjuste(tipoAjusteDiferenciaConteo)
-                .motivo("Ajuste por conteo fisico " + conteo.getNumeroConteo())
+                .motivo("Ajuste por conteo físico " + conteo.getNumeroConteo())
                 .tipoReferencia(TipoReferencia.CONTEO_FISICO)
                 .build();
 
@@ -290,7 +290,7 @@ public class ConteoFisicoServiceImpl implements ConteoFisicoService {
                     contenedor,
                     tipoCodigo,
                     cantidadAjuste.abs(),
-                    "Conteo fisico " + conteo.getNumeroConteo(),
+                    "Conteo físico " + conteo.getNumeroConteo(),
                     TipoReferencia.CONTEO_FISICO,
                     conteo.getId(),
                     linea.getId());

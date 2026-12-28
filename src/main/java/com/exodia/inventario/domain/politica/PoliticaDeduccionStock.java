@@ -38,7 +38,7 @@ public class PoliticaDeduccionStock {
 
         if (estadoContenedor == null || !ESTADOS_OPERABLES.contains(estadoContenedor)) {
             return ResultadoValidacion.fallo(
-                    "El contenedor no esta en estado operable: " + estadoContenedor);
+                    "El contenedor no está en estado operable: " + estadoContenedor);
         }
 
         if (stockDisponible == null || stockDisponible.compareTo(cantidadSolicitada) < 0) {

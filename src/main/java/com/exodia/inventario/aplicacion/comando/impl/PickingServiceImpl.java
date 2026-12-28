@@ -327,7 +327,7 @@ public class PickingServiceImpl implements PickingService {
      */
     private void procesarLineaManual(OrdenPicking orden, PickingLinea linea, ReservasDeReferencia.Libro libro) {
         if (linea.getContenedorId() == null) {
-            throw new OperacionInvalidaException("Politica MANUAL requiere contenedorId en la linea del "
+            throw new OperacionInvalidaException("Política MANUAL requiere contenedorId en la línea del "
                     + rotulos.producto(orden.getEmpresa().getId(), linea.getProductoId()));
         }
 

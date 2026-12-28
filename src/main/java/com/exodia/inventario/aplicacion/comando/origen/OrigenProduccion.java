@@ -20,7 +20,7 @@ public class OrigenProduccion implements OrigenRecepcion {
     @Override
     public Preparacion preparar(Long empresaId, CrearRecepcionRequest request) {
         if (request.referenciaOrigenId() == null) {
-            throw new OperacionInvalidaException("Recepcion tipo PRODUCCION requiere referenciaOrigenId");
+            throw new OperacionInvalidaException("Recepción tipo PRODUCCION requiere referenciaOrigenId");
         }
         produccion.validarIngresoProduccion(empresaId, request.referenciaOrigenId(),
                 request.lineas().stream()

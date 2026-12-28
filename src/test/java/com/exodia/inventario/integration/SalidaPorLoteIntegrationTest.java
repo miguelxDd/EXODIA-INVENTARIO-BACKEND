@@ -118,7 +118,7 @@ class SalidaPorLoteIntegrationTest extends EscenarioLotesIntegrationTest {
         JsonNode error = cuerpoDe(post("/api/v1/ventas-ajustes"),
                 venta(siguienteVenta(), linea(producto, 1, 1, "")), 400);
         assertEquals("INV-016", error.path("codigoError").asText());
-        assertEquals("La politica de salida es MANUAL: indica el contenedor o el lote del producto " + producto,
+        assertEquals("La política de salida es MANUAL: indica el contenedor o el lote del producto " + producto,
                 error.path("mensaje").asText());
 
         assertEquals("N" + producto, despachar(siguienteVenta(),

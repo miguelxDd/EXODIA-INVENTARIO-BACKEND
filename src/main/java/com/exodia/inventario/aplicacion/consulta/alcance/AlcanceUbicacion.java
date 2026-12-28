@@ -25,7 +25,7 @@ public class AlcanceUbicacion implements AlcanceExistencias {
     public Alcance resolver(Long empresaId, Long id) {
         Ubicacion u = ubicaciones.findById(id)
                 .filter(x -> x.getBodega().getEmpresa().getId().equals(empresaId) && Boolean.TRUE.equals(x.getActivo()))
-                .orElseThrow(() -> new EntidadNoEncontradaException("Ubicacion", id));
+                .orElseThrow(() -> new EntidadNoEncontradaException("Ubicación", id));
         return new Alcance(tipo(), id, u.getCodigo(), u.getCodigoBarras(), u.getNombre(), u.getBodega().getId(), null,
                 RutaAlcance.hasta(u),
                 new FiltroExistencias(id, "c.ubicacion_id = :alcanceId", "o.ubicacion_id = :alcanceId", null),

@@ -26,6 +26,6 @@ public class ResolutorRecepcion implements ResolutorLectura {
         return repositorio.findByEmpresaIdAndNumeroRecepcion(empresaId, codigo)
                 .filter(e -> Boolean.TRUE.equals(e.getActivo()))
                 .map(e -> new LecturaResponse(TipoLectura.RECEPCION, e.getId(), e.getNumeroRecepcion(),
-                        "Recepcion " + e.getNumeroRecepcion(), e.getBodega().getId(), null));
+                        "Recepción " + e.getNumeroRecepcion(), e.getBodega().getId(), null));
     }
 }

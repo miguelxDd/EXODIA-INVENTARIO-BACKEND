@@ -33,7 +33,7 @@ public class ActualizadorEstadoContenedor {
         if (nuevo != null) {
             String codigo = nuevo.getCodigo();
             contenedor.setEstado(estadoContenedorRepository.findByCodigo(codigo)
-                    .orElseThrow(() -> new OperacionInvalidaException("Estado no encontrado en catalogo: " + codigo)));
+                    .orElseThrow(() -> new OperacionInvalidaException("Estado no encontrado en catálogo: " + codigo)));
             contenedorRepository.save(contenedor);
         }
     }

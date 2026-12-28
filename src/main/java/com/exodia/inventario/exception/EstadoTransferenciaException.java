@@ -7,7 +7,7 @@ public class EstadoTransferenciaException extends InventarioException {
             "INV-005",
             400,
             String.format(
-                "Transicion de estado invalida: no se puede pasar de '%s' a '%s'",
+                "Transición de estado inválida: no se puede pasar de '%s' a '%s'",
                 estadoActual, estadoSolicitado
             )
         );

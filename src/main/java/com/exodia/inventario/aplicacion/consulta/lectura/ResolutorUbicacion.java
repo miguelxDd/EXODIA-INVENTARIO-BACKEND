@@ -23,7 +23,7 @@ public class ResolutorUbicacion implements ResolutorLectura {
         return primeraActiva(ubicacionRepository.findByBodegaEmpresaIdAndCodigoBarrasOrderById(empresaId, codigo))
                 .or(() -> primeraActiva(ubicacionRepository.findByBodegaEmpresaIdAndCodigoOrderById(empresaId, codigo)))
                 .map(u -> new LecturaResponse(TipoLectura.UBICACION, u.getId(), u.getCodigo(),
-                        "Ubicacion " + u.getNombre(), u.getBodega().getId(), null));
+                        "Ubicación " + u.getNombre(), u.getBodega().getId(), null));
     }
 
     private Optional<Ubicacion> primeraActiva(List<Ubicacion> ubicaciones) {

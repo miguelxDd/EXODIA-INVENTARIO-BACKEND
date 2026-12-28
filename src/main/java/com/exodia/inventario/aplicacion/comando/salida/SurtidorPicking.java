@@ -71,21 +71,21 @@ public class SurtidorPicking {
         }
         String nombre = "El contenedor " + contenedor.getCodigoBarras();
         if (!contenedor.getBodega().getId().equals(orden.getBodega().getId())) {
-            throw new OperacionInvalidaException(nombre + " esta en la bodega " + contenedor.getBodega().getCodigo()
+            throw new OperacionInvalidaException(nombre + " está en la bodega " + contenedor.getBodega().getCodigo()
                     + ", no en la bodega de la orden");
         }
         if (!contenedor.getProductoId().equals(linea.getProductoId())) {
             Long empresaId = orden.getEmpresa().getId();
             throw new OperacionInvalidaException(nombre + " es del "
                     + rotulos.producto(empresaId, contenedor.getProductoId()) + ": no coincide con "
-                    + rotulos.producto(empresaId, linea.getProductoId()) + " de la linea");
+                    + rotulos.producto(empresaId, linea.getProductoId()) + " de la línea");
         }
         if (!contenedor.getUnidad().getId().equals(linea.getUnidad().getId())) {
-            throw new OperacionInvalidaException(nombre + " esta en " + contenedor.getUnidad().getNombre()
-                    + " y la linea pide " + linea.getUnidad().getNombre());
+            throw new OperacionInvalidaException(nombre + " está en " + contenedor.getUnidad().getNombre()
+                    + " y la línea pide " + linea.getUnidad().getNombre());
         }
         if (!ESTADOS_SURTIBLES.contains(contenedor.getEstado().getCodigo())) {
-            throw new OperacionInvalidaException(nombre + " esta en estado " + contenedor.getEstado().getCodigo()
+            throw new OperacionInvalidaException(nombre + " está en estado " + contenedor.getEstado().getCodigo()
                     + " y no permite picking");
         }
     }

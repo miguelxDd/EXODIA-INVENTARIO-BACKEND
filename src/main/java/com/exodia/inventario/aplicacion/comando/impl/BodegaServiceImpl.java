@@ -1,5 +1,6 @@
 package com.exodia.inventario.aplicacion.comando.impl;
 
+import com.exodia.inventario.exception.OperacionInvalidaException;
 import com.exodia.inventario.aplicacion.comando.BodegaService;
 import com.exodia.inventario.aplicacion.comando.InicializadorBodega;
 import com.exodia.inventario.aplicacion.comando.VerificadorCodigoLibre;
@@ -101,6 +102,7 @@ public class BodegaServiceImpl implements BodegaService {
     public BodegaResponse actualizar(Long empresaId, Long bodegaId, ActualizarBodegaRequest request) {
         Bodega bodega = request.sucursalId() == null ? buscarBodega(empresaId, bodegaId)
                 : propia(bodegaRepository.findByIdForUpdate(bodegaId), empresaId, bodegaId);
+        rechazarVaciado(request.limpiar());
         asignacion.cambiar(bodega, request.sucursalId());
 
         if (request.nombre() != null) bodega.setNombre(request.nombre());
@@ -128,7 +130,7 @@ public class BodegaServiceImpl implements BodegaService {
             bodega.setUbicacionStandby(ubicacionRepository.findById(request.ubicacionStandbyId())
                     .filter(u -> u.getBodega().getId().equals(bodegaId))
                     .filter(u -> Boolean.TRUE.equals(u.getActivo()))
-                    .orElseThrow(() -> new EntidadNoEncontradaException("Ubicacion", request.ubicacionStandbyId())));
+                    .orElseThrow(() -> new EntidadNoEncontradaException("Ubicación", request.ubicacionStandbyId())));
         }
 
         bodega = bodegaRepository.save(bodega);
@@ -144,6 +146,13 @@ public class BodegaServiceImpl implements BodegaService {
         bodega.setActivo(false);
         bodegaRepository.save(bodega);
         log.info("Bodega {} desactivada", bodegaId);
+    }
+
+    private static void rechazarVaciado(java.util.Set<String> campos) {
+        if (campos == null || campos.isEmpty()) return;
+        throw new OperacionInvalidaException(campos.contains("ubicacionStandbyId")
+                ? "Toda bodega necesita una ubicación de standby: no se puede dejar vacía, elija otra"
+                : "La bodega no tiene campos que se puedan vaciar: " + String.join(", ", new java.util.TreeSet<>(campos)));
     }
 
     private Bodega buscarBodega(Long empresaId, Long bodegaId) {

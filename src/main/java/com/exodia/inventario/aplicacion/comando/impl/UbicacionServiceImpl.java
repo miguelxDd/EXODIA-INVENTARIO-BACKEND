@@ -266,6 +266,6 @@ public class UbicacionServiceImpl implements UbicacionService {
         return ubicacionRepository.findById(ubicacionId)
                 .filter(u -> u.getBodega().getEmpresa().getId().equals(empresaId))
                 .filter(u -> Boolean.TRUE.equals(u.getActivo()))
-                .orElseThrow(() -> new EntidadNoEncontradaException("Ubicacion", ubicacionId));
+                .orElseThrow(() -> new EntidadNoEncontradaException("Ubicación", ubicacionId));
     }
 }

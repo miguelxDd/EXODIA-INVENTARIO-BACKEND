@@ -25,7 +25,7 @@ public record GenerarEstructuraRequest(
     public record Nivel(
             @NotNull @Schema(description = "ZONA, PASILLO, ESTANTE o NIVEL") TipoNodo tipo,
             @NotNull @Min(1) @Max(1000) @Schema(description = "Nodos por cada padre") Integer cantidad,
-            @Size(max = 10) @Pattern(regexp = "[A-Za-z0-9]*", message = "solo letras y numeros")
+            @Size(max = 10) @Pattern(regexp = "[A-Za-z0-9]*", message = "solo letras y números")
             @Schema(description = "Prefijo del segmento; por defecto el del tipo (Z, P, E o N)") String prefijo,
             @Min(0) @Schema(description = "Primer numero; por defecto 1") Integer desde,
             @Min(1) @Max(6) @Schema(description = "Digitos con relleno de ceros; por defecto 2") Integer digitos
@@ -34,7 +34,7 @@ public record GenerarEstructuraRequest(
     @Schema(description = "Patron de las ubicaciones de cada hoja")
     public record Ubicaciones(
             @NotNull @Min(1) @Max(1000) @Schema(description = "Ubicaciones por hoja") Integer cantidad,
-            @Size(max = 10) @Pattern(regexp = "[A-Za-z0-9]*", message = "solo letras y numeros")
+            @Size(max = 10) @Pattern(regexp = "[A-Za-z0-9]*", message = "solo letras y números")
             @Schema(description = "Prefijo de la posicion; vacio por defecto") String prefijo,
             @Min(0) @Schema(description = "Primer numero; por defecto 1") Integer desde,
             @Min(1) @Max(6) @Schema(description = "Digitos con relleno de ceros; por defecto 2") Integer digitos,

@@ -102,7 +102,7 @@ public class MermaServiceImpl implements MermaService {
         PoliticaOrdenSalida orden = ordenes.stream()
                 .filter(o -> o.codigo().equals("FIFO".equals(politica) ? "FIFO" : "FEFO"))
                 .findFirst()
-                .orElseThrow(() -> new OperacionInvalidaException("Politica de salida no admitida: " + politica));
+                .orElseThrow(() -> new OperacionInvalidaException("Política de salida no admitida: " + politica));
 
         List<Long> ids = stockQueryService.obtenerContenedoresDisponiblesFEFO(
                         empresaId, request.productoId(), request.bodegaId(), request.unidadId()).stream()
@@ -172,7 +172,7 @@ public class MermaServiceImpl implements MermaService {
                 comentarios,
                 TipoMerma.AUTOMATICA,
                 MotivoMermaCodigo.RECEPCION,
-                "Merma automatica en recepcion");
+                "Merma automática en recepción");
     }
 
     @Override

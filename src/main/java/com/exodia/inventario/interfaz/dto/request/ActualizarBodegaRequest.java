@@ -32,5 +32,6 @@ public record ActualizarBodegaRequest(
     @Size(max = 20) @Schema(description = "Regimen de temperatura: SECO, REFRIGERADO, CONGELADO, CONTROLADO") String regimenTemperatura,
     @Size(max = 30) @Schema(description = "Tipo de operacion: ALMACENAMIENTO, DISTRIBUCION, PRODUCCION, MIXTA") String tipoOperacion,
     @Schema(description = "Ubicacion de standby; debe ser de la misma bodega") Long ubicacionStandbyId,
-    @Positive @Schema(description = "Sucursal; cambiar una ya asignada exige la bodega vacía") Long sucursalId
+    @Positive @Schema(description = "Sucursal; cambiar una ya asignada exige la bodega vacía") Long sucursalId,
+    @Schema(description = "Campos a vaciar; ninguno admite quedar vacío y se rechaza con 400") java.util.Set<String> limpiar
 ) {}

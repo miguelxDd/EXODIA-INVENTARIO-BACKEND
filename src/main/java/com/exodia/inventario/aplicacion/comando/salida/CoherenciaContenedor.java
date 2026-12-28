@@ -22,13 +22,13 @@ public final class CoherenciaContenedor {
         }
         if (!contenedor.getProductoId().equals(productoId)) {
             throw new OperacionInvalidaException(codigo + " es del "
-                    + rotulos.producto(empresaId, contenedor.getProductoId()) + " y la linea pide "
+                    + rotulos.producto(empresaId, contenedor.getProductoId()) + " y la línea pide "
                     + rotulos.producto(empresaId, productoId));
         }
         if (!contenedor.getUnidad().getId().equals(unidadId)) {
             throw new OperacionInvalidaException(codigo + " del "
-                    + rotulos.producto(empresaId, contenedor.getProductoId()) + " esta en " + contenedor.getUnidad().getNombre()
-                    + " y la linea pide " + unidadPedida);
+                    + rotulos.producto(empresaId, contenedor.getProductoId()) + " está en " + contenedor.getUnidad().getNombre()
+                    + " y la línea pide " + unidadPedida);
         }
     }
 }

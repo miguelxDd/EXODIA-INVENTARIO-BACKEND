@@ -38,7 +38,7 @@ public class PoliticaReserva {
 
         if (fechaExpiracion != null && fechaExpiracion.isBefore(OffsetDateTime.now())) {
             return ResultadoValidacion.fallo(
-                    "La fecha de expiracion de la reserva debe ser futura: " + fechaExpiracion);
+                    "La fecha de expiración de la reserva debe ser futura: " + fechaExpiracion);
         }
 
         return ResultadoValidacion.exitoso();

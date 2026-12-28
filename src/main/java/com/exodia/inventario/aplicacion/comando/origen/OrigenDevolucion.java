@@ -64,7 +64,8 @@ public class OrigenDevolucion implements OrigenRecepcion {
                 l.cantidadMerma() == null ? null : cambio.convertir(l.cantidadMerma(), decimales),
                 l.precioUnitario() == null ? null : cambio.convertirUnitario(l.precioUnitario(), 6),
                 l.numeroLote(), l.fechaVencimiento(), l.proveedorId(), l.codigoBarras(), l.codigoNuevo(),
-                l.numeroSerie(), l.marcaId(), l.origenId(), l.infoGarantia(), l.aplicarMermaSugerida());
+                l.numeroSerie(), l.marcaId(), l.origenId(), l.infoGarantia(), l.aplicarMermaSugerida(),
+                l.paisOrigenCodigo());
     }
 
     @Override

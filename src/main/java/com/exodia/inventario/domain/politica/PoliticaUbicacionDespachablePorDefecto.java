@@ -32,11 +32,11 @@ public class PoliticaUbicacionDespachablePorDefecto implements PoliticaUbicacion
             return Optional.of("está en standby (ubicación " + ubicacion.getCodigo() + ")");
         }
         if (Boolean.FALSE.equals(ubicacion.getPermitePicking())) {
-            return Optional.of("la ubicacion " + ubicacion.getCodigo() + " no permite picking");
+            return Optional.of("la ubicación " + ubicacion.getCodigo() + " no permite picking");
         }
         var zona = zonas.de(ubicacion.getTipoZona());
         if (!zona.despacha()) {
-            return Optional.of("esta en zona de " + zona.nombre().toLowerCase() + " (ubicacion " + ubicacion.getCodigo() + ")");
+            return Optional.of("está en zona de " + zona.nombre().toLowerCase() + " (ubicación " + ubicacion.getCodigo() + ")");
         }
         return Optional.empty();
     }

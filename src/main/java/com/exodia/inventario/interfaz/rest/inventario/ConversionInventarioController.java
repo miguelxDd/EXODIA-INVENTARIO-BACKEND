@@ -39,6 +39,6 @@ public class ConversionInventarioController {
             @Valid @RequestBody ConvertirInventarioRequest request) {
         ConversionInventarioResponse response = conversionInventarioService.convertir(empresaId, request);
         return ResponseEntity.status(HttpStatus.CREATED)
-                .body(ApiResponse.exitoso(response, "Conversion de inventario realizada"));
+                .body(ApiResponse.exitoso(response, "Conversión de inventario realizada"));
     }
 }

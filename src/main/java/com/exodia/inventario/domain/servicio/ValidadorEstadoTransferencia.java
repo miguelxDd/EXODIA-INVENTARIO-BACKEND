@@ -74,7 +74,7 @@ public class ValidadorEstadoTransferencia {
                                    EstadoTransferenciaCodigo nuevo) {
         if (!esTransicionValida(actual, nuevo)) {
             throw new IllegalStateException(String.format(
-                    "Transicion de estado invalida: %s -> %s", actual, nuevo));
+                    "Transición de estado inválida: %s -> %s", actual, nuevo));
         }
     }
 

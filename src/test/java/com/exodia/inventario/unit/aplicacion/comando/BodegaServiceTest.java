@@ -171,7 +171,7 @@ class BodegaServiceTest {
 
     private static ActualizarBodegaRequest actualizarBodegaRequest(String nombre) {
         return new ActualizarBodegaRequest(nombre, null, null, null, null, null,
-                null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null);
+                null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null);
     }
 
     private static BodegaResponse bodegaResponse(String nombre) {

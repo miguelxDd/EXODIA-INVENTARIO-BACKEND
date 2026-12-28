@@ -43,7 +43,7 @@ public class FabricaNodos {
         String codigo = estrategia.codigoCompleto(padre == null ? null : padre.getCodigo(), segmento);
         Long empresaId = bodega.getEmpresa().getId();
         if (nodoRepository.findByEmpresaIdAndBodegaIdAndCodigo(empresaId, bodega.getId(), codigo).isPresent()) {
-            throw new EstructuraConflictoException("Ya existe un nodo con el codigo " + codigo + " en la bodega");
+            throw new EstructuraConflictoException("Ya existe un nodo con el código " + codigo + " en la bodega");
         }
         return guardar(bodega, padre, tipo, segmento, codigo, nombre, codigoBarras, orden);
     }
@@ -63,7 +63,7 @@ public class FabricaNodos {
 
     private NodoEstructura reutilizar(NodoEstructura existente, TipoNodo tipo) {
         if (existente.getTipo() != tipo) {
-            throw new EstructuraConflictoException("El codigo " + existente.getCodigo() + " ya es de un nodo "
+            throw new EstructuraConflictoException("El código " + existente.getCodigo() + " ya es de un nodo "
                     + existente.getTipo().name().toLowerCase());
         }
         if (!Boolean.TRUE.equals(existente.getActivo())) {
@@ -78,7 +78,7 @@ public class FabricaNodos {
         TipoNodo tipoPadre = padre == null ? null : padre.getTipo();
         if (!politica.permite(tipoPadre, tipo)) {
             throw new OperacionInvalidaException(tipo.getEtiqueta() + " no puede colgar de "
-                    + (tipoPadre == null ? "la raiz de la bodega" : tipoPadre.getEtiqueta().toLowerCase())
+                    + (tipoPadre == null ? "la raíz de la bodega" : tipoPadre.getEtiqueta().toLowerCase())
                     + "; admite: " + politica.hijosPermitidos(tipoPadre));
         }
         String barras = codigoBarras == null || codigoBarras.isBlank()

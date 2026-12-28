@@ -90,6 +90,9 @@ public class Contenedor extends EntidadAuditable {
     @Column(name = "origen_id")
     private Long origenId;
 
+    @Column(name = "pais_origen_codigo", length = 2)
+    private String paisOrigenCodigo;
+
     @Column(name = "info_garantia", length = 500)
     private String infoGarantia;
 

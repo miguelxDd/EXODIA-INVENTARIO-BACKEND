@@ -1,5 +1,6 @@
 package com.exodia.inventario.interfaz.dto.request;
 
+import jakarta.validation.constraints.Pattern;
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Positive;
@@ -23,14 +24,17 @@ public record RecepcionLineaRequest(
     @Schema(description = "El codigoBarras es nuevo: crea el contenedor con el") Boolean codigoNuevo,
     @Size(max = 100) @Schema(description = "Numero de serie") String numeroSerie,
     @Schema(description = "Marca") Long marcaId,
-    @Schema(description = "Origen o pais de fabricacion") Long origenId,
+    @Schema(description = "Obsoleto: use paisOrigenCodigo", deprecated = true) Long origenId,
     @Size(max = 500) @Schema(description = "Informacion de garantia") String infoGarantia,
-    @Schema(description = "Aplica la merma sugerida si no se envia cantidadMerma") Boolean aplicarMermaSugerida
+    @Schema(description = "Aplica la merma sugerida si no se envia cantidadMerma") Boolean aplicarMermaSugerida,
+    // Solo se valida el formato: la lista CAT-020 es de Catálogo y el país no detiene una recepción.
+    @Pattern(regexp = "[A-Z]{2}", message = "paisOrigenCodigo debe ser el código CAT-020 de dos letras")
+    @Schema(description = "País de origen, código CAT-020 (ej. SV)") String paisOrigenCodigo
 ) {
     public RecepcionLineaRequest(Long productoId, Long unidadId, Long ubicacionId, BigDecimal cantidad,
                                  BigDecimal cantidadMerma, BigDecimal precioUnitario, String numeroLote,
                                  LocalDate fechaVencimiento, Long proveedorId, String codigoBarras) {
         this(productoId, unidadId, ubicacionId, cantidad, cantidadMerma, precioUnitario, numeroLote,
-                fechaVencimiento, proveedorId, codigoBarras, null, null, null, null, null, null);
+                fechaVencimiento, proveedorId, codigoBarras, null, null, null, null, null, null, null);
     }
 }

@@ -37,7 +37,7 @@ class PoliticaDeduccionStockTest {
         var resultado = politica.evaluar("BLOQUEADO", new BigDecimal("100"), new BigDecimal("50"));
         assertFalse(resultado.valido());
         assertNotNull(resultado.razon());
-        assertTrue(resultado.razon().contains("no esta en estado operable"));
+        assertTrue(resultado.razon().contains("no está en estado operable"));
     }
 
     @Test

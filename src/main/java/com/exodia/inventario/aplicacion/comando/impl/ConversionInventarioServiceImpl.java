@@ -42,6 +42,7 @@ public class ConversionInventarioServiceImpl implements ConversionInventarioServ
     private final BarcodeService barcodeService;
     private final com.exodia.inventario.aplicacion.comando.AsignadorSscc asignadorSscc;
     private final ApplicationEventPublisher eventPublisher;
+    private final com.exodia.inventario.aplicacion.consulta.Rotulos rotulos;
 
     @Override
     @Transactional
@@ -80,7 +81,8 @@ public class ConversionInventarioServiceImpl implements ConversionInventarioServ
 
         Equivalencia equivalencia = equivalencias
                 .resolver(empresaId, contenedorOrigen.getProductoId(), unidadOrigenId, unidadDestino.getId())
-                .orElseThrow(() -> new ConversionNoEncontradaException(unidadOrigenId, unidadDestino.getId()));
+                .orElseThrow(() -> new ConversionNoEncontradaException(
+                        rotulos.unidad(empresaId, unidadOrigenId), rotulos.unidad(empresaId, unidadDestino.getId())));
 
         int decimales = unidadDestino.getDecimales();
         BigDecimal cantidadDestino = equivalencia.convertir(request.cantidadOrigen(), decimales);
@@ -88,7 +90,7 @@ public class ConversionInventarioServiceImpl implements ConversionInventarioServ
             throw new ConversionNoExactaException(unidadDestino.getCodigo());
         }
         if (cantidadDestino.compareTo(BigDecimal.ZERO) <= 0) {
-            throw new OperacionInvalidaException("La cantidad resultante de la conversion debe ser mayor a cero");
+            throw new OperacionInvalidaException("La cantidad resultante de la conversión debe ser mayor a cero");
         }
 
         BigDecimal precioOrigen = contenedorOrigen.getPrecioUnitario();
@@ -98,7 +100,7 @@ public class ConversionInventarioServiceImpl implements ConversionInventarioServ
 
         String comentario = request.comentarios() != null && !request.comentarios().isBlank()
                 ? request.comentarios()
-                : String.format("Conversion %s -> %s",
+                : String.format("Conversión %s -> %s",
                 contenedorOrigen.getUnidad().getCodigo(), unidadDestino.getCodigo());
 
         Operacion operacionSalida = operacionService.crearOperacion(
@@ -134,6 +136,7 @@ public class ConversionInventarioServiceImpl implements ConversionInventarioServ
                     .numeroSerie(contenedorOrigen.getNumeroSerie())
                     .marcaId(contenedorOrigen.getMarcaId())
                     .origenId(contenedorOrigen.getOrigenId())
+                    .paisOrigenCodigo(contenedorOrigen.getPaisOrigenCodigo())
                     .infoGarantia(contenedorOrigen.getInfoGarantia())
                     .estado(contenedorOrigen.getEstado())
                     .build();

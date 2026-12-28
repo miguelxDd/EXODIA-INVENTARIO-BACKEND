@@ -18,6 +18,6 @@ public record ApiResponse<T>(
     }
 
     public static <T> ApiResponse<T> exitoso(T datos) {
-        return exitoso(datos, "Operacion exitosa");
+        return exitoso(datos, "Operación exitosa");
     }
 }

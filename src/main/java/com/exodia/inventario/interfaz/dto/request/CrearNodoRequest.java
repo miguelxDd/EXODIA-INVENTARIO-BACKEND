@@ -12,7 +12,7 @@ public record CrearNodoRequest(
         @NotNull @Schema(description = "Bodega a la que pertenece") Long bodegaId,
         @Schema(description = "Nodo padre; vacio para colgarlo de la raiz de la bodega") Long padreId,
         @NotNull @Schema(description = "ZONA, PASILLO, ESTANTE o NIVEL") TipoNodo tipo,
-        @NotBlank @Size(max = 20) @Pattern(regexp = "[A-Za-z0-9 .-]+", message = "solo letras, numeros, espacio, punto y guion")
+        @NotBlank @Size(max = 20) @Pattern(regexp = "[A-Za-z0-9 .-]+", message = "solo letras, números, espacio, punto y guion")
         @Schema(description = "Parte propia del codigo; se normaliza a mayusculas y toma el prefijo del tipo si no lo trae (3 en un pasillo da P3)")
         String segmento,
         @Size(max = 200) @Schema(description = "Nombre descriptivo; por defecto el segmento") String nombre,

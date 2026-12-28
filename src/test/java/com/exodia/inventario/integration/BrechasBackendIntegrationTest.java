@@ -14,6 +14,7 @@ import org.junit.jupiter.api.Test;
 import java.math.BigDecimal;
 import java.util.List;
 
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -26,6 +27,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 class BrechasBackendIntegrationTest extends AlmacenIntegrationBase {
 
     @Autowired private ReservaVentaService reservaVentas;
+    @Autowired private org.springframework.jdbc.core.JdbcTemplate jdbc;
     @Autowired private com.exodia.inventario.repository.costeo.LibroCostoRepository libro;
 
     @BeforeEach
@@ -272,5 +274,44 @@ class BrechasBackendIntegrationTest extends AlmacenIntegrationBase {
         assertTrue(pagina.get("contenido").findValuesAsText("productoId").contains("4112"), pagina.toString());
         assertEquals(1, libro.productos(empresaId, bodegaId, null, null, 500, 0).stream()
                 .filter(p -> p == 4112L).count());
+    }
+
+    @Test
+    void elCuadreSeLeeConTildes() throws Exception {
+        String cuadre = datos(consultar("/api/v1/conciliacion")).toString();
+
+        assertTrue(cuadre.contains("Ningún contenedor") && cuadre.contains("número"), cuadre);
+        assertFalse(cuadre.matches("(?s).*\\b(Ningun|numero|ubicacion|esta)\\b.*"), cuadre);
+    }
+
+    @Test
+    void laConversionQueFaltaNombraLasUnidades() throws Exception {
+        String respuesta = consultar("/api/v1/conversiones-unidad/calculo?unidadOrigenId={o}&unidadDestinoId={d}&cantidad=1",
+                unidadId, unidadId + 999999).andExpect(status().isNotFound()).andReturn().getResponse()
+                .getContentAsString(java.nio.charset.StandardCharsets.UTF_8);
+        String nombre = jdbc.queryForObject("SELECT nombre || ' (' || codigo || ')' FROM inv_unidades WHERE id = ?",
+                String.class, unidadId);
+
+        assertTrue(respuesta.contains("INV-006") && respuesta.contains(nombre), respuesta);
+    }
+
+    @Test
+    void elStandbyDeUnaBodegaNoSeVacia() throws Exception {
+        String respuesta = parchar("/api/v1/bodegas/{id}", "{\"nombre\":\"Otra\",\"limpiar\":[\"ubicacionStandbyId\"]}", bodegaId)
+                .andExpect(status().isBadRequest()).andReturn().getResponse()
+                .getContentAsString(java.nio.charset.StandardCharsets.UTF_8);
+
+        assertTrue(respuesta.contains("necesita una ubicación de standby"), respuesta);
+        assertNotEquals("Otra", jdbc.queryForObject("SELECT nombre FROM inv_bodegas WHERE id = ?", String.class, bodegaId));
+    }
+
+    @Test
+    void laRecepcionGuardaElPaisDeOrigenPorSuCodigo() throws Exception {
+        JsonNode linea = datos(recibirEn(ubicacionId, 4113, 2, ",\"paisOrigenCodigo\":\"SV\",\"origenId\":5", null)
+                .andExpect(status().isCreated())).at("/lineas/0");
+
+        assertEquals("SV", linea.get("paisOrigenCodigo").asText());
+        assertEquals(5, linea.get("origenId").asInt());
+        recibirEn(ubicacionId, 4113, 2, ",\"paisOrigenCodigo\":\"sv\"", null).andExpect(status().isBadRequest());
     }
 }

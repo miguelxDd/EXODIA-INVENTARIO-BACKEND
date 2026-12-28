@@ -45,7 +45,7 @@ public class ConfiguracionProductoController {
             @Valid @RequestBody CrearConfiguracionProductoRequest request) {
         ConfiguracionProductoResponse response = configuracionProductoService.crear(empresaId, request);
         return ResponseEntity.status(HttpStatus.CREATED)
-                .body(ApiResponse.exitoso(response, "Configuracion de producto creada"));
+                .body(ApiResponse.exitoso(response, "Configuración de producto creada"));
     }
 
     @GetMapping("/{productoId}")
@@ -84,6 +84,6 @@ public class ConfiguracionProductoController {
             @Valid @RequestBody ActualizarConfiguracionProductoRequest request) {
         ConfiguracionProductoResponse response = configuracionProductoService.actualizar(
                 empresaId, productoId, request);
-        return ResponseEntity.ok(ApiResponse.exitoso(response, "Configuracion actualizada"));
+        return ResponseEntity.ok(ApiResponse.exitoso(response, "Configuración actualizada"));
     }
 }

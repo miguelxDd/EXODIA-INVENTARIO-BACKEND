@@ -12,7 +12,7 @@ public class AdministracionUnidades {
 
     public AdministracionUnidades(@Value("${inventario.unidades.administracion:inventario}") String dueno) {
         if (!"inventario".equals(dueno) && !"catalogo".equals(dueno)) {
-            throw new IllegalArgumentException("inventario.unidades.administracion admite inventario o catalogo");
+            throw new IllegalArgumentException("inventario.unidades.administracion admite inventario o catálogo");
         }
         this.enCatalogo = "catalogo".equals(dueno);
     }

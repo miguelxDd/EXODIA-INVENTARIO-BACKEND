@@ -135,7 +135,7 @@ public class ApartadoMermaServiceImpl implements ApartadoMermaService {
         }
         Ubicacion elegida = ubicaciones.findById(ubicacionId)
                 .filter(u -> u.getBodega().getId().equals(bodegaId))
-                .orElseThrow(() -> new EntidadNoEncontradaException("Ubicacion", ubicacionId));
+                .orElseThrow(() -> new EntidadNoEncontradaException("Ubicación", ubicacionId));
         if (!Boolean.TRUE.equals(elegida.getActivo()) || elegida.getTipoZona() != TipoZona.MERMA) {
             throw new OperacionInvalidaException("La ubicación " + elegida.getCodigo() + " no es de zona de merma");
         }

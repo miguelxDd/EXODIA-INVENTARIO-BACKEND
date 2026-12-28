@@ -26,6 +26,6 @@ public class ResolutorConteo implements ResolutorLectura {
         return repositorio.findByEmpresaIdAndNumeroConteo(empresaId, codigo)
                 .filter(e -> Boolean.TRUE.equals(e.getActivo()))
                 .map(e -> new LecturaResponse(TipoLectura.CONTEO, e.getId(), e.getNumeroConteo(),
-                        "Conteo fisico " + e.getNumeroConteo(), e.getBodega().getId(), null));
+                        "Conteo físico " + e.getNumeroConteo(), e.getBodega().getId(), null));
     }
 }

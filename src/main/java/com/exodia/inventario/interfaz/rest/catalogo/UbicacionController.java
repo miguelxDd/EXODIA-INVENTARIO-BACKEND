@@ -55,7 +55,7 @@ public class UbicacionController {
             @Valid @RequestBody CrearUbicacionRequest request) {
         UbicacionResponse response = ubicacionService.crear(empresaId, request);
         return ResponseEntity.status(HttpStatus.CREATED)
-                .body(ApiResponse.exitoso(response, "Ubicacion creada exitosamente"));
+                .body(ApiResponse.exitoso(response, "Ubicación creada exitosamente"));
     }
 
     @PostMapping("/vista-previa")
@@ -125,7 +125,7 @@ public class UbicacionController {
             @PathVariable Long id,
             @Valid @RequestBody ActualizarUbicacionRequest request) {
         UbicacionResponse response = ubicacionService.actualizar(empresaId, id, request);
-        return ResponseEntity.ok(ApiResponse.exitoso(response, "Ubicacion actualizada exitosamente"));
+        return ResponseEntity.ok(ApiResponse.exitoso(response, "Ubicación actualizada exitosamente"));
     }
 
     @DeleteMapping("/{id}/desactivar")

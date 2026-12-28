@@ -199,7 +199,7 @@ class RecepcionServiceTest {
 
         assertNotNull(response);
         verify(mermaService).registrarAutomaticaEnRecepcion(
-                eq(1L), eq(1L), eq(new BigDecimal("2")), contains("Recepcion REC00000001"));
+                eq(1L), eq(1L), eq(new BigDecimal("2")), contains("Recepción REC00000001"));
     }
 
     @Test

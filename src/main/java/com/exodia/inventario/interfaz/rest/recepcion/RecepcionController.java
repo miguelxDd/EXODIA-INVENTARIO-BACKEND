@@ -59,7 +59,7 @@ public class RecepcionController {
         RecepcionResponse response = comandos.ejecutar(empresaId, "RECEPCION", clave, request,
                 RecepcionResponse.class, () -> recepcionService.crear(empresaId, clave, request));
         return ResponseEntity.status(HttpStatus.CREATED)
-                .body(ApiResponse.exitoso(response, "Recepcion creada exitosamente"));
+                .body(ApiResponse.exitoso(response, "Recepción creada exitosamente"));
     }
 
     @GetMapping("/merma-sugerida")

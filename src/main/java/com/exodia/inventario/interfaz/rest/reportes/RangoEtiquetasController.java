@@ -45,6 +45,6 @@ public class RangoEtiquetasController {
         RangoEtiquetasResponse response = comandos.ejecutarSiHayClave(empresaId, "RANGO_ETIQUETAS", clave, request,
                 RangoEtiquetasResponse.class, () -> rangos.reservar(empresaId, request));
         return ResponseEntity.status(HttpStatus.CREATED)
-                .body(ApiResponse.exitoso(response, "Codigos reservados"));
+                .body(ApiResponse.exitoso(response, "Códigos reservados"));
     }
 }

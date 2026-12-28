@@ -77,7 +77,7 @@ class PickingSurtidoIntegrationTest extends EscenarioCoberturaBase {
         assertTrue(enviar(post(ruta(orden)), porContenedor(noVendible, 1), 422)
                 .get("mensaje").asText().contains("no permite picking"));
         assertTrue(enviar(post(ruta(orden)), porContenedor(otraUnidad, 1), 400)
-                .get("mensaje").asText().contains("la linea pide"));
+                .get("mensaje").asText().contains("la línea pide"));
         enviar(post(ruta(orden)), "{\"codigoBarras\": \"NO-EXISTE\", \"cantidad\": 1}", 404);
         enviar(post(ruta(orden)), "{\"cantidad\": 1}", 400);
         assertStock(bueno, 5);

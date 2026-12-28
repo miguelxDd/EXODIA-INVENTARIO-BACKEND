@@ -107,7 +107,7 @@ public class GeneracionEstructuraServiceImpl implements GeneracionEstructuraServ
                 String codigo = estrategia.codigoCompleto(padre.codigo(), segmento);
                 TipoNodo tipoExistente = existentes.get(codigo);
                 if (tipoExistente != null && tipoExistente != nivel.tipo()) {
-                    throw new EstructuraConflictoException("El codigo " + codigo + " ya es de un nodo "
+                    throw new EstructuraConflictoException("El código " + codigo + " ya es de un nodo "
                             + tipoExistente.name().toLowerCase());
                 }
                 NodoEstructura nodo = simular ? null
@@ -134,7 +134,7 @@ public class GeneracionEstructuraServiceImpl implements GeneracionEstructuraServ
                 String posicion = prefijo + String.format("%0" + digitos + "d", desde + i);
                 String codigo = hoja.codigo() + "-" + posicion;
                 if (codigo.length() > MAX_CODIGO_UBICACION) {
-                    throw new OperacionInvalidaException("El codigo de ubicacion " + codigo + " supera "
+                    throw new OperacionInvalidaException("El código de ubicación " + codigo + " supera "
                             + MAX_CODIGO_UBICACION + " caracteres");
                 }
                 boolean existe = codigos.contains(codigo);
@@ -155,7 +155,7 @@ public class GeneracionEstructuraServiceImpl implements GeneracionEstructuraServ
         for (Nivel nivel : niveles) {
             if (!politica.permite(padre, nivel.tipo())) {
                 throw new OperacionInvalidaException(nivel.tipo().getEtiqueta() + " no puede colgar de "
-                        + (padre == null ? "la raiz de la bodega" : padre.getEtiqueta().toLowerCase())
+                        + (padre == null ? "la raíz de la bodega" : padre.getEtiqueta().toLowerCase())
                         + "; admite: " + politica.hijosPermitidos(padre));
             }
             padre = nivel.tipo();

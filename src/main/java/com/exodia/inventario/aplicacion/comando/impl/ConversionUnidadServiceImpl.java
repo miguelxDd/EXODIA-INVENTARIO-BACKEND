@@ -38,6 +38,7 @@ public class ConversionUnidadServiceImpl implements ConversionUnidadService {
     private final VerificadorUso<ConversionUnidad> usoConversion;
     private final EquivalenciaUnidad equivalencias;
     private final LocalizadorUnidad unidades;
+    private final com.exodia.inventario.aplicacion.consulta.Rotulos rotulos;
 
     @Override
     @Transactional
@@ -121,7 +122,8 @@ public class ConversionUnidadServiceImpl implements ConversionUnidadService {
             throw new OperacionInvalidaException("La cantidad debe ser mayor a cero");
         }
         var resolucion = equivalencias.explicar(empresaId, productoId, unidadOrigenId, unidadDestinoId)
-                .orElseThrow(() -> new ConversionNoEncontradaException(unidadOrigenId, unidadDestinoId));
+                .orElseThrow(() -> new ConversionNoEncontradaException(
+                        rotulos.unidad(empresaId, unidadOrigenId), rotulos.unidad(empresaId, unidadDestinoId)));
         var regla = resolucion.regla();
         var resultado = resolucion.equivalencia().convertir(cantidad, 6);
         if (regla == null) {

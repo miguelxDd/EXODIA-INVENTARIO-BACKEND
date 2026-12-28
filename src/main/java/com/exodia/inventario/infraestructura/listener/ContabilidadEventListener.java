@@ -33,7 +33,7 @@ public class ContabilidadEventListener {
     @Async
     public void onInventarioRecibido(InventarioRecibidoEvent event) {
         notificar(event.empresaId(), "RECEPCION", event.recepcionId(), montos.de(event),
-                String.format("Recepcion con %d lineas en bodega %d",
+                String.format("Recepción con %d líneas en bodega %d",
                         event.totalLineas(), event.bodegaId()));
     }
 
@@ -58,7 +58,7 @@ public class ContabilidadEventListener {
     @Async
     public void onTransferenciaRecibida(TransferenciaRecibidaEvent event) {
         notificar(event.empresaId(), "TRANSFERENCIA_RECEPCION", event.transferenciaId(), montos.de(event),
-                String.format("Recepcion transferencia, %d contenedores, completa=%s",
+                String.format("Recepción transferencia, %d contenedores, completa=%s",
                         event.contenedorIds().size(), event.recepcionCompleta()));
     }
 
@@ -66,7 +66,7 @@ public class ContabilidadEventListener {
     @Async
     public void onPickingCompletado(PickingCompletadoEvent event) {
         notificar(event.empresaId(), "PICKING", event.ordenPickingId(), montos.de(event),
-                String.format("Picking completado, %d lineas en bodega %d",
+                String.format("Picking completado, %d líneas en bodega %d",
                         event.lineasProcesadas(), event.bodegaId()));
     }
 
@@ -98,7 +98,7 @@ public class ContabilidadEventListener {
     @Async
     public void onConversionInventario(ConversionInventarioRealizadaEvent event) {
         notificar(event.empresaId(), "CONVERSION_INVENTARIO", event.contenedorOrigenId(), montos.de(event),
-                String.format("Conversion %d -> %d, origen=%s destino=%s",
+                String.format("Conversión %d -> %d, origen=%s destino=%s",
                         event.unidadOrigenId(), event.unidadDestinoId(),
                         event.cantidadOrigen(), event.cantidadDestino()));
     }
@@ -107,7 +107,7 @@ public class ContabilidadEventListener {
     @Async
     public void onVentaFacturadaAjustada(VentaFacturadaAjustadaEvent event) {
         notificar(event.empresaId(), "VENTA_AJUSTADA", event.ajusteId(), montos.de(event),
-                String.format("Ajuste por venta %d con %d lineas reales en bodega %d",
+                String.format("Ajuste por venta %d con %d líneas reales en bodega %d",
                         event.ventaId(), event.lineasProcesadas(), event.bodegaId()));
     }
 

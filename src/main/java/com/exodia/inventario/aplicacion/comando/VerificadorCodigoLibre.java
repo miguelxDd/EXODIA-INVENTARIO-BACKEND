@@ -41,7 +41,7 @@ public class VerificadorCodigoLibre {
         nodoRepository.findByEmpresaIdAndCodigoBarras(empresaId, codigoBarras)
                 .filter(n -> !n.getId().equals(nodoPropioId))
                 .ifPresent(n -> {
-                    throw new EstructuraConflictoException("El codigo " + codigoBarras + " pertenece al nodo " + n.getCodigo()
+                    throw new EstructuraConflictoException("El código " + codigoBarras + " pertenece al nodo " + n.getCodigo()
                             + (Boolean.TRUE.equals(n.getActivo()) ? "" : " (inactivo)"));
                 });
     }
@@ -51,7 +51,7 @@ public class VerificadorCodigoLibre {
         lecturas.buscar(empresaId, codigo).ifPresent(l -> ocupado(codigo, l));
         nodoRepository.findByEmpresaIdAndCodigoBarras(empresaId, codigo)
                 .ifPresent(n -> {
-                    throw new EstructuraConflictoException("El codigo " + codigo + " pertenece a un nodo");
+                    throw new EstructuraConflictoException("El código " + codigo + " pertenece a un nodo");
                 });
     }
 
@@ -67,7 +67,7 @@ public class VerificadorCodigoLibre {
 
     public void exigirNoReemplazado(Long empresaId, String codigo) {
         historial.reemplazo(empresaId, codigo).ifPresent(r -> {
-            throw new EstructuraConflictoException("El codigo " + codigo + " es de una etiqueta reemplazada");
+            throw new EstructuraConflictoException("El código " + codigo + " es de una etiqueta reemplazada");
         });
     }
 
@@ -78,7 +78,7 @@ public class VerificadorCodigoLibre {
     }
 
     private void ocupado(String codigo, LecturaResponse existente) {
-        throw new EstructuraConflictoException("El codigo " + codigo + " ya identifica a "
+        throw new EstructuraConflictoException("El código " + codigo + " ya identifica a "
                 + existente.tipo().name().toLowerCase() + " " + existente.descripcion());
     }
 }

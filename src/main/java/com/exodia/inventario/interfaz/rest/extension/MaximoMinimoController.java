@@ -51,7 +51,7 @@ public class MaximoMinimoController {
             @Valid @RequestBody CrearMaximoMinimoRequest request) {
         MaximoMinimoResponse response = maximoMinimoService.crear(empresaId, request);
         return ResponseEntity.status(HttpStatus.CREATED)
-                .body(ApiResponse.exitoso(response, "Configuracion de max/min creada"));
+                .body(ApiResponse.exitoso(response, "Configuración de max/min creada"));
     }
 
     @GetMapping("/{id}")
@@ -116,7 +116,7 @@ public class MaximoMinimoController {
             @PathVariable Long id,
             @Valid @RequestBody ActualizarMaximoMinimoRequest request) {
         MaximoMinimoResponse response = maximoMinimoService.actualizar(empresaId, id, request);
-        return ResponseEntity.ok(ApiResponse.exitoso(response, "Configuracion actualizada"));
+        return ResponseEntity.ok(ApiResponse.exitoso(response, "Configuración actualizada"));
     }
 
     @DeleteMapping("/{id}/desactivar")

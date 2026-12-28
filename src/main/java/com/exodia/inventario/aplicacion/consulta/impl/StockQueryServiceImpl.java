@@ -42,6 +42,7 @@ public class StockQueryServiceImpl implements StockQueryService {
     private final SaldoEnUnidad saldoEnUnidad;
     private final FiltroVendible filtroVendible;
     private final ProductoAdapter productoAdapter;
+    private final com.exodia.inventario.aplicacion.consulta.Rotulos rotulos;
 
     @Override
     public BigDecimal obtenerStockContenedor(Long contenedorId) {
@@ -70,7 +71,8 @@ public class StockQueryServiceImpl implements StockQueryService {
         }
         Long base = productoAdapter.unidadBase(empresaId, productoId);
         return saldoEnUnidad.sumar(empresaId, productoId, saldos, base, (origen, destino) -> {
-            throw new ConversionNoEncontradaException(origen, destino);
+            throw new ConversionNoEncontradaException(
+                    rotulos.unidad(empresaId, origen), rotulos.unidad(empresaId, destino));
         });
     }
 

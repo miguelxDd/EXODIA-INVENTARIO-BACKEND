@@ -48,6 +48,6 @@ public class ConfiguracionEmpresaController {
             @EmpresaActual Long empresaId,
             @Valid @RequestBody ActualizarConfiguracionEmpresaRequest request) {
         ConfiguracionEmpresaResponse response = configuracionEmpresaService.actualizar(empresaId, request);
-        return ResponseEntity.ok(ApiResponse.exitoso(response, "Configuracion actualizada"));
+        return ResponseEntity.ok(ApiResponse.exitoso(response, "Configuración actualizada"));
     }
 }

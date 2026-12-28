@@ -54,7 +54,7 @@ public class ConfigMermaServiceImpl implements ConfigMermaService {
                 empresaId, request.productoId(), request.bodegaId())
                 .ifPresent(existing -> {
                     throw new OperacionInvalidaException(
-                            "Ya existe configuracion de merma para producto "
+                            "Ya existe configuración de merma para producto "
                                     + request.productoId() + " en bodega " + request.bodegaId());
                 });
 

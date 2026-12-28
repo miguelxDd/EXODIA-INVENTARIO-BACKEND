@@ -138,7 +138,7 @@ class MermaServiceTest {
         when(stockQueryService.obtenerStockDisponible(1L)).thenReturn(new BigDecimal("10"));
         when(politicaDeduccionStock.evaluar(any(), any(), any()))
                 .thenReturn(new PoliticaDeduccionStock.ResultadoValidacion(true, null));
-        when(operacionService.crearOperacion(any(), eq(TipoOperacionCodigo.MERMA), any(), contains("Merma automatica en recepcion")))
+        when(operacionService.crearOperacion(any(), eq(TipoOperacionCodigo.MERMA), any(), contains("Merma automática en recepción")))
                 .thenReturn(Operacion.builder().build());
         when(registroMermaRepository.save(any(RegistroMerma.class))).thenAnswer(inv -> {
             RegistroMerma r = inv.getArgument(0);

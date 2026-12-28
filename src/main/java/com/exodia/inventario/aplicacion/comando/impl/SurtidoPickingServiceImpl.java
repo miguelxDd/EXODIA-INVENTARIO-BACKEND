@@ -51,10 +51,10 @@ public class SurtidoPickingServiceImpl implements SurtidoPickingService {
         PickingLinea linea = orden.getLineas().stream()
                 .filter(l -> l.getId().equals(lineaId))
                 .findFirst()
-                .orElseThrow(() -> new EntidadNoEncontradaException("Linea de picking", lineaId));
+                .orElseThrow(() -> new EntidadNoEncontradaException("Línea de picking", lineaId));
         if (request.cantidad().compareTo(linea.getCantidadPendiente()) > 0) {
             throw new OperacionInvalidaException("La cantidad surtida (" + request.cantidad().toPlainString()
-                    + ") supera lo pendiente de la linea ("
+                    + ") supera lo pendiente de la línea ("
                     + linea.getCantidadPendiente().stripTrailingZeros().toPlainString() + ")");
         }
         if (orden.getTipoReferencia() == TipoReferencia.VENTA) {

@@ -32,7 +32,7 @@ class CorreccionLote {
             throw new OperacionInvalidaException("Indica el motivo de la correccion del lote");
         }
         if (request.numeroLote() != null && request.numeroLote().isBlank()) {
-            throw new OperacionInvalidaException("El numero de lote no puede quedar vacio");
+            throw new OperacionInvalidaException("El número de lote no puede quedar vacío");
         }
         String numero = request.numeroLote() == null ? lote.getNumeroLote() : request.numeroLote().trim();
         LocalDate vencimiento = request.fechaVencimiento() == null

@@ -2,14 +2,11 @@ package com.exodia.inventario.exception;
 
 public class ConversionNoEncontradaException extends InventarioException {
 
-    public ConversionNoEncontradaException(Long unidadOrigenId, Long unidadDestinoId) {
+    public ConversionNoEncontradaException(String unidadOrigen, String unidadDestino) {
         super(
             "INV-006",
             404,
-            String.format(
-                "No se encontro conversion de unidad origen %d a unidad destino %d",
-                unidadOrigenId, unidadDestinoId
-            )
+            String.format("No se encontró conversión de %s a %s", unidadOrigen, unidadDestino)
         );
     }
 }

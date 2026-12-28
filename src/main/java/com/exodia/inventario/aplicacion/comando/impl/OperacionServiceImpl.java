@@ -69,7 +69,7 @@ public class OperacionServiceImpl implements OperacionService {
 
         TipoOperacion tipoOperacion = tipoOperacionRepository.findByCodigo(tipoCodigo.getCodigo())
                 .orElseThrow(() -> new OperacionInvalidaException(
-                        "Tipo de operacion no encontrado en catalogo: " + tipoCodigo.getCodigo()));
+                        "Tipo de operación no encontrado en catálogo: " + tipoCodigo.getCodigo()));
 
         BigDecimal cantidadConSigno = calculadorStock.aplicarSigno(cantidad, tipoCodigo.getSigno());
 
@@ -128,7 +128,7 @@ public class OperacionServiceImpl implements OperacionService {
             throw new OperacionInvalidaException("El contenedor no puede ser nulo");
         }
         if (tipoCodigo == null) {
-            throw new OperacionInvalidaException("El tipo de operacion no puede ser nulo");
+            throw new OperacionInvalidaException("El tipo de operación no puede ser nulo");
         }
         if (cantidad == null || cantidad.compareTo(BigDecimal.ZERO) <= 0) {
             throw new OperacionInvalidaException(

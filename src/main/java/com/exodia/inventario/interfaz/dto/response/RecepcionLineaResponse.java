@@ -21,7 +21,8 @@ public record RecepcionLineaResponse(
     @Schema(description = "Barcode fue reutilizado") Boolean barcodeReutilizado,
     @Schema(description = "Numero de serie") String numeroSerie,
     @Schema(description = "Marca") Long marcaId,
-    @Schema(description = "Origen") Long origenId,
+    @Schema(description = "Obsoleto: use paisOrigenCodigo", deprecated = true) Long origenId,
     @Schema(description = "Garantia") String infoGarantia,
-    @Schema(description = "Merma registrada al recibir, en la unidad de la linea") BigDecimal cantidadMerma
+    @Schema(description = "Merma registrada al recibir, en la unidad de la linea") BigDecimal cantidadMerma,
+    @Schema(description = "País de origen, código CAT-020") String paisOrigenCodigo
 ) {}

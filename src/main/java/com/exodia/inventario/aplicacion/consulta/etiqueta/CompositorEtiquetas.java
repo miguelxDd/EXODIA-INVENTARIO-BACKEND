@@ -66,7 +66,7 @@ public class CompositorEtiquetas {
                 if (plantilla == PlantillaGs1.LOGISTICA_GS1) return logistica(contenido.trazable());
                 return tituloYCodigo(contenido, simbologia);
             } catch (CodigoInvalidoException e) {
-                throw new OperacionInvalidaException("Codigo no imprimible como " + simbologia + ": " + e.getMessage());
+                throw new OperacionInvalidaException("Código no imprimible como " + simbologia + ": " + e.getMessage());
             }
         }
 

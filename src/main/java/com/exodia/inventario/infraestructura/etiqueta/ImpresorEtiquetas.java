@@ -41,7 +41,7 @@ public class ImpresorEtiquetas {
         try {
             return impresion.get();
         } catch (CodigoInvalidoException e) {
-            throw new OperacionInvalidaException("Codigo no imprimible: " + e.getMessage());
+            throw new OperacionInvalidaException("Código no imprimible: " + e.getMessage());
         }
     }
 }

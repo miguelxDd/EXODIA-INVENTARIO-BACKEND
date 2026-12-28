@@ -108,7 +108,7 @@ public class MovimientoContenedorServiceImpl implements MovimientoContenedorServ
         validarMovimientoPermitido(contenedor, destinoEsStandby);
 
         if (ubicacionOrigenId.equals(ubicacionDestino.getId())) {
-            throw new OperacionInvalidaException("La ubicacion destino no puede ser la misma ubicacion origen");
+            throw new OperacionInvalidaException("La ubicación destino no puede ser la misma ubicación origen");
         }
 
         BigDecimal stockActual = stockQueryService.obtenerStockContenedor(contenedor.getId());
@@ -192,7 +192,7 @@ public class MovimientoContenedorServiceImpl implements MovimientoContenedorServ
         return ubicacionRepository.findById(ubicacionId)
                 .filter(u -> u.getBodega().getEmpresa().getId().equals(empresaId))
                 .filter(u -> Boolean.TRUE.equals(u.getActivo()))
-                .orElseThrow(() -> new EntidadNoEncontradaException("Ubicacion", ubicacionId));
+                .orElseThrow(() -> new EntidadNoEncontradaException("Ubicación", ubicacionId));
     }
 
     private void validarMovimientoPermitido(Contenedor contenedor, boolean destinoEsStandby) {

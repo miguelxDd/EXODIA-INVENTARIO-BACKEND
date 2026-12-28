@@ -15,13 +15,13 @@ public final class SugerenciaUbicacion {
         String codigo = indicado != null && !indicado.isBlank() ? indicado.strip() : null;
         if (codigo == null) {
             if (nodo == null || posicion == null || posicion.isBlank()) {
-                throw new OperacionInvalidaException("Indica el codigo o el nodo y la posicion de la ubicacion");
+                throw new OperacionInvalidaException("Indica el código o el nodo y la posición de la ubicación");
             }
             codigo = nodo.getCodigo() + "-" + posicion.strip();
         }
         if (codigo.length() > MAXIMO) {
-            throw new OperacionInvalidaException("El codigo " + codigo + " supera " + MAXIMO
-                    + " caracteres; indica uno mas corto");
+            throw new OperacionInvalidaException("El código " + codigo + " supera " + MAXIMO
+                    + " caracteres; indica uno más corto");
         }
         return codigo;
     }
