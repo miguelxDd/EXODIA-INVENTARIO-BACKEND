@@ -314,6 +314,20 @@ class BrechasBackendIntegrationTest extends AlmacenIntegrationBase {
     }
 
     @Test
+    void lasCoordenadasDeUnaBodegaSeVacianJuntas() throws Exception {
+        parchar("/api/v1/bodegas/{id}", "{\"latitud\":13.69,\"longitud\":-89.19}", bodegaId).andExpect(status().isOk());
+
+        parchar("/api/v1/bodegas/{id}", "{\"limpiar\":[\"latitud\"]}", bodegaId).andExpect(status().isBadRequest());
+        parchar("/api/v1/bodegas/{id}", "{\"limpiar\":[\"codigo\"]}", bodegaId).andExpect(status().isBadRequest());
+        parchar("/api/v1/bodegas/{id}", "{\"limpiar\":[\"latitud\",\"longitud\"]}", bodegaId)
+                .andExpect(status().isOk());
+
+        assertEquals(0, jdbc.queryForObject(
+                "SELECT count(*) FROM inv_bodegas WHERE id = ? AND (latitud IS NOT NULL OR longitud IS NOT NULL)",
+                Integer.class, bodegaId));
+    }
+
+    @Test
     void laRecepcionGuardaElPaisDeOrigenPorSuCodigo() throws Exception {
         JsonNode linea = datos(recibirEn(ubicacionId, 4113, 2, ",\"paisOrigenCodigo\":\"SV\",\"origenId\":5", null)
                 .andExpect(status().isCreated())).at("/lineas/0");

@@ -24,6 +24,10 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 import java.util.Optional;
+import java.util.Map;
+import java.util.Set;
+import java.util.TreeSet;
+import java.util.function.Consumer;
 
 @Service
 @RequiredArgsConstructor
@@ -102,7 +106,7 @@ public class BodegaServiceImpl implements BodegaService {
     public BodegaResponse actualizar(Long empresaId, Long bodegaId, ActualizarBodegaRequest request) {
         Bodega bodega = request.sucursalId() == null ? buscarBodega(empresaId, bodegaId)
                 : propia(bodegaRepository.findByIdForUpdate(bodegaId), empresaId, bodegaId);
-        rechazarVaciado(request.limpiar());
+        var limpiar = camposAVaciar(request);
         asignacion.cambiar(bodega, request.sucursalId());
 
         if (request.nombre() != null) bodega.setNombre(request.nombre());
@@ -133,6 +137,9 @@ public class BodegaServiceImpl implements BodegaService {
                     .orElseThrow(() -> new EntidadNoEncontradaException("Ubicación", request.ubicacionStandbyId())));
         }
 
+        Bodega editada = bodega;
+        limpiar.forEach(campo -> VACIABLES.get(campo).accept(editada));
+
         bodega = bodegaRepository.save(bodega);
         log.info("Bodega {} actualizada", bodegaId);
         return sucursales.presentar(empresaId, bodega);
@@ -148,11 +155,42 @@ public class BodegaServiceImpl implements BodegaService {
         log.info("Bodega {} desactivada", bodegaId);
     }
 
-    private static void rechazarVaciado(java.util.Set<String> campos) {
-        if (campos == null || campos.isEmpty()) return;
-        throw new OperacionInvalidaException(campos.contains("ubicacionStandbyId")
-                ? "Toda bodega necesita una ubicación de standby: no se puede dejar vacía, elija otra"
-                : "La bodega no tiene campos que se puedan vaciar: " + String.join(", ", new java.util.TreeSet<>(campos)));
+    private static final Map<String, Consumer<Bodega>> VACIABLES = Map.ofEntries(
+            Map.entry("direccion", b -> b.setDireccion(null)),
+            Map.entry("ciudad", b -> b.setCiudad(null)),
+            Map.entry("latitud", b -> b.setLatitud(null)),
+            Map.entry("longitud", b -> b.setLongitud(null)),
+            Map.entry("mapProvider", b -> b.setMapProvider(null)),
+            Map.entry("mapPlaceId", b -> b.setMapPlaceId(null)),
+            Map.entry("capacidadAreaM2", b -> b.setCapacidadAreaM2(null)),
+            Map.entry("capacidadVolumenM3", b -> b.setCapacidadVolumenM3(null)),
+            Map.entry("capacidadPesoKg", b -> b.setCapacidadPesoKg(null)),
+            Map.entry("muellesCarga", b -> b.setMuellesCarga(null)),
+            Map.entry("telefono", b -> b.setTelefono(null)),
+            Map.entry("email", b -> b.setEmail(null)),
+            Map.entry("contactoResponsable", b -> b.setContactoResponsable(null)),
+            Map.entry("horarioOperacion", b -> b.setHorarioOperacion(null)));
+
+    private static Set<String> camposAVaciar(ActualizarBodegaRequest request) {
+        Set<String> campos = request.limpiar() == null ? Set.of() : request.limpiar();
+        if (campos.contains("ubicacionStandbyId")) {
+            throw new OperacionInvalidaException(
+                    "Toda bodega necesita una ubicación de standby: no se puede dejar vacía, elija otra");
+        }
+        var desconocidos = new TreeSet<>(campos);
+        desconocidos.removeAll(VACIABLES.keySet());
+        if (!desconocidos.isEmpty()) {
+            throw new OperacionInvalidaException("Estos campos de la bodega no se pueden vaciar: "
+                    + String.join(", ", desconocidos));
+        }
+        if (campos.contains("latitud") != campos.contains("longitud")) {
+            throw new OperacionInvalidaException("La latitud y la longitud se vacían juntas");
+        }
+        if ((campos.contains("latitud") && (request.latitud() != null || request.longitud() != null))
+                || (campos.contains("direccion") && request.direccion() != null)) {
+            throw new OperacionInvalidaException("No se puede enviar un valor y pedir vaciar el mismo campo");
+        }
+        return campos;
     }
 
     private Bodega buscarBodega(Long empresaId, Long bodegaId) {
