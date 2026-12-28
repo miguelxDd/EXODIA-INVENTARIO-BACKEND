@@ -1,5 +1,6 @@
 package com.exodia.inventario.aplicacion.comando.impl;
 
+import com.exodia.inventario.aplicacion.comando.salida.CoherenciaContenedor;
 import com.exodia.inventario.aplicacion.comando.unidad.BloqueoProducto;
 import com.exodia.inventario.aplicacion.consulta.Rotulos;
 
@@ -237,23 +238,8 @@ public class VentaAjusteServiceImpl implements VentaAjusteService {
                                    Long bodegaId,
                                    AjusteVentaLineaRequest lineaReq,
                                    Unidad unidad) {
-        if (!contenedor.getEmpresa().getId().equals(empresaId)) {
-            throw new OperacionInvalidaException("El contenedor " + contenedor.getCodigoBarras() + " no pertenece a la empresa");
-        }
-        if (!contenedor.getBodega().getId().equals(bodegaId)) {
-            throw new OperacionInvalidaException("El contenedor " + contenedor.getCodigoBarras() + " está en la bodega "
-                    + contenedor.getBodega().getCodigo() + ", no en la de la venta");
-        }
-        if (!contenedor.getProductoId().equals(lineaReq.productoId())) {
-            throw new OperacionInvalidaException("El contenedor " + contenedor.getCodigoBarras() + " es del "
-                    + rotulos.producto(empresaId, contenedor.getProductoId()) + " y la linea pide "
-                    + rotulos.producto(empresaId, lineaReq.productoId()));
-        }
-        if (!contenedor.getUnidad().getId().equals(unidad.getId())) {
-            throw new OperacionInvalidaException("El contenedor " + contenedor.getCodigoBarras() + " del "
-                    + rotulos.producto(empresaId, contenedor.getProductoId()) + " esta en "
-                    + contenedor.getUnidad().getNombre() + " y la linea pide " + unidad.getNombre());
-        }
+        CoherenciaContenedor.exigir(contenedor, empresaId, bodegaId, lineaReq.productoId(), unidad.getId(),
+                unidad.getNombre(), rotulos);
     }
 
     private String resolverPoliticaSalida(ConfiguracionEmpresa configuracionEmpresa) {

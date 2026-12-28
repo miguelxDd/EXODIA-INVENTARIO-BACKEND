@@ -111,4 +111,10 @@ public class Reserva extends EntidadBase {
     public BigDecimal getCantidadPendiente() {
         return cantidadReservada.subtract(cantidadCumplida);
     }
+
+    @Column(name = "contenedor_solicitado_id")
+    private Long contenedorSolicitadoId;
+
+    @Column(name = "lotes_solicitados", length = 500)
+    private String lotesSolicitados;
 }

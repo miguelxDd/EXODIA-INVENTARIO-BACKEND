@@ -107,6 +107,18 @@ public class SelectorStockVenta {
                         empresaId, clave.productoId(), bodegaId, clave.unidadId());
     }
 
+    private String resolverNumero(Long empresaId, Long loteId) {
+        return loteRepository.findByIdAndEmpresaId(loteId, empresaId).map(Lote::getNumeroLote).orElse("pedido");
+    }
+
+    /** Los lotes que la línea acota, en forma comparable; nulo si no pide ninguno. */
+    public String lotesPedidos(Long empresaId, AjusteVentaLineaRequest linea) {
+        if (linea.loteId() == null && linea.numeroLote() == null) {
+            return null;
+        }
+        return resolverLotes(empresaId, linea).stream().sorted().map(String::valueOf).collect(Collectors.joining(","));
+    }
+
     private Set<Long> resolverLotes(Long empresaId, AjusteVentaLineaRequest linea) {
         List<Lote> encontrados;
         if (linea.loteId() != null) {
@@ -150,10 +162,11 @@ public class SelectorStockVenta {
             this.libro = libro;
         }
 
-        /** Primero las que piden lote, para que las demás no se lo lleven. */
+        /** Primero las que piden contenedor y luego las de lote, para que las demás no se los lleven. */
         public List<AjusteVentaLineaRequest> lineasEnOrdenDeAsignacion() {
             return lineas.stream()
-                    .sorted(Comparator.comparing((AjusteVentaLineaRequest l) -> !lotes.containsKey(l)))
+                    .sorted(Comparator.comparing((AjusteVentaLineaRequest l) -> l.contenedorId() == null)
+                            .thenComparing(l -> !lotes.containsKey(l)))
                     .toList();
         }
 
@@ -179,7 +192,7 @@ public class SelectorStockVenta {
                     throw new OperacionInvalidaException("El contenedor " + contenedor.getCodigoBarras()
                             + " no pertenece al lote pedido");
                 }
-                filtro.impedimento(empresaId, contenedor).ifPresent(motivo -> {
+                filtro.impedimento(empresaId, contenedor).or(() -> restriccion.apply(contenedor)).ifPresent(motivo -> {
                     throw new LoteNoDisponibleException("El contenedor " + contenedor.getCodigoBarras()
                             + " no se puede vender: " + motivo);
                 });
@@ -216,7 +229,8 @@ public class SelectorStockVenta {
                 }
                 throw new LoteNoDisponibleException(String.format(
                         "El lote %s del %s no alcanza en la bodega: solicitado %s, disponible %s%s",
-                        linea.numeroLote() != null ? linea.numeroLote() : "con id " + linea.loteId(),
+                        linea.numeroLote() != null ? linea.numeroLote()
+                                : resolverNumero(empresaId, linea.loteId()),
                         rotulos.producto(empresaId, linea.productoId()), linea.cantidad().toPlainString(),
                         total.toPlainString(),
                         motivos.isEmpty() ? "" : " (" + motivos.getFirst() + ")"));

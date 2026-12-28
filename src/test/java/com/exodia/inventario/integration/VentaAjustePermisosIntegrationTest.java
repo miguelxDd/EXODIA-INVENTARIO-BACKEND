@@ -124,6 +124,54 @@ class VentaAjustePermisosIntegrationTest extends BaseIntegrationTest {
                 .andExpect(status().isNotFound());
     }
 
+    @Test
+    void ventasSoloVeLasSalidasDeLaEmpresaDeSuToken() throws Exception {
+        for (long empresa : new long[]{7112, 7113}) {
+            jdbc.update("INSERT INTO inv_empresas (id, codigo, nombre) VALUES (?, ?, 'Salidas') ON CONFLICT DO NOTHING",
+                    empresa, "COB-" + empresa);
+        }
+        jdbc.update("INSERT INTO inv_salidas_venta (empresa_id, venta_id, origen, origen_id) "
+                + "VALUES (7112, 55, 'inv_ajustes', ?) ON CONFLICT DO NOTHING", ajusteDeVenta());
+        String ruta = "/interno/v1/ventas-ajustes/salidas/55";
+
+        mockMvc.perform(get(ruta).header("Authorization",
+                        servicio("inventario", 7112, "inventario.salida_venta.consultar")))
+                .andExpect(status().isOk())
+                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers
+                        .jsonPath("$.datos.lineas[0].contenedores[0].numeroLote").value("L-55"));
+        mockMvc.perform(get(ruta).header("Authorization",
+                        servicio("inventario", 7113, "inventario.salida_venta.consultar")))
+                .andExpect(status().isNotFound());
+    }
+
+    private long ajusteDeVenta() {
+        jdbc.update("INSERT INTO inv_bodegas (empresa_id, codigo, nombre) VALUES (7112, 'B-S', 'Salidas')");
+        long bodega = id("SELECT id FROM inv_bodegas WHERE empresa_id = 7112 AND codigo = 'B-S'");
+        jdbc.update("INSERT INTO inv_unidades (empresa_id, codigo, nombre, abreviatura) VALUES (7112,'U-S','U','U')");
+        long unidad = id("SELECT id FROM inv_unidades WHERE empresa_id = 7112 AND codigo = 'U-S'");
+        long ubicacion = id("INSERT INTO inv_ubicaciones (bodega_id, codigo, nombre) VALUES (" + bodega
+                + ", 'U-S', 'U') RETURNING id");
+        long contenedor = id("INSERT INTO inv_contenedores (empresa_id, codigo_barras, producto_id, unidad_id, "
+                + "bodega_id, ubicacion_id, numero_lote, estado_id) SELECT 7112, 'C-55', 1, " + unidad + ", " + bodega
+                + ", " + ubicacion + ", 'L-55', MIN(id) FROM inv_estados_contenedor RETURNING id");
+        long ajuste = id("INSERT INTO inv_ajustes (empresa_id, numero_ajuste, bodega_id, tipo_ajuste_id, estado) "
+                + "SELECT 7112, 'VTA-55', " + bodega + ", MIN(id), 'APLICADO' FROM inv_tipos_ajuste RETURNING id");
+        String movimiento = "INSERT INTO inv_operaciones (empresa_id, contenedor_id, codigo_barras, producto_id, "
+                + "bodega_id, ubicacion_id, unidad_id, tipo_operacion_id, cantidad) SELECT 7112, " + contenedor
+                + ", 'C-55', 1, " + bodega + ", " + ubicacion + ", " + unidad
+                + ", id, %s FROM inv_tipos_operacion WHERE codigo = '%s' RETURNING id";
+        id(movimiento.formatted("2", "RECEPCION"));
+        long operacion = id(movimiento.formatted("-2", "AJUSTE_VENTA"));
+        jdbc.update("INSERT INTO inv_ajuste_lineas (ajuste_id, contenedor_id, cantidad_anterior, cantidad_nueva, "
+                + "cantidad_ajuste, precio_anterior, operacion_id, unidad_id) VALUES (?, ?, 2, 0, -2, 0, ?, ?)",
+                ajuste, contenedor, operacion, unidad);
+        return ajuste;
+    }
+
+    private long id(String sql) {
+        return jdbc.queryForObject(sql, Long.class);
+    }
+
     private record Lectura(String publica, String interna, String accion, int estado) {}
 
     private static String servicio(String audiencia, long empresa, String accion) {

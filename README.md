@@ -506,15 +506,17 @@ Catálogo orquesta el cambio e Inventario participa en `/api/v1/inventario/cambi
 
 ## Contratos para otros servicios y pantallas
 
+`GET /interno/v1/ventas-ajustes/salidas/{ventaId}` (acción `inventario.salida_venta.consultar`) la pueden usar Facturación y Ventas; solo ve las salidas de la empresa del token.
+
 ### Reservas de ventas (interno, acción `inventario.reserva_venta.gestionar`)
 
 | Ruta | Efecto |
 |---|---|
-| `POST /interno/v1/reservas/ventas` | `{ventaId, bodegaId, vigenteHasta?, lineas:[{referenciaLineaId, productoId, unidadId, cantidad}]}`. Aparta según FEFO o FIFO, sin usar ubicaciones que no admiten reserva. Todo o nada; 201 con las reservas de la venta. |
+| `POST /interno/v1/reservas/ventas` | `{ventaId, bodegaId, vigenteHasta?, lineas:[{referenciaLineaId, productoId, unidadId, cantidad, contenedorId?, loteId?, numeroLote?}]}`. El contenedor manda; el lote acota; sin ellos aparta según FEFO o FIFO, sin usar ubicaciones que no admiten reserva. Todo o nada; 201 con las reservas de la venta. |
 | `POST /interno/v1/reservas/ventas/{ventaId}/liberar` | Cancela lo pendiente. Repetible. |
 | `GET /interno/v1/reservas/ventas/{ventaId}` | Reservas vigentes y cumplidas. |
 
-Repetir una línea con los mismos datos no reserva otra vez; con otro producto o cantidad, 409 `INV-051`. Una venta con salida registrada responde 409 `INV-050`. Sin stock, 422 `INV-001`. Sin `vigenteHasta` rigen las horas de expiración de la empresa. El despacho de la venta (`ventas-ajustes` o picking con `tipoReferencia=VENTA`) consume sus reservas.
+Repetir una línea con los mismos datos no reserva otra vez; con otro producto, cantidad, lote o contenedor, 409 `INV-051`. Una venta con salida registrada responde 409 `INV-050`. Sin stock, 422 `INV-001`. Sin `vigenteHasta` rigen las horas de expiración de la empresa. El despacho de la venta (`ventas-ajustes` o picking con `tipoReferencia=VENTA`) consume sus reservas.
 
 ### Listas y paginación
 

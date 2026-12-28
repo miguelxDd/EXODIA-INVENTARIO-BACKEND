@@ -23,6 +23,13 @@ public record ReservarVentaRequest(
         @Schema(description = "ID de la linea de la venta") @NotNull Long referenciaLineaId,
         @NotNull Long productoId,
         @NotNull Long unidadId,
-        @NotNull @Positive BigDecimal cantidad
-    ) {}
+        @NotNull @Positive BigDecimal cantidad,
+        @Schema(description = "Contenedor concreto; manda sobre el lote y la politica") Long contenedorId,
+        @Schema(description = "Lote concreto a apartar") Long loteId,
+        @Schema(description = "Numero de lote a apartar, alternativa a loteId") @Size(max = 100) String numeroLote
+    ) {
+        public Linea(Long referenciaLineaId, Long productoId, Long unidadId, BigDecimal cantidad) {
+            this(referenciaLineaId, productoId, unidadId, cantidad, null, null, null);
+        }
+    }
 }

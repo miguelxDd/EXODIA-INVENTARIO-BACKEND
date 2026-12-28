@@ -1,6 +1,7 @@
 package com.exodia.inventario.integration;
 
 import com.exodia.inventario.aplicacion.comando.ReservaVentaService;
+import com.exodia.inventario.exception.InventarioException;
 import com.exodia.inventario.exception.ReservaVentaException;
 import com.exodia.inventario.exception.StockInsuficienteException;
 import com.exodia.inventario.interfaz.dto.request.ReservarVentaRequest;
@@ -171,5 +172,65 @@ class BrechasBackendIntegrationTest extends AlmacenIntegrationBase {
         assertThrows(ReservaVentaException.class, () -> reservaVentas.reservar(empresaId,
                 new ReservarVentaRequest(9003L, bodegaId, null,
                         List.of(new ReservarVentaRequest.Linea(2L, 4107L, unidadId, BigDecimal.ONE)))));
+    }
+
+    @Test
+    void laReservaRespetaElLotePedidoYElDespachoConsumeEsaReserva() throws Exception {
+        recibirLote(4108, "A-4108", 30, 5);
+        long pedido = recibirLote(4108, "B-4108", 90, 5);
+        var linea = new ReservarVentaRequest.Linea(1L, 4108L, unidadId, new BigDecimal("3"), null, null, "B-4108");
+        var peticion = new ReservarVentaRequest(9010L, bodegaId, null, List.of(linea));
+
+        assertEquals(pedido, reservaVentas.reservar(empresaId, peticion).reservas().getFirst().contenedorId());
+        assertEquals(1, reservaVentas.reservar(empresaId, peticion).reservas().size());
+        for (var otra : List.of(new ReservarVentaRequest.Linea(1L, 4108L, unidadId, new BigDecimal("3"), null, null, "A-4108"),
+                new ReservarVentaRequest.Linea(1L, 4108L, unidadId, new BigDecimal("3")),
+                new ReservarVentaRequest.Linea(1L, 4108L, unidadId, new BigDecimal("3"), pedido, null, "B-4108"))) {
+            var error = assertThrows(ReservaVentaException.class, () -> reservaVentas.reservar(empresaId,
+                    new ReservarVentaRequest(9010L, bodegaId, null, List.of(otra))));
+            assertEquals("INV-051", error.getCodigoError());
+        }
+
+        enviar("/api/v1/ventas-ajustes", ("{\"bodegaId\":%d,\"ventaId\":9010,\"lineas\":[{\"productoId\":4108,"
+                + "\"unidadId\":%d,\"cantidad\":3,\"referenciaLineaId\":1,\"numeroLote\":\"B-4108\"}]}")
+                .formatted(bodegaId, unidadId)).andExpect(status().isCreated());
+
+        var consumida = reservaVentas.consultar(empresaId, 9010L).reservas();
+        assertEquals(1, consumida.size());
+        assertEquals("CUMPLIDA", consumida.getFirst().estado());
+        assertEquals(pedido, consumida.getFirst().contenedorId());
+    }
+
+    @Test
+    void laReservaAdmiteUnContenedorYRechazaLoQueNoSirve() throws Exception {
+        recibirLote(4109, "A-4109", 30, 5);
+        long elegido = recibirLote(4109, "B-4109", 90, 5);
+        long ajeno = recibirLote(4110, "C-4110", 90, 5);
+        var conContenedor = new ReservarVentaRequest.Linea(1L, 4109L, unidadId, new BigDecimal("2"), elegido, null, null);
+
+        assertEquals(elegido, reservaVentas.reservar(empresaId,
+                new ReservarVentaRequest(9011L, bodegaId, null, List.of(conContenedor)))
+                .reservas().getFirst().contenedorId());
+
+        var deOtroProducto = new ReservarVentaRequest.Linea(1L, 4109L, unidadId, BigDecimal.ONE, ajeno, null, null);
+        var loteDeOtroProducto = new ReservarVentaRequest.Linea(1L, 4109L, unidadId, BigDecimal.ONE, null, null, "C-4110");
+        var sinSaldo = new ReservarVentaRequest.Linea(1L, 4109L, unidadId, new BigDecimal("4"), elegido, null, null);
+        for (var mala : List.of(deOtroProducto, loteDeOtroProducto, sinSaldo)) {
+            assertThrows(InventarioException.class, () -> reservaVentas.reservar(empresaId,
+                    new ReservarVentaRequest(9012L, bodegaId, null, List.of(mala))));
+        }
+        long otraBodega = datos(enviar("/api/v1/bodegas", "{\"codigo\":\"" + codigo("BL") + "\",\"nombre\":\"Otra\"}")
+                .andExpect(status().isCreated())).get("id").asLong();
+        for (var mala : List.of(new ReservarVentaRequest.Linea(1L, 4109L, unidadId, BigDecimal.ONE, null, null, "A-4109"),
+                conContenedor)) {
+            assertThrows(InventarioException.class, () -> reservaVentas.reservar(empresaId,
+                    new ReservarVentaRequest(9013L, otraBodega, null, List.of(mala))));
+        }
+    }
+
+    private long recibirLote(long producto, String lote, int dias, int cantidad) throws Exception {
+        return datos(recibirEn(ubicacionId, producto, cantidad, ",\"numeroLote\":\"" + lote
+                + "\",\"fechaVencimiento\":\"" + java.time.LocalDate.now().plusDays(dias) + "\"", null)
+                .andExpect(status().isCreated())).at("/lineas/0/contenedorId").asLong();
     }
 }

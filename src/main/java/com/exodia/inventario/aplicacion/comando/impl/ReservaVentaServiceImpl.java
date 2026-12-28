@@ -1,5 +1,9 @@
 package com.exodia.inventario.aplicacion.comando.impl;
 
+import com.exodia.inventario.domain.politica.PoliticaDeduccionStock;
+import com.exodia.inventario.aplicacion.comando.salida.CoherenciaContenedor;
+import com.exodia.inventario.aplicacion.consulta.Rotulos;
+import com.exodia.inventario.exception.StockInsuficienteException;
 import com.exodia.inventario.aplicacion.comando.ConfiguracionEmpresaService;
 import com.exodia.inventario.aplicacion.comando.ReservaVentaService;
 import com.exodia.inventario.aplicacion.comando.salida.SelectorStockVenta;
@@ -25,6 +29,7 @@ import java.math.BigDecimal;
 import java.time.OffsetDateTime;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 import java.util.stream.Collectors;
 
 @Service
@@ -41,6 +46,8 @@ public class ReservaVentaServiceImpl implements ReservaVentaService {
     private final PoliticaUbicacionReservable reservables;
     private final ReservaMapper mapper;
     private final JdbcTemplate jdbc;
+    private final PoliticaDeduccionStock deduccion;
+    private final Rotulos rotulos;
 
     @Override
     public ReservasVentaResponse reservar(Long empresaId, ReservarVentaRequest request) {
@@ -65,9 +72,13 @@ public class ReservaVentaServiceImpl implements ReservaVentaService {
             String politica = "FIFO".equals(ajustes.getPoliticaSalida()) ? "FIFO" : "FEFO";
             var seleccion = selector.preparar(empresaId, request.bodegaId(), null, politica, pendientes);
             for (var linea : seleccion.lineasEnOrdenDeAsignacion()) {
+                String lotes = selector.lotesPedidos(empresaId, linea);
                 for (var parte : seleccion.asignar(linea, c -> reservables.impedimento(c.getUbicacion()))) {
-                    apartar(seleccion.contenedor(parte.contenedorId()), parte.cantidad(), request.ventaId(),
-                            linea.referenciaLineaId(), hasta);
+                    Contenedor contenedor = seleccion.contenedor(parte.contenedorId());
+                    if (linea.contenedorId() != null) {
+                        exigirApartable(empresaId, request.bodegaId(), linea, contenedor, seleccion);
+                    }
+                    apartar(contenedor, parte.cantidad(), request.ventaId(), linea, lotes, hasta);
                 }
             }
         }
@@ -107,9 +118,11 @@ public class ReservaVentaServiceImpl implements ReservaVentaService {
         for (var linea : request.lineas()) {
             var previas = existentes.get(linea.referenciaLineaId());
             if (previas == null) {
-                pendientes.add(new AjusteVentaLineaRequest(linea.productoId(), linea.unidadId(), linea.cantidad(),
-                        null, linea.referenciaLineaId()));
-            } else if (previas.stream().anyMatch(r -> !r.getProductoId().equals(linea.productoId()))
+                pendientes.add(comoSalida(linea));
+            } else if (previas.stream().anyMatch(r -> !r.getProductoId().equals(linea.productoId())
+                            || !Objects.equals(r.getContenedorSolicitadoId(), linea.contenedorId())
+                            || !Objects.equals(r.getLotesSolicitados(),
+                                    selector.lotesPedidos(empresaId, comoSalida(linea))))
                     || previas.stream().map(Reserva::getCantidadReservada).reduce(BigDecimal.ZERO, BigDecimal::add)
                             .compareTo(linea.cantidad()) != 0) {
                 throw ReservaVentaException.lineaDistinta();
@@ -118,8 +131,24 @@ public class ReservaVentaServiceImpl implements ReservaVentaService {
         return pendientes;
     }
 
-    private void apartar(Contenedor contenedor, BigDecimal cantidad, Long ventaId, Long lineaId,
-                         OffsetDateTime hasta) {
+    private static AjusteVentaLineaRequest comoSalida(ReservarVentaRequest.Linea linea) {
+        return new AjusteVentaLineaRequest(linea.productoId(), linea.unidadId(), linea.cantidad(),
+                linea.contenedorId(), linea.referenciaLineaId(), linea.loteId(), linea.numeroLote());
+    }
+
+    /** Lo elegido a mano no pasa por la selección, así que se comprueba lo que ella garantiza. */
+    private void exigirApartable(Long empresaId, Long bodegaId, AjusteVentaLineaRequest linea,
+                                 Contenedor contenedor, SelectorStockVenta.Seleccion seleccion) {
+        CoherenciaContenedor.exigir(contenedor, empresaId, bodegaId, linea.productoId(), linea.unidadId(),
+                rotulos.unidad(empresaId, linea.unidadId()), rotulos);
+        BigDecimal disponible = seleccion.disponible(contenedor.getId());
+        if (!deduccion.evaluar(contenedor.getEstado().getCodigo(), disponible, linea.cantidad()).valido()) {
+            throw new StockInsuficienteException(contenedor.getId(), linea.cantidad(), disponible);
+        }
+    }
+
+    private void apartar(Contenedor contenedor, BigDecimal cantidad, Long ventaId, AjusteVentaLineaRequest linea,
+                         String lotes, OffsetDateTime hasta) {
         reservas.saveAndFlush(Reserva.builder()
                 .empresa(contenedor.getEmpresa())
                 .contenedor(contenedor)
@@ -130,7 +159,9 @@ public class ReservaVentaServiceImpl implements ReservaVentaService {
                 .estado("PENDIENTE")
                 .tipoReferencia(TipoReferencia.VENTA)
                 .referenciaId(ventaId)
-                .referenciaLineaId(lineaId)
+                .referenciaLineaId(linea.referenciaLineaId())
+                .contenedorSolicitadoId(linea.contenedorId())
+                .lotesSolicitados(lotes)
                 .fechaExpiracion(hasta)
                 .build());
     }
