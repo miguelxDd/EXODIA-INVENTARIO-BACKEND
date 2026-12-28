@@ -18,7 +18,10 @@ public class SecurityConfig extends SeguridadApi {
 
     @Override
     protected void autorizarConsultas(AuthorizeHttpRequestsConfigurer<HttpSecurity>.AuthorizationManagerRequestMatcherRegistry rutas) {
-        rutas.requestMatchers(HttpMethod.PUT, "/api/v1/unidades/*/proyeccion").hasAuthority("ROLE_catalogo");
+        rutas.requestMatchers(HttpMethod.PUT, "/api/v1/unidades/*/proyeccion",
+                "/api/v1/conversiones-unidad/*/proyeccion").hasAuthority("ROLE_catalogo");
+        rutas.requestMatchers(HttpMethod.GET, "/api/v1/conversiones-unidad")
+                .hasAnyAuthority("ROLE_inventario", "ROLE_catalogo");
         rutas.requestMatchers(HttpMethod.GET, "/api/v1/unidades", "/api/v1/unidades/*/uso")
                 .hasAnyAuthority("ROLE_inventario", "ROLE_catalogo");
         rutas.requestMatchers(HttpMethod.GET, "/api/v1/unidades/*")

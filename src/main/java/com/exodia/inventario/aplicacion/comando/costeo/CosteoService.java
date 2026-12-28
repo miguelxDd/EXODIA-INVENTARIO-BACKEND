@@ -50,8 +50,7 @@ public class CosteoService {
         ClaseCosto clase = ClaseCosto.de(tipo);
         boolean interno = clase == ClaseCosto.INTERNO;
 
-        var producto = costos.buscar(empresaId, productoId).orElseGet(() -> new CostoRepository.Producto(
-                costos.unidadBaseConfigurada(empresaId, productoId).orElse(unidadId),
+        var producto = costos.buscar(empresaId, productoId).orElseGet(() -> new CostoRepository.Producto(unidadId,
                 new SaldoCosto(empresaId, productoId, BigDecimal.ZERO, BigDecimal.ZERO, BigDecimal.ZERO)));
         Equivalencia aBase = equivalencia(empresaId, productoId, unidadId, producto.unidadBaseId(), interno);
         BigDecimal base = aBase.convertir(cantidad, ESCALA);

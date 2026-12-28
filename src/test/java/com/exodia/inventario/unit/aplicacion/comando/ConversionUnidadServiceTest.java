@@ -31,6 +31,7 @@ import static org.mockito.Mockito.*;
 @ExtendWith(MockitoExtension.class)
 class ConversionUnidadServiceTest {
 
+    @Mock private com.exodia.inventario.aplicacion.comando.unidad.AdministracionUnidades administracion;
     @Mock private ConversionUnidadRepository conversionUnidadRepository;
     @Mock private UnidadRepository unidadRepository;
     @Mock private EmpresaRepository empresaRepository;
@@ -79,7 +80,7 @@ class ConversionUnidadServiceTest {
         });
         when(conversionUnidadMapper.toResponse(any(ConversionUnidad.class)))
                 .thenReturn(new ConversionUnidadResponse(1L, 1L, "KG", 2L, "GR",
-                        new BigDecimal("1000"), "MULTIPLICAR", null));
+                        new BigDecimal("1000"), "MULTIPLICAR", null, true));
 
         ConversionUnidadResponse response = conversionUnidadService.crear(1L, request);
 
@@ -151,9 +152,9 @@ class ConversionUnidadServiceTest {
         when(conversionUnidadRepository.findByEmpresaIdAndActivoTrue(1L)).thenReturn(List.of(conversion));
         when(conversionUnidadMapper.toResponseList(any())).thenReturn(List.of(
                 new ConversionUnidadResponse(1L, 1L, "KG", 2L, "GR",
-                        new BigDecimal("1000"), "MULTIPLICAR", null)));
+                        new BigDecimal("1000"), "MULTIPLICAR", null, true)));
 
-        List<ConversionUnidadResponse> response = conversionUnidadService.listarPorEmpresa(1L);
+        List<ConversionUnidadResponse> response = conversionUnidadService.listarPorEmpresa(1L, false);
 
         assertEquals(1, response.size());
     }

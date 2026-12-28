@@ -12,6 +12,8 @@ public interface ConversionUnidadRepository extends JpaRepository<ConversionUnid
 
     List<ConversionUnidad> findByEmpresaIdAndActivoTrue(Long empresaId);
 
+    List<ConversionUnidad> findByEmpresaIdOrderById(Long empresaId);
+
     Optional<ConversionUnidad> findByEmpresaIdAndUnidadOrigenIdAndUnidadDestinoIdAndProductoId(
             Long empresaId, Long unidadOrigenId, Long unidadDestinoId, Long productoId);
 

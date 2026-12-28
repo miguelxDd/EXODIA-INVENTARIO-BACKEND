@@ -16,7 +16,7 @@ public interface ConversionUnidadService {
 
     ConversionUnidadResponse obtenerPorId(Long empresaId, Long conversionId);
 
-    List<ConversionUnidadResponse> listarPorEmpresa(Long empresaId);
+    List<ConversionUnidadResponse> listarPorEmpresa(Long empresaId, boolean incluirInactivas);
 
     ConversionUnidadResponse actualizar(Long empresaId, Long conversionId, ActualizarConversionUnidadRequest request);
 

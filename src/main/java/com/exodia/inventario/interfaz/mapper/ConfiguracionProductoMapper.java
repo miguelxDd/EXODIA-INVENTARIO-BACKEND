@@ -10,7 +10,7 @@ import java.util.List;
 @Mapper(componentModel = "spring")
 public interface ConfiguracionProductoMapper {
 
-    @Mapping(source = "unidadBase.id", target = "unidadBaseId")
+    @Mapping(target = "unidadBaseId", ignore = true)
     ConfiguracionProductoResponse toResponse(ConfiguracionProducto config);
 
     List<ConfiguracionProductoResponse> toResponseList(List<ConfiguracionProducto> lista);

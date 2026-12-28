@@ -4,7 +4,6 @@ import com.exodia.inventario.aplicacion.comando.unidad.BloqueoProducto;
 import com.exodia.inventario.infraestructura.integracion.ProductoAdapter;
 import com.exodia.inventario.aplicacion.comando.ConfiguracionProductoService;
 import com.exodia.inventario.domain.modelo.catalogo.Empresa;
-import com.exodia.inventario.domain.modelo.catalogo.Unidad;
 import com.exodia.inventario.domain.modelo.extension.ConfiguracionProducto;
 import com.exodia.inventario.exception.EntidadNoEncontradaException;
 import com.exodia.inventario.exception.OperacionInvalidaException;
@@ -13,7 +12,6 @@ import com.exodia.inventario.interfaz.dto.request.CrearConfiguracionProductoRequ
 import com.exodia.inventario.interfaz.dto.response.ConfiguracionProductoResponse;
 import com.exodia.inventario.interfaz.mapper.ConfiguracionProductoMapper;
 import com.exodia.inventario.repository.catalogo.EmpresaRepository;
-import com.exodia.inventario.aplicacion.comando.unidad.LocalizadorUnidad;
 import com.exodia.inventario.repository.extension.ConfiguracionProductoRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -31,7 +29,6 @@ public class ConfiguracionProductoServiceImpl implements ConfiguracionProductoSe
     private final ProductoAdapter productoAdapter;
     private final ConfiguracionProductoRepository configuracionProductoRepository;
     private final EmpresaRepository empresaRepository;
-    private final LocalizadorUnidad unidades;
     private final ConfiguracionProductoMapper configuracionProductoMapper;
 
     @Override
@@ -47,7 +44,7 @@ public class ConfiguracionProductoServiceImpl implements ConfiguracionProductoSe
     @Transactional
     public ConfiguracionProductoResponse crear(Long empresaId, CrearConfiguracionProductoRequest request) {
         bloqueoProducto.exigirLibre(empresaId, List.of(request.productoId()));
-        productoAdapter.verificarProducto(empresaId, request.productoId(), request.unidadBaseId());
+        productoAdapter.verificarProducto(empresaId, request.productoId(), null);
         Empresa empresa = empresaRepository.findById(empresaId)
                 .orElseThrow(() -> new EntidadNoEncontradaException("Empresa", empresaId));
 
@@ -58,21 +55,10 @@ public class ConfiguracionProductoServiceImpl implements ConfiguracionProductoSe
                             "Ya existe configuración para producto " + request.productoId());
                 });
 
-        Unidad unidadBase = null;
-        if (request.unidadBaseId() != null) {
-            unidadBase = unidades.buscar(empresaId, request.unidadBaseId())
-                    .filter(u -> u.getEmpresa().getId().equals(empresaId))
-                    .filter(u -> Boolean.TRUE.equals(u.getActivo()))
-                    .orElseThrow(() -> new EntidadNoEncontradaException("Unidad", request.unidadBaseId()));
-        }
-
         ConfiguracionProducto config = ConfiguracionProducto.builder()
                 .empresa(empresa)
                 .productoId(request.productoId())
-                .manejaLote(request.manejaLote() != null ? request.manejaLote() : false)
-                .manejaVencimiento(request.manejaVencimiento() != null ? request.manejaVencimiento() : false)
                 .toleranciaMerma(request.toleranciaMerma() != null ? request.toleranciaMerma() : java.math.BigDecimal.ZERO)
-                .unidadBase(unidadBase)
                 .build();
 
         config = configuracionProductoRepository.save(config);
@@ -93,24 +79,10 @@ public class ConfiguracionProductoServiceImpl implements ConfiguracionProductoSe
                 .orElseThrow(() -> new EntidadNoEncontradaException(
                         "ConfiguracionProducto", productoId));
 
-        productoAdapter.verificarProducto(empresaId, productoId, request.unidadBaseId());
-        if (request.manejaLote() != null) {
-            config.setManejaLote(request.manejaLote());
-        }
-        if (request.manejaVencimiento() != null) {
-            config.setManejaVencimiento(request.manejaVencimiento());
-        }
+        productoAdapter.verificarProducto(empresaId, productoId, null);
         if (request.toleranciaMerma() != null) {
             config.setToleranciaMerma(request.toleranciaMerma());
         }
-        if (request.unidadBaseId() != null) {
-            Unidad unidadBase = unidades.buscar(empresaId, request.unidadBaseId())
-                    .filter(u -> u.getEmpresa().getId().equals(empresaId))
-                    .filter(u -> Boolean.TRUE.equals(u.getActivo()))
-                    .orElseThrow(() -> new EntidadNoEncontradaException("Unidad", request.unidadBaseId()));
-            config.setUnidadBase(unidadBase);
-        }
-
         config = configuracionProductoRepository.save(config);
         return configuracionProductoMapper.toResponse(config);
     }

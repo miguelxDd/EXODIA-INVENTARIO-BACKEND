@@ -12,7 +12,7 @@ public record ConfiguracionProductoResponse(
     @Schema(description = "Maneja lote") Boolean manejaLote,
     @Schema(description = "Maneja vencimiento") Boolean manejaVencimiento,
     @Schema(description = "Tolerancia de merma") BigDecimal toleranciaMerma,
-    @Schema(description = "ID de la unidad base") Long unidadBaseId,
+    @Schema(description = "Siempre nulo: la unidad base es la de Catalogo", deprecated = true) Long unidadBaseId,
     @Schema(description = "Activo") Boolean activo,
     @Schema(description = "Fecha de modificacion") OffsetDateTime modificadoEn
 ) {}

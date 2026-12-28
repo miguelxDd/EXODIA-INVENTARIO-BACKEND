@@ -32,7 +32,7 @@ public abstract class BaseIntegrationTest {
     protected com.exodia.inventario.infraestructura.integracion.CanalEstructura canalEstructura;
 
     @MockitoBean
-    private ClienteAccesos accesos;
+    protected ClienteAccesos accesos;
 
     protected static final com.exodia.inventario.domain.vo.Sucursal CASA_MATRIZ =
             new com.exodia.inventario.domain.vo.Sucursal(1L, "001", "Casa matriz", true,

@@ -52,6 +52,7 @@ public class CambioUnidadServiceImpl implements CambioUnidadService {
     private final CosteoService costeo;
     private final LocalizadorUnidad unidades;
     private final Rotulos rotulos;
+    private final AdministracionUnidades administracion;
     private final AuditorAware<Long> auditor;
     private final ObjectMapper json;
 
@@ -188,6 +189,11 @@ public class CambioUnidadServiceImpl implements CambioUnidadService {
         var bloqueos = new ArrayList<BloqueoCambio>();
         reglas.forEach(r -> bloqueos.addAll(r.revisar(datos.empresaId(), datos.productoId())));
         bloqueos.addAll(plan.bloqueos());
+        if (administracion.enCatalogo()) {
+            cambios.reglasSinMigrar(datos.empresaId(), datos.productoId(), datos.unidadAnteriorId())
+                    .forEach(par -> bloqueos.add(new BloqueoCambio("EQUIVALENCIAS_SIN_MIGRAR", par,
+                            "La equivalencia " + par + " aún no está en Catálogo: impórtala antes del cambio")));
+        }
         costos.unidadBase(datos.empresaId(), datos.productoId())
                 .filter(base -> base != datos.unidadAnteriorId())
                 .ifPresent(base -> {

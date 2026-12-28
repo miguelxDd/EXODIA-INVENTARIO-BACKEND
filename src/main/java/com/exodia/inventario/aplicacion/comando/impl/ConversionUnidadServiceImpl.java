@@ -1,5 +1,7 @@
 package com.exodia.inventario.aplicacion.comando.impl;
 
+import com.exodia.inventario.aplicacion.comando.unidad.AdministracionUnidades;
+import com.exodia.inventario.exception.ConversionesEnCatalogoException;
 import com.exodia.inventario.infraestructura.integracion.ProductoAdapter;
 import com.exodia.inventario.aplicacion.comando.ConversionUnidadService;
 import com.exodia.inventario.aplicacion.comando.unidad.LocalizadorUnidad;
@@ -32,6 +34,7 @@ import java.util.List;
 public class ConversionUnidadServiceImpl implements ConversionUnidadService {
 
     private final ProductoAdapter productoAdapter;
+    private final AdministracionUnidades administracion;
     private final ConversionUnidadRepository conversionUnidadRepository;
     private final EmpresaRepository empresaRepository;
     private final ConversionUnidadMapper conversionUnidadMapper;
@@ -43,6 +46,7 @@ public class ConversionUnidadServiceImpl implements ConversionUnidadService {
     @Override
     @Transactional
     public ConversionUnidadResponse crear(Long empresaId, CrearConversionUnidadRequest request) {
+        exigirLocal();
         if (request.productoId() != null) {
             productoAdapter.verificarProducto(empresaId, request.productoId(), null);
         }
@@ -81,8 +85,10 @@ public class ConversionUnidadServiceImpl implements ConversionUnidadService {
 
     @Override
     @Transactional(readOnly = true)
-    public List<ConversionUnidadResponse> listarPorEmpresa(Long empresaId) {
-        List<ConversionUnidad> conversiones = conversionUnidadRepository.findByEmpresaIdAndActivoTrue(empresaId);
+    public List<ConversionUnidadResponse> listarPorEmpresa(Long empresaId, boolean incluirInactivas) {
+        List<ConversionUnidad> conversiones = incluirInactivas
+                ? conversionUnidadRepository.findByEmpresaIdOrderById(empresaId)
+                : conversionUnidadRepository.findByEmpresaIdAndActivoTrue(empresaId);
         return conversionUnidadMapper.toResponseList(conversiones);
     }
 
@@ -90,6 +96,7 @@ public class ConversionUnidadServiceImpl implements ConversionUnidadService {
     @Transactional
     public ConversionUnidadResponse actualizar(Long empresaId, Long conversionId,
                                                 ActualizarConversionUnidadRequest request) {
+        exigirLocal();
         ConversionUnidad conversion = buscarConversion(empresaId, conversionId);
 
         if (request.factorConversion() != null) {
@@ -107,6 +114,7 @@ public class ConversionUnidadServiceImpl implements ConversionUnidadService {
     @Override
     @Transactional
     public void desactivar(Long empresaId, Long conversionId) {
+        exigirLocal();
         ConversionUnidad conversion = buscarConversion(empresaId, conversionId);
         usoConversion.exigirSinUso(conversion);
         conversion.setActivo(false);
@@ -133,6 +141,12 @@ public class ConversionUnidadServiceImpl implements ConversionUnidadService {
         var tipo = resolucion.inversa() ? regla.tipo().opuesta() : regla.tipo();
         return new CalculoConversionResponse(regla.id(), regla.factor(), tipo.name(), cantidad, resultado,
                 regla.productoId() != null);
+    }
+
+    private void exigirLocal() {
+        if (administracion.enCatalogo()) {
+            throw new ConversionesEnCatalogoException();
+        }
     }
 
     private ConversionUnidad buscarConversion(Long empresaId, Long conversionId) {

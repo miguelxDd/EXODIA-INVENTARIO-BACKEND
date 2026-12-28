@@ -12,7 +12,6 @@ import com.exodia.inventario.domain.modelo.contenedor.Contenedor;
 import com.exodia.inventario.domain.servicio.EquivalenciaUnidad;
 import com.exodia.inventario.domain.vo.Equivalencia;
 import com.exodia.inventario.repository.costeo.RespaldoRepository;
-import com.exodia.inventario.repository.extension.ConfiguracionProductoRepository;
 import com.exodia.inventario.repository.unidad.CambioUnidadRepository;
 import com.exodia.inventario.repository.unidad.CambioUnidadRepository.CambioUnidad;
 import com.exodia.inventario.repository.unidad.CambioUnidadRepository.ReglaProducto;
@@ -31,7 +30,7 @@ public class EjecutorCambioUnidad {
 
     private final OperacionService operaciones;
     private final CambioUnidadRepository cambios;
-    private final ConfiguracionProductoRepository configuraciones;
+    private final AdministracionUnidades administracion;
     private final EquivalenciaUnidad equivalencias;
     private final RespaldoRepository respaldos;
     private final RelojInventario reloj;
@@ -47,7 +46,10 @@ public class EjecutorCambioUnidad {
                         conversion.cantidadAnterior(), conversion, cambio.id(), comentario);
             }
         }
-        recrearReglas(empresaId, cambio);
+        // Si Catálogo es el dueño, las rehace en su propio paso y las proyecta.
+        if (!administracion.enCatalogo()) {
+            recrearReglas(empresaId, cambio);
+        }
         plan.contenedores().forEach(c -> {
             c.contenedor().setUnidad(nueva);
             c.contenedor().setPrecioUnitario(c.precioNuevo());
@@ -68,8 +70,6 @@ public class EjecutorCambioUnidad {
             m.regla().setPuntoReorden(m.reorden());
             m.regla().setStockActualCalculado(m.verificado());
         });
-        configuraciones.findByEmpresaIdAndProductoId(empresaId, cambio.productoId())
-                .ifPresent(c -> c.setUnidadBase(nueva));
         respaldos.insertar(empresaId, ReferenciaRespaldo.CAMBIO_UNIDAD, cambio.id(),
                 new RespaldoRepository.Respaldo("INTERNO", cambio.numero(), reloj.hoy(), null), null, null, usuario);
     }

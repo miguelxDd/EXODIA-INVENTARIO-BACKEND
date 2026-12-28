@@ -189,7 +189,7 @@ class CambioUnidadIntegrationTest extends EscenarioCoberturaBase {
                 empresa, producto));
         igual("0", numero("SELECT SUM(c.importe) FROM inv_costos_operacion c WHERE c.producto_id = ? "
                 + "AND c.origen_costo = 'CAMBIO_UNIDAD'", producto));
-        assertEquals(lb, jdbc.queryForObject("SELECT unidad_base_id FROM inv_configuracion_producto "
+        assertEquals(lb, jdbc.queryForObject("SELECT unidad_id FROM inv_costos_producto "
                 + "WHERE empresa_id = ? AND producto_id = ?", Long.class, empresa, producto));
         igual("220.4623", numero("SELECT stock_maximo FROM inv_maximos_minimos WHERE producto_id = ?", producto));
 

@@ -11,5 +11,5 @@ public record CrearConfiguracionProductoRequest(
     @Schema(description = "Sin efecto: manda la ficha de Catalogo", deprecated = true) Boolean manejaLote,
     @Schema(description = "Sin efecto: manda la ficha de Catalogo", deprecated = true) Boolean manejaVencimiento,
     @Schema(description = "Tolerancia de merma") BigDecimal toleranciaMerma,
-    @Schema(description = "ID de la unidad base") Long unidadBaseId
+    @Schema(description = "Sin efecto: manda la ficha de Catalogo", deprecated = true) Long unidadBaseId
 ) {}

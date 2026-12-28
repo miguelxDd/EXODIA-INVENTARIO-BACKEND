@@ -225,7 +225,7 @@ Módulos expuestos:
 - `/api/v1/bodegas`: `POST`, `GET/{id}`, `GET`, `PATCH/{id}`, `DELETE/{id}/desactivar`
 - `/api/v1/ubicaciones`: `POST`, `GET/{id}`, `GET?bodegaId=...`, `PATCH/{id}`, `DELETE/{id}/desactivar`
 - `/api/v1/unidades`: `POST`, `GET/{id}`, `GET` (`?incluirInactivas=true`), `PATCH/{id}`, `DELETE/{id}/desactivar`, `PUT/{id}/proyeccion`, `GET/{id}/uso`
-- `/api/v1/conversiones-unidad`: `POST`, `GET/{id}`, `GET`, `DELETE/{id}/desactivar`
+- `/api/v1/conversiones-unidad`: `POST`, `GET/{id}`, `GET` (`?incluirInactivas=true`), `PATCH/{id}`, `DELETE/{id}/desactivar`, `GET/calculo`, `PUT/{id}/proyeccion` (ver «Equivalencias»)
 - `/api/v1/inventario/conversiones`: `POST`
 - `/api/v1/inventario/stock`: `GET /contenedor/{id}`, `GET /barcode/{codigoBarras}`, `GET /producto-bodega`, `GET /consolidado`, `GET /agrupado`, `GET /proximos-a-vencer`, `GET /disponible-fefo`
 - `/api/v1/inventario/kardex`: `GET`
@@ -273,6 +273,14 @@ EXODIA siempre lee GS1 y solo genera SSCC con un prefijo GS1 registrado.
 - `INVENTARIO_UNIDADES_ADMINISTRACION=catalogo` (tras migrar): `POST/PATCH/DELETE /api/v1/unidades` responden 409 `INV-034` y una unidad desconocida se trae de `GET /api/v1/unidades/{id}` de Catálogo.
 - `PUT /api/v1/unidades/{id}/proyeccion` (permiso `catalogo`): conserva el id e ignora con 200 una versión que no sea mayor que la guardada.
 - `GET /api/v1/unidades/{id}/uso` devuelve `{unidadId, enUso, usos[]}`.
+
+### Equivalencias
+
+Las reglas de `inv_conversiones` siguen a las unidades: con `INVENTARIO_UNIDADES_ADMINISTRACION=catalogo` su dueño es [Catálogo](../catalogo/README.md#equivalencias-entre-unidades) e Inventario guarda una copia de solo lectura.
+
+- `POST`, `PATCH` y `DELETE /api/v1/conversiones-unidad` responden 409 `INV-050`. `GET` y `/calculo` salen de la copia; `GET` lo admite también el permiso `catalogo` y cada regla indica `activo`.
+- `PUT /api/v1/conversiones-unidad/{id}/proyeccion` (permiso `catalogo`): `{productoId, unidadOrigenId, unidadDestinoId, factor, operacion, activo, version}`. Conserva el id, ignora una versión menor que la guardada y reemplaza otra regla del mismo par. 409 `INV-030` al desactivar una regla con existencias convertidas, salvo que un cambio de unidad base ya aplicado la haya dejado sin efecto; 404 si el id o una unidad son de otra empresa.
+- Antes de cambiar el dueño, un administrador de cada empresa ejecuta en Catálogo `POST /api/v1/equivalencias-unidad/importacion-inventario`.
 - Las líneas de ajuste, conteo y merma guardan su `unidadId`: convertir un contenedor después no reescribe el histórico.
 
 ## Swagger y OpenAPI
@@ -537,6 +545,8 @@ Recepciones, transferencias, ajustes, picking y conteos aceptan `estado`, `bodeg
 - La política de salida `MANUAL` ya no se puede elegir. Quien la tenga la conserva: sus ventas y picking siguen pidiendo contenedor o lote hasta que cambie a FEFO o FIFO.
 - El costeo es solo por promedio ponderado.
 - `por-lote` usa los días de alerta de la empresa si no se envía `diasAviso`.
-- Lote, vencimiento y unidad base de un producto se definen en Catálogo; la configuración por producto de Inventario ya no los exige.
+- Lote, vencimiento y unidad base de un producto se definen en Catálogo. `/api/v1/configuracion-producto` solo guarda `toleranciaMerma`: `manejaLote`, `manejaVencimiento` y `unidadBaseId` se aceptan sin efecto y `unidadBaseId` se devuelve nulo. Las columnas se conservan.
+- La unidad base del costo es la del libro (`inv_costos_producto`) y, en el primer movimiento, la de ese movimiento.
+- Si Catálogo es el dueño de las equivalencias, el cambio de unidad base no las escribe aquí: Catálogo las rehace y las proyecta. El producto con reglas contra la base anterior que aún no estén en Catálogo se bloquea con `EQUIVALENCIAS_SIN_MIGRAR`.
 - Cada empresa nace con sus motivos de ajuste y cada bodega con ubicaciones de standby y temporal.
 - Los CSV de `/reportes` se retiraron: los genera Reportes.

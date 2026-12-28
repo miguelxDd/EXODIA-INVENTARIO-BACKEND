@@ -74,6 +74,26 @@ public class CambioUnidadRepository implements HistorialCambiosUnidad {
                 """, Map.of("e", empresaId, "p", productoId), String.class).stream().findFirst();
     }
 
+    public boolean aplicadoSinFinalizar(long empresaId, long productoId) {
+        return jdbc.queryForObject("""
+                SELECT COUNT(*) FROM inv_cambios_unidad
+                WHERE empresa_id = :e AND producto_id = :p AND estado = 'APLICADO'
+                """, Map.of("e", empresaId, "p", productoId), Long.class) > 0;
+    }
+
+    /** Reglas del producto contra la unidad que Catálogo no conoce y por tanto no reharía. */
+    public List<String> reglasSinMigrar(long empresaId, long productoId, long unidadId) {
+        return jdbc.queryForList("""
+                SELECT o.codigo || ' a ' || d.codigo
+                FROM inv_conversiones c
+                JOIN inv_unidades o ON o.id = c.unidad_origen_id
+                JOIN inv_unidades d ON d.id = c.unidad_destino_id
+                WHERE c.empresa_id = :e AND c.producto_id = :p AND c.activo AND c.factor_conversion > 0
+                  AND c.version_catalogo IS NULL AND :u IN (c.unidad_origen_id, c.unidad_destino_id)
+                ORDER BY c.id
+                """, Map.of("e", empresaId, "p", productoId, "u", unidadId), String.class);
+    }
+
     public long siguienteConsecutivo(long empresaId) {
         jdbc.query("SELECT pg_advisory_xact_lock(hashtextextended(:clave, 0))",
                 Map.of("clave", "inv-cu:" + empresaId), rs -> null);

@@ -46,16 +46,8 @@ public class CostoRepository {
                 .stream().findFirst();
     }
 
-    public Optional<Long> unidadBaseConfigurada(long empresaId, long productoId) {
-        return jdbc.queryForList("""
-                SELECT unidad_base_id FROM inv_configuracion_producto
-                WHERE empresa_id = :e AND producto_id = :p AND unidad_base_id IS NOT NULL
-                """, Map.of("e", empresaId, "p", productoId), Long.class).stream().findFirst();
-    }
-
     public Optional<Long> unidadBase(long empresaId, long productoId) {
-        return buscar(empresaId, productoId).map(Producto::unidadBaseId)
-                .or(() -> unidadBaseConfigurada(empresaId, productoId));
+        return buscar(empresaId, productoId).map(Producto::unidadBaseId);
     }
 
     public void guardarSaldo(long unidadBaseId, SaldoCosto saldo) {

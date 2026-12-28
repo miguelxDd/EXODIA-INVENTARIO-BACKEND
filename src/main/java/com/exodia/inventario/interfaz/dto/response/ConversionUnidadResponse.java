@@ -13,5 +13,6 @@ public record ConversionUnidadResponse(
     @Schema(description = "Codigo de la unidad de destino") String unidadDestinoCodigo,
     @Schema(description = "Factor de conversion") BigDecimal factorConversion,
     @Schema(description = "Tipo de operacion") String tipoOperacion,
-    @Schema(description = "ID del producto") Long productoId
+    @Schema(description = "ID del producto") Long productoId,
+    @Schema(description = "Falso en una regla desactivada") Boolean activo
 ) {}
