@@ -1,13 +1,16 @@
 package com.exodia.inventario.aplicacion.consulta;
 
 import com.exodia.inventario.domain.enums.TipoReferencia;
+import com.exodia.inventario.interfaz.dto.response.OperacionResponse;
 import lombok.RequiredArgsConstructor;
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
 import org.springframework.stereotype.Component;
 
 import java.util.Collection;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
+import java.util.stream.Collectors;
 
 /** Número con el que se reconoce el documento que originó un movimiento. */
 @Component
@@ -15,6 +18,10 @@ import java.util.Map;
 public class DocumentosDeReferencia {
 
     private static final Map<TipoReferencia, String> CONSULTAS = Map.of(
+            // Movimientos y conversiones no tienen documento propio: se reconocen por el contenedor.
+            TipoReferencia.MOVIMIENTO, propia("inv_contenedores", "codigo_barras"),
+            TipoReferencia.CONVERSION, propia("inv_contenedores", "codigo_barras"),
+            TipoReferencia.CAMBIO_UNIDAD, propia("inv_cambios_unidad", "numero"),
             TipoReferencia.RECEPCION, propia("inv_recepciones", "numero_recepcion"),
             TipoReferencia.TRANSFERENCIA, propia("inv_transferencias", "numero_transferencia"),
             TipoReferencia.AJUSTE, propia("inv_ajustes", "numero_ajuste"),
@@ -33,6 +40,19 @@ public class DocumentosDeReferencia {
 
     private static String propia(String tabla, String numero) {
         return "SELECT id, " + numero + " FROM " + tabla + " WHERE empresa_id = :e AND id IN (:ids)";
+    }
+
+    public List<OperacionResponse> anotar(long empresaId, List<OperacionResponse> operaciones) {
+        var numeros = new HashMap<String, Map<Long, String>>();
+        operaciones.stream()
+                .filter(o -> o.tipoReferencia() != null && o.referenciaId() != null)
+                .collect(Collectors.groupingBy(OperacionResponse::tipoReferencia,
+                        Collectors.mapping(OperacionResponse::referenciaId, Collectors.toSet())))
+                .forEach((tipo, ids) -> numeros.put(tipo, numeros(empresaId, TipoReferencia.valueOf(tipo), ids)));
+        return operaciones.stream().map(o -> {
+            var deSuTipo = numeros.get(o.tipoReferencia());
+            return deSuTipo == null || o.referenciaId() == null ? o : o.conDocumento(deSuTipo.get(o.referenciaId()));
+        }).toList();
     }
 
     public Map<Long, String> numeros(long empresaId, TipoReferencia tipo, Collection<Long> ids) {

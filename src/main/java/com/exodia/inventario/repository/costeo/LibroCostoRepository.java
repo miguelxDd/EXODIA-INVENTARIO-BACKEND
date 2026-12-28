@@ -57,12 +57,16 @@ public class LibroCostoRepository {
                 periodo(empresaId, bodegaId, desde, hasta), Long.class);
     }
 
+    // El saldo se suma en unidad base; lo que no tenga costo fijado, aparte, para no anularlo con otra unidad.
     private static final String PRODUCTOS = """
-            SELECT producto_id FROM inv_operaciones
-            WHERE empresa_id = :e AND activo AND (CAST(:b AS BIGINT) IS NULL OR bodega_id = :b)
-              AND (CAST(:h AS TIMESTAMPTZ) IS NULL OR fecha_operacion <= :h)
-            GROUP BY producto_id
-            HAVING bool_or(CAST(:d AS TIMESTAMPTZ) IS NULL OR fecha_operacion >= :d) OR SUM(cantidad) <> 0
+            SELECT o.producto_id FROM inv_operaciones o
+            LEFT JOIN inv_costos_operacion c ON c.operacion_id = o.id
+            WHERE o.empresa_id = :e AND o.activo AND (CAST(:b AS BIGINT) IS NULL OR o.bodega_id = :b)
+              AND (CAST(:h AS TIMESTAMPTZ) IS NULL OR o.fecha_operacion <= :h)
+            GROUP BY o.producto_id
+            HAVING bool_or(CAST(:d AS TIMESTAMPTZ) IS NULL OR o.fecha_operacion >= :d)
+                OR round(COALESCE(SUM(c.cantidad), 0), 6) <> 0
+                OR COALESCE(SUM(o.cantidad) FILTER (WHERE c.operacion_id IS NULL), 0) <> 0
             """;
 
     private static MapSqlParameterSource periodo(long empresaId, Long bodegaId, OffsetDateTime desde,

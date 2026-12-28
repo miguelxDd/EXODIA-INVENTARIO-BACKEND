@@ -170,6 +170,8 @@ class CambioUnidadIntegrationTest extends EscenarioCoberturaBase {
                 Integer.class, contenedor));
 
         igual("50.7063", saldo(contenedor));
+        assertTrue(obtener("/api/v1/inventario/kardex?productoId=" + producto).get("contenido").toString()
+                .contains("\"numeroDocumento\":\"" + numeroCambio + "\""), numeroCambio);
         JsonNode porLote = obtener("/api/v1/inventario/stock/por-lote?productoId=" + producto);
         assertEquals(1, porLote.at("/lotes/totalElementos").asInt(), porLote.toString());
         assertEquals(lb, porLote.at("/lotes/contenido/0/unidadId").asLong());

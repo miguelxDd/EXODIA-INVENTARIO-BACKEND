@@ -24,5 +24,7 @@ public record AuxiliarInventarioResponse(
     @Schema(description = "Saldo inicial en unidad base") BigDecimal saldoInicialCantidadBase,
     @Schema(description = "Saldo inicial a costo promedio") BigDecimal saldoInicialValorPromedio,
     @Schema(description = "Saldo final en unidad base") BigDecimal saldoFinalCantidadBase,
-    @Schema(description = "Saldo final a costo promedio") BigDecimal saldoFinalValorPromedio
+    @Schema(description = "Saldo final a costo promedio") BigDecimal saldoFinalValorPromedio,
+    @Schema(description = "Entradas del periodo en unidad base") BigDecimal totalEntradasBase,
+    @Schema(description = "Salidas del periodo en unidad base") BigDecimal totalSalidasBase
 ) {}

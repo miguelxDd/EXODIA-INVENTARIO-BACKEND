@@ -494,6 +494,12 @@ Los tipos de zona y de ubicación son una lista fija del sistema. Cada empresa l
 | INV-046 | 422 | La empresa exige apartar antes de la baja |
 | INV-047 | 422 | La ubicación no admite reserva o stock en cuarentena |
 
+## Kardex y auxiliar para Reportes
+
+- `GET /api/v1/inventario/kardex` entrega `numeroDocumento`. Movimientos y conversiones, que no tienen documento propio, se identifican con el código de barras del contenedor.
+- Las salidas por venta se comentan con el número de la venta que Ventas manda en `comentarios`; las anteriores conservan el texto con el id.
+- Auxiliar: `totalEntradasBase`, `totalSalidasBase` y `unidadBaseId` por movimiento, sin contar el cambio de unidad. Con `bodegaId`, `saldoFinalValorPromedio` usa el promedio vigente al cierre del período.
+
 ## Cambio de unidad base
 
 Catálogo orquesta el cambio e Inventario participa en `/api/v1/inventario/cambios-unidad` (administrador con `inventario`): `POST /simulacion`, `PUT /{cambioId}`, `POST /{cambioId}/aplicar`, `POST /{cambioId}/finalizar`, `DELETE /{cambioId}` y `GET /{cambioId}`.

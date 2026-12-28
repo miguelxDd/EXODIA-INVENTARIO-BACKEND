@@ -146,6 +146,7 @@ public class VentaAjusteServiceImpl implements VentaAjusteService {
                     request.ventaId(),
                     lineaReq,
                     unidad,
+                    numeroDeVenta(request),
                     seleccion,
                     seleccion.asignar(lineaReq),
                     contenedorIdsAfectados,
@@ -182,6 +183,7 @@ public class VentaAjusteServiceImpl implements VentaAjusteService {
                                       Long ventaId,
                                       AjusteVentaLineaRequest lineaReq,
                                       Unidad unidad,
+                                      String numeroDeVenta,
                                       SelectorStockVenta.Seleccion seleccion,
                                       List<PoliticaFEFO.AsignacionContenedor> asignaciones,
                                       List<Long> contenedorIdsAfectados,
@@ -206,8 +208,7 @@ public class VentaAjusteServiceImpl implements VentaAjusteService {
                     contenedor,
                     TipoOperacionCodigo.AJUSTE_VENTA,
                     asignacion.cantidad(),
-                    String.format("Venta facturada %d: %s",
-                            ventaId, ajuste.getNumeroAjuste()),
+                    "Venta facturada" + numeroDeVenta + ": " + ajuste.getNumeroAjuste(),
                     TipoReferencia.VENTA,
                     ventaId,
                     lineaReq.referenciaLineaId());
@@ -250,11 +251,12 @@ public class VentaAjusteServiceImpl implements VentaAjusteService {
         return configuracionEmpresa.getPoliticaSalida();
     }
 
+    /** Ventas manda en los comentarios el número de la venta; el id interno no se muestra. */
+    private static String numeroDeVenta(CrearAjusteVentaRequest request) {
+        return request.comentarios() == null || request.comentarios().isBlank() ? "" : " " + request.comentarios().strip();
+    }
+
     private String construirMotivo(CrearAjusteVentaRequest request) {
-        String motivoBase = "Ajuste por venta facturada " + request.ventaId();
-        if (request.comentarios() == null || request.comentarios().isBlank()) {
-            return motivoBase;
-        }
-        return motivoBase + ": " + request.comentarios();
+        return "Ajuste por venta facturada" + numeroDeVenta(request);
     }
 }

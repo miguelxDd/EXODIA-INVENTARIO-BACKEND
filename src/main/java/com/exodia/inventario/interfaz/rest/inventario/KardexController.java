@@ -38,6 +38,7 @@ public class KardexController {
     private final KardexQueryService kardexQueryService;
     private final OperacionMapper operacionMapper;
     private final com.exodia.inventario.aplicacion.consulta.CostoQueryService costos;
+    private final com.exodia.inventario.aplicacion.consulta.DocumentosDeReferencia documentos;
 
     @GetMapping
     @Operation(summary = "Consultar kardex", description = "Consulta el historial de operaciones con filtros opcionales y paginacion")
@@ -67,7 +68,8 @@ public class KardexController {
         Page<com.exodia.inventario.domain.modelo.contenedor.Operacion> page =
                 kardexQueryService.consultarKardex(empresaId, filtro, pageable);
         Page<OperacionResponse> responsePage = new org.springframework.data.domain.PageImpl<>(
-                costos.valorizar(empresaId, operacionMapper.toResponseList(page.getContent())),
+                documentos.anotar(empresaId,
+                        costos.valorizar(empresaId, operacionMapper.toResponseList(page.getContent()))),
                 pageable, page.getTotalElements());
         return ResponseEntity.ok(ApiResponse.exitoso(PaginaResponse.de(responsePage)));
     }

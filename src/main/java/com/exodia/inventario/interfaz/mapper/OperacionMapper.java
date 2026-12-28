@@ -17,6 +17,7 @@ public interface OperacionMapper {
     @Mapping(source = "tipoOperacion.codigo", target = "tipoOperacionCodigo")
     @Mapping(target = "costoUnitario", ignore = true)
     @Mapping(target = "importeCosto", ignore = true)
+    @Mapping(target = "numeroDocumento", ignore = true)
     OperacionResponse toResponse(Operacion operacion);
 
     List<OperacionResponse> toResponseList(List<Operacion> operaciones);

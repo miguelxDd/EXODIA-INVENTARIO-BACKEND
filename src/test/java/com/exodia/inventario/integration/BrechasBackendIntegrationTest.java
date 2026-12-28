@@ -26,6 +26,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 class BrechasBackendIntegrationTest extends AlmacenIntegrationBase {
 
     @Autowired private ReservaVentaService reservaVentas;
+    @Autowired private com.exodia.inventario.repository.costeo.LibroCostoRepository libro;
 
     @BeforeEach
     void preparar() throws Exception {
@@ -232,5 +233,44 @@ class BrechasBackendIntegrationTest extends AlmacenIntegrationBase {
         return datos(recibirEn(ubicacionId, producto, cantidad, ",\"numeroLote\":\"" + lote
                 + "\",\"fechaVencimiento\":\"" + java.time.LocalDate.now().plusDays(dias) + "\"", null)
                 .andExpect(status().isCreated())).at("/lineas/0/contenedorId").asLong();
+    }
+
+    @Test
+    void elKardexNombraLosDocumentosYElAuxiliarTotalizaEnUnidadBase() throws Exception {
+        long contenedor = datos(recibirEn(ubicacionId, 4111, 8, "", null).andExpect(status().isCreated()))
+                .at("/lineas/0/contenedorId").asLong();
+        long destino = ubicacion("");
+        enviar("/api/v1/movimientos/contenedores/{id}/mover", "{\"ubicacionDestinoId\":" + destino + "}", contenedor)
+                .andExpect(status().is2xxSuccessful());
+        enviar("/api/v1/ventas-ajustes", ("{\"bodegaId\":%d,\"ventaId\":9020,\"comentarios\":\"VE-000077\","
+                + "\"lineas\":[{\"productoId\":4111,\"unidadId\":%d,\"cantidad\":3}]}").formatted(bodegaId, unidadId))
+                .andExpect(status().isCreated());
+
+        JsonNode kardex = datos(consultar("/api/v1/inventario/kardex?productoId=4111")).get("contenido");
+        for (JsonNode fila : kardex) {
+            assertTrue(fila.hasNonNull("numeroDocumento"), fila.toString());
+            assertFalse(fila.path("comentarios").asText().contains("9020"), fila.toString());
+        }
+        assertTrue(kardex.toString().contains("Venta facturada VE-000077"), kardex.toString());
+
+        JsonNode auxiliar = datos(consultar("/api/v1/reportes/auxiliar-inventario?productoId=4111"));
+        assertEquals(5, auxiliar.get("saldoFinalCantidadBase").asInt());
+        assertEquals(auxiliar.get("saldoFinalCantidadBase").asInt(),
+                auxiliar.get("totalEntradasBase").asInt() - auxiliar.get("totalSalidasBase").asInt());
+        assertEquals(unidadId, auxiliar.at("/movimientos/0/unidadBaseId").asLong());
+    }
+
+    @Test
+    void laPaginaDeAuxiliaresSumaEnUnidadBaseYNoOmiteUnSaldo() throws Exception {
+        recibirEn(ubicacionId, 4112, 6, "", null).andExpect(status().isCreated());
+        String manana = java.time.OffsetDateTime.now(java.time.ZoneOffset.UTC).plusDays(1).toString();
+
+        // Sin movimientos en el periodo, el producto sigue porque tiene saldo.
+        JsonNode pagina = datos(consultar("/api/v1/reportes/auxiliar-inventario?tamanio=200&bodegaId=" + bodegaId
+                + "&fechaDesde={desde}", manana));
+
+        assertTrue(pagina.get("contenido").findValuesAsText("productoId").contains("4112"), pagina.toString());
+        assertEquals(1, libro.productos(empresaId, bodegaId, null, null, 500, 0).stream()
+                .filter(p -> p == 4112L).count());
     }
 }

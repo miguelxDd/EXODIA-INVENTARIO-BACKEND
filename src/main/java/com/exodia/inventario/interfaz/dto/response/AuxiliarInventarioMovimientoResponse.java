@@ -28,5 +28,6 @@ public record AuxiliarInventarioMovimientoResponse(
     @Schema(description = "Costo unitario aplicado, por unidad base") BigDecimal costoPromedio,
     @Schema(description = "Importe a costo promedio") BigDecimal valorPromedio,
     @Schema(description = "Saldo en unidad base") BigDecimal saldoCantidadBase,
-    @Schema(description = "Saldo valorizado al promedio vigente") BigDecimal saldoValorPromedio
+    @Schema(description = "Saldo valorizado al promedio vigente") BigDecimal saldoValorPromedio,
+    @Schema(description = "Unidad base en que van las cantidades base de este movimiento") Long unidadBaseId
 ) {}

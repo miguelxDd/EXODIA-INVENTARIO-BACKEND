@@ -66,8 +66,10 @@ public class ReporteInventarioServiceImpl implements ReporteInventarioService {
         BigDecimal saldoValor = saldoInicialValor;
         BigDecimal totalEntradas = BigDecimal.ZERO;
         BigDecimal totalSalidas = BigDecimal.ZERO;
+        BigDecimal totalEntradasBase = BigDecimal.ZERO;
+        BigDecimal totalSalidasBase = BigDecimal.ZERO;
         List<AuxiliarInventarioMovimientoResponse> movimientos = new ArrayList<>();
-        var valorizacion = new ValorizacionAuxiliar(libro.de(empresaId, productoId), bodegaId, fechaDesde);
+        var valorizacion = new ValorizacionAuxiliar(libro.de(empresaId, productoId), bodegaId, fechaDesde, fechaHasta);
         BigDecimal inicialBase = valorizacion.saldoCantidad();
         BigDecimal inicialPromedio = valorizacion.saldoValor();
         var numeros = numerosDe(empresaId, operaciones);
@@ -87,6 +89,10 @@ public class ReporteInventarioServiceImpl implements ReporteInventarioService {
             }
 
             var paso = valorizacion.avanzar(operacion.getId());
+            if (!esCambioDeUnidad(operacion) && paso.cantidadBase() != null) {
+                totalEntradasBase = totalEntradasBase.add(paso.cantidadBase().max(BigDecimal.ZERO));
+                totalSalidasBase = totalSalidasBase.add(paso.cantidadBase().negate().max(BigDecimal.ZERO));
+            }
             movimientos.add(new AuxiliarInventarioMovimientoResponse(
                     operacion.getId(),
                     operacion.getFechaOperacion(),
@@ -109,7 +115,8 @@ public class ReporteInventarioServiceImpl implements ReporteInventarioService {
                     paso.costoPromedio(),
                     paso.valorPromedio(),
                     paso.saldoCantidadBase(),
-                    paso.saldoValorPromedio()));
+                    paso.saldoValorPromedio(),
+                    paso.unidadBaseId()));
         }
 
         return new AuxiliarInventarioResponse(
@@ -129,7 +136,9 @@ public class ReporteInventarioServiceImpl implements ReporteInventarioService {
                 inicialBase,
                 inicialPromedio,
                 valorizacion.saldoCantidad(),
-                valorizacion.saldoValor());
+                valorizacion.saldoFinalValor(),
+                totalEntradasBase,
+                totalSalidasBase);
     }
 
     private static String documentoDe(Map<TipoReferencia, Map<Long, String>> numeros, Operacion operacion) {
