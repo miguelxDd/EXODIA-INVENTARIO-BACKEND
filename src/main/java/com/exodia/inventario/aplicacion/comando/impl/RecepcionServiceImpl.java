@@ -22,7 +22,6 @@ import com.exodia.inventario.domain.enums.ReferenciaRespaldo;
 import com.exodia.inventario.infraestructura.integracion.TerceroAdapter;
 import com.exodia.inventario.aplicacion.comando.origen.OrigenRecepcion;
 import com.exodia.inventario.infraestructura.integracion.ProductoAdapter;
-import com.exodia.inventario.repository.extension.ConfiguracionProductoRepository;
 import com.exodia.inventario.domain.enums.EstadoContenedorCodigo;
 import com.exodia.inventario.domain.enums.TipoOperacionCodigo;
 import com.exodia.inventario.domain.enums.TipoRecepcion;
@@ -90,7 +89,6 @@ public class RecepcionServiceImpl implements RecepcionService {
     private final LoteService loteService;
     private final MermaService mermaService;
     private final com.exodia.inventario.aplicacion.comando.CodigosReservados codigosReservados;
-    private final ConfiguracionProductoRepository configuracionProductoRepository;
     private final ProductoAdapter productoAdapter;
     private final List<OrigenRecepcion> origenes;
     private final RecepcionMapper recepcionMapper;
@@ -246,25 +244,6 @@ public class RecepcionServiceImpl implements RecepcionService {
             throw new OperacionInvalidaException("La merma " + cantidadMerma.toPlainString() + " supera la cantidad recibida "
                     + lineaReq.cantidad().toPlainString() + " de " + nombreProducto(empresa.getId(), lineaReq.productoId()));
         }
-
-        // Validar requisitos de lote/vencimiento/unidadBase segun ConfiguracionProducto
-        configuracionProductoRepository
-                .findByEmpresaIdAndProductoId(empresa.getId(), lineaReq.productoId())
-                .ifPresent(configProd -> {
-                    if (Boolean.TRUE.equals(configProd.getManejaLote())
-                            && (lineaReq.numeroLote() == null || lineaReq.numeroLote().isBlank())) {
-                        throw new OperacionInvalidaException("Falta el número de lote de " + nombreProducto(empresa.getId(), lineaReq.productoId()));
-                    }
-                    if (Boolean.TRUE.equals(configProd.getManejaVencimiento())
-                            && lineaReq.fechaVencimiento() == null) {
-                        throw new OperacionInvalidaException("Falta la fecha de vencimiento de " + nombreProducto(empresa.getId(), lineaReq.productoId()));
-                    }
-                    if (configProd.getUnidadBase() != null
-                            && !configProd.getUnidadBase().getId().equals(lineaReq.unidadId())) {
-                        throw new OperacionInvalidaException(nombreProducto(empresa.getId(), lineaReq.productoId()) + " debe recibirse en su unidad base, "
-                                + configProd.getUnidadBase().getNombre());
-                    }
-                });
 
         // Manejar lote si aplica
         Lote lote = null;

@@ -25,7 +25,6 @@ import com.exodia.inventario.repository.catalogo.UbicacionRepository;
 import com.exodia.inventario.repository.contenedor.ContenedorRepository;
 import com.exodia.inventario.aplicacion.comando.origen.OrigenRecepcion;
 import com.exodia.inventario.infraestructura.integracion.ProductoAdapter;
-import com.exodia.inventario.repository.extension.ConfiguracionProductoRepository;
 import com.exodia.inventario.repository.recepcion.RecepcionRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Tag;
@@ -65,7 +64,6 @@ class RecepcionServiceTest {
     @Mock private LoteService loteService;
     @Mock private MermaService mermaService;
     @Mock private com.exodia.inventario.aplicacion.comando.CodigosReservados codigosReservados;
-    @Mock private ConfiguracionProductoRepository configuracionProductoRepository;
     @Mock private ProductoAdapter productoAdapter;
     @Spy private List<OrigenRecepcion> origenes = new ArrayList<>();
     @Mock private RecepcionMapper recepcionMapper;

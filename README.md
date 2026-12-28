@@ -503,3 +503,27 @@ Catálogo orquesta el cambio e Inventario participa en `/api/v1/inventario/cambi
 - `GET /api/v1/fuentes-reporte/registro-control` lleva `unidadId` en cada fila.
 - `aplicar` saca todo con `SALIDA_CAMBIO_UNIDAD` y lo vuelve a entrar con `ENTRADA_CAMBIO_UNIDAD` por el mismo importe: cambia la cantidad y el costo unitario, no el valor.
 - Los reportes de entradas y salidas deben excluir esos dos tipos de sus totales y conservarlos en el saldo.
+
+## Contratos para otros servicios y pantallas
+
+### Reservas de ventas (interno, acción `inventario.reserva_venta.gestionar`)
+
+| Ruta | Efecto |
+|---|---|
+| `POST /interno/v1/reservas/ventas` | `{ventaId, bodegaId, vigenteHasta?, lineas:[{referenciaLineaId, productoId, unidadId, cantidad}]}`. Aparta según FEFO o FIFO, sin usar ubicaciones que no admiten reserva. Todo o nada; 201 con las reservas de la venta. |
+| `POST /interno/v1/reservas/ventas/{ventaId}/liberar` | Cancela lo pendiente. Repetible. |
+| `GET /interno/v1/reservas/ventas/{ventaId}` | Reservas vigentes y cumplidas. |
+
+Repetir una línea con los mismos datos no reserva otra vez; con otro producto o cantidad, 409 `INV-051`. Una venta con salida registrada responde 409 `INV-050`. Sin stock, 422 `INV-001`. Sin `vigenteHasta` rigen las horas de expiración de la empresa. El despacho de la venta (`ventas-ajustes` o picking con `tipoReferencia=VENTA`) consume sus reservas.
+
+### Listas y paginación
+
+Recepciones, transferencias, ajustes, picking y conteos aceptan `estado`, `bodegaId`, `desde`, `hasta` y `numero`; las transferencias además `bodegaOrigenId` y `bodegaDestinoId`. `GET /reservas` filtra por bodega, producto, estado y documento, y `GET /lotes/buscar` pagina los lotes. Los parámetros son `pagina` y `tamanio`; `page`, `size` y `tamano` siguen valiendo.
+
+### Cambios de comportamiento
+- La política de salida `MANUAL` ya no se puede elegir. Quien la tenga la conserva: sus ventas y picking siguen pidiendo contenedor o lote hasta que cambie a FEFO o FIFO.
+- El costeo es solo por promedio ponderado.
+- `por-lote` usa los días de alerta de la empresa si no se envía `diasAviso`.
+- Lote, vencimiento y unidad base de un producto se definen en Catálogo; la configuración por producto de Inventario ya no los exige.
+- Cada empresa nace con sus motivos de ajuste y cada bodega con ubicaciones de standby y temporal.
+- Los CSV de `/reportes` se retiraron: los genera Reportes.

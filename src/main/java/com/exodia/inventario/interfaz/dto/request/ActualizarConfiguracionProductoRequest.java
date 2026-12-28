@@ -6,8 +6,8 @@ import java.math.BigDecimal;
 
 @Schema(description = "Peticion para actualizar configuracion de producto")
 public record ActualizarConfiguracionProductoRequest(
-    @Schema(description = "Maneja lote") Boolean manejaLote,
-    @Schema(description = "Maneja vencimiento") Boolean manejaVencimiento,
+    @Schema(description = "Sin efecto: manda la ficha de Catalogo", deprecated = true) Boolean manejaLote,
+    @Schema(description = "Sin efecto: manda la ficha de Catalogo", deprecated = true) Boolean manejaVencimiento,
     @Schema(description = "Tolerancia de merma") BigDecimal toleranciaMerma,
     @Schema(description = "ID de la unidad base") Long unidadBaseId
 ) {}
