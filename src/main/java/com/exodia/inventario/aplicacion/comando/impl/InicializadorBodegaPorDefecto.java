@@ -17,6 +17,8 @@ public class InicializadorBodegaPorDefecto implements InicializadorBodega {
         bodega.setUbicacionStandby(crear(bodega, "STANDBY", "Standby", TipoUbicacion.STANDBY));
         if (Boolean.TRUE.equals(bodega.getEsProductoTerminado())) {
             crear(bodega, "TEMPORAL-PT", "Temporal de producto terminado", TipoUbicacion.TEMPORAL);
+        } else {
+            crear(bodega, "TEMPORAL", "Temporal", TipoUbicacion.TEMPORAL);
         }
     }
 

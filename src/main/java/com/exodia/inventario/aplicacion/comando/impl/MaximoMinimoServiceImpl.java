@@ -40,6 +40,7 @@ public class MaximoMinimoServiceImpl implements MaximoMinimoService {
     private final LocalizadorUnidad unidades;
     private final MaximoMinimoMapper maximoMinimoMapper;
     private final SaldoMaximoMinimo saldos;
+    private final com.exodia.inventario.aplicacion.consulta.Rotulos rotulos;
 
     @Override
     @Transactional
@@ -59,31 +60,33 @@ public class MaximoMinimoServiceImpl implements MaximoMinimoService {
                 .filter(u -> Boolean.TRUE.equals(u.getActivo()))
                 .orElseThrow(() -> new EntidadNoEncontradaException("Unidad", request.unidadId()));
 
-        // Validar que no exista ya para esa combinacion
-        maximoMinimoRepository.findByEmpresaIdAndProductoIdAndBodegaId(
-                empresaId, request.productoId(), request.bodegaId())
-                .ifPresent(existing -> {
-                    throw new OperacionInvalidaException(
-                            "Ya existe configuracion de max/min para producto "
-                                    + request.productoId() + " en bodega " + request.bodegaId());
-                });
-
+        // Hay una sola fila por producto y bodega: la desactivada se reutiliza.
+        MaximoMinimo maxMin = maximoMinimoRepository
+                .findByEmpresaIdAndProductoIdAndBodegaId(empresaId, request.productoId(), request.bodegaId())
+                .orElseGet(() -> MaximoMinimo.builder()
+                        .empresa(empresa)
+                        .productoId(request.productoId())
+                        .bodega(bodega)
+                        .build());
+        if (maxMin.getId() != null && Boolean.TRUE.equals(maxMin.getActivo())) {
+            throw new OperacionInvalidaException("Ya existe una regla de máximo y mínimo para "
+                    + rotulos.producto(empresaId, request.productoId()) + " en la bodega " + bodega.getCodigo());
+        }
         if (request.stockMinimo().compareTo(request.stockMaximo()) > 0) {
             throw new OperacionInvalidaException(
-                    "El stock minimo no puede ser mayor que el stock maximo");
+                    "El stock mínimo no puede ser mayor que el stock máximo");
         }
 
-        MaximoMinimo maxMin = MaximoMinimo.builder()
-                .empresa(empresa)
-                .productoId(request.productoId())
-                .bodega(bodega)
-                .unidad(unidad)
-                .stockMinimo(request.stockMinimo())
-                .stockMaximo(request.stockMaximo())
-                .puntoReorden(request.puntoReorden())
-                .build();
-
+        boolean reactivada = maxMin.getId() != null;
+        maxMin.setActivo(true);
+        maxMin.setUnidad(unidad);
+        maxMin.setStockMinimo(request.stockMinimo());
+        maxMin.setStockMaximo(request.stockMaximo());
+        maxMin.setPuntoReorden(request.puntoReorden());
         maxMin = maximoMinimoRepository.save(maxMin);
+        if (reactivada) {
+            maximoMinimoRepository.rearmarAviso(maxMin.getId());
+        }
 
         log.info("MaximoMinimo creado: producto={}, bodega={}, min={}, max={}",
                 request.productoId(), bodega.getCodigo(),
@@ -131,10 +134,18 @@ public class MaximoMinimoServiceImpl implements MaximoMinimoService {
         if (request.puntoReorden() != null) {
             maxMin.setPuntoReorden(request.puntoReorden());
         }
+        if (request.limpiar() != null) {
+            for (String campo : request.limpiar()) {
+                if (!"puntoReorden".equals(campo)) {
+                    throw new OperacionInvalidaException("No se puede vaciar el campo " + campo);
+                }
+                maxMin.setPuntoReorden(null);
+            }
+        }
 
         if (maxMin.getStockMinimo().compareTo(maxMin.getStockMaximo()) > 0) {
             throw new OperacionInvalidaException(
-                    "El stock minimo no puede ser mayor que el stock maximo");
+                    "El stock mínimo no puede ser mayor que el stock máximo");
         }
 
         maxMin = maximoMinimoRepository.save(maxMin);

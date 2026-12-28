@@ -69,7 +69,7 @@ public class MovimientoContenedorServiceImpl implements MovimientoContenedorServ
                     .filter(u -> u.getTipoUbicacion() == TipoUbicacion.STANDBY)
                     .min(java.util.Comparator.comparing(Ubicacion::getId))
                     .orElseThrow(() -> new OperacionInvalidaException(
-                            "La bodega del contenedor no tiene ubicacion de standby: asignela en la bodega"));
+                            "La bodega del contenedor no tiene ubicación de standby: asígnela en la bodega"));
         }
 
         return moverContenedor(contenedor, standby, request.comentarios(), true);
@@ -85,13 +85,13 @@ public class MovimientoContenedorServiceImpl implements MovimientoContenedorServ
 
         if (!contenedor.getBodega().getId().equals(ubicacionDestino.getBodega().getId())) {
             throw new OperacionInvalidaException(
-                    "Solo se puede sacar de standby a una ubicacion de la misma bodega");
+                    "Solo se puede sacar de standby a una ubicación de la misma bodega");
         }
         if (!esStandby(contenedor.getUbicacion(), contenedor.getBodega().getUbicacionStandby())) {
-            throw new OperacionInvalidaException("El contenedor no se encuentra actualmente en standby");
+            throw new OperacionInvalidaException("El contenedor no está en standby");
         }
         if (esStandby(ubicacionDestino, contenedor.getBodega().getUbicacionStandby())) {
-            throw new OperacionInvalidaException("La ubicacion destino no puede ser una ubicacion standby");
+            throw new OperacionInvalidaException("La ubicación de destino no puede ser de standby");
         }
 
         return moverContenedor(contenedor, ubicacionDestino, request.comentarios(), false);
@@ -204,7 +204,7 @@ public class MovimientoContenedorServiceImpl implements MovimientoContenedorServ
 
         if (!EstadoContenedorCodigo.DISPONIBLE.getCodigo().equals(estadoActual)) {
             throw new OperacionInvalidaException(String.format(
-                    "Solo se pueden enviar a standby contenedores en estado DISPONIBLE. Estado actual: %s",
+                    "Solo se envían a standby contenedores en estado DISPONIBLE; este está en %s",
                     estadoActual));
         }
     }

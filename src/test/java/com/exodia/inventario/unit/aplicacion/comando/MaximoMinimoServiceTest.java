@@ -39,6 +39,7 @@ class MaximoMinimoServiceTest {
     @Mock private EmpresaRepository empresaRepository;
     @Mock private BodegaRepository bodegaRepository;
     @Mock private UnidadRepository unidadRepository;
+    @Mock private com.exodia.inventario.aplicacion.consulta.Rotulos rotulos;
     @Mock private MaximoMinimoMapper maximoMinimoMapper;
     @Mock(answer = org.mockito.Answers.RETURNS_DEEP_STUBS)
     private com.exodia.inventario.aplicacion.comando.SaldoMaximoMinimo saldos;

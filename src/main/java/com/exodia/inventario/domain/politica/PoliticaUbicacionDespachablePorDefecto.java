@@ -29,7 +29,7 @@ public class PoliticaUbicacionDespachablePorDefecto implements PoliticaUbicacion
         Ubicacion standby = contenedor.getBodega().getUbicacionStandby();
         if (ubicacion.getTipoUbicacion() == TipoUbicacion.STANDBY
                 || standby != null && standby.getId().equals(ubicacion.getId())) {
-            return Optional.of("esta en standby (ubicacion " + ubicacion.getCodigo() + ")");
+            return Optional.of("está en standby (ubicación " + ubicacion.getCodigo() + ")");
         }
         if (Boolean.FALSE.equals(ubicacion.getPermitePicking())) {
             return Optional.of("la ubicacion " + ubicacion.getCodigo() + " no permite picking");
