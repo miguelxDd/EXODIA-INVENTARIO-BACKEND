@@ -346,4 +346,25 @@ class BrechasBackendIntegrationTest extends AlmacenIntegrationBase {
 
         assertEquals("000000000000000017", fila.path("sscc").asText(), fila.toString());
     }
+
+    @Test
+    void elKardexYLaSalidaTraenLaRutaAunqueLaUbicacionEsteInactiva() throws Exception {
+        long vacia = ubicacion("");
+        recibirEn(vacia, 4116, 3, "", null).andExpect(status().isCreated());
+        enviar("/api/v1/ventas-ajustes", ("{\"bodegaId\":%d,\"ventaId\":9040,"
+                + "\"lineas\":[{\"productoId\":4116,\"unidadId\":%d,\"cantidad\":3}]}").formatted(bodegaId, unidadId))
+                .andExpect(status().isCreated());
+        jdbc.update("UPDATE inv_ubicaciones SET activo = false WHERE id = ?", vacia);
+        String codigoUbicacion = jdbc.queryForObject("SELECT codigo FROM inv_ubicaciones WHERE id = ?",
+                String.class, vacia);
+
+        JsonNode fila = datos(consultar("/api/v1/inventario/kardex?productoId=4116")).at("/contenido/0");
+        JsonNode salida = datos(consultar("/api/v1/ventas-ajustes/salidas/{venta}", 9040))
+                .at("/lineas/0/contenedores/0");
+
+        for (JsonNode conUbicacion : new JsonNode[]{fila, salida}) {
+            var ruta = conUbicacion.get("ubicacionRuta");
+            assertEquals(codigoUbicacion, ruta.get(ruta.size() - 1).get("codigo").asText(), conUbicacion.toString());
+        }
+    }
 }

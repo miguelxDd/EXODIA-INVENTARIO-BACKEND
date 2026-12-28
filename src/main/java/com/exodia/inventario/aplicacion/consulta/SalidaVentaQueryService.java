@@ -11,6 +11,7 @@ import org.springframework.transaction.annotation.Transactional;
 @RequiredArgsConstructor
 public class SalidaVentaQueryService {
     private final JdbcTemplate jdbc;
+    private final RutasLegibles rutas;
 
     @Transactional(readOnly = true)
     public SalidaVentaResponse consultar(long empresa, long venta) {
@@ -40,16 +41,19 @@ public class SalidaVentaQueryService {
                 """, (rs, i) -> new Parte(rs.getLong(1), rs.getLong(2),
                         rs.getObject(3) == null ? null : new SalidaVentaResponse.Contenedor(rs.getLong(3),
                                 rs.getString(4), rs.getString(5), rs.getObject(6, java.time.LocalDate.class),
-                                rs.getLong(7), rs.getString(8), rs.getBigDecimal(9)),
+                                rs.getLong(7), rs.getString(8), rs.getBigDecimal(9), null),
                         rs.getBigDecimal(9)),
                 empresa, venta, empresa);
+        var porUbicacion = rutas.de(partes.stream().map(Parte::contenedor).filter(java.util.Objects::nonNull)
+                .map(SalidaVentaResponse.Contenedor::ubicacionId).toList());
         var lineas = partes.stream()
                 .collect(java.util.stream.Collectors.groupingBy(p -> java.util.List.of(p.productoId(), p.unidadId()),
                         java.util.LinkedHashMap::new, java.util.stream.Collectors.toList()))
                 .values().stream()
                 .map(grupo -> new SalidaVentaResponse.Linea(grupo.getFirst().productoId(), grupo.getFirst().unidadId(),
                         grupo.stream().map(Parte::cantidad).reduce(java.math.BigDecimal.ZERO, java.math.BigDecimal::add),
-                        grupo.stream().map(Parte::contenedor).filter(java.util.Objects::nonNull).toList()))
+                        grupo.stream().map(Parte::contenedor).filter(java.util.Objects::nonNull)
+                                .map(c -> c.conRuta(porUbicacion.get(c.ubicacionId()))).toList()))
                 .toList();
         if (lineas.isEmpty()) throw new EntidadNoEncontradaException("Salida de venta", venta);
         return new SalidaVentaResponse(empresa, venta, lineas);

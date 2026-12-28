@@ -108,14 +108,14 @@ class MermaServiceTest {
         });
         when(mermaMapper.toResponse(any(RegistroMerma.class)))
                 .thenReturn(new MermaResponse(1L, 1L, new BigDecimal("2"),
-                        "MANUAL", "ROTURA", "Merma test", 1L, null, 1L, null, null, null, null, null, null, null));
+                        "MANUAL", "ROTURA", "Merma test", 1L, null, 1L, null, null, null, null, null, null, null, null));
 
         MermaResponse response = mermaService.registrar(1L, request);
 
         assertNotNull(response);
         assertEquals("ROTURA", response.motivoCodigo());
         verify(contenedorRepository).findByIdForUpdate(1L);
-        verify(operacionService).crearOperacion(any(), eq(TipoOperacionCodigo.MERMA), any(), contains("[ROTURA]"));
+        verify(operacionService).crearOperacion(any(), eq(TipoOperacionCodigo.MERMA), any(), contains("(Rotura)"));
     }
 
     @Test
@@ -147,7 +147,7 @@ class MermaServiceTest {
         });
         when(mermaMapper.toResponse(any(RegistroMerma.class)))
                 .thenReturn(new MermaResponse(2L, 1L, new BigDecimal("1"),
-                        "AUTOMATICA", "RECEPCION", "Recepcion REC0001", 1L, null, 1L, null, null, null, null, null, null, null));
+                        "AUTOMATICA", "RECEPCION", "Recepcion REC0001", 1L, null, 1L, null, null, null, null, null, null, null, null));
 
         MermaResponse response = mermaService.registrarAutomaticaEnRecepcion(
                 1L, 1L, new BigDecimal("1"), "Recepcion REC0001");
@@ -157,6 +157,6 @@ class MermaServiceTest {
         assertEquals("RECEPCION", response.motivoCodigo());
         verify(operacionService).crearOperacion(
                 any(), eq(TipoOperacionCodigo.MERMA), eq(new BigDecimal("1")),
-                contains("[RECEPCION]"));
+                contains("(Recepción)"));
     }
 }

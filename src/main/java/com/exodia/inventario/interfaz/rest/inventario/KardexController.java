@@ -27,6 +27,7 @@ import java.time.OffsetDateTime;
 
 import static com.exodia.inventario.util.InventarioConstantes.MAX_RESULTADOS_PAGINA;
 import static com.exodia.inventario.util.InventarioConstantes.TAMANIO_PAGINA_DEFAULT;
+import com.exodia.inventario.aplicacion.consulta.RutasLegibles;
 
 @RestController
 @PreAuthorize("hasAuthority('ROLE_inventario')")
@@ -39,6 +40,7 @@ public class KardexController {
     private final OperacionMapper operacionMapper;
     private final com.exodia.inventario.aplicacion.consulta.CostoQueryService costos;
     private final com.exodia.inventario.aplicacion.consulta.DocumentosDeReferencia documentos;
+    private final RutasLegibles rutas;
 
     @GetMapping
     @Operation(summary = "Consultar kardex", description = "Consulta el historial de operaciones con filtros opcionales y paginacion")
@@ -68,8 +70,9 @@ public class KardexController {
         Page<com.exodia.inventario.domain.modelo.contenedor.Operacion> page =
                 kardexQueryService.consultarKardex(empresaId, filtro, pageable);
         Page<OperacionResponse> responsePage = new org.springframework.data.domain.PageImpl<>(
-                documentos.anotar(empresaId,
+                rutas.anotar(documentos.anotar(empresaId,
                         costos.valorizar(empresaId, operacionMapper.toResponseList(page.getContent()))),
+                        OperacionResponse::ubicacionId, OperacionResponse::conRuta),
                 pageable, page.getTotalElements());
         return ResponseEntity.ok(ApiResponse.exitoso(PaginaResponse.de(responsePage)));
     }

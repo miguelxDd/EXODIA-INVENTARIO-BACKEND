@@ -4,6 +4,7 @@ import io.swagger.v3.oas.annotations.media.Schema;
 
 import java.math.BigDecimal;
 import java.time.OffsetDateTime;
+import java.util.List;
 
 @Schema(description = "Movimiento valorizado dentro del auxiliar de inventario")
 public record AuxiliarInventarioMovimientoResponse(
@@ -30,5 +31,12 @@ public record AuxiliarInventarioMovimientoResponse(
     @Schema(description = "Saldo en unidad base") BigDecimal saldoCantidadBase,
     @Schema(description = "Saldo valorizado al promedio vigente") BigDecimal saldoValorPromedio,
     @Schema(description = "Unidad base en que van las cantidades base de este movimiento") Long unidadBaseId,
-    @Schema(description = "Usuario que lo registró; nulo si no hubo usuario") Long creadoPor
-) {}
+    @Schema(description = "Usuario que lo registró; nulo si no hubo usuario") Long creadoPor,
+    @Schema(description = "Ruta con nombres desde la bodega, aunque la ubicación esté inactiva")
+    List<ExistenciasAlcanceResponse.Tramo> ubicacionRuta
+) {
+    public AuxiliarInventarioMovimientoResponse conRuta(List<ExistenciasAlcanceResponse.Tramo> ruta) {
+        return new AuxiliarInventarioMovimientoResponse(operacionId, fechaOperacion, contenedorId, codigoBarras, tipoOperacionCodigo, tipoReferencia, referenciaId, cantidad, precioUnitario, valorMovimiento, saldoCantidad, saldoValor, comentarios, unidadId, bodegaId, ubicacionId, numeroDocumento, cantidadBase, costoPromedio, valorPromedio, saldoCantidadBase, saldoValorPromedio, unidadBaseId, creadoPor,
+                ruta);
+    }
+}

@@ -4,6 +4,7 @@ import io.swagger.v3.oas.annotations.media.Schema;
 
 import java.math.BigDecimal;
 import java.time.OffsetDateTime;
+import java.util.List;
 
 @Schema(description = "Respuesta de registro de merma")
 public record MermaResponse(
@@ -22,5 +23,12 @@ public record MermaResponse(
     @Schema(description = "Ubicacion de la que salio") Long ubicacionId,
     @Schema(description = "Codigo de la ubicacion") String ubicacionCodigo,
     @Schema(description = "Numero de lote") String numeroLote,
-    @Schema(description = "Usuario que lo registró; nulo si no hubo usuario") Long creadoPor
-) {}
+    @Schema(description = "Usuario que lo registró; nulo si no hubo usuario") Long creadoPor,
+    @Schema(description = "Ruta con nombres desde la bodega, aunque la ubicación esté inactiva")
+    List<ExistenciasAlcanceResponse.Tramo> ubicacionRuta
+) {
+    public MermaResponse conRuta(List<ExistenciasAlcanceResponse.Tramo> ruta) {
+        return new MermaResponse(id, contenedorId, cantidadMerma, tipoMerma, motivoCodigo, comentarios, operacionId, creadoEn, unidadId, contenedorCodigo, productoId, bodegaId, ubicacionId, ubicacionCodigo, numeroLote, creadoPor,
+                ruta);
+    }
+}

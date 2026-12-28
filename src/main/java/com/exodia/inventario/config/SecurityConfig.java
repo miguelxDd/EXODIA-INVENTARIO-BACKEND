@@ -18,6 +18,9 @@ public class SecurityConfig extends SeguridadApi {
 
     @Override
     protected void autorizarConsultas(AuthorizeHttpRequestsConfigurer<HttpSecurity>.AuthorizationManagerRequestMatcherRegistry rutas) {
+        // Ventas y Compras eligen bodega en sus pantallas; escribirlas sigue siendo de Inventario.
+        rutas.requestMatchers(HttpMethod.GET, "/api/v1/bodegas", "/api/v1/bodegas/*")
+                .hasAnyAuthority("ROLE_inventario", "ROLE_ventas", "ROLE_compras");
         rutas.requestMatchers(HttpMethod.PUT, "/api/v1/unidades/*/proyeccion",
                 "/api/v1/conversiones-unidad/*/proyeccion").hasAuthority("ROLE_catalogo");
         rutas.requestMatchers(HttpMethod.GET, "/api/v1/conversiones-unidad")

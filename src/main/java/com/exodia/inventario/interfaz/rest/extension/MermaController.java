@@ -33,6 +33,9 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
+import com.exodia.inventario.aplicacion.consulta.RutasLegibles;
+import java.util.List;
+import org.springframework.data.domain.PageImpl;
 
 @RestController
 @PreAuthorize("hasAuthority('ROLE_inventario')")
@@ -46,6 +49,16 @@ public class MermaController {
     private final ComandoUnico comandos;
 
     private final ApartadoMermaService apartados;
+
+    private final RutasLegibles rutas;
+
+    private List<MermaResponse> conRuta(List<MermaResponse> mermas) {
+        return rutas.anotar(mermas, MermaResponse::ubicacionId, MermaResponse::conRuta);
+    }
+
+    private List<ApartadoMermaResponse> apartadosConRuta(List<ApartadoMermaResponse> filas) {
+        return rutas.anotar(filas, ApartadoMermaResponse::ubicacionId, ApartadoMermaResponse::conRuta);
+    }
 
     @PostMapping
     @Operation(summary = "Registrar merma", description = "Registra una merma manual sobre un contenedor")
@@ -61,7 +74,7 @@ public class MermaController {
         MermaResponse response = comandos.ejecutarSiHayClave(empresaId, "MERMA", clave, request,
                 MermaResponse.class, () -> mermaService.registrar(empresaId, request));
         return ResponseEntity.status(HttpStatus.CREATED)
-                .body(ApiResponse.exitoso(response, "Merma registrada exitosamente"));
+                .body(ApiResponse.exitoso(conRuta(List.of(response)).getFirst(), "Merma registrada exitosamente"));
     }
 
     @PostMapping("/por-producto")
@@ -106,7 +119,7 @@ public class MermaController {
         ApartadoMermaResponse response = comandos.ejecutar(empresaId, "MERMA_APARTADO", clave, request,
                 ApartadoMermaResponse.class, () -> apartados.apartar(empresaId, request));
         return ResponseEntity.status(HttpStatus.CREATED)
-                .body(ApiResponse.exitoso(response, "Stock apartado en merma"));
+                .body(ApiResponse.exitoso(apartadosConRuta(List.of(response)).getFirst(), "Stock apartado en merma"));
     }
 
     @GetMapping("/apartados")
@@ -114,10 +127,10 @@ public class MermaController {
     @ApiResponses({
             @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Apartados")
     })
-    public ResponseEntity<ApiResponse<java.util.List<ApartadoMermaResponse>>> apartados(
+    public ResponseEntity<ApiResponse<List<ApartadoMermaResponse>>> apartados(
             @EmpresaActual Long empresaId,
             @RequestParam(required = false) Long bodegaId) {
-        return ResponseEntity.ok(ApiResponse.exitoso(apartados.pendientes(empresaId, bodegaId)));
+        return ResponseEntity.ok(ApiResponse.exitoso(apartadosConRuta(apartados.pendientes(empresaId, bodegaId))));
     }
 
     @GetMapping("/evaluacion")
@@ -144,7 +157,7 @@ public class MermaController {
             @EmpresaActual Long empresaId,
             @PathVariable Long id) {
         MermaResponse response = mermaService.obtenerPorId(empresaId, id);
-        return ResponseEntity.ok(ApiResponse.exitoso(response));
+        return ResponseEntity.ok(ApiResponse.exitoso(conRuta(List.of(response)).getFirst()));
     }
 
     @GetMapping
@@ -156,6 +169,7 @@ public class MermaController {
             @EmpresaActual Long empresaId,
             @PageableDefault(size = 20, sort = {"creadoEn", "id"}, direction = Sort.Direction.DESC) Pageable pageable) {
         Page<MermaResponse> page = mermaService.listarPorEmpresa(empresaId, pageable);
-        return ResponseEntity.ok(ApiResponse.exitoso(PaginaResponse.de(page)));
+        return ResponseEntity.ok(ApiResponse.exitoso(PaginaResponse.de(new PageImpl<>(
+                conRuta(page.getContent()), pageable, page.getTotalElements()))));
     }
 }

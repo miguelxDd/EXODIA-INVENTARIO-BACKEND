@@ -69,8 +69,8 @@ public class ApartadoMermaServiceImpl implements ApartadoMermaService {
 
         Ubicacion destino = destino(origen, request.ubicacionId());
         String motivo = request.comentarios() != null && !request.comentarios().isBlank()
-                ? request.comentarios() : "Merma " + request.motivoCodigo().name();
-        String descripcion = "Apartado de merma [" + request.motivoCodigo().name() + "]: " + motivo;
+                ? request.comentarios() : "Merma por " + request.motivoCodigo().getNombre().toLowerCase();
+        String descripcion = "Apartado de merma (" + request.motivoCodigo().getNombre() + "): " + motivo;
 
         ApartadoMerma apartado = ApartadoMerma.builder()
                 .empresa(origen.getEmpresa())

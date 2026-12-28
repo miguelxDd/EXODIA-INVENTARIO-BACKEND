@@ -287,7 +287,7 @@ public class MermaServiceImpl implements MermaService {
                                                  String comentarios) {
         String descripcion = descripcionBase;
         if (motivoCodigo != null) {
-            descripcion = descripcion + " [" + motivoCodigo.name() + "]";
+            descripcion = descripcion + " (" + motivoCodigo.getNombre() + ")";
         }
         if (comentarios == null || comentarios.isBlank()) {
             return descripcion;

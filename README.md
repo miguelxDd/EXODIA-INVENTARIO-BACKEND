@@ -515,6 +515,8 @@ Los tipos de zona y de ubicación son una lista fija del sistema. Cada empresa l
 
 - `creadoPor` es el id del usuario de Accesos que registró el movimiento o documento (el original en llamadas delegadas). Es nulo en trabajos programados, en llamadas de servicio sin usuario y en lo registrado antes. Inventario no conoce su nombre.
 - `GET /api/v1/lotes/{id}/contenedores` trae `sscc`.
+- `GET /api/v1/bodegas` y `/bodegas/{id}` los leen también Ventas y Compras; escribir, la estructura y las ubicaciones siguen siendo de Inventario.
+- `ubicacionRuta` (tramos `tipo`, `id`, `codigo`, `nombre`, desde la bodega) viene en el kardex, el auxiliar, la merma, los apartados y cada contenedor de una salida por venta, aunque la ubicación esté inactiva.
 
 ## Cambio de unidad base
 

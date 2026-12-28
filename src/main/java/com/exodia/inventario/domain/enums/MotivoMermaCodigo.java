@@ -6,13 +6,14 @@ import lombok.RequiredArgsConstructor;
 @Getter
 @RequiredArgsConstructor
 public enum MotivoMermaCodigo {
-    DANO_OPERATIVO("DANO_OPERATIVO"),
-    ROTURA("ROTURA"),
-    VENCIMIENTO("VENCIMIENTO"),
-    RECEPCION("RECEPCION"),
-    CALIDAD("CALIDAD"),
-    AJUSTE_ADMINISTRATIVO("AJUSTE_ADMINISTRATIVO"),
-    OTRO("OTRO");
+    DANO_OPERATIVO("DANO_OPERATIVO", "Daño operativo"),
+    ROTURA("ROTURA", "Rotura"),
+    VENCIMIENTO("VENCIMIENTO", "Vencimiento"),
+    RECEPCION("RECEPCION", "Recepción"),
+    CALIDAD("CALIDAD", "Calidad"),
+    AJUSTE_ADMINISTRATIVO("AJUSTE_ADMINISTRATIVO", "Ajuste administrativo"),
+    OTRO("OTRO", "Otro");
 
     private final String codigo;
+    private final String nombre;
 }

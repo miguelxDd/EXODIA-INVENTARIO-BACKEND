@@ -8,6 +8,7 @@ import org.mapstruct.Mapping;
 @Mapper(componentModel = "spring")
 public interface ApartadoMermaMapper {
 
+    @Mapping(target = "ubicacionRuta", ignore = true)
     @Mapping(source = "contenedor.id", target = "contenedorId")
     @Mapping(source = "contenedor.codigoBarras", target = "contenedorCodigo")
     @Mapping(source = "contenedorOrigen.id", target = "contenedorOrigenId")

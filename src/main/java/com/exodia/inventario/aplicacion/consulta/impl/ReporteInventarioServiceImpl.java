@@ -29,6 +29,7 @@ import java.math.BigDecimal;
 import java.time.OffsetDateTime;
 import java.util.ArrayList;
 import java.util.List;
+import com.exodia.inventario.aplicacion.consulta.RutasLegibles;
 
 @Service
 @RequiredArgsConstructor
@@ -40,6 +41,7 @@ public class ReporteInventarioServiceImpl implements ReporteInventarioService {
     private final com.exodia.inventario.aplicacion.comando.costeo.RelojInventario reloj;
     private final LibroCostoRepository libro;
     private final DocumentosDeReferencia documentos;
+    private final RutasLegibles rutas;
 
     @Override
     public AuxiliarInventarioResponse generarAuxiliarInventario(Long empresaId,
@@ -74,6 +76,7 @@ public class ReporteInventarioServiceImpl implements ReporteInventarioService {
         BigDecimal inicialPromedio = valorizacion.saldoValor();
         var numeros = numerosDe(empresaId, operaciones);
 
+        var rutasPorUbicacion = rutas.de(operaciones.stream().map(o -> o.getUbicacion().getId()).toList());
         for (Operacion operacion : operaciones) {
             BigDecimal precioUnitario = valorSeguro(operacion.getPrecioUnitario());
             BigDecimal valorMovimiento = operacion.getCantidad().multiply(precioUnitario);
@@ -117,7 +120,7 @@ public class ReporteInventarioServiceImpl implements ReporteInventarioService {
                     paso.saldoCantidadBase(),
                     paso.saldoValorPromedio(),
                     paso.unidadBaseId(),
-                    operacion.getCreadoPor()));
+                    operacion.getCreadoPor(), rutasPorUbicacion.get(operacion.getUbicacion().getId())));
         }
 
         return new AuxiliarInventarioResponse(

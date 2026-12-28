@@ -13,7 +13,11 @@ import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 
+import java.util.List;
+
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -90,7 +94,9 @@ class VentaAjustePermisosIntegrationTest extends BaseIntegrationTest {
         for (var lectura : lecturas) {
             for (String sesion : new String[]{VENTAS, FACTURACION}) {
                 mockMvc.perform(get("/api/v1" + lectura.publica()).header("Authorization", "Bearer " + sesion))
-                        .andExpect(status().isForbidden());
+                        // La pantalla de la venta lee la bodega con la sesión del vendedor.
+                        .andExpect(status().is(sesion.equals(VENTAS)
+                                && lectura.publica().startsWith("/bodegas/") ? 200 : 403));
             }
             String interna = "/interno/v1" + lectura.interna();
             mockMvc.perform(get(interna).header("Authorization", servicio("inventario", 7110, lectura.accion())))
@@ -176,5 +182,33 @@ class VentaAjustePermisosIntegrationTest extends BaseIntegrationTest {
 
     private static String servicio(String audiencia, long empresa, String accion) {
         return "Bearer " + TOKENS.delegado("ventas", audiencia, empresa, 31, accion);
+    }
+
+    @Test
+    void ventasYComprasLeenBodegasPeroNoLasEscribenNiVenLaEstructura() throws Exception {
+        jdbc.update("INSERT INTO inv_empresas (id, codigo, nombre) VALUES (7114, 'COB-7114', 'Empresa COB-7114') "
+                + "ON CONFLICT DO NOTHING");
+        jdbc.update("INSERT INTO inv_bodegas (empresa_id, codigo, nombre) VALUES (7114, 'B-VEND', 'Vendedor') "
+                + "ON CONFLICT DO NOTHING");
+        long bodega = jdbc.queryForObject(
+                "SELECT id FROM inv_bodegas WHERE empresa_id = 7114 AND codigo = 'B-VEND'", Long.class);
+        for (String modulo : new String[]{"ventas", "compras", "facturacion"}) {
+            String token = modulo.substring(0, 1).repeat(42) + "7";
+            autenticarConEmpresa(token, 7114L, "COB-7114", modulo);
+            int lectura = modulo.equals("facturacion") ? 403 : 200;
+            for (String ruta : new String[]{"/api/v1/bodegas", "/api/v1/bodegas/" + bodega}) {
+                mockMvc.perform(get(ruta).header("Authorization", "Bearer " + token)).andExpect(status().is(lectura));
+            }
+            for (var peticion : List.of(post("/api/v1/bodegas"), patch("/api/v1/bodegas/" + bodega),
+                    delete("/api/v1/bodegas/" + bodega + "/desactivar"))) {
+                mockMvc.perform(peticion.header("Authorization", "Bearer " + token)
+                                .contentType(MediaType.APPLICATION_JSON).content("{}"))
+                        .andExpect(status().isForbidden());
+            }
+            for (String ruta : new String[]{"/api/v1/bodegas/" + bodega + "/uso", "/api/v1/ubicaciones",
+                    "/api/v1/estructura/bodegas/" + bodega + "/arbol"}) {
+                mockMvc.perform(get(ruta).header("Authorization", "Bearer " + token)).andExpect(status().isForbidden());
+            }
+        }
     }
 }

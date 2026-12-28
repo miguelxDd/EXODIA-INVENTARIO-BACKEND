@@ -36,6 +36,7 @@ class ReporteInventarioServiceTest {
     @Mock private com.exodia.inventario.aplicacion.comando.costeo.RelojInventario reloj;
     @Mock private com.exodia.inventario.repository.costeo.LibroCostoRepository libro;
     @Mock private com.exodia.inventario.aplicacion.consulta.DocumentosDeReferencia documentos;
+    @Mock private com.exodia.inventario.aplicacion.consulta.RutasLegibles rutas;
 
     @InjectMocks
     private ReporteInventarioServiceImpl reporteInventarioService;

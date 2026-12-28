@@ -55,6 +55,7 @@ public class BodegaController {
                 .body(ApiResponse.exitoso(response, "Bodega creada exitosamente"));
     }
 
+    @PreAuthorize("hasAnyAuthority('ROLE_inventario', 'ROLE_ventas', 'ROLE_compras')")
     @GetMapping("/{id}")
     @Operation(summary = "Obtener bodega por ID")
     @ApiResponses({
@@ -68,6 +69,7 @@ public class BodegaController {
         return ResponseEntity.ok(ApiResponse.exitoso(response));
     }
 
+    @PreAuthorize("hasAnyAuthority('ROLE_inventario', 'ROLE_ventas', 'ROLE_compras')")
     @GetMapping
     @Operation(summary = "Listar bodegas por empresa")
     @ApiResponses({
