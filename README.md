@@ -278,7 +278,7 @@ EXODIA siempre lee GS1 y solo genera SSCC con un prefijo GS1 registrado.
 
 Las reglas de `inv_conversiones` siguen a las unidades: con `INVENTARIO_UNIDADES_ADMINISTRACION=catalogo` su dueño es [Catálogo](../catalogo/README.md#equivalencias-entre-unidades) e Inventario guarda una copia de solo lectura.
 
-- `POST`, `PATCH` y `DELETE /api/v1/conversiones-unidad` responden 409 `INV-050`. `GET` y `/calculo` salen de la copia; `GET` lo admite también el permiso `catalogo` y cada regla indica `activo`.
+- `POST`, `PATCH` y `DELETE /api/v1/conversiones-unidad` responden 409 `INV-052`. `GET` y `/calculo` salen de la copia; `GET` lo admite también el permiso `catalogo` y cada regla indica `activo`.
 - `PUT /api/v1/conversiones-unidad/{id}/proyeccion` (permiso `catalogo`): `{productoId, unidadOrigenId, unidadDestinoId, factor, operacion, activo, version}`. Conserva el id, ignora una versión menor que la guardada y reemplaza otra regla del mismo par. 409 `INV-030` al desactivar una regla con existencias convertidas, salvo que un cambio de unidad base ya aplicado la haya dejado sin efecto; 404 si el id o una unidad son de otra empresa.
 - Antes de cambiar el dueño, un administrador de cada empresa ejecuta en Catálogo `POST /api/v1/equivalencias-unidad/importacion-inventario`.
 - Las líneas de ajuste, conteo y merma guardan su `unidadId`: convertir un contenedor después no reescribe el histórico.

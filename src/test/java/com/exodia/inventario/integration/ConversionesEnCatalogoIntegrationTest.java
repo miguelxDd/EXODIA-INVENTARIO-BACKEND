@@ -79,7 +79,7 @@ class ConversionesEnCatalogoIntegrationTest extends EscenarioCoberturaBase {
         String alta = """
                 {"unidadOrigenId": %d, "unidadDestinoId": %d, "factorConversion": 10,
                  "tipoOperacion": "MULTIPLICAR"}""".formatted(caja, unidad);
-        assertEquals("INV-050", enviar(post(REGLAS_RUTA), alta, 409).get("codigoError").asText());
+        assertEquals("INV-052", enviar(post(REGLAS_RUTA), alta, 409).get("codigoError").asText());
         long id = REGLAS.incrementAndGet();
         proyectar(id, regla(nuevoProducto(), caja, unidad, 10, true, 0), 200);
 

@@ -44,7 +44,7 @@ public class ConversionUnidadController {
     @PostMapping
     @Operation(summary = "Crear conversion de unidad")
     @ApiResponses({
-            @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "409", description = "INV-050: se administran en Catálogo"),
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "409", description = "INV-052: se administran en Catálogo"),
             @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "201", description = "Conversion creada"),
             @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "400", description = "Datos invalidos"),
             @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "404", description = "Unidad no encontrada")
@@ -128,7 +128,7 @@ public class ConversionUnidadController {
     @PatchMapping("/{id}")
     @Operation(summary = "Actualizar conversion de unidad")
     @ApiResponses({
-            @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "409", description = "INV-050: se administran en Catálogo"),
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "409", description = "INV-052: se administran en Catálogo"),
             @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Conversion actualizada"),
             @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "404", description = "Conversion no encontrada")
     })
@@ -144,7 +144,7 @@ public class ConversionUnidadController {
     @Operation(summary = "Desactivar conversion", description = "Soft delete de la conversion de unidad")
     @ApiResponses({
             @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "204", description = "Conversion desactivada"),
-            @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "409", description = "INV-030: esta en uso; INV-050: se administran en Catálogo"),
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "409", description = "INV-030: esta en uso; INV-052: se administran en Catálogo"),
             @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "404", description = "Conversion no encontrada")
     })
     public ResponseEntity<Void> desactivar(
