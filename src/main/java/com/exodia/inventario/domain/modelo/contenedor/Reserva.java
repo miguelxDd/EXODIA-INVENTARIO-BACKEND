@@ -32,6 +32,7 @@ import lombok.Setter;
 @Builder
 @Entity
 @Table(name = "inv_reservas")
+@jakarta.persistence.EntityListeners(org.springframework.data.jpa.domain.support.AuditingEntityListener.class)
 public class Reserva extends EntidadBase {
 
     private static final long serialVersionUID = 1L;
@@ -78,6 +79,7 @@ public class Reserva extends EntidadBase {
     @Column(name = "fecha_expiracion")
     private OffsetDateTime fechaExpiracion;
 
+    @org.springframework.data.annotation.CreatedBy
     @Column(name = "creado_por")
     private Long creadoPor;
 

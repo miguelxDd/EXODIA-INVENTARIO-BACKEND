@@ -16,5 +16,6 @@ public record RecepcionResponse(
     @Schema(description = "Estado de la recepcion") String estado,
     @Schema(description = "Comentarios") String comentarios,
     @Schema(description = "Lineas de la recepcion") List<RecepcionLineaResponse> lineas,
-    @Schema(description = "Fecha de creacion") OffsetDateTime creadoEn
+    @Schema(description = "Fecha de creacion") OffsetDateTime creadoEn,
+    @Schema(description = "Usuario que lo registró; nulo si no hubo usuario") Long creadoPor
 ) {}

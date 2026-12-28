@@ -21,5 +21,6 @@ public record ApartadoMermaResponse(
     @Schema(description = "Cantidad aun sin dar de baja") BigDecimal pendiente,
     @Schema(description = "Motivo") String motivoCodigo,
     @Schema(description = "Comentarios") String comentarios,
-    @Schema(description = "Fecha") OffsetDateTime creadoEn
+    @Schema(description = "Fecha") OffsetDateTime creadoEn,
+    @Schema(description = "Usuario que lo registró; nulo si no hubo usuario") Long creadoPor
 ) {}

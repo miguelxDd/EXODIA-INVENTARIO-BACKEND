@@ -19,5 +19,6 @@ public record ReservaResponse(
     @Schema(description = "Tipo de referencia") String tipoReferencia,
     @Schema(description = "ID de referencia") Long referenciaId,
     @Schema(description = "Fecha de expiracion") OffsetDateTime fechaExpiracion,
-    @Schema(description = "Fecha de creacion") OffsetDateTime creadoEn
+    @Schema(description = "Fecha de creacion") OffsetDateTime creadoEn,
+    @Schema(description = "Usuario que lo registró; nulo si no hubo usuario") Long creadoPor
 ) {}

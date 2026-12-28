@@ -314,4 +314,36 @@ class BrechasBackendIntegrationTest extends AlmacenIntegrationBase {
         assertEquals(5, linea.get("origenId").asInt());
         recibirEn(ubicacionId, 4113, 2, ",\"paisOrigenCodigo\":\"sv\"", null).andExpect(status().isBadRequest());
     }
+
+    @Test
+    void cadaMovimientoYSuDocumentoDicenQuienLosRegistro() throws Exception {
+        JsonNode recepcion = datos(recibirEn(ubicacionId, 4114, 6, "", null).andExpect(status().isCreated()));
+        long usuario = recepcion.get("creadoPor").asLong();
+        assertTrue(usuario > 0, recepcion.toString());
+        long contenedor = recepcion.at("/lineas/0/contenedorId").asLong();
+
+        JsonNode venta = datos(enviar("/api/v1/ventas-ajustes", ("{\"bodegaId\":%d,\"ventaId\":9030,"
+                + "\"lineas\":[{\"productoId\":4114,\"unidadId\":%d,\"cantidad\":2}]}")
+                .formatted(bodegaId, unidadId)).andExpect(status().isCreated()));
+        assertEquals(usuario, venta.get("creadoPor").asLong(), venta.toString());
+
+        for (JsonNode fila : datos(consultar("/api/v1/inventario/kardex?productoId=4114")).get("contenido")) {
+            assertEquals(usuario, fila.path("creadoPor").asLong(), fila.toString());
+        }
+        JsonNode auxiliar = datos(consultar("/api/v1/reportes/auxiliar-inventario?productoId=4114"));
+        assertEquals(usuario, auxiliar.at("/movimientos/0/creadoPor").asLong(), auxiliar.toString());
+        assertEquals(0, jdbc.queryForObject("SELECT COUNT(*) FROM inv_operaciones WHERE contenedor_id = ? "
+                + "AND creado_por IS DISTINCT FROM ?", Integer.class, contenedor, usuario));
+    }
+
+    @Test
+    void losContenedoresDeUnLoteTraenSuSscc() throws Exception {
+        long contenedor = recibirLote(4115, "L-SSCC", 90, 4);
+        jdbc.update("UPDATE inv_contenedores SET sscc = '000000000000000017' WHERE id = ?", contenedor);
+        long lote = jdbc.queryForObject("SELECT lote_id FROM inv_contenedores WHERE id = ?", Long.class, contenedor);
+
+        JsonNode fila = datos(consultar("/api/v1/lotes/{id}/contenedores", lote)).at("/contenido/0");
+
+        assertEquals("000000000000000017", fila.path("sscc").asText(), fila.toString());
+    }
 }

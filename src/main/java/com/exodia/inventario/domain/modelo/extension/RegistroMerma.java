@@ -33,6 +33,7 @@ import lombok.Setter;
 @Builder
 @Entity
 @Table(name = "inv_registros_merma")
+@jakarta.persistence.EntityListeners(org.springframework.data.jpa.domain.support.AuditingEntityListener.class)
 public class RegistroMerma extends EntidadBase {
 
     private static final long serialVersionUID = 1L;
@@ -74,6 +75,7 @@ public class RegistroMerma extends EntidadBase {
     @Column(name = "creado_en", updatable = false, nullable = false)
     private OffsetDateTime creadoEn;
 
+    @org.springframework.data.annotation.CreatedBy
     @Column(name = "creado_por")
     private Long creadoPor;
 

@@ -80,7 +80,7 @@ public class ExistenciasLoteQueryServiceImpl implements ExistenciasLoteQueryServ
                         c.vendible() ? c.saldo().subtract(c.reservado()).max(BigDecimal.ZERO) : BigDecimal.ZERO,
                         rutasPorUbicacion.get(c.ubicacionId()).stream()
                                 .map(t -> new ExistenciasAlcanceResponse.Tramo(t.tipo(), t.id(), t.codigo(), t.nombre()))
-                                .toList())).toList(),
+                                .toList(), c.sscc())).toList(),
                 pagina.numero(), pagina.tamanio(), filas.isEmpty() ? 0 : filas.getFirst().filas());
     }
 }

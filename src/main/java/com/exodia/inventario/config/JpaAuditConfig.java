@@ -22,6 +22,7 @@ public class JpaAuditConfig {
 
     @Bean
     public AuditorAware<Long> auditorProvider() {
-        return () -> Optional.of(Sesion.auditor());
+        // Sin usuario (trabajos y SERVICIO_SIN_USUARIO) el autor queda nulo, no 0.
+        return () -> Optional.of(Sesion.auditor()).filter(usuario -> usuario > 0);
     }
 }

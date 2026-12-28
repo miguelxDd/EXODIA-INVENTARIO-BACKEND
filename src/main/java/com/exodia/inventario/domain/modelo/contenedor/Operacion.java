@@ -35,6 +35,7 @@ import lombok.Setter;
 @Builder
 @Entity
 @Table(name = "inv_operaciones")
+@jakarta.persistence.EntityListeners(org.springframework.data.jpa.domain.support.AuditingEntityListener.class)
 public class Operacion extends EntidadBase {
 
     private static final long serialVersionUID = 1L;
@@ -110,6 +111,7 @@ public class Operacion extends EntidadBase {
     @Builder.Default
     private Boolean activo = true;
 
+    @org.springframework.data.annotation.CreatedBy
     @Column(name = "creado_por")
     private Long creadoPor;
 

@@ -125,7 +125,7 @@ class TransferenciaServiceTest {
         when(transferenciaMapper.toResponse(any(Transferencia.class)))
                 .thenReturn(new TransferenciaResponse(1L, "TRF00000001", "POR_PRODUCTO",
                         1L, "BOD-O", 2L, "BOD-D", "BORRADOR", null,
-                        null, null, List.of(), List.of(), null, null, null, null));
+                        null, null, List.of(), List.of(), null, null, null, null, null));
 
         TransferenciaResponse response = transferenciaService.crear(1L, request);
 

@@ -9,5 +9,7 @@ import java.util.List;
 public record LoteContenedorResponse(Long contenedorId, String codigoBarras, Long bodegaId, Long unidadId,
                                      String unidadNombre, String estadoContenedor, BigDecimal saldo,
                                      BigDecimal reservado, BigDecimal disponible,
-                                     List<ExistenciasAlcanceResponse.Tramo> ruta) {
+                                     List<ExistenciasAlcanceResponse.Tramo> ruta,
+    String sscc
+) {
 }

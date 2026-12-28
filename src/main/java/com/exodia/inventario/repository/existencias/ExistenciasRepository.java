@@ -189,7 +189,7 @@ public class ExistenciasRepository {
         String sql = """
                 SELECT o.id, o.fecha_operacion, t.codigo AS tipo, o.cantidad, o.contenedor_id, o.codigo_barras,
                        o.producto_id, o.numero_lote, o.ubicacion_id, o.tipo_referencia, o.referencia_id,
-                       o.referencia_linea_id, COUNT(*) OVER () AS filas
+                       o.referencia_linea_id, o.creado_por, COUNT(*) OVER () AS filas
                 FROM inv_operaciones o
                 JOIN inv_contenedores c ON c.id = o.contenedor_id
                 JOIN inv_tipos_operacion t ON t.id = o.tipo_operacion_id
@@ -201,7 +201,7 @@ public class ExistenciasRepository {
                 rs.getBigDecimal("cantidad"), rs.getLong("contenedor_id"), rs.getString("codigo_barras"),
                 rs.getLong("producto_id"), rs.getString("numero_lote"), rs.getLong("ubicacion_id"),
                 rs.getString("tipo_referencia"), entero(rs, "referencia_id"), entero(rs, "referencia_linea_id"),
-                rs.getLong("filas")));
+                rs.getLong("filas"), entero(rs, "creado_por")));
     }
 
     public boolean hayContenedores(Long empresaId, FiltroExistencias filtro) {

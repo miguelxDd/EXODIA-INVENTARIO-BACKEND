@@ -144,7 +144,7 @@ class RecepcionServiceTest {
         });
         when(recepcionMapper.toResponse(any(Recepcion.class)))
                 .thenReturn(new RecepcionResponse(1L, "REC00000001", 1L, "MANUAL",
-                        null, null, "CONFIRMADO", null, List.of(), null));
+                        null, null, "CONFIRMADO", null, List.of(), null, null));
 
         RecepcionResponse response = recepcionService.crear(1L, "clave-0001", request);
 
@@ -193,7 +193,7 @@ class RecepcionServiceTest {
         });
         when(recepcionMapper.toResponse(any(Recepcion.class)))
                 .thenReturn(new RecepcionResponse(1L, "REC00000001", 1L, "MANUAL",
-                        null, null, "CONFIRMADO", null, List.of(), null));
+                        null, null, "CONFIRMADO", null, List.of(), null, null));
 
         RecepcionResponse response = recepcionService.crear(1L, "clave-0001", request);
 
@@ -262,7 +262,7 @@ class RecepcionServiceTest {
         });
         when(recepcionMapper.toResponse(any(Recepcion.class)))
                 .thenReturn(new RecepcionResponse(1L, "REC00000001", 1L, "ORDEN_COMPRA",
-                        null, null, "CONFIRMADO", null, List.of(), null));
+                        null, null, "CONFIRMADO", null, List.of(), null, null));
 
         when(origen.normalizar(1L, request)).thenReturn(request);
 

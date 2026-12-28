@@ -33,7 +33,7 @@ public class ExistenciasMapper {
     public MovimientoAlcanceResponse movimiento(MovimientoExistencia m) {
         return new MovimientoAlcanceResponse(m.operacionId(), m.fecha(), m.tipo(), m.cantidad(), m.contenedorId(),
                 m.codigoBarras(), m.productoId(), m.numeroLote(), m.ubicacionId(), m.referenciaTipo(),
-                m.referenciaId(), m.referenciaLineaId());
+                m.referenciaId(), m.referenciaLineaId(), m.creadoPor());
     }
 
     public ExistenciasAlcanceResponse.Producto producto(GrupoExistencia p, List<GrupoExistencia> lotes,

@@ -26,17 +26,18 @@ public record OperacionResponse(
     @Schema(description = "Fecha de la operacion") OffsetDateTime fechaOperacion,
     @Schema(description = "Costo unitario aplicado, por unidad base") BigDecimal costoUnitario,
     @Schema(description = "Importe a costo, con signo") BigDecimal importeCosto,
-    @Schema(description = "Numero del documento que lo origino") String numeroDocumento
+    @Schema(description = "Numero del documento que lo origino") String numeroDocumento,
+    @Schema(description = "Usuario que lo registró; nulo si no hubo usuario") Long creadoPor
 ) {
     public OperacionResponse conCosto(BigDecimal unitario, BigDecimal importe) {
         return new OperacionResponse(id, contenedorId, codigoBarras, productoId, bodegaId, ubicacionId, unidadId,
                 tipoOperacionCodigo, cantidad, precioUnitario, numeroLote, fechaVencimiento, tipoReferencia,
-                referenciaId, comentarios, fechaOperacion, unitario, importe, numeroDocumento);
+                referenciaId, comentarios, fechaOperacion, unitario, importe, numeroDocumento, creadoPor);
     }
 
     public OperacionResponse conDocumento(String numero) {
         return new OperacionResponse(id, contenedorId, codigoBarras, productoId, bodegaId, ubicacionId, unidadId,
                 tipoOperacionCodigo, cantidad, precioUnitario, numeroLote, fechaVencimiento, tipoReferencia,
-                referenciaId, comentarios, fechaOperacion, costoUnitario, importeCosto, numero);
+                referenciaId, comentarios, fechaOperacion, costoUnitario, importeCosto, numero, creadoPor);
     }
 }

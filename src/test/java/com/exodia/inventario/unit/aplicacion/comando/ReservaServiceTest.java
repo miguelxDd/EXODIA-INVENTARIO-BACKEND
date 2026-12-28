@@ -93,7 +93,7 @@ class ReservaServiceTest {
         when(reservaMapper.toResponse(any(Reserva.class)))
                 .thenReturn(new ReservaResponse(1L, 1L, "INV001", 100L, 1L,
                         new BigDecimal("5"), BigDecimal.ZERO, new BigDecimal("5"),
-                        "PENDIENTE", "VENTA", 100L, null, null));
+                        "PENDIENTE", "VENTA", 100L, null, null, null));
 
         ReservaResponse response = reservaService.crear(1L, request);
 

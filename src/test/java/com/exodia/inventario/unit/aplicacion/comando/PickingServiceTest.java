@@ -119,7 +119,7 @@ class PickingServiceTest {
         });
         when(pickingMapper.toResponse(any(OrdenPicking.class)))
                 .thenReturn(new OrdenPickingResponse(1L, "PKG00000001", 1L, "GENERAL",
-                        null, null, "PENDIENTE", null, "Test", List.of(), null));
+                        null, null, "PENDIENTE", null, "Test", List.of(), null, null));
 
         OrdenPickingResponse response = pickingService.crear(1L, request);
 
@@ -204,7 +204,7 @@ class PickingServiceTest {
         when(ordenPickingRepository.save(any(OrdenPicking.class))).thenAnswer(inv -> inv.getArgument(0));
         when(pickingMapper.toResponse(any(OrdenPicking.class)))
                 .thenReturn(new OrdenPickingResponse(1L, "PKG001", 1L, "GENERAL",
-                        null, null, "COMPLETADO", null, null, List.of(), null));
+                        null, null, "COMPLETADO", null, null, List.of(), null, null));
 
         OrdenPickingResponse response = pickingService.ejecutar(1L, 1L);
 

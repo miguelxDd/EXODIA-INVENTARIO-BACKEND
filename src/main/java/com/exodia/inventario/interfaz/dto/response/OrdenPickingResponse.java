@@ -17,5 +17,6 @@ public record OrdenPickingResponse(
     @Schema(description = "Motivo del cierre manual") String motivoCierre,
     @Schema(description = "Comentarios") String comentarios,
     @Schema(description = "Lineas") List<PickingLineaResponse> lineas,
-    @Schema(description = "Fecha de creacion") OffsetDateTime creadoEn
+    @Schema(description = "Fecha de creacion") OffsetDateTime creadoEn,
+    @Schema(description = "Usuario que lo registró; nulo si no hubo usuario") Long creadoPor
 ) {}

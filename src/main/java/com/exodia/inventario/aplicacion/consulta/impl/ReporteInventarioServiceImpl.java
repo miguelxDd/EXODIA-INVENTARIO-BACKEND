@@ -116,7 +116,8 @@ public class ReporteInventarioServiceImpl implements ReporteInventarioService {
                     paso.valorPromedio(),
                     paso.saldoCantidadBase(),
                     paso.saldoValorPromedio(),
-                    paso.unidadBaseId()));
+                    paso.unidadBaseId(),
+                    operacion.getCreadoPor()));
         }
 
         return new AuxiliarInventarioResponse(

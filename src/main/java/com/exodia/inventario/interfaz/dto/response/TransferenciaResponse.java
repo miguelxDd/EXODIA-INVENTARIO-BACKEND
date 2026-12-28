@@ -23,5 +23,6 @@ public record TransferenciaResponse(
     @Schema(description = "Fecha de creacion") OffsetDateTime creadoEn,
     @Schema(description = "Motivo del cierre forzado") String motivoCierre,
     @Schema(description = "Fecha del cierre forzado") OffsetDateTime fechaCierre,
-    @Schema(description = "Ajuste que registra el faltante") Long ajusteCierreId
+    @Schema(description = "Ajuste que registra el faltante") Long ajusteCierreId,
+    @Schema(description = "Usuario que lo registró; nulo si no hubo usuario") Long creadoPor
 ) {}

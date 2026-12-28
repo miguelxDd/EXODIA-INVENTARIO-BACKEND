@@ -30,6 +30,7 @@ import java.time.OffsetDateTime;
 @Builder
 @Entity
 @Table(name = "inv_apartados_merma")
+@jakarta.persistence.EntityListeners(org.springframework.data.jpa.domain.support.AuditingEntityListener.class)
 public class ApartadoMerma extends EntidadBase {
 
     private static final long serialVersionUID = 1L;
@@ -67,6 +68,7 @@ public class ApartadoMerma extends EntidadBase {
     @Column(name = "creado_en", updatable = false, nullable = false)
     private OffsetDateTime creadoEn;
 
+    @org.springframework.data.annotation.CreatedBy
     @Column(name = "creado_por")
     private Long creadoPor;
 
