@@ -17,7 +17,7 @@ public interface RegistroControlMapper {
 
     default ExistenciaCorteResponse toCorte(ExistenciaCorte e) {
         return new ExistenciaCorteResponse(e.productoId(), e.unidadId(), e.cantidad(), e.costoUnitario(),
-                total(e.cantidad(), e.costoUnitario()), e.enTransito());
+                total(e.cantidad(), e.costoUnitario()), e.enTransito(), e.bodegaId());
     }
 
     default InventarioFisicoResponse toFisico(ExistenciaCorte e, String origen, Long cierreId) {

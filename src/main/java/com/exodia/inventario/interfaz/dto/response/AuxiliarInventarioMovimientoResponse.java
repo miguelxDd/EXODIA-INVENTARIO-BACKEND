@@ -19,5 +19,14 @@ public record AuxiliarInventarioMovimientoResponse(
     @Schema(description = "Valor del movimiento") BigDecimal valorMovimiento,
     @Schema(description = "Saldo acumulado en cantidad") BigDecimal saldoCantidad,
     @Schema(description = "Saldo acumulado en valor") BigDecimal saldoValor,
-    @Schema(description = "Comentarios") String comentarios
+    @Schema(description = "Comentarios") String comentarios,
+    @Schema(description = "Unidad del movimiento") Long unidadId,
+    @Schema(description = "Bodega") Long bodegaId,
+    @Schema(description = "Ubicacion") Long ubicacionId,
+    @Schema(description = "Numero del documento que lo origino") String numeroDocumento,
+    @Schema(description = "Cantidad en la unidad base") BigDecimal cantidadBase,
+    @Schema(description = "Costo unitario aplicado, por unidad base") BigDecimal costoPromedio,
+    @Schema(description = "Importe a costo promedio") BigDecimal valorPromedio,
+    @Schema(description = "Saldo en unidad base") BigDecimal saldoCantidadBase,
+    @Schema(description = "Saldo valorizado al promedio vigente") BigDecimal saldoValorPromedio
 ) {}

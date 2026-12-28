@@ -1,5 +1,7 @@
 package com.exodia.inventario.interfaz.rest.reportes;
 
+import com.exodia.inventario.interfaz.dto.response.PaginaResponse;
+import org.springframework.data.domain.PageRequest;
 import com.exodia.sesion.EmpresaActual;
 import org.springframework.security.access.prepost.PreAuthorize;
 import com.exodia.inventario.aplicacion.consulta.ReporteInventarioService;
@@ -10,8 +12,6 @@ import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
-import org.springframework.http.HttpHeaders;
-import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -28,50 +28,31 @@ import java.util.List;
 @Tag(name = "Reportes", description = "Reportes livianos de inventario")
 public class ReporteInventarioController {
 
-    private static final MediaType TEXT_CSV = MediaType.parseMediaType("text/csv");
-
     private final ReporteInventarioService reporteInventarioService;
 
     @GetMapping("/auxiliar-inventario")
     @Operation(summary = "Auxiliar de inventario",
-            description = "Reconstruye un kardex valorizado por producto en orden cronologico")
-    @ApiResponses({
-            @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Auxiliar generado")
-    })
-    public ResponseEntity<ApiResponse<AuxiliarInventarioResponse>> auxiliarInventario(
+            description = "Kardex de un producto, con el precio de cada movimiento y a costo promedio. Sin productoId "
+                    + "devuelve una pagina de auxiliares de los productos con movimiento o saldo")
+    public ResponseEntity<ApiResponse<Object>> auxiliarInventario(
             @EmpresaActual Long empresaId,
-            @RequestParam Long productoId,
+            @RequestParam(required = false) Long productoId,
             @RequestParam(required = false) Long bodegaId,
             @RequestParam(required = false) OffsetDateTime fechaDesde,
-            @RequestParam(required = false) OffsetDateTime fechaHasta) {
-        AuxiliarInventarioResponse response = reporteInventarioService.generarAuxiliarInventario(
-                empresaId, productoId, bodegaId, fechaDesde, fechaHasta);
-        return ResponseEntity.ok(ApiResponse.exitoso(response));
-    }
-
-    @GetMapping(value = "/auxiliar-inventario/exportar-csv", produces = "text/csv")
-    @Operation(summary = "Exportar auxiliar de inventario CSV")
-    public ResponseEntity<String> exportarAuxiliarInventarioCsv(
-            @EmpresaActual Long empresaId,
-            @RequestParam Long productoId,
-            @RequestParam(required = false) Long bodegaId,
-            @RequestParam(required = false) OffsetDateTime fechaDesde,
-            @RequestParam(required = false) OffsetDateTime fechaHasta) {
-        String csv = reporteInventarioService.exportarAuxiliarInventarioCsv(
-                empresaId, productoId, bodegaId, fechaDesde, fechaHasta);
-        return ResponseEntity.ok()
-                .header(HttpHeaders.CONTENT_DISPOSITION,
-                        "attachment; filename=auxiliar-inventario.csv")
-                .contentType(TEXT_CSV)
-                .body(csv);
+            @RequestParam(required = false) OffsetDateTime fechaHasta,
+            @RequestParam(defaultValue = "0") int pagina,
+            @RequestParam(defaultValue = "50") int tamanio) {
+        Object respuesta = productoId != null
+                ? reporteInventarioService.generarAuxiliarInventario(
+                        empresaId, productoId, bodegaId, fechaDesde, fechaHasta)
+                : reporteInventarioService.generarAuxiliares(empresaId, bodegaId, fechaDesde, fechaHasta,
+                        PageRequest.of(Math.max(pagina, 0), Math.clamp(tamanio, 1, 200)));
+        return ResponseEntity.ok(ApiResponse.exitoso(respuesta));
     }
 
     @GetMapping("/valorizacion-actual")
     @Operation(summary = "Valorizacion actual",
             description = "Valorizacion operativa actual por producto y bodega sin persistir una foto")
-    @ApiResponses({
-            @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Valorizacion actual")
-    })
     public ResponseEntity<ApiResponse<List<ValorizacionActualResponse>>> valorizacionActual(
             @EmpresaActual Long empresaId,
             @RequestParam(required = false) Long bodegaId,
@@ -81,18 +62,15 @@ public class ReporteInventarioController {
         return ResponseEntity.ok(ApiResponse.exitoso(response));
     }
 
-    @GetMapping(value = "/valorizacion-actual/exportar-csv", produces = "text/csv")
-    @Operation(summary = "Exportar valorizacion actual CSV")
-    public ResponseEntity<String> exportarValorizacionActualCsv(
+    @GetMapping("/valorizacion-actual/paginada")
+    @Operation(summary = "Valorizacion actual por paginas", description = "Las mismas filas que valorizacion-actual")
+    public ResponseEntity<ApiResponse<PaginaResponse<ValorizacionActualResponse>>> valorizacionPaginada(
             @EmpresaActual Long empresaId,
             @RequestParam(required = false) Long bodegaId,
-            @RequestParam(required = false) Long productoId) {
-        String csv = reporteInventarioService.exportarValorizacionActualCsv(
-                empresaId, bodegaId, productoId);
-        return ResponseEntity.ok()
-                .header(HttpHeaders.CONTENT_DISPOSITION,
-                        "attachment; filename=valorizacion-actual.csv")
-                .contentType(TEXT_CSV)
-                .body(csv);
+            @RequestParam(required = false) Long productoId,
+            @RequestParam(defaultValue = "0") int pagina,
+            @RequestParam(defaultValue = "100") int tamanio) {
+        return ResponseEntity.ok(ApiResponse.exitoso(reporteInventarioService.valorizacionPaginada(empresaId,
+                bodegaId, productoId, PageRequest.of(Math.max(pagina, 0), Math.clamp(tamanio, 1, 1000)))));
     }
 }

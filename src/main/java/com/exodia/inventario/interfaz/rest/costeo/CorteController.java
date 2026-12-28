@@ -38,7 +38,10 @@ public class CorteController {
             @RequestParam(required = false) Long bodegaId,
             @RequestParam(required = false) Long productoId,
             @RequestParam(defaultValue = "0") int page,
-            @RequestParam(defaultValue = "200") int size) {
-        return ApiResponse.exitoso(consultas.corte(empresaId, fecha, bodegaId, productoId, page, size));
+            @RequestParam(defaultValue = "200") int size,
+            @io.swagger.v3.oas.annotations.Parameter(description = "bodega: una fila por producto y bodega")
+            @RequestParam(required = false) String desglose) {
+        return ApiResponse.exitoso(consultas.corte(empresaId, fecha, bodegaId, productoId, page, size,
+                "bodega".equalsIgnoreCase(desglose)));
     }
 }

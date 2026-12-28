@@ -19,5 +19,10 @@ public record AuxiliarInventarioResponse(
     @Schema(description = "Total de salidas del periodo") BigDecimal totalSalidas,
     @Schema(description = "Saldo final en cantidad") BigDecimal saldoFinalCantidad,
     @Schema(description = "Saldo final en valor") BigDecimal saldoFinalValor,
-    @Schema(description = "Movimientos valorizados") List<AuxiliarInventarioMovimientoResponse> movimientos
+    @Schema(description = "Movimientos valorizados") List<AuxiliarInventarioMovimientoResponse> movimientos,
+    @Schema(description = "Unidad base del costo") Long unidadBaseId,
+    @Schema(description = "Saldo inicial en unidad base") BigDecimal saldoInicialCantidadBase,
+    @Schema(description = "Saldo inicial a costo promedio") BigDecimal saldoInicialValorPromedio,
+    @Schema(description = "Saldo final en unidad base") BigDecimal saldoFinalCantidadBase,
+    @Schema(description = "Saldo final a costo promedio") BigDecimal saldoFinalValorPromedio
 ) {}

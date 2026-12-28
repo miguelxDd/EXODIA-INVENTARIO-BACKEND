@@ -41,6 +41,16 @@ public class ExistenciasFechaRepository {
             )
             """;
 
+    private static final String POR_BODEGA = """
+            SELECT c.producto_id, c.bodega_id, s.unidad_id, trim_scale(SUM(c.cantidad)) AS cantidad,
+                   trim_scale(round(s.costo, 10)) AS costo, 0 AS transito
+            FROM inv_costos_operacion c JOIN saldo s ON s.producto_id = c.producto_id
+            WHERE c.empresa_id = :e AND c.fecha <= :f
+              AND (CAST(:b AS BIGINT) IS NULL OR c.bodega_id = :b)
+            GROUP BY c.producto_id, c.bodega_id, s.unidad_id, s.costo
+            HAVING SUM(c.cantidad) > 0.000001
+            """;
+
     private static final String REGISTRO = """
             WITH mov AS (
                 SELECT v.operacion_id, v.producto_id, v.bodega_id, v.fecha, v.correlativo, v.tipo_operacion,
@@ -112,16 +122,20 @@ public class ExistenciasFechaRepository {
 
     /** Una fila por producto y bodega, sin lo que está en tránsito. */
     public List<ExistenciaCorte> porBodega(long empresaId, LocalDate fecha, Long bodegaId, Long productoId) {
-        return jdbc.query(CORTE + """
-                SELECT c.producto_id, c.bodega_id, s.unidad_id, trim_scale(SUM(c.cantidad)) AS cantidad,
-                       trim_scale(round(s.costo, 10)) AS costo, 0 AS transito
-                FROM inv_costos_operacion c JOIN saldo s ON s.producto_id = c.producto_id
-                WHERE c.empresa_id = :e AND c.fecha <= :f
-                  AND (CAST(:b AS BIGINT) IS NULL OR c.bodega_id = :b)
-                GROUP BY c.producto_id, c.bodega_id, s.unidad_id, s.costo
-                HAVING SUM(c.cantidad) > 0.000001
-                ORDER BY c.bodega_id, c.producto_id
-                """, parametros(empresaId, fecha, bodegaId, productoId), EXISTENCIA);
+        return jdbc.query(CORTE + POR_BODEGA + " ORDER BY c.bodega_id, c.producto_id",
+                parametros(empresaId, fecha, bodegaId, productoId), EXISTENCIA);
+    }
+
+    public List<ExistenciaCorte> porBodega(long empresaId, LocalDate fecha, Long bodegaId, Long productoId,
+                                           TramoConsulta tramo) {
+        return jdbc.query(CORTE + POR_BODEGA + " ORDER BY c.bodega_id, c.producto_id LIMIT :limite OFFSET :salto",
+                parametros(empresaId, fecha, bodegaId, productoId)
+                        .addValue("limite", tramo.limite()).addValue("salto", tramo.salto()), EXISTENCIA);
+    }
+
+    public long contarPorBodega(long empresaId, LocalDate fecha, Long bodegaId, Long productoId) {
+        return jdbc.queryForObject(CORTE + "SELECT count(*) FROM (" + POR_BODEGA + ") t",
+                parametros(empresaId, fecha, bodegaId, productoId), Long.class);
     }
 
     public List<MovimientoRegistro> registro(long empresaId, LocalDate desde, LocalDate hasta, Long productoId,

@@ -58,10 +58,17 @@ public class FuentesReporteQueryService {
     }
 
     public PaginaResponse<ExistenciaCorteResponse> corte(Long empresaId, LocalDate fecha, Long bodegaId,
-                                                         Long productoId, int page, int size) {
+                                                         Long productoId, int page, int size,
+                                                         boolean porBodega) {
         var pagina = pagina(page, size);
+        if (porBodega) {
+            var filas = existencias.porBodega(empresaId, fecha, bodegaId, productoId, tramo(pagina)).stream()
+                    .map(mapper::toCorte).toList();
+            return pagina(filas, pagina, existencias.contarPorBodega(empresaId, fecha, bodegaId, productoId));
+        }
         var filas = existencias.corte(empresaId, fecha, bodegaId, productoId, tramo(pagina)).stream()
-                .map(mapper::toCorte).toList();
+                .map(mapper::toCorte)
+                .toList();
         return pagina(filas, pagina, existencias.contarCorte(empresaId, fecha, bodegaId, productoId));
     }
 

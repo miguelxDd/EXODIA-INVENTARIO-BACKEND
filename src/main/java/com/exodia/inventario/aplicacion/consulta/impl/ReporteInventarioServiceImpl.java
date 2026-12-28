@@ -1,5 +1,18 @@
 package com.exodia.inventario.aplicacion.consulta.impl;
 
+import com.exodia.inventario.aplicacion.consulta.DocumentosDeReferencia;
+import com.exodia.inventario.aplicacion.consulta.ValorizacionAuxiliar;
+import com.exodia.inventario.domain.enums.TipoReferencia;
+import com.exodia.inventario.interfaz.dto.response.PaginaResponse;
+import com.exodia.inventario.repository.costeo.LibroCostoRepository;
+import com.exodia.inventario.repository.projection.ExistenciaCorte;
+import com.exodia.inventario.repository.projection.TramoConsulta;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.Pageable;
+import java.time.LocalDate;
+import java.util.HashMap;
+import java.util.Map;
+import java.util.stream.Collectors;
 import com.exodia.inventario.domain.enums.TipoOperacionCodigo;
 import com.exodia.inventario.aplicacion.consulta.ReporteInventarioService;
 import com.exodia.inventario.domain.modelo.contenedor.Operacion;
@@ -25,6 +38,8 @@ public class ReporteInventarioServiceImpl implements ReporteInventarioService {
     private final OperacionRepository operacionRepository;
     private final com.exodia.inventario.repository.costeo.ExistenciasFechaRepository existencias;
     private final com.exodia.inventario.aplicacion.comando.costeo.RelojInventario reloj;
+    private final LibroCostoRepository libro;
+    private final DocumentosDeReferencia documentos;
 
     @Override
     public AuxiliarInventarioResponse generarAuxiliarInventario(Long empresaId,
@@ -52,6 +67,10 @@ public class ReporteInventarioServiceImpl implements ReporteInventarioService {
         BigDecimal totalEntradas = BigDecimal.ZERO;
         BigDecimal totalSalidas = BigDecimal.ZERO;
         List<AuxiliarInventarioMovimientoResponse> movimientos = new ArrayList<>();
+        var valorizacion = new ValorizacionAuxiliar(libro.de(empresaId, productoId), bodegaId, fechaDesde);
+        BigDecimal inicialBase = valorizacion.saldoCantidad();
+        BigDecimal inicialPromedio = valorizacion.saldoValor();
+        var numeros = numerosDe(empresaId, operaciones);
 
         for (Operacion operacion : operaciones) {
             BigDecimal precioUnitario = valorSeguro(operacion.getPrecioUnitario());
@@ -67,6 +86,7 @@ public class ReporteInventarioServiceImpl implements ReporteInventarioService {
                 totalSalidas = totalSalidas.add(operacion.getCantidad().abs());
             }
 
+            var paso = valorizacion.avanzar(operacion.getId());
             movimientos.add(new AuxiliarInventarioMovimientoResponse(
                     operacion.getId(),
                     operacion.getFechaOperacion(),
@@ -80,7 +100,16 @@ public class ReporteInventarioServiceImpl implements ReporteInventarioService {
                     valorMovimiento,
                     saldoCantidad,
                     saldoValor,
-                    operacion.getComentarios()));
+                    operacion.getComentarios(),
+                    operacion.getUnidad().getId(),
+                    operacion.getBodega().getId(),
+                    operacion.getUbicacion().getId(),
+                    documentoDe(numeros, operacion),
+                    paso.cantidadBase(),
+                    paso.costoPromedio(),
+                    paso.valorPromedio(),
+                    paso.saldoCantidadBase(),
+                    paso.saldoValorPromedio()));
         }
 
         return new AuxiliarInventarioResponse(
@@ -95,50 +124,40 @@ public class ReporteInventarioServiceImpl implements ReporteInventarioService {
                 totalSalidas,
                 saldoCantidad,
                 saldoValor,
-                List.copyOf(movimientos));
+                List.copyOf(movimientos),
+                valorizacion.unidadBaseId(),
+                inicialBase,
+                inicialPromedio,
+                valorizacion.saldoCantidad(),
+                valorizacion.saldoValor());
+    }
+
+    private static String documentoDe(Map<TipoReferencia, Map<Long, String>> numeros, Operacion operacion) {
+        var deSuTipo = numeros.get(operacion.getTipoReferencia());
+        return deSuTipo == null || operacion.getReferenciaId() == null ? null
+                : deSuTipo.get(operacion.getReferenciaId());
+    }
+
+    private Map<TipoReferencia, Map<Long, String>> numerosDe(Long empresaId, List<Operacion> operaciones) {
+        var numeros = new HashMap<TipoReferencia, Map<Long, String>>();
+        operaciones.stream()
+                .filter(o -> o.getTipoReferencia() != null && o.getReferenciaId() != null)
+                .collect(Collectors.groupingBy(Operacion::getTipoReferencia,
+                        Collectors.mapping(Operacion::getReferenciaId, Collectors.toSet())))
+                .forEach((tipo, ids) -> numeros.put(tipo, documentos.numeros(empresaId, tipo, ids)));
+        return numeros;
     }
 
     @Override
-    public String exportarAuxiliarInventarioCsv(Long empresaId,
-                                                Long productoId,
-                                                Long bodegaId,
-                                                OffsetDateTime fechaDesde,
-                                                OffsetDateTime fechaHasta) {
-        AuxiliarInventarioResponse reporte = generarAuxiliarInventario(
-                empresaId, productoId, bodegaId, fechaDesde, fechaHasta);
-
-        StringBuilder csv = new StringBuilder();
-        csv.append("empresaId,productoId,bodegaId,fechaDesde,fechaHasta,saldoInicialCantidad,saldoInicialValor,totalEntradas,totalSalidas,saldoFinalCantidad,saldoFinalValor\n");
-        csv.append(csvValue(reporte.empresaId())).append(',')
-                .append(csvValue(reporte.productoId())).append(',')
-                .append(csvValue(reporte.bodegaId())).append(',')
-                .append(csvValue(reporte.fechaDesde())).append(',')
-                .append(csvValue(reporte.fechaHasta())).append(',')
-                .append(csvValue(reporte.saldoInicialCantidad())).append(',')
-                .append(csvValue(reporte.saldoInicialValor())).append(',')
-                .append(csvValue(reporte.totalEntradas())).append(',')
-                .append(csvValue(reporte.totalSalidas())).append(',')
-                .append(csvValue(reporte.saldoFinalCantidad())).append(',')
-                .append(csvValue(reporte.saldoFinalValor())).append('\n');
-
-        csv.append('\n');
-        csv.append("operacionId,fechaOperacion,contenedorId,codigoBarras,tipoOperacionCodigo,tipoReferencia,referenciaId,cantidad,precioUnitario,valorMovimiento,saldoCantidad,saldoValor,comentarios\n");
-
-        reporte.movimientos().forEach(movimiento -> csv.append(csvValue(movimiento.operacionId())).append(',')
-                .append(csvValue(movimiento.fechaOperacion())).append(',')
-                .append(csvValue(movimiento.contenedorId())).append(',')
-                .append(csvValue(movimiento.codigoBarras())).append(',')
-                .append(csvValue(movimiento.tipoOperacionCodigo())).append(',')
-                .append(csvValue(movimiento.tipoReferencia())).append(',')
-                .append(csvValue(movimiento.referenciaId())).append(',')
-                .append(csvValue(movimiento.cantidad())).append(',')
-                .append(csvValue(movimiento.precioUnitario())).append(',')
-                .append(csvValue(movimiento.valorMovimiento())).append(',')
-                .append(csvValue(movimiento.saldoCantidad())).append(',')
-                .append(csvValue(movimiento.saldoValor())).append(',')
-                .append(csvValue(movimiento.comentarios())).append('\n'));
-
-        return csv.toString();
+    public PaginaResponse<AuxiliarInventarioResponse> generarAuxiliares(Long empresaId, Long bodegaId,
+            OffsetDateTime fechaDesde, OffsetDateTime fechaHasta, Pageable pagina) {
+        validarRangoFechas(fechaDesde, fechaHasta);
+        var filas = libro.productos(empresaId, bodegaId, fechaDesde, fechaHasta, pagina.getPageSize(),
+                        pagina.getOffset()).stream()
+                .map(p -> generarAuxiliarInventario(empresaId, p, bodegaId, fechaDesde, fechaHasta))
+                .toList();
+        return PaginaResponse.de(new PageImpl<>(filas, pagina,
+                libro.contarProductos(empresaId, bodegaId, fechaDesde, fechaHasta)));
     }
 
     @Override
@@ -146,25 +165,25 @@ public class ReporteInventarioServiceImpl implements ReporteInventarioService {
                                                                       Long bodegaId,
                                                                       Long productoId) {
         return existencias.porBodega(empresaId, reloj.hoy(), bodegaId, productoId).stream()
-                .map(e -> new ValorizacionActualResponse(e.productoId(), e.bodegaId(), e.unidadId(), e.cantidad(),
-                        e.costoUnitario(), e.cantidad().multiply(e.costoUnitario())))
+                .map(ReporteInventarioServiceImpl::fila)
                 .toList();
     }
 
     @Override
-    public String exportarValorizacionActualCsv(Long empresaId,
-                                                Long bodegaId,
-                                                Long productoId) {
-        List<ValorizacionActualResponse> filas = obtenerValorizacionActual(empresaId, bodegaId, productoId);
-        StringBuilder csv = new StringBuilder();
-        csv.append("productoId,bodegaId,unidadId,cantidadStock,costoUnitario,costoTotal\n");
-        filas.forEach(fila -> csv.append(csvValue(fila.productoId())).append(',')
-                .append(csvValue(fila.bodegaId())).append(',')
-                .append(csvValue(fila.unidadId())).append(',')
-                .append(csvValue(fila.cantidadStock())).append(',')
-                .append(csvValue(fila.costoUnitario())).append(',')
-                .append(csvValue(fila.costoTotal())).append('\n'));
-        return csv.toString();
+    public PaginaResponse<ValorizacionActualResponse> valorizacionPaginada(Long empresaId, Long bodegaId,
+            Long productoId, Pageable pagina) {
+        LocalDate hoy = reloj.hoy();
+        var filas = existencias.porBodega(empresaId, hoy, bodegaId, productoId,
+                        new TramoConsulta(pagina.getPageSize(), pagina.getOffset())).stream()
+                .map(ReporteInventarioServiceImpl::fila)
+                .toList();
+        return PaginaResponse.de(new PageImpl<>(filas, pagina,
+                existencias.contarPorBodega(empresaId, hoy, bodegaId, productoId)));
+    }
+
+    private static ValorizacionActualResponse fila(ExistenciaCorte e) {
+        return new ValorizacionActualResponse(e.productoId(), e.bodegaId(), e.unidadId(), e.cantidad(),
+                e.costoUnitario(), e.cantidad().multiply(e.costoUnitario()));
     }
 
     private void validarRangoFechas(OffsetDateTime fechaDesde, OffsetDateTime fechaHasta) {
@@ -182,14 +201,5 @@ public class ReporteInventarioServiceImpl implements ReporteInventarioService {
 
     private BigDecimal valorSeguro(BigDecimal valor) {
         return valor != null ? valor : BigDecimal.ZERO;
-    }
-
-    private String csvValue(Object valor) {
-        if (valor == null) {
-            return "";
-        }
-        String texto = String.valueOf(valor);
-        String escapado = texto.replace("\"", "\"\"");
-        return "\"" + escapado + "\"";
     }
 }

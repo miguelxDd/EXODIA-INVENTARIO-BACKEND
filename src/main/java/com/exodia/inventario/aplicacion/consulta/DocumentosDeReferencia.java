@@ -1,0 +1,48 @@
+package com.exodia.inventario.aplicacion.consulta;
+
+import com.exodia.inventario.domain.enums.TipoReferencia;
+import lombok.RequiredArgsConstructor;
+import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
+import org.springframework.stereotype.Component;
+
+import java.util.Collection;
+import java.util.HashMap;
+import java.util.Map;
+
+/** Número con el que se reconoce el documento que originó un movimiento. */
+@Component
+@RequiredArgsConstructor
+public class DocumentosDeReferencia {
+
+    private static final Map<TipoReferencia, String> CONSULTAS = Map.of(
+            TipoReferencia.RECEPCION, propia("inv_recepciones", "numero_recepcion"),
+            TipoReferencia.TRANSFERENCIA, propia("inv_transferencias", "numero_transferencia"),
+            TipoReferencia.AJUSTE, propia("inv_ajustes", "numero_ajuste"),
+            TipoReferencia.PICKING, propia("inv_ordenes_picking", "numero_orden"),
+            TipoReferencia.CONTEO_FISICO, propia("inv_conteos_fisicos", "numero_conteo"),
+            // La venta es de otro servicio: se muestra la salida de Inventario que la atendió.
+            TipoReferencia.VENTA, """
+                    SELECT s.venta_id, COALESCE(p.numero_orden, a.numero_ajuste)
+                    FROM inv_salidas_venta s
+                    LEFT JOIN inv_ordenes_picking p ON s.origen = 'inv_ordenes_picking' AND p.id = s.origen_id
+                    LEFT JOIN inv_ajustes a ON s.origen = 'inv_ajustes' AND a.id = s.origen_id
+                    WHERE s.empresa_id = :e AND s.venta_id IN (:ids)
+                    """);
+
+    private final NamedParameterJdbcTemplate jdbc;
+
+    private static String propia(String tabla, String numero) {
+        return "SELECT id, " + numero + " FROM " + tabla + " WHERE empresa_id = :e AND id IN (:ids)";
+    }
+
+    public Map<Long, String> numeros(long empresaId, TipoReferencia tipo, Collection<Long> ids) {
+        String consulta = tipo == null ? null : CONSULTAS.get(tipo);
+        if (consulta == null || ids.isEmpty()) {
+            return Map.of();
+        }
+        var numeros = new HashMap<Long, String>();
+        jdbc.query(consulta, Map.of("e", empresaId, "ids", ids),
+                rs -> { numeros.put(rs.getLong(1), rs.getString(2)); });
+        return numeros;
+    }
+}
