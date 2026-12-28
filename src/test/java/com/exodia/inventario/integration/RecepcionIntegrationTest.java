@@ -120,14 +120,14 @@ class RecepcionIntegrationTest extends BaseIntegrationTest {
             if (numero == null) numero = actual;
             org.junit.jupiter.api.Assertions.assertEquals(numero, actual);
         }
-        Mockito.verify(comprasAdapter, Mockito.times(1)).registrarRecepcion(empresaId, 5L, clave, 9L,
+        Mockito.verify(comprasAdapter, Mockito.times(1)).registrarRecepcion(empresaId, 5L, clave, 9L, bodegaId,
                 List.of(new ComprasAdapter.LineaRecepcionCompra(100L, new BigDecimal("25"))));
         mockMvc.perform(post("/api/v1/recepciones")
                         .header("Idempotency-Key", clave).header("Authorization", AUTORIZACION)
                         .contentType(MediaType.APPLICATION_JSON).content(datos.replace("\"cantidad\":20", "\"cantidad\":21")))
                 .andExpect(status().isConflict());
         Mockito.verify(comprasAdapter, Mockito.times(1)).registrarRecepcion(Mockito.anyLong(), Mockito.anyLong(),
-                Mockito.anyString(), Mockito.anyLong(), Mockito.anyList());
+                Mockito.anyString(), Mockito.anyLong(), Mockito.any(), Mockito.anyList());
     }
 
     @Test
@@ -146,7 +146,7 @@ class RecepcionIntegrationTest extends BaseIntegrationTest {
                 .andExpect(jsonPath("$.datos.lineas[0].unidadId").value(unidadId))
                 .andExpect(jsonPath("$.datos.lineas[0].cantidad").value(48.0))
                 .andExpect(jsonPath("$.datos.lineas[0].precioUnitario").value(1.0));
-        Mockito.verify(comprasAdapter).registrarRecepcion(empresaId, 7L, clave, 9L,
+        Mockito.verify(comprasAdapter).registrarRecepcion(empresaId, 7L, clave, 9L, bodegaId,
                 List.of(new ComprasAdapter.LineaRecepcionCompra(100L, new BigDecimal("48"))));
     }
 
@@ -155,7 +155,7 @@ class RecepcionIntegrationTest extends BaseIntegrationTest {
         Mockito.when(comprasAdapter.consultarOrden(empresaId, 6L)).thenReturn(new ComprasAdapter.OrdenCompra(
                 6L, 9L, "APROBADA", List.of(new ComprasAdapter.LineaOrden(100L, new BigDecimal("50")))));
         Mockito.doThrow(new RecepcionRechazadaException("saldo")).when(comprasAdapter)
-                .registrarRecepcion(Mockito.eq(empresaId), Mockito.eq(6L), Mockito.anyString(), Mockito.any(), Mockito.any());
+                .registrarRecepcion(Mockito.eq(empresaId), Mockito.eq(6L), Mockito.anyString(), Mockito.any(), Mockito.any(), Mockito.any());
         long antes = recepcionRepository.count();
         String datos = """
                 {"bodegaId":%d,"tipoRecepcion":"ORDEN_COMPRA","referenciaOrigenId":6,"proveedorId":9,"lineas":[

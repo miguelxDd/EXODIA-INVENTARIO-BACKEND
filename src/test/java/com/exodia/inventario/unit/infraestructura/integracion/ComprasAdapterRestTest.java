@@ -84,7 +84,7 @@ class ComprasAdapterRestTest {
     }
 
     private void recibir(String clave) {
-        adapter.registrarRecepcion(1L, 5L, clave, 9L, List.of(new LineaRecepcionCompra(11L, new BigDecimal("4"))));
+        adapter.registrarRecepcion(1L, 5L, clave, 9L, 3L, List.of(new LineaRecepcionCompra(11L, new BigDecimal("4"))));
     }
 
     @Test
@@ -135,6 +135,7 @@ class ComprasAdapterRestTest {
         assertTrue(peticiones.get(0).startsWith("POST /api/v1/ordenes-compra/5/recepciones Bearer " + TOKEN
                 + " 1 inv-rec:cmd-0001 "));
         assertTrue(peticiones.get(0).contains("\"referenciaExterna\":\"inv:cmd-0001\""));
+        assertTrue(peticiones.get(0).contains("\"bodegaId\":3"));
         assertTrue(peticiones.get(0).contains("\"proveedorId\":9"));
         assertTrue(peticiones.get(0).contains("\"productoId\":11"));
     }

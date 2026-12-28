@@ -43,8 +43,8 @@ public class ComprasAdapterRest implements ComprasAdapter {
 
     @Override
     public void registrarRecepcion(Long empresaId, Long ordenCompraId, String claveComando,
-                                   Long proveedorId, List<LineaRecepcionCompra> lineas) {
-        var cuerpo = new Recepcion(lineas, proveedorId, derivar("inv:", claveComando));
+                                   Long proveedorId, Long bodegaId, List<LineaRecepcionCompra> lineas) {
+        var cuerpo = new Recepcion(lineas, proveedorId, derivar("inv:", claveComando), bodegaId);
         try {
             var respuesta = compras.post(RUTA + "/recepciones", ordenCompraId).empresa(empresaId)
                     .idempotencia(derivar("inv-rec:", claveComando)).cuerpo(cuerpo).ejecutar(RespuestaRecepcion.class);
@@ -82,7 +82,7 @@ public class ComprasAdapterRest implements ComprasAdapter {
         };
     }
 
-    record Recepcion(List<LineaRecepcionCompra> lineas, Long proveedorId, String referenciaExterna) {}
+    record Recepcion(List<LineaRecepcionCompra> lineas, Long proveedorId, String referenciaExterna, Long bodegaId) {}
 
     @JsonIgnoreProperties(ignoreUnknown = true)
     record RespuestaOrden(boolean exito, Orden datos) {}

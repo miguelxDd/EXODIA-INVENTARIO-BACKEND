@@ -1,7 +1,7 @@
 {
   "servicio": "inventario",
   "nombre": "Inventario",
-  "version": 4,
+  "version": 5,
   "recursos": [
     {
       "codigo": "salida_venta",
@@ -101,7 +101,8 @@
     {
       "accion": "inventario.disponibilidad.consultar",
       "concedidaA": [
-        "ventas"
+        "ventas",
+        "compras"
       ]
     },
     {

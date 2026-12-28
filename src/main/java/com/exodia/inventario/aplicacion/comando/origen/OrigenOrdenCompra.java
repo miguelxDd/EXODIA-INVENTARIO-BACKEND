@@ -90,7 +90,7 @@ public class OrigenOrdenCompra implements OrigenRecepcion {
     @Override
     public void confirmar(Long empresaId, String claveComando, CrearRecepcionRequest request, Long proveedorId) {
         compras.registrarRecepcion(empresaId, request.referenciaOrigenId(), claveComando, proveedorId,
-                sumarPorProducto(request.lineas()));
+                request.bodegaId(), sumarPorProducto(request.lineas()));
     }
 
     private List<ComprasAdapter.LineaRecepcionCompra> sumarPorProducto(List<RecepcionLineaRequest> lineas) {

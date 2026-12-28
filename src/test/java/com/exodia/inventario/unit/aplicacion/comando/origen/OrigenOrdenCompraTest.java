@@ -95,7 +95,7 @@ class OrigenOrdenCompraTest {
     void confirmaSumandoLasLineasDelMismoProducto() {
         var request = pedido(null, linea(11L, "3", null), linea(12L, "1", null), linea(11L, "2.5", null));
         origen.confirmar(1L, "clave-0001", request, 9L);
-        verify(compras).registrarRecepcion(1L, 5L, "clave-0001", 9L, List.of(
+        verify(compras).registrarRecepcion(1L, 5L, "clave-0001", 9L, 1L, List.of(
                 new LineaRecepcionCompra(11L, new BigDecimal("5.5")), new LineaRecepcionCompra(12L, new BigDecimal("1"))));
     }
 }

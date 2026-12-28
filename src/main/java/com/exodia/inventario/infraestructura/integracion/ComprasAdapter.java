@@ -12,9 +12,10 @@ public interface ComprasAdapter {
 
     /**
      * Idempotente: la misma {@code claveComando} produce la misma recepción en Compras.
+     * Compras rechaza una bodega de otra sucursal que la del destino de la orden.
      */
     void registrarRecepcion(Long empresaId, Long ordenCompraId, String claveComando,
-                            Long proveedorId, List<LineaRecepcionCompra> lineas);
+                            Long proveedorId, Long bodegaId, List<LineaRecepcionCompra> lineas);
 
     record OrdenCompra(Long id, Long proveedorId, String estado, List<LineaOrden> lineas, String numero) {
         public OrdenCompra(Long id, Long proveedorId, String estado, List<LineaOrden> lineas) {
