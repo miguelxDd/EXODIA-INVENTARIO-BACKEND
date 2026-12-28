@@ -166,6 +166,11 @@ public class SelectorStockVenta {
         }
 
         public List<PoliticaFEFO.AsignacionContenedor> asignar(AjusteVentaLineaRequest linea) {
+            return asignar(linea, contenedor -> java.util.Optional.empty());
+        }
+
+        public List<PoliticaFEFO.AsignacionContenedor> asignar(AjusteVentaLineaRequest linea,
+                java.util.function.Function<Contenedor, java.util.Optional<String>> restriccion) {
             Set<Long> pedidos = lotes.get(linea);
             if (linea.contenedorId() != null) {
                 Contenedor contenedor = bloqueados.get(linea.contenedorId());
@@ -192,7 +197,7 @@ public class SelectorStockVenta {
             var motivos = new ArrayList<String>();
             var conStock = new ArrayList<PoliticaFEFO.ContenedorConStock>();
             for (Contenedor c : candidatos) {
-                var impedimento = filtro.impedimento(empresaId, c);
+                var impedimento = filtro.impedimento(empresaId, c).or(() -> restriccion.apply(c));
                 if (impedimento.isPresent()) {
                     motivos.add(impedimento.get());
                 } else {

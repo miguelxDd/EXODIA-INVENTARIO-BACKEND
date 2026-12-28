@@ -1,7 +1,7 @@
 {
   "servicio": "inventario",
   "nombre": "Inventario",
-  "version": 2,
+  "version": 3,
   "recursos": [
     {
       "codigo": "salida_venta",
@@ -19,6 +19,19 @@
           "nombre": "Consultar la salida de una venta",
           "tipo": "LECTURA",
           "riesgo": "BAJO",
+          "alcance": "BODEGA"
+        }
+      ]
+    },
+    {
+      "codigo": "reserva_venta",
+      "nombre": "Reservas de ventas",
+      "acciones": [
+        {
+          "codigo": "inventario.reserva_venta.gestionar",
+          "nombre": "Reservar y liberar el stock de una venta",
+          "tipo": "OPERACION",
+          "riesgo": "MEDIO",
           "alcance": "BODEGA"
         }
       ]
@@ -66,6 +79,12 @@
     }
   ],
   "servicios": [
+    {
+      "accion": "inventario.reserva_venta.gestionar",
+      "concedidaA": [
+        "ventas"
+      ]
+    },
     {
       "accion": "inventario.salida_venta.registrar",
       "concedidaA": [

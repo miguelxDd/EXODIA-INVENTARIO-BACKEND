@@ -111,6 +111,14 @@ class VentaAjustePermisosIntegrationTest extends BaseIntegrationTest {
             mockMvc.perform(post(ruta).header("Authorization", "Bearer " + VENTAS)
                     .contentType(MediaType.APPLICATION_JSON).content("{}")).andExpect(status().isUnauthorized());
         }
+        String reservas = "/interno/v1/reservas/ventas/987654";
+        mockMvc.perform(get(reservas).header("Authorization",
+                        servicio("inventario", 7110, "inventario.reserva_venta.gestionar")))
+                .andExpect(status().isOk());
+        mockMvc.perform(get(reservas).header("Authorization",
+                        servicio("inventario", 7110, "inventario.salida_venta.registrar")))
+                .andExpect(status().isForbidden());
+        mockMvc.perform(get(reservas).header("Authorization", "Bearer " + VENTAS)).andExpect(status().isUnauthorized());
         mockMvc.perform(get("/interno/v1/bodegas/" + bodega)
                         .header("Authorization", servicio("inventario", 999_999, "inventario.disponibilidad.consultar")))
                 .andExpect(status().isNotFound());

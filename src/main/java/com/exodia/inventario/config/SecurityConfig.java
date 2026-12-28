@@ -36,6 +36,8 @@ public class SecurityConfig extends SeguridadApi {
                 .hasAuthority("inventario.registro_control.adjuntar");
         rutas.requestMatchers(HttpMethod.GET, "/interno/v1/sucursales/*/uso")
                 .hasAuthority("inventario.sucursal.consultar_uso");
+        rutas.requestMatchers("/interno/v1/reservas/ventas", "/interno/v1/reservas/ventas/**")
+                .hasAuthority("inventario.reserva_venta.gestionar");
         rutas.requestMatchers(HttpMethod.GET, "/interno/v1/bodegas/*", "/interno/v1/stock/disponible-fefo", "/interno/v1/unidades/*")
                 .hasAuthority("inventario.disponibilidad.consultar");
     }
