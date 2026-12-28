@@ -23,6 +23,7 @@ class AlcanceExistenciasIntegrationTest extends EscenarioLotesIntegrationTest {
     @BeforeEach
     void setUp() {
         prepararEscenario("AL");
+        autenticarAdministrador(empresaId);
     }
 
     @Test
@@ -33,8 +34,9 @@ class AlcanceExistenciasIntegrationTest extends EscenarioLotesIntegrationTest {
                 {"bodegaId":%d,"tipo":"ZONA","segmento":"%s"}""".formatted(bodegaId, z), 201);
         JsonNode pasillo = enviar(post("/api/v1/estructura/nodos"), """
                 {"bodegaId":%d,"padreId":%d,"tipo":"PASILLO","segmento":"1"}""".formatted(bodegaId, zona.path("id").asLong()), 201);
-        long enPasillo = enviar(post("/api/v1/estructura/nodos/{id}/ubicaciones", pasillo.path("id").asLong()), """
-                {"codigo":"%s-A","nombre":"Hueco A"}""".formatted(z), 201).path("id").asLong();
+        long enPasillo = enviar(post("/api/v1/ubicaciones"), """
+                {"bodegaId":%d,"nodoId":%d,"codigo":"%s-A","nombre":"Hueco A"}"""
+                .formatted(bodegaId, pasillo.path("id").asLong(), z), 201).path("id").asLong();
 
         LocalDate pronto = LocalDate.now().plusDays(10);
         JsonNode lineaA = recepcionarLote(producto, enPasillo, 8, "L-A" + producto, pronto);
@@ -130,7 +132,7 @@ class AlcanceExistenciasIntegrationTest extends EscenarioLotesIntegrationTest {
             mockMvc.perform(get("/api/v1/etiquetas/bodegas/{id}", bodegaId).header("Authorization", AUTORIZACION))
                     .andExpect(status().isNotFound());
         } finally {
-            autenticarEmpresa(empresaId);
+            autenticarAdministrador(empresaId);
         }
     }
 

@@ -9,7 +9,6 @@ import com.exodia.inventario.aplicacion.comando.ConversionUnidadService;
 import com.exodia.inventario.interfaz.dto.request.ActualizarConversionUnidadRequest;
 import com.exodia.inventario.interfaz.dto.request.CrearConversionUnidadRequest;
 import com.exodia.inventario.interfaz.dto.response.ApiResponse;
-import com.exodia.inventario.interfaz.dto.response.CalculoConversionResponse;
 import com.exodia.inventario.interfaz.dto.response.ConversionUnidadResponse;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
@@ -55,24 +54,6 @@ public class ConversionUnidadController {
         ConversionUnidadResponse response = conversionUnidadService.crear(empresaId, request);
         return ResponseEntity.status(HttpStatus.CREATED)
                 .body(ApiResponse.exitoso(response, "Conversión de unidad creada exitosamente"));
-    }
-
-    @GetMapping("/calculo")
-    @Operation(summary = "Calcular una conversion sin aplicarla",
-            description = "Usa la regla del producto y, si no la hay, la general")
-    @ApiResponses({
-            @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Resultado"),
-            @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "400", description = "Datos invalidos"),
-            @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "404", description = "No hay regla de conversion")
-    })
-    public ResponseEntity<ApiResponse<CalculoConversionResponse>> calcular(
-            @EmpresaActual Long empresaId,
-            @RequestParam Long unidadOrigenId,
-            @RequestParam Long unidadDestinoId,
-            @RequestParam java.math.BigDecimal cantidad,
-            @RequestParam(required = false) Long productoId) {
-        return ResponseEntity.ok(ApiResponse.exitoso(conversionUnidadService.calcular(
-                empresaId, unidadOrigenId, unidadDestinoId, productoId, cantidad)));
     }
 
     @GetMapping("/{id}")

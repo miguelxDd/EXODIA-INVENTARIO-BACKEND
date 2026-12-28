@@ -6,9 +6,7 @@ import com.exodia.inventario.aplicacion.comando.ConfiguracionProductoService;
 import com.exodia.inventario.domain.modelo.catalogo.Empresa;
 import com.exodia.inventario.domain.modelo.extension.ConfiguracionProducto;
 import com.exodia.inventario.exception.EntidadNoEncontradaException;
-import com.exodia.inventario.exception.OperacionInvalidaException;
 import com.exodia.inventario.interfaz.dto.request.ActualizarConfiguracionProductoRequest;
-import com.exodia.inventario.interfaz.dto.request.CrearConfiguracionProductoRequest;
 import com.exodia.inventario.interfaz.dto.response.ConfiguracionProductoResponse;
 import com.exodia.inventario.interfaz.mapper.ConfiguracionProductoMapper;
 import com.exodia.inventario.repository.catalogo.EmpresaRepository;
@@ -42,34 +40,6 @@ public class ConfiguracionProductoServiceImpl implements ConfiguracionProductoSe
 
     @Override
     @Transactional
-    public ConfiguracionProductoResponse crear(Long empresaId, CrearConfiguracionProductoRequest request) {
-        bloqueoProducto.exigirLibre(empresaId, List.of(request.productoId()));
-        productoAdapter.verificarProducto(empresaId, request.productoId(), null);
-        Empresa empresa = empresaRepository.findById(empresaId)
-                .orElseThrow(() -> new EntidadNoEncontradaException("Empresa", empresaId));
-
-        // Validar unicidad
-        configuracionProductoRepository.findByEmpresaIdAndProductoId(empresaId, request.productoId())
-                .ifPresent(existing -> {
-                    throw new OperacionInvalidaException(
-                            "Ya existe configuración para producto " + request.productoId());
-                });
-
-        ConfiguracionProducto config = ConfiguracionProducto.builder()
-                .empresa(empresa)
-                .productoId(request.productoId())
-                .toleranciaMerma(request.toleranciaMerma() != null ? request.toleranciaMerma() : java.math.BigDecimal.ZERO)
-                .build();
-
-        config = configuracionProductoRepository.save(config);
-
-        log.info("ConfiguracionProducto creada: empresa={}, producto={}", empresaId, request.productoId());
-
-        return configuracionProductoMapper.toResponse(config);
-    }
-
-    @Override
-    @Transactional
     public ConfiguracionProductoResponse actualizar(Long empresaId, Long productoId,
                                                       ActualizarConfiguracionProductoRequest request) {
         bloqueoProducto.exigirLibre(empresaId, List.of(productoId));
@@ -85,13 +55,6 @@ public class ConfiguracionProductoServiceImpl implements ConfiguracionProductoSe
         }
         config = configuracionProductoRepository.save(config);
         return configuracionProductoMapper.toResponse(config);
-    }
-
-    @Override
-    @Transactional(readOnly = true)
-    public List<ConfiguracionProductoResponse> listarPorEmpresa(Long empresaId) {
-        return configuracionProductoMapper.toResponseList(
-                configuracionProductoRepository.findByEmpresaIdAndActivoTrue(empresaId));
     }
 
     private ConfiguracionProducto crearConfigDefault(Long empresaId, Long productoId) {

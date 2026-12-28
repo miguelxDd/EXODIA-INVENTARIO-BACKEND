@@ -23,6 +23,7 @@ class ConciliacionConteoIntegrationTest extends EscenarioLotesIntegrationTest {
     @BeforeEach
     void setUp() {
         prepararEscenario("CQ");
+        autenticarAdministrador(empresaId);
     }
 
     private JsonNode conciliar() throws Exception {

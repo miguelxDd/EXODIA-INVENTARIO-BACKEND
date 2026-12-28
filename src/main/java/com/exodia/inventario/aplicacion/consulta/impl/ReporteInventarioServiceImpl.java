@@ -174,15 +174,6 @@ public class ReporteInventarioServiceImpl implements ReporteInventarioService {
     }
 
     @Override
-    public List<ValorizacionActualResponse> obtenerValorizacionActual(Long empresaId,
-                                                                      Long bodegaId,
-                                                                      Long productoId) {
-        return existencias.porBodega(empresaId, reloj.hoy(), bodegaId, productoId).stream()
-                .map(ReporteInventarioServiceImpl::fila)
-                .toList();
-    }
-
-    @Override
     public PaginaResponse<ValorizacionActualResponse> valorizacionPaginada(Long empresaId, Long bodegaId,
             Long productoId, Pageable pagina) {
         LocalDate hoy = reloj.hoy();

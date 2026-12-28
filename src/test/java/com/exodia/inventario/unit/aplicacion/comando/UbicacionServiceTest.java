@@ -126,7 +126,7 @@ class UbicacionServiceTest {
         when(ubicacionMapper.toResponseList(any())).thenReturn(List.of(
                 ubicacionResponse()));
 
-        List<UbicacionResponse> response = ubicacionService.listarPorBodega(1L, 1L);
+        List<UbicacionResponse> response = ubicacionService.listarPorBodega(1L, 1L, false);
 
         assertEquals(1, response.size());
     }
@@ -149,6 +149,6 @@ class UbicacionServiceTest {
 
     private static UbicacionResponse ubicacionResponse() {
         return new UbicacionResponse(1L, 1L, "UB01", "Ubicacion 1", null, "GENERAL",
-                null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null);
+                null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, true);
     }
 }

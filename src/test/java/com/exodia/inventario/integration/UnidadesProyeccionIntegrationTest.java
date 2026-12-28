@@ -14,6 +14,9 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 @Tag("integration")
 class UnidadesProyeccionIntegrationTest extends EscenarioCoberturaBase {
 
+    @org.springframework.beans.factory.annotation.Autowired
+    private com.exodia.inventario.domain.servicio.EquivalenciaUnidad equivalencias;
+
     private static final AtomicLong IDS = new AtomicLong(50_000);
 
     @Override
@@ -124,9 +127,8 @@ class UnidadesProyeccionIntegrationTest extends EscenarioCoberturaBase {
         long producto = nuevoProducto();
         long contenedor = recibir(producto, kg, ubicacion, 23);
 
-        JsonNode calculo = obtener("/api/v1/conversiones-unidad/calculo?unidadOrigenId=" + kg
-                + "&unidadDestinoId=" + lb + "&cantidad=23");
-        assertEquals(50.706320, calculo.get("cantidadDestino").asDouble(), 0.000001);
+        assertEquals(50.706320, equivalencias.resolver(empresa, null, kg, lb).orElseThrow()
+                .convertir(java.math.BigDecimal.valueOf(23), 6).doubleValue(), 0.000001);
 
         JsonNode convertido = enviar(post("/api/v1/inventario/conversiones"), """
                 {"contenedorId": %d, "unidadDestinoId": %d, "cantidadOrigen": 23}

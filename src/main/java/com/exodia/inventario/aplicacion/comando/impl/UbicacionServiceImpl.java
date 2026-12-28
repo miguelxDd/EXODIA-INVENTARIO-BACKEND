@@ -142,20 +142,18 @@ public class UbicacionServiceImpl implements UbicacionService {
     @Override
     @Transactional(readOnly = true)
     public UbicacionResponse obtenerPorId(Long empresaId, Long ubicacionId) {
-        Ubicacion ubicacion = buscarUbicacion(empresaId, ubicacionId);
-        return ubicacionMapper.toResponse(ubicacion);
+        return ubicacionMapper.toResponse(deLaEmpresa(empresaId, ubicacionId));
     }
 
     @Override
     @Transactional(readOnly = true)
-    public List<UbicacionResponse> listarPorBodega(Long empresaId, Long bodegaId) {
-        // Validar que la bodega pertenece a la empresa
+    public List<UbicacionResponse> listarPorBodega(Long empresaId, Long bodegaId, boolean incluirInactivas) {
         bodegaRepository.findById(bodegaId)
                 .filter(b -> b.getEmpresa().getId().equals(empresaId))
-                .filter(b -> Boolean.TRUE.equals(b.getActivo()))
                 .orElseThrow(() -> new EntidadNoEncontradaException("Bodega", bodegaId));
 
-        List<Ubicacion> ubicaciones = ubicacionRepository.findByBodegaIdAndActivoTrue(bodegaId);
+        List<Ubicacion> ubicaciones = incluirInactivas ? ubicacionRepository.findByBodegaId(bodegaId)
+                : ubicacionRepository.findByBodegaIdAndActivoTrue(bodegaId);
         return ubicacionMapper.toResponseList(ubicaciones);
     }
 
@@ -263,9 +261,16 @@ public class UbicacionServiceImpl implements UbicacionService {
     }
 
     private Ubicacion buscarUbicacion(Long empresaId, Long ubicacionId) {
+        Ubicacion ubicacion = deLaEmpresa(empresaId, ubicacionId);
+        if (!Boolean.TRUE.equals(ubicacion.getActivo())) {
+            throw new EntidadNoEncontradaException("Ubicación", ubicacionId);
+        }
+        return ubicacion;
+    }
+
+    private Ubicacion deLaEmpresa(Long empresaId, Long ubicacionId) {
         return ubicacionRepository.findById(ubicacionId)
                 .filter(u -> u.getBodega().getEmpresa().getId().equals(empresaId))
-                .filter(u -> Boolean.TRUE.equals(u.getActivo()))
                 .orElseThrow(() -> new EntidadNoEncontradaException("Ubicación", ubicacionId));
     }
 }

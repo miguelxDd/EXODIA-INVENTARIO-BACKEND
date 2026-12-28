@@ -44,6 +44,7 @@ class CoberturaMaestrosTrasladosIntegrationTest extends BaseIntegrationTest {
     @Autowired private BodegaRepository bodegas;
     @Autowired private UbicacionRepository ubicaciones;
     @Autowired private UnidadRepository unidades;
+    @Autowired private com.exodia.inventario.domain.servicio.EquivalenciaUnidad equivalencias;
 
     private long empresa;
     private long sesion;
@@ -114,12 +115,8 @@ class CoberturaMaestrosTrasladosIntegrationTest extends BaseIntegrationTest {
                 """.formatted(contenedor, caja), 201);
         llamar(HttpMethod.DELETE, "/api/v1/conversiones-unidad/" + conversion + "/desactivar", null, 409);
 
-        JsonNode calculo = llamar(HttpMethod.GET, "/api/v1/conversiones-unidad/calculo?unidadOrigenId=" + unidad
-                + "&unidadDestinoId=" + caja + "&cantidad=5", null, 200);
-        assertEquals(0, new BigDecimal("10").compareTo(calculo.at("/datos/cantidadDestino").decimalValue()));
-        JsonNode inversa = llamar(HttpMethod.GET, "/api/v1/conversiones-unidad/calculo?unidadOrigenId=" + caja
-                + "&unidadDestinoId=" + unidad + "&cantidad=5", null, 200);
-        assertEquals(0, new BigDecimal("2.5").compareTo(inversa.at("/datos/cantidadDestino").decimalValue()));
+        assertEquals(0, new BigDecimal("10").compareTo(convertir(unidad, caja, 5)));
+        assertEquals(0, new BigDecimal("2.5").compareTo(convertir(caja, unidad, 5)));
     }
 
     // ── #8 lotes ──
@@ -414,6 +411,11 @@ class CoberturaMaestrosTrasladosIntegrationTest extends BaseIntegrationTest {
             peticion.header("Idempotency-Key", clave);
         }
         return mockMvc.perform(peticion).andReturn();
+    }
+
+    private BigDecimal convertir(long origen, long destino, int cantidad) {
+        return equivalencias.resolver(empresa, null, origen, destino).orElseThrow()
+                .convertir(BigDecimal.valueOf(cantidad), 6);
     }
 
     private JsonNode llamar(HttpMethod metodo, String ruta, String cuerpo, int esperado) throws Exception {

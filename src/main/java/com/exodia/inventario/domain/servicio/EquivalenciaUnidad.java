@@ -1,7 +1,6 @@
 package com.exodia.inventario.domain.servicio;
 
 import com.exodia.inventario.domain.vo.Equivalencia;
-import com.exodia.inventario.domain.vo.ReglaConversion;
 
 import java.util.Optional;
 
@@ -16,24 +15,13 @@ public class EquivalenciaUnidad {
         this.reglas = reglas;
     }
 
-    /** {@code regla} es nula en la identidad y en las conversiones universales. */
-    public record Resolucion(Equivalencia equivalencia, ReglaConversion regla, boolean inversa) {}
-
     public Optional<Equivalencia> resolver(long empresaId, Long productoId, long origenId, long destinoId) {
-        return explicar(empresaId, productoId, origenId, destinoId).map(Resolucion::equivalencia);
-    }
-
-    public Optional<Resolucion> explicar(long empresaId, Long productoId, long origenId, long destinoId) {
         if (origenId == destinoId) {
-            return Optional.of(new Resolucion(Equivalencia.IDENTIDAD, null, false));
+            return Optional.of(Equivalencia.IDENTIDAD);
         }
         return universal(empresaId, origenId, destinoId)
-                .map(e -> new Resolucion(e, null, false))
-                .or(() -> reglas.buscar(empresaId, productoId, origenId, destinoId).map(regla -> {
-                    boolean inversa = regla.unidadOrigenId() != origenId;
-                    var directa = regla.equivalencia();
-                    return new Resolucion(inversa ? directa.inversa() : directa, regla, inversa);
-                }));
+                .or(() -> reglas.buscar(empresaId, productoId, origenId, destinoId).map(regla ->
+                        regla.unidadOrigenId() == origenId ? regla.equivalencia() : regla.equivalencia().inversa()));
     }
 
     private Optional<Equivalencia> universal(long empresaId, long origenId, long destinoId) {

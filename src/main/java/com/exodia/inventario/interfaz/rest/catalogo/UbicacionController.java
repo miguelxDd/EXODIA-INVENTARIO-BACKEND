@@ -90,7 +90,8 @@ public class UbicacionController {
     }
 
     @GetMapping("/{id}")
-    @Operation(summary = "Obtener ubicacion por ID")
+    @Operation(summary = "Obtener ubicacion por ID",
+            description = "Tambien desactivada o de una bodega desactivada, para nombrar documentos antiguos")
     @ApiResponses({
             @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Ubicacion encontrada"),
             @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "404", description = "Ubicacion no encontrada")
@@ -103,14 +104,17 @@ public class UbicacionController {
     }
 
     @GetMapping
-    @Operation(summary = "Listar ubicaciones por bodega")
+    @Operation(summary = "Listar ubicaciones por bodega",
+            description = "Activas, aunque la bodega este desactivada; con incluirInactivas tambien las desactivadas")
     @ApiResponses({
-            @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Lista de ubicaciones")
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Lista de ubicaciones"),
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "404", description = "Bodega no encontrada")
     })
     public ResponseEntity<ApiResponse<List<UbicacionResponse>>> listarPorBodega(
             @EmpresaActual Long empresaId,
-            @RequestParam Long bodegaId) {
-        List<UbicacionResponse> response = ubicacionService.listarPorBodega(empresaId, bodegaId);
+            @RequestParam Long bodegaId,
+            @RequestParam(defaultValue = "false") boolean incluirInactivas) {
+        List<UbicacionResponse> response = ubicacionService.listarPorBodega(empresaId, bodegaId, incluirInactivas);
         return ResponseEntity.ok(ApiResponse.exitoso(response));
     }
 

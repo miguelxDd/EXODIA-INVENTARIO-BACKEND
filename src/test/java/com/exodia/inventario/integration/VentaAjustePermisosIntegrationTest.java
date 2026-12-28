@@ -27,6 +27,7 @@ class VentaAjustePermisosIntegrationTest extends BaseIntegrationTest {
     private static final String VENTAS = "v".repeat(43);
     private static final String FACTURACION = "f".repeat(43);
     private static final String INVENTARIO = "i".repeat(43);
+    private static final String ADMINISTRADOR = "a".repeat(43);
     private static final String RUTA = "/api/v1/ventas-ajustes";
 
     private static final TokensDePrueba TOKENS = new TokensDePrueba();
@@ -50,9 +51,16 @@ class VentaAjustePermisosIntegrationTest extends BaseIntegrationTest {
         autenticarComo(INVENTARIO, 1L, "inventario");
     }
 
-    private org.springframework.test.web.servlet.ResultActions crear(String token) throws Exception {
-        return mockMvc.perform(post(RUTA).header("Authorization", "Bearer " + token)
-                .contentType(MediaType.APPLICATION_JSON).content("{}"));
+    private void sesion(String token, String modulo, boolean administrador) {
+        org.mockito.Mockito.when(accesos.consultar(token)).thenReturn(java.util.Optional.of(new com.exodia.sesion.Sesion(
+                5L, 7115L, List.of(modulo), java.time.Instant.now().plusSeconds(600), "COB-7115", "Manuales",
+                administrador)));
+    }
+
+    private org.springframework.test.web.servlet.ResultActions crear(String ruta, String token, String cuerpo)
+            throws Exception {
+        return mockMvc.perform(post(ruta).header("Authorization", "Bearer " + token)
+                .contentType(MediaType.APPLICATION_JSON).content(cuerpo));
     }
 
     private static void autorizado(org.springframework.test.web.servlet.ResultActions r) throws Exception {
@@ -61,12 +69,29 @@ class VentaAjustePermisosIntegrationTest extends BaseIntegrationTest {
     }
 
     @Test
-    void soloInventarioCreaElAjusteConSuSesion() throws Exception {
-        autorizado(crear(INVENTARIO));
-        crear(VENTAS).andExpect(status().isForbidden());
-        crear(FACTURACION).andExpect(status().isForbidden());
-        mockMvc.perform(post(RUTA).contentType(MediaType.APPLICATION_JSON).content("{}"))
-                .andExpect(status().isUnauthorized());
+    void lasSalidasYReservasManualesSonDeAdministradoresDeInventario() throws Exception {
+        jdbc.update("INSERT INTO inv_empresas (id, codigo, nombre) VALUES (7115, 'COB-7115', 'Manuales') "
+                + "ON CONFLICT DO NOTHING");
+        String administradorDeVentas = "d".repeat(43);
+        sesion(ADMINISTRADOR, "inventario", true);
+        sesion(administradorDeVentas, "ventas", true);
+        sesion(INVENTARIO, "inventario", false);
+        sesion(VENTAS, "ventas", false);
+        var peticiones = java.util.Map.of(
+                RUTA, "{\"bodegaId\":999999,\"ventaId\":1,"
+                        + "\"lineas\":[{\"productoId\":1,\"unidadId\":1,\"cantidad\":1}]}",
+                "/api/v1/reservas", "{\"contenedorId\":999999,\"cantidadReservada\":1,"
+                        + "\"tipoReferencia\":\"VENTA\",\"referenciaId\":1}");
+        for (var peticion : peticiones.entrySet()) {
+            autorizado(crear(peticion.getKey(), ADMINISTRADOR, peticion.getValue()));
+            for (String token : new String[]{INVENTARIO, VENTAS, administradorDeVentas}) {
+                crear(peticion.getKey(), token, peticion.getValue()).andExpect(status().isForbidden());
+            }
+            mockMvc.perform(post(peticion.getKey()).contentType(MediaType.APPLICATION_JSON)
+                    .content(peticion.getValue())).andExpect(status().isUnauthorized());
+        }
+        mockMvc.perform(get("/api/v1/reservas").header("Authorization", "Bearer " + INVENTARIO))
+                .andExpect(status().isOk());
     }
 
     @Test

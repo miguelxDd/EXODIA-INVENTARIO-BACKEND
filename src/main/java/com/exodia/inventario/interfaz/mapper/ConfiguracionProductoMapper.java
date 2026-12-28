@@ -5,13 +5,9 @@ import com.exodia.inventario.interfaz.dto.response.ConfiguracionProductoResponse
 import org.mapstruct.Mapper;
 import org.mapstruct.Mapping;
 
-import java.util.List;
-
 @Mapper(componentModel = "spring")
 public interface ConfiguracionProductoMapper {
 
     @Mapping(target = "unidadBaseId", ignore = true)
     ConfiguracionProductoResponse toResponse(ConfiguracionProducto config);
-
-    List<ConfiguracionProductoResponse> toResponseList(List<ConfiguracionProducto> lista);
 }

@@ -39,7 +39,7 @@ public class CierreRepository {
                         BigDecimal cantidadKardex, BigDecimal diferencia, BigDecimal costoUnitario,
                         BigDecimal importeDiferencia, String motivo) {}
 
-    public record Conteo(long id, String estado, LocalDate fecha, long bodegaId, boolean usado) {}
+    public record Conteo(long id, String numero, String estado, LocalDate fecha, long bodegaId, boolean usado) {}
 
     public record Diferencia(long productoId, long bodegaId, BigDecimal cantidad, BigDecimal posterior,
                              BigDecimal importe) {}
@@ -47,9 +47,9 @@ public class CierreRepository {
     public Optional<Conteo> conteo(long empresaId, long conteoId) {
         return jdbc.query("""
                 SELECT c.id, c.estado, (c.fecha_conteo AT TIME ZONE 'America/El_Salvador')::date, c.bodega_id,
-                       EXISTS (SELECT 1 FROM inv_cierre_conteos x WHERE x.conteo_id = c.id)
+                       EXISTS (SELECT 1 FROM inv_cierre_conteos x WHERE x.conteo_id = c.id), c.numero_conteo
                 FROM inv_conteos_fisicos c WHERE c.empresa_id = :e AND c.id = :id
-                """, Map.of("e", empresaId, "id", conteoId), (rs, i) -> new Conteo(rs.getLong(1), rs.getString(2),
+                """, Map.of("e", empresaId, "id", conteoId), (rs, i) -> new Conteo(rs.getLong(1), rs.getString(6), rs.getString(2),
                 rs.getDate(3).toLocalDate(), rs.getLong(4), rs.getBoolean(5))).stream().findFirst();
     }
 

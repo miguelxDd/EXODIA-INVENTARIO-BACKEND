@@ -131,9 +131,7 @@ class CambioUnidadIntegrationTest extends EscenarioCoberturaBase {
         doReturn(OffsetDateTime.now().minusDays(2)).when(reloj).ahora();
         long contenedor = recibirConLote(producto, kg, 23, "1.10");
         org.mockito.Mockito.reset(reloj);
-        enviar(post("/api/v1/configuracion-producto"), """
-                {"productoId": %d, "manejaLote": true, "manejaVencimiento": false, "unidadBaseId": %d}
-                """.formatted(producto, kg), 200, 201);
+        obtener("/api/v1/configuracion-producto/" + producto);
         enviar(post("/api/v1/maximos-minimos"), """
                 {"productoId": %d, "bodegaId": %d, "unidadId": %d, "stockMinimo": 5, "stockMaximo": 100,
                  "puntoReorden": 10}

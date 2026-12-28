@@ -27,8 +27,6 @@ public interface LoteRepository extends JpaRepository<Lote, Long>,
 
     List<Lote> findByEmpresaIdAndProductoId(Long empresaId, Long productoId);
 
-    List<Lote> findByEmpresaId(Long empresaId);
-
     @Query("""
             SELECT l FROM Lote l
             WHERE l.empresa.id = :empresaId

@@ -23,6 +23,7 @@ class SalidaPorLoteIntegrationTest extends EscenarioLotesIntegrationTest {
     @BeforeEach
     void setUp() throws Exception {
         prepararEscenario("SL");
+        autenticarAdministrador(empresaId);
         politica("FEFO");
     }
 

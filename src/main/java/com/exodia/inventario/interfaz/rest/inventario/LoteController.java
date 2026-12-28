@@ -8,6 +8,7 @@ import com.exodia.inventario.aplicacion.consulta.ExistenciasLoteQueryService;
 import com.exodia.inventario.interfaz.dto.response.LoteContenedorResponse;
 import com.exodia.inventario.interfaz.dto.response.PaginaResponse;
 import org.springframework.security.access.prepost.PreAuthorize;
+import com.exodia.inventario.aplicacion.comando.ConfiguracionEmpresaService;
 import com.exodia.inventario.aplicacion.comando.LoteService;
 import com.exodia.inventario.aplicacion.consulta.ExistenciasAlcanceQueryService;
 import com.exodia.inventario.aplicacion.consulta.LoteQueryService;
@@ -44,17 +45,7 @@ public class LoteController {
     private final LoteService loteService;
     private final TrazabilidadLoteQueryService trazabilidadQueryService;
     private final ExistenciasLoteQueryService existenciasQueryService;
-
-    @GetMapping
-    @Operation(summary = "Listar lotes por empresa")
-    @ApiResponses({
-            @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Lista de lotes")
-    })
-    public ResponseEntity<ApiResponse<List<LoteResponse>>> listarPorEmpresa(
-            @EmpresaActual Long empresaId) {
-        List<LoteResponse> response = loteQueryService.listarPorEmpresa(empresaId);
-        return ResponseEntity.ok(ApiResponse.exitoso(response));
-    }
+    private final ConfiguracionEmpresaService configuracion;
 
     @GetMapping("/buscar")
     @Operation(summary = "Buscar lotes", description = "Paginada, por numero, producto y estado; la mas reciente primero")
@@ -134,15 +125,16 @@ public class LoteController {
     @GetMapping("/por-vencer")
     @Operation(
             summary = "Listar lotes proximos a vencer",
-            description = "Devuelve los lotes cuya fecha de vencimiento ocurre dentro de los proximos N dias"
+            description = "Lotes que vencen dentro de los proximos dias; sin el parametro, los diasAlertaVencimiento de la empresa"
     )
     @ApiResponses({
             @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Lista de lotes proximos a vencer")
     })
     public ResponseEntity<ApiResponse<List<LoteResponse>>> listarPorVencer(
             @EmpresaActual Long empresaId,
-            @RequestParam(defaultValue = "30") @Min(1) int dias) {
-        List<LoteResponse> response = loteQueryService.listarPorVencer(empresaId, dias);
+            @RequestParam(required = false) @Min(1) Integer dias) {
+        List<LoteResponse> response = loteQueryService.listarPorVencer(empresaId, dias != null ? dias
+                : configuracion.obtenerEntidadOCrear(empresaId).getDiasAlertaVencimiento());
         return ResponseEntity.ok(ApiResponse.exitoso(response));
     }
 

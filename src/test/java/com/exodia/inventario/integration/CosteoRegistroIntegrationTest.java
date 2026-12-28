@@ -59,7 +59,7 @@ class CosteoRegistroIntegrationTest extends BaseIntegrationTest {
         String codigo = "C" + UUID.randomUUID().toString().substring(0, 8);
         Empresa e = empresas.save(Empresa.builder().codigo(codigo).nombre("Costeo " + codigo).build());
         empresa = e.getId();
-        autenticarEmpresa(empresa);
+        autenticarAdministrador(empresa);
         Bodega b1 = bodegas.save(Bodega.builder().empresa(e).codigo("B1-" + codigo).nombre("Uno").build());
         Bodega b2 = bodegas.save(Bodega.builder().empresa(e).codigo("B2-" + codigo).nombre("Dos").build());
         bodega = b1.getId();
@@ -328,7 +328,7 @@ class CosteoRegistroIntegrationTest extends BaseIntegrationTest {
     private void ajena() {
         String codigo = "X" + UUID.randomUUID().toString().substring(0, 8);
         empresa = empresas.save(Empresa.builder().codigo(codigo).nombre("Ajena").build()).getId();
-        autenticarEmpresa(empresa);
+        autenticarAdministrador(empresa);
     }
 
     private String linea(long producto, String cantidad, String precio) {

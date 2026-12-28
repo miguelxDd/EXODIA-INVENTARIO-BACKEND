@@ -10,6 +10,11 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 @Tag("integration")
 class VentasConsumoIntegrationTest extends EscenarioCoberturaBase {
 
+    @org.junit.jupiter.api.BeforeEach
+    void comoAdministrador() {
+        autenticarAdministrador(empresa);
+    }
+
     @Override
     protected long empresaDelEscenario() {
         return 7109L;

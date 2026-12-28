@@ -28,6 +28,7 @@ class ExistenciasPorLoteIntegrationTest extends EscenarioLotesIntegrationTest {
     @BeforeEach
     void setUp() {
         prepararEscenario("PL");
+        autenticarAdministrador(empresaId);
     }
 
     private JsonNode porLote(long producto, String... parametros) throws Exception {
@@ -190,7 +191,7 @@ class ExistenciasPorLoteIntegrationTest extends EscenarioLotesIntegrationTest {
             mockMvc.perform(get("/api/v1/lotes/{id}/contenedores", loteId).header("Authorization", AUTORIZACION))
                     .andExpect(status().isNotFound());
         } finally {
-            autenticarEmpresa(empresaId);
+            autenticarAdministrador(empresaId);
         }
     }
 }

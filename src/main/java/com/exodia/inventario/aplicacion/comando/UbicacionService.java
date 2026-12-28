@@ -15,7 +15,7 @@ public interface UbicacionService {
 
     UbicacionResponse obtenerPorId(Long empresaId, Long ubicacionId);
 
-    List<UbicacionResponse> listarPorBodega(Long empresaId, Long bodegaId);
+    List<UbicacionResponse> listarPorBodega(Long empresaId, Long bodegaId, boolean incluirInactivas);
 
     UbicacionResponse actualizar(Long empresaId, Long ubicacionId, ActualizarUbicacionRequest request);
 

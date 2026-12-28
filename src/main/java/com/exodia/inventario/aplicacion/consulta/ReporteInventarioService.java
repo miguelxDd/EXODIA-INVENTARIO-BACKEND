@@ -14,10 +14,6 @@ public interface ReporteInventarioService {
                                                          OffsetDateTime fechaDesde,
                                                          OffsetDateTime fechaHasta);
 
-    List<ValorizacionActualResponse> obtenerValorizacionActual(Long empresaId,
-                                                               Long bodegaId,
-                                                               Long productoId);
-
     com.exodia.inventario.interfaz.dto.response.PaginaResponse<AuxiliarInventarioResponse> generarAuxiliares(
             Long empresaId, Long bodegaId, java.time.OffsetDateTime fechaDesde, java.time.OffsetDateTime fechaHasta,
             org.springframework.data.domain.Pageable pagina);

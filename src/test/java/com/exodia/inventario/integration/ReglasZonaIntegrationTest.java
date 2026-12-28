@@ -27,6 +27,7 @@ class ReglasZonaIntegrationTest extends AlmacenIntegrationBase {
     @BeforeEach
     void preparar() {
         prepararEscenario("RZO");
+        autenticarAdministrador(empresaId);
         producto = ThreadLocalRandom.current().nextLong(1_000_000, 9_000_000);
     }
 

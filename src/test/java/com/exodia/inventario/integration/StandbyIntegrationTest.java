@@ -12,6 +12,11 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 @Tag("integration")
 class StandbyIntegrationTest extends EscenarioCoberturaBase {
 
+    @org.junit.jupiter.api.BeforeEach
+    void comoAdministrador() {
+        autenticarAdministrador(empresa);
+    }
+
     @Override
     protected long empresaDelEscenario() {
         return 7102L;

@@ -28,11 +28,6 @@ public class LoteQueryServiceImpl implements LoteQueryService {
     private final LoteMapper loteMapper;
 
     @Override
-    public List<LoteResponse> listarPorEmpresa(Long empresaId) {
-        return loteMapper.toResponseList(loteRepository.findByEmpresaId(empresaId));
-    }
-
-    @Override
     public LoteResponse obtenerPorId(Long empresaId, Long id) {
         return loteRepository.findByIdAndEmpresaId(id, empresaId)
                 .map(loteMapper::toResponse)

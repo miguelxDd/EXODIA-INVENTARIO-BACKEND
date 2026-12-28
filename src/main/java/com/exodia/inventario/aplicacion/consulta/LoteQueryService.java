@@ -9,8 +9,6 @@ import java.util.List;
  */
 public interface LoteQueryService {
 
-    List<LoteResponse> listarPorEmpresa(Long empresaId);
-
     LoteResponse obtenerPorId(Long empresaId, Long id);
 
     List<LoteResponse> listarPorProducto(Long empresaId, Long productoId);

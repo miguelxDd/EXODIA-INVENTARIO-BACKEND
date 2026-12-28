@@ -75,12 +75,13 @@ class ReporteInventarioServiceTest {
     @Test
     void deberiaConstruirValorizacionActual() {
         when(reloj.hoy()).thenReturn(java.time.LocalDate.of(2026, 3, 31));
-        when(existencias.porBodega(1L, java.time.LocalDate.of(2026, 3, 31), 10L, 100L)).thenReturn(List.of(
+        when(existencias.porBodega(1L, java.time.LocalDate.of(2026, 3, 31), 10L, 100L,
+                new com.exodia.inventario.repository.projection.TramoConsulta(20, 0))).thenReturn(List.of(
                 new com.exodia.inventario.repository.projection.ExistenciaCorte(100L, 10L, 1L,
                         new BigDecimal("12"), new BigDecimal("4.50"), BigDecimal.ZERO)));
 
-        List<ValorizacionActualResponse> response = reporteInventarioService
-                .obtenerValorizacionActual(1L, 10L, 100L);
+        List<ValorizacionActualResponse> response = reporteInventarioService.valorizacionPaginada(1L, 10L, 100L,
+                        org.springframework.data.domain.PageRequest.of(0, 20)).contenido();
 
         assertEquals(1, response.size());
         assertEquals(new BigDecimal("12"), response.get(0).cantidadStock());

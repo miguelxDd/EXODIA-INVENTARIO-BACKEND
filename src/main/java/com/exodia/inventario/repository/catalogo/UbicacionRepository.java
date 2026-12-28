@@ -20,6 +20,8 @@ public interface UbicacionRepository extends JpaRepository<Ubicacion, Long>,
 
     List<Ubicacion> findByBodegaIdAndActivoTrue(Long bodegaId);
 
+    List<Ubicacion> findByBodegaId(Long bodegaId);
+
     @org.springframework.data.jpa.repository.Lock(jakarta.persistence.LockModeType.PESSIMISTIC_WRITE)
     @Query("SELECT u FROM Ubicacion u WHERE u.id = :id")
     Optional<Ubicacion> findByIdForUpdate(@Param("id") Long id);

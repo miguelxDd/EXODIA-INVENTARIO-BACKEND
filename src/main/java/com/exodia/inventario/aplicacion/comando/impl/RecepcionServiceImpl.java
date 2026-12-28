@@ -272,7 +272,7 @@ public class RecepcionServiceImpl implements RecepcionService {
             contenedor = contenedorRepository
                     .findByEmpresaIdAndCodigoBarras(empresa.getId(), lineaReq.codigoBarras())
                     .orElseThrow(() -> new OperacionInvalidaException(
-                            "Contenedor con barcode " + lineaReq.codigoBarras() + " no encontrado"));
+                            "No se encontró el contenedor con el código de barras " + lineaReq.codigoBarras()));
 
             // Validar que el contenedor coincide con producto, unidad y ubicacion
             if (!contenedor.getProductoId().equals(lineaReq.productoId())) {

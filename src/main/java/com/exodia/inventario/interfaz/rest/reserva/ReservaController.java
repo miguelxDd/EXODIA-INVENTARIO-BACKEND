@@ -38,9 +38,12 @@ public class ReservaController {
     private final ReservaService reservaService;
 
     @PostMapping
-    @Operation(summary = "Crear reserva", description = "Crea una reserva de stock sobre un contenedor")
+    @PreAuthorize("hasAuthority('ROLE_inventario') and hasAuthority('ADMIN_EMPRESA')")
+    @Operation(summary = "Crear reserva",
+            description = "Reserva manual, solo para administradores; las ventas reservan por la ruta interna")
     @ApiResponses({
             @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "201", description = "Reserva creada"),
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "403", description = "No es administrador de la empresa"),
             @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "400", description = "Stock insuficiente o datos invalidos"),
             @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "404", description = "Contenedor no encontrado")
     })

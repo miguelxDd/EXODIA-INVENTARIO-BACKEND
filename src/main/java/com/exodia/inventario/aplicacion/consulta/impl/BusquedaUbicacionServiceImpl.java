@@ -37,6 +37,7 @@ public class BusquedaUbicacionServiceImpl implements BusquedaUbicacionService {
             var bodega = u.join("bodega");
             condiciones.add(cb.equal(bodega.get("empresa").get("id"), empresaId));
             condiciones.add(cb.isTrue(u.get("activo")));
+            condiciones.add(cb.isTrue(bodega.get("activo")));
             if (bodegaId != null) condiciones.add(cb.equal(bodega.get("id"), bodegaId));
             if (tipoUbicacion != null) condiciones.add(cb.equal(u.get("tipoUbicacion"), tipoUbicacion));
             if (tipoZona != null) condiciones.add(cb.equal(u.get("tipoZona"), tipoZona));

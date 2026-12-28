@@ -5,7 +5,6 @@ import com.exodia.inventario.exception.ConversionesEnCatalogoException;
 import com.exodia.inventario.infraestructura.integracion.ProductoAdapter;
 import com.exodia.inventario.aplicacion.comando.ConversionUnidadService;
 import com.exodia.inventario.aplicacion.comando.unidad.LocalizadorUnidad;
-import com.exodia.inventario.domain.servicio.EquivalenciaUnidad;
 import com.exodia.inventario.domain.enums.TipoOperacionConversion;
 import com.exodia.inventario.domain.modelo.catalogo.ConversionUnidad;
 import com.exodia.inventario.domain.modelo.catalogo.Empresa;
@@ -18,9 +17,7 @@ import com.exodia.inventario.interfaz.mapper.ConversionUnidadMapper;
 import com.exodia.inventario.repository.catalogo.ConversionUnidadRepository;
 import com.exodia.inventario.repository.catalogo.EmpresaRepository;
 import com.exodia.inventario.aplicacion.comando.uso.VerificadorUso;
-import com.exodia.inventario.exception.ConversionNoEncontradaException;
 import com.exodia.inventario.exception.OperacionInvalidaException;
-import com.exodia.inventario.interfaz.dto.response.CalculoConversionResponse;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -39,9 +36,7 @@ public class ConversionUnidadServiceImpl implements ConversionUnidadService {
     private final EmpresaRepository empresaRepository;
     private final ConversionUnidadMapper conversionUnidadMapper;
     private final VerificadorUso<ConversionUnidad> usoConversion;
-    private final EquivalenciaUnidad equivalencias;
     private final LocalizadorUnidad unidades;
-    private final com.exodia.inventario.aplicacion.consulta.Rotulos rotulos;
 
     @Override
     @Transactional
@@ -120,27 +115,6 @@ public class ConversionUnidadServiceImpl implements ConversionUnidadService {
         conversion.setActivo(false);
         conversionUnidadRepository.save(conversion);
         log.info("Conversion de unidad {} desactivada", conversionId);
-    }
-
-    @Override
-    @Transactional(readOnly = true)
-    public CalculoConversionResponse calcular(Long empresaId, Long unidadOrigenId, Long unidadDestinoId,
-                                              Long productoId, java.math.BigDecimal cantidad) {
-        if (cantidad.signum() <= 0) {
-            throw new OperacionInvalidaException("La cantidad debe ser mayor a cero");
-        }
-        var resolucion = equivalencias.explicar(empresaId, productoId, unidadOrigenId, unidadDestinoId)
-                .orElseThrow(() -> new ConversionNoEncontradaException(
-                        rotulos.unidad(empresaId, unidadOrigenId), rotulos.unidad(empresaId, unidadDestinoId)));
-        var regla = resolucion.regla();
-        var resultado = resolucion.equivalencia().convertir(cantidad, 6);
-        if (regla == null) {
-            return new CalculoConversionResponse(null, resolucion.equivalencia().factor(),
-                    TipoOperacionConversion.MULTIPLICAR.name(), cantidad, resultado, false);
-        }
-        var tipo = resolucion.inversa() ? regla.tipo().opuesta() : regla.tipo();
-        return new CalculoConversionResponse(regla.id(), regla.factor(), tipo.name(), cantidad, resultado,
-                regla.productoId() != null);
     }
 
     private void exigirLocal() {

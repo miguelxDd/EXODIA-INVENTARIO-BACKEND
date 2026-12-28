@@ -90,7 +90,7 @@ class ConversionesEnCatalogoIntegrationTest extends EscenarioCoberturaBase {
     }
 
     @Test
-    void laProyeccionEsIdempotentePorVersionYElCalculoLaUsa() throws Exception {
+    void laProyeccionEsIdempotentePorVersion() throws Exception {
         long producto = nuevoProducto();
         long id = REGLAS.incrementAndGet();
         proyectar(id, regla(producto, caja, unidad, 10, true, 1), 200);
@@ -98,8 +98,6 @@ class ConversionesEnCatalogoIntegrationTest extends EscenarioCoberturaBase {
         proyectar(id, regla(producto, caja, unidad, 7, true, 0), 200);
 
         igual("10", factor(producto, caja, unidad));
-        assertEquals(30, obtener(REGLAS_RUTA + "/calculo?productoId=" + producto + "&unidadOrigenId=" + caja
-                + "&unidadDestinoId=" + unidad + "&cantidad=3").get("cantidadDestino").asInt());
         long contenedor = recibir(producto, unidad, ubicacion, 40);
         assertStock(contenedor, 40);
 
@@ -190,9 +188,10 @@ class ConversionesEnCatalogoIntegrationTest extends EscenarioCoberturaBase {
     @Test
     void laFichaSoloGuardaLaToleranciaDeMerma() throws Exception {
         long producto = nuevoProducto();
-        JsonNode ficha = enviar(post("/api/v1/configuracion-producto"), """
-                {"productoId": %d, "manejaLote": true, "unidadBaseId": %d, "toleranciaMerma": 3}
-                """.formatted(producto, caja), 201);
+        obtener("/api/v1/configuracion-producto/" + producto);
+        JsonNode ficha = enviar(patch("/api/v1/configuracion-producto/" + producto), """
+                {"manejaLote": true, "unidadBaseId": %d, "toleranciaMerma": 3}
+                """.formatted(caja), 200);
 
         assertTrue(!ficha.hasNonNull("unidadBaseId"), ficha.toString());
         assertEquals(3, ficha.get("toleranciaMerma").asInt());

@@ -133,17 +133,17 @@ public class CierreInventarioService {
         var conteo = cierres.conteo(empresaId, id)
                 .orElseThrow(() -> new EntidadNoEncontradaException("ConteoFisico", id));
         if (!"APLICADO".equals(conteo.estado())) {
-            throw new OperacionInvalidaException("El conteo " + id + " no está aplicado");
+            throw new OperacionInvalidaException("El conteo " + conteo.numero() + " no está aplicado");
         }
         if (Math.abs(ChronoUnit.DAYS.between(corte, conteo.fecha())) > DIAS_DE_CONTEO) {
-            throw new OperacionInvalidaException("El conteo " + id + " no es del cierre: se hizo el " + conteo.fecha());
+            throw new OperacionInvalidaException("El conteo " + conteo.numero() + " no es del cierre: se hizo el " + conteo.fecha());
         }
         cierres.cambioDeUnidadPosterior(empresaId, id, corte).ifPresent(numero -> {
             throw new OperacionInvalidaException("El conteo es anterior al cambio de unidad " + numero
                     + " y la fecha de corte es posterior: cuente de nuevo en la unidad vigente");
         });
         if (conteo.usado()) {
-            throw new CierreConflictoException("El conteo " + id + " ya está en otro cierre");
+            throw new CierreConflictoException("El conteo " + conteo.numero() + " ya está en otro cierre");
         }
     }
 

@@ -19,7 +19,6 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.time.OffsetDateTime;
-import java.util.List;
 
 @RestController
 @PreAuthorize("hasAuthority('ROLE_inventario')")
@@ -50,20 +49,8 @@ public class ReporteInventarioController {
         return ResponseEntity.ok(ApiResponse.exitoso(respuesta));
     }
 
-    @GetMapping("/valorizacion-actual")
-    @Operation(summary = "Valorizacion actual",
-            description = "Valorizacion operativa actual por producto y bodega sin persistir una foto")
-    public ResponseEntity<ApiResponse<List<ValorizacionActualResponse>>> valorizacionActual(
-            @EmpresaActual Long empresaId,
-            @RequestParam(required = false) Long bodegaId,
-            @RequestParam(required = false) Long productoId) {
-        List<ValorizacionActualResponse> response = reporteInventarioService
-                .obtenerValorizacionActual(empresaId, bodegaId, productoId);
-        return ResponseEntity.ok(ApiResponse.exitoso(response));
-    }
-
     @GetMapping("/valorizacion-actual/paginada")
-    @Operation(summary = "Valorizacion actual por paginas", description = "Las mismas filas que valorizacion-actual")
+    @Operation(summary = "Valorizacion actual por paginas", description = "Por producto y bodega, sin persistir una foto")
     public ResponseEntity<ApiResponse<PaginaResponse<ValorizacionActualResponse>>> valorizacionPaginada(
             @EmpresaActual Long empresaId,
             @RequestParam(required = false) Long bodegaId,

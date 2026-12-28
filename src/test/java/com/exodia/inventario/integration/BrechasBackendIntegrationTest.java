@@ -33,6 +33,7 @@ class BrechasBackendIntegrationTest extends AlmacenIntegrationBase {
     @BeforeEach
     void preparar() throws Exception {
         prepararEscenario("BRE");
+        autenticarAdministrador(empresaId);
     }
 
     @Test
@@ -125,7 +126,8 @@ class BrechasBackendIntegrationTest extends AlmacenIntegrationBase {
         recibirEn(ubicacionId, 4105, 6, "", null).andExpect(status().isCreated());
 
         JsonNode auxiliar = datos(consultar("/api/v1/reportes/auxiliar-inventario?productoId=4105"));
-        JsonNode valorizacion = datos(consultar("/api/v1/reportes/valorizacion-actual?productoId=4105")).get(0);
+        JsonNode valorizacion = datos(consultar("/api/v1/reportes/valorizacion-actual/paginada?productoId=4105"))
+                .at("/contenido/0");
 
         assertEquals(0, valorizacion.get("costoTotal").decimalValue()
                 .compareTo(auxiliar.get("saldoFinalValorPromedio").decimalValue()), auxiliar.toString());
@@ -286,8 +288,14 @@ class BrechasBackendIntegrationTest extends AlmacenIntegrationBase {
 
     @Test
     void laConversionQueFaltaNombraLasUnidades() throws Exception {
-        String respuesta = consultar("/api/v1/conversiones-unidad/calculo?unidadOrigenId={o}&unidadDestinoId={d}&cantidad=1",
-                unidadId, unidadId + 999999).andExpect(status().isNotFound()).andReturn().getResponse()
+        long contenedor = datos(recibirEn(ubicacionId, 4117, 3, "", null).andExpect(status().isCreated()))
+                .at("/lineas/0/contenedorId").asLong();
+        long sinRegla = jdbc.queryForObject("INSERT INTO inv_unidades (empresa_id, codigo, nombre, abreviatura) "
+                + "SELECT empresa_id, 'SIN-REGLA', 'Sin regla', 'SR' FROM inv_unidades WHERE id = ? RETURNING id",
+                Long.class, unidadId);
+        String respuesta = enviar("/api/v1/inventario/conversiones",
+                "{\"contenedorId\":%d,\"unidadDestinoId\":%d,\"cantidadOrigen\":1}".formatted(contenedor, sinRegla))
+                .andExpect(status().isNotFound()).andReturn().getResponse()
                 .getContentAsString(java.nio.charset.StandardCharsets.UTF_8);
         String nombre = jdbc.queryForObject("SELECT nombre || ' (' || codigo || ')' FROM inv_unidades WHERE id = ?",
                 String.class, unidadId);

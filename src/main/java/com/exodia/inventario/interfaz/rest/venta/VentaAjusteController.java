@@ -48,13 +48,16 @@ public class VentaAjusteController {
     }
 
     @PostMapping
+    @PreAuthorize("hasAuthority('ROLE_inventario') and hasAuthority('ADMIN_EMPRESA')")
     @Operation(summary = "Ajustar inventario por venta facturada",
-            description = "Descuenta inventario siguiendo la politica FEFO/FIFO/MANUAL configurada")
+            description = "Salida manual, solo para administradores, con la politica FEFO o FIFO; Ventas despacha por la ruta interna")
     @ApiResponses({
             @io.swagger.v3.oas.annotations.responses.ApiResponse(
                     responseCode = "201", description = "Ajuste por venta creado"),
             @io.swagger.v3.oas.annotations.responses.ApiResponse(
                     responseCode = "400", description = "Datos invalidos"),
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(
+                    responseCode = "403", description = "No es administrador de la empresa"),
             @io.swagger.v3.oas.annotations.responses.ApiResponse(
                     responseCode = "404", description = "Entidad no encontrada"),
             @io.swagger.v3.oas.annotations.responses.ApiResponse(

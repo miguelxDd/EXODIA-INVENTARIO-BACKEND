@@ -223,33 +223,38 @@ Nota importante sobre rutas:
 Módulos expuestos:
 
 - `/api/v1/bodegas`: `POST`, `GET/{id}`, `GET`, `PATCH/{id}`, `DELETE/{id}/desactivar`
-- `/api/v1/ubicaciones`: `POST`, `GET/{id}`, `GET?bodegaId=...`, `PATCH/{id}`, `DELETE/{id}/desactivar`
+- `/api/v1/ubicaciones`: `POST`, `GET/{id}`, `GET?bodegaId=...` (ver «Ubicaciones desactivadas»), `GET /buscar`, `POST /vista-previa`, `PATCH/{id}`, `DELETE/{id}/desactivar`
 - `/api/v1/unidades`: `POST`, `GET/{id}`, `GET` (`?incluirInactivas=true`), `PATCH/{id}`, `DELETE/{id}/desactivar`, `PUT/{id}/proyeccion`, `GET/{id}/uso`
-- `/api/v1/conversiones-unidad`: `POST`, `GET/{id}`, `GET` (`?incluirInactivas=true`), `PATCH/{id}`, `DELETE/{id}/desactivar`, `GET/calculo`, `PUT/{id}/proyeccion` (ver «Equivalencias»)
+- `/api/v1/conversiones-unidad`: `POST`, `GET/{id}`, `GET` (`?incluirInactivas=true`), `PATCH/{id}`, `DELETE/{id}/desactivar`, `PUT/{id}/proyeccion` (ver «Equivalencias»)
 - `/api/v1/inventario/conversiones`: `POST`
 - `/api/v1/inventario/stock`: `GET /contenedor/{id}`, `GET /barcode/{codigoBarras}`, `GET /producto-bodega`, `GET /consolidado`, `GET /agrupado`, `GET /proximos-a-vencer`, `GET /disponible-fefo`
 - `/api/v1/inventario/kardex`: `GET`
 - `/api/v1/recepciones`: `POST` (exige `Idempotency-Key`), `GET/{id}`, `GET`
 - `/api/v1/ajustes`: `POST` (`Idempotency-Key` opcional), `GET/{id}`, `GET`
-- `/api/v1/ventas-ajustes`: `POST`
+- `/api/v1/ventas-ajustes`: `POST` (solo administradores), `GET /salidas/{ventaId}`
 - `/interno/v1` (token de servicio, acciones en `META-INF/exodia/acciones.json`): `ventas-ajustes`, `ventas-ajustes/salidas/{ventaId}`, `registro-control/documentos`, `bodegas/{id}`, `sucursales/{id}/uso`, `stock/disponible-fefo` y `unidades/{id}`. Al atenderlas, Catálogo y Ventas se consultan con la identidad de Inventario
 - `/api/v1/transferencias`: `POST` (`Idempotency-Key` opcional), `GET/{id}`, `GET`, `PATCH /{id}/confirmar`, `PATCH /{id}/despachar`, `PATCH /{id}/recibir`, `PATCH /{id}/cancelar`
 - `/api/v1/picking`: `POST`, `PATCH /{id}/ejecutar`, `GET/{id}`, `GET`, `PATCH /{id}/cancelar`
 - `/api/v1/conteos`: `POST` (`Idempotency-Key` opcional), `POST /{id}/lineas`, `PATCH /{id}/aplicar`, `GET/{id}`, `GET`, `PATCH /{id}/cancelar`
-- `/api/v1/reservas`: `POST`, `GET/{id}`, `GET /contenedor/{contenedorId}`, `PATCH /{id}/cancelar`
+- `/api/v1/reservas`: `POST` (solo administradores), `GET`, `GET/{id}`, `GET /contenedor/{contenedorId}`, `PATCH /{id}/cancelar`
 - `/api/v1/maximos-minimos`: `POST`, `GET/{id}`, `GET?bodegaId=...`, `PATCH/{id}`, `DELETE/{id}/desactivar`
 - `/api/v1/mermas`: `POST`, `GET/{id}`, `GET`
 - `/api/v1/config-merma`: `POST`, `GET/{id}`, `GET`, `PATCH/{id}`, `DELETE/{id}/desactivar`
-- `/api/v1/configuracion-producto`: `POST`, `GET/{productoId}`, `GET`, `PATCH/{productoId}`
+- `/api/v1/configuracion-producto`: `GET/{productoId}` (la crea si falta), `PATCH/{productoId}`
 - `/api/v1/configuracion-empresa`: `GET`, `PATCH`
 - `/api/v1/movimientos/contenedores`: `POST /{id}/mover`, `POST /{id}/enviar-standby`, `POST /{id}/sacar-standby`
 - `/api/v1/valorizacion`: `POST /foto-costo`, `GET /fotos-costo`
-- `/api/v1/reportes`: `GET /auxiliar-inventario`, `GET /auxiliar-inventario/exportar-csv`, `GET /valorizacion-actual`, `GET /valorizacion-actual/exportar-csv`
+- `/api/v1/reportes`: `GET /auxiliar-inventario`, `GET /valorizacion-actual/paginada`
 - `/api/v1/etiquetas`: `GET /{contenedores|ubicaciones|nodos}/{id}` (JSON con ZPL y SVG), `/zpl`, `/svg` y `/png` de cada uno, con `?simbologia=CODE_128|QR` (por defecto CODE_128) y las de GS1 en contenedores y lotes (ver «Códigos GS1 y enlaces QR»), y `POST /lotes/zpl` (ZPL de varias etiquetas)
-- `/api/v1/estructura` (estructura física de la bodega): `GET /bodegas/{id}/arbol?incluirInactivos=`, `GET /nodos/{id}`, `GET /nodos/{id}/ubicaciones?descendientes=`, `POST /nodos`, `PATCH /nodos/{id}`, `DELETE /nodos/{id}`, `POST /nodos/{id}/ubicaciones`, `POST /bodegas/{id}/generaciones`
+- `/api/v1/estructura` (estructura física de la bodega): `GET /bodegas/{id}/arbol?incluirInactivos=`, `GET /nodos/{id}`, `GET /nodos/{id}/ubicaciones?descendientes=`, `POST /nodos`, `PATCH /nodos/{id}`, `DELETE /nodos/{id}`, `POST /bodegas/{id}/generaciones`. Una ubicación se cuelga de un nodo con `POST /api/v1/ubicaciones` y `nodoId`
 - `/api/v1/lecturas`: `GET /{codigo}` y `GET ?codigo=` (usa el parámetro si el código lleva `/`); reconoce también enlaces de QR, SSCC y lecturas GS1
 
 Detalles de estos contratos:
+
+- **Salida y reserva manuales**: `POST /api/v1/ventas-ajustes` y `POST /api/v1/reservas` exigen el módulo `inventario` y ser administrador de la empresa (403 en otro caso): una salida manual por venta impide después el despacho real. Ventas usa las rutas `/interno/v1`, con token de servicio.
+- **Ubicaciones desactivadas**: se leen para nombrar el kardex y los documentos antiguos. `GET /api/v1/ubicaciones/{id}` devuelve también las desactivadas y las de una bodega desactivada; `GET ?bodegaId=` lista las activas aunque la bodega esté desactivada y, con `incluirInactivas=true`, todas. Cada una trae `activo`. `/buscar`, `vista-previa` y las escrituras no las admiten.
+- **Lotes por vencer**: `GET /api/v1/lotes/por-vencer` sin `dias` usa `diasAlertaVencimiento` de la empresa.
+- **Rutas sin pantalla que se conservan**: las consultas por id (`/mermas`, `/config-merma`, `/maximos-minimos`, `/conversiones-unidad`, `/reservas` y `/motivos-ajuste`), `/cierres` (no hay cierre de 2026) y `/valorizacion` (fotos de costo).
 
 - **Idempotencia en ajuste, transferencia y conteo**: la cabecera `Idempotency-Key` es opcional para no romper clientes antiguos. Con clave, la misma clave y el mismo cuerpo devuelven el resultado guardado; la misma clave con otro cuerpo responde 409; una clave con formato inválido, 400. Sin clave, cada llamada crea un documento nuevo. Usa el mismo mecanismo (`ComandoUnico`, `inv_comandos`) que recepciones y picking.
 - **Etiquetas**: se componen con las plantillas de la biblioteca `codigos`, que dibujan el mismo diseño en ZPL, SVG y PNG (`CompositorEtiquetas` traduce los datos de Inventario e `ImpresorEtiquetas` imprime). El ZPL sale en ASCII, sin acentos. Un Code 128 largo ensancha la etiqueta. Las etiquetas de nodos y ubicaciones llevan la ruta (Bodega, Zona, Pasillo, Estante, Nivel). `POST /lotes/zpl` acepta `nodoIds`, `ubicacionIds` y/o `raizNodoId` (todo lo que cuelga, con `incluirNodos` e `incluirUbicaciones`) y rechaza más de 500 etiquetas. El PNG necesita fuentes en el JRE; sin ellas sale sin textos.
@@ -278,7 +283,7 @@ EXODIA siempre lee GS1 y solo genera SSCC con un prefijo GS1 registrado.
 
 Las reglas de `inv_conversiones` siguen a las unidades: con `INVENTARIO_UNIDADES_ADMINISTRACION=catalogo` su dueño es [Catálogo](../catalogo/README.md#equivalencias-entre-unidades) e Inventario guarda una copia de solo lectura.
 
-- `POST`, `PATCH` y `DELETE /api/v1/conversiones-unidad` responden 409 `INV-052`. `GET` y `/calculo` salen de la copia; `GET` lo admite también el permiso `catalogo` y cada regla indica `activo`.
+- `POST`, `PATCH` y `DELETE /api/v1/conversiones-unidad` responden 409 `INV-052`. `GET` sale de la copia y lo admite también el permiso `catalogo` y cada regla indica `activo`.
 - `PUT /api/v1/conversiones-unidad/{id}/proyeccion` (permiso `catalogo`): `{productoId, unidadOrigenId, unidadDestinoId, factor, operacion, activo, version}`. Conserva el id, ignora una versión menor que la guardada y reemplaza otra regla del mismo par. 409 `INV-030` al desactivar una regla con existencias convertidas, salvo que un cambio de unidad base ya aplicado la haya dejado sin efecto; 404 si el id o una unidad son de otra empresa.
 - Antes de cambiar el dueño, un administrador de cada empresa ejecuta en Catálogo `POST /api/v1/equivalencias-unidad/importacion-inventario`.
 - Las líneas de ajuste, conteo y merma guardan su `unidadId`: convertir un contenedor después no reescribe el histórico.

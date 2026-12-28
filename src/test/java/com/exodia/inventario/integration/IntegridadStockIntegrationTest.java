@@ -24,6 +24,7 @@ class IntegridadStockIntegrationTest extends EscenarioLotesIntegrationTest {
     @BeforeEach
     void setUp() throws Exception {
         prepararEscenario("IN");
+        autenticarAdministrador(empresaId);
         enviar(patch("/api/v1/configuracion-empresa"), "{\"politicaSalida\":\"FEFO\",\"venderVencidos\":false}", 200);
     }
 

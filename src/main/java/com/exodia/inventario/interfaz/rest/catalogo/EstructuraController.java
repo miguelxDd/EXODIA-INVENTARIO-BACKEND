@@ -6,7 +6,6 @@ import com.exodia.inventario.aplicacion.comando.GeneracionEstructuraService;
 import com.exodia.inventario.aplicacion.consulta.EstructuraQueryService;
 import com.exodia.inventario.interfaz.dto.request.ActualizarNodoRequest;
 import com.exodia.inventario.interfaz.dto.request.CrearNodoRequest;
-import com.exodia.inventario.interfaz.dto.request.CrearUbicacionEnNodoRequest;
 import com.exodia.inventario.interfaz.dto.request.GenerarEstructuraRequest;
 import com.exodia.inventario.interfaz.dto.response.ApiResponse;
 import com.exodia.inventario.interfaz.dto.response.GeneracionEstructuraResponse;
@@ -128,22 +127,6 @@ public class EstructuraController {
             @PathVariable Long id) {
         estructuraService.desactivarNodo(empresaId, id);
         return ResponseEntity.noContent().build();
-    }
-
-    @PostMapping("/nodos/{id}/ubicaciones")
-    @Operation(summary = "Crear ubicacion bajo un nodo", description = "Hereda del nodo zona, pasillo, estante y nivel")
-    @ApiResponses({
-            @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "201", description = "Ubicacion creada"),
-            @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "400", description = "Datos invalidos"),
-            @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "404", description = "Nodo no encontrado"),
-            @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "409", description = "Codigo ya usado")
-    })
-    public ResponseEntity<ApiResponse<UbicacionResponse>> crearUbicacion(
-            @EmpresaActual Long empresaId,
-            @PathVariable Long id,
-            @Valid @RequestBody CrearUbicacionEnNodoRequest request) {
-        return ResponseEntity.status(HttpStatus.CREATED).body(ApiResponse.exitoso(
-                estructuraService.crearUbicacion(empresaId, id, request), "Ubicación creada exitosamente"));
     }
 
     @PostMapping("/bodegas/{bodegaId}/generaciones")

@@ -10,6 +10,11 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 @Tag("integration")
 class UnidadesConvertidasIntegrationTest extends EscenarioCoberturaBase {
 
+    @org.junit.jupiter.api.BeforeEach
+    void comoAdministrador() {
+        autenticarAdministrador(empresa);
+    }
+
     private long caja;
 
     @Override

@@ -82,8 +82,7 @@ class EstructuraFisicaIntegrationTest extends EscenarioBodegaIntegrationTest {
         long pasilloId = nodo("PASILLO", zonaId, "1").path("id").asLong();
         long estanteId = nodo("ESTANTE", pasilloId, "1").path("id").asLong();
         long nivelId = nodo("NIVEL", estanteId, "1").path("id").asLong();
-        JsonNode ubicacion = datos(enviar(post("/api/v1/estructura/nodos/{id}/ubicaciones".replace("{id}", "" + nivelId)),
-                "{\"posicion\":\"01\"}").andExpect(status().isCreated()));
+        JsonNode ubicacion = datos(enviar(post("/api/v1/ubicaciones"), colgada(nivelId, "{\"posicion\":\"01\"}")).andExpect(status().isCreated()));
         assertEquals(z + "-P1-E1-N1-01", ubicacion.path("codigo").asText());
         assertEquals("B-ES-" + z + "-P1-E1-N1-01", ubicacion.path("codigoBarras").asText());
         assertEquals(z, ubicacion.path("nodoCodigo").asText().split("-")[0]);
@@ -144,8 +143,8 @@ class EstructuraFisicaIntegrationTest extends EscenarioBodegaIntegrationTest {
         enviar(delete("/api/v1/estructura/nodos/{id}", zonaId), null)
                 .andExpect(status().isConflict()).andExpect(jsonPath("$.codigoError").value("INV-014"));
 
-        long ubicacion = datos(enviar(post("/api/v1/estructura/nodos/{id}/ubicaciones".replace("{id}", "" + pasilloId)),
-                "{\"codigo\":\"" + unico("UD") + "\"}").andExpect(status().isCreated())).path("id").asLong();
+        long ubicacion = datos(enviar(post("/api/v1/ubicaciones"), colgada(pasilloId, "{\"codigo\":\"" + unico("UD") + "\"}"))
+                .andExpect(status().isCreated())).path("id").asLong();
         enviar(delete("/api/v1/estructura/nodos/{id}", pasilloId), null).andExpect(status().isConflict());
 
         enviar(delete("/api/v1/ubicaciones/{id}/desactivar", ubicacion), null).andExpect(status().isNoContent());
@@ -157,8 +156,7 @@ class EstructuraFisicaIntegrationTest extends EscenarioBodegaIntegrationTest {
     @Test
     void noSeDesactivaUnNodoConExistencias() throws Exception {
         long zonaId = nodo("ZONA", null, unico("ZE")).path("id").asLong();
-        long ubicacion = datos(enviar(post("/api/v1/estructura/nodos/{id}/ubicaciones".replace("{id}", "" + zonaId)),
-                "{\"posicion\":\"P1\"}").andExpect(status().isCreated())).path("id").asLong();
+        long ubicacion = datos(enviar(post("/api/v1/ubicaciones"), colgada(zonaId, "{\"posicion\":\"P1\"}")).andExpect(status().isCreated())).path("id").asLong();
         enviar(post("/api/v1/recepciones").header("Idempotency-Key", java.util.UUID.randomUUID().toString()), """
                 {"bodegaId":%d,"tipoRecepcion":"MANUAL","lineas":[{"productoId":911,"unidadId":%d,
                 "ubicacionId":%d,"cantidad":2,"precioUnitario":1.00}]}""".formatted(bodegaId, unidadId, ubicacion))
@@ -258,7 +256,7 @@ class EstructuraFisicaIntegrationTest extends EscenarioBodegaIntegrationTest {
             enviar(get("/api/v1/estructura/bodegas/{id}/arbol", bodegaId), null).andExpect(status().isNotFound());
             enviar(patch("/api/v1/estructura/nodos/{id}", id), "{\"version\":0,\"nombre\":\"x\"}").andExpect(status().isNotFound());
             enviar(delete("/api/v1/estructura/nodos/{id}", id), null).andExpect(status().isNotFound());
-            enviar(post("/api/v1/estructura/nodos/{id}/ubicaciones".replace("{id}", "" + id)), "{\"posicion\":\"1\"}")
+            enviar(post("/api/v1/ubicaciones"), colgada(id, "{\"posicion\":\"1\"}"))
                     .andExpect(status().isNotFound());
             enviar(post("/api/v1/estructura/nodos"), """
                     {"bodegaId":%d,"tipo":"ZONA","segmento":"ZZ"}""".formatted(bodegaId)).andExpect(status().isNotFound());
@@ -317,8 +315,7 @@ class EstructuraFisicaIntegrationTest extends EscenarioBodegaIntegrationTest {
         JsonNode zona = nodo("ZONA", null, z);
         long zonaId = zona.path("id").asLong();
         long pasilloId = nodo("PASILLO", zonaId, "1").path("id").asLong();
-        long ubicacion = datos(enviar(post("/api/v1/estructura/nodos/{id}/ubicaciones".replace("{id}", "" + pasilloId)),
-                "{\"posicion\":\"01\"}").andExpect(status().isCreated())).path("id").asLong();
+        long ubicacion = datos(enviar(post("/api/v1/ubicaciones"), colgada(pasilloId, "{\"posicion\":\"01\"}")).andExpect(status().isCreated())).path("id").asLong();
 
         String porRaiz = enviar(post("/api/v1/etiquetas/lotes/zpl"), "{\"raizNodoId\":%d,\"simbologia\":\"QR\"}".formatted(zonaId))
                 .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
@@ -340,5 +337,9 @@ class EstructuraFisicaIntegrationTest extends EscenarioBodegaIntegrationTest {
                 .collect(java.util.stream.Collectors.joining(","));
         enviar(post("/api/v1/etiquetas/lotes/zpl"), "{\"nodoIds\":[" + muchos + "]}").andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.mensaje").value(org.hamcrest.Matchers.containsString("500")));
+    }
+
+    private String colgada(long nodoId, String campos) {
+        return "{\"bodegaId\":%d,\"nodoId\":%d,".formatted(bodegaId, nodoId) + campos.substring(1);
     }
 }

@@ -84,7 +84,7 @@ Endpoints:
 - `POST /api/v1/unidades`
 - `POST /api/v1/conversiones-unidad`
 - `PATCH /api/v1/configuracion-empresa`
-- `POST /api/v1/configuracion-producto`
+- `PATCH /api/v1/configuracion-producto/{productoId}`
 
 Validar:
 
@@ -93,7 +93,7 @@ Validar:
 - la unidad puede reutilizarse en recepcion y conversion;
 - la conversion queda disponible para `inventario/conversiones`;
 - configuracion empresa guarda politica, alertas y prefijo barcode;
-- configuracion producto guarda lote, vencimiento y tolerancia merma.
+- configuracion producto guarda la tolerancia de merma.
 
 ### 3.2 Recepcion manual
 
@@ -327,9 +327,7 @@ Endpoints:
 - `POST /api/v1/valorizacion/foto-costo`
 - `GET /api/v1/valorizacion/fotos-costo`
 - `GET /api/v1/reportes/auxiliar-inventario`
-- `GET /api/v1/reportes/auxiliar-inventario/exportar-csv`
-- `GET /api/v1/reportes/valorizacion-actual`
-- `GET /api/v1/reportes/valorizacion-actual/exportar-csv`
+- `GET /api/v1/reportes/valorizacion-actual/paginada`
 
 Validar:
 

@@ -18,6 +18,11 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 @Tag("integration")
 class VentaRealIntegrationTest extends EscenarioCoberturaBase {
 
+    @org.junit.jupiter.api.BeforeEach
+    void comoAdministrador() {
+        autenticarAdministrador(empresa);
+    }
+
     private record Venta(long empresa, String cuerpo) {}
 
     private static final Map<String, Venta> VENTAS = new ConcurrentHashMap<>();
