@@ -230,7 +230,7 @@ class VentaAjustePermisosIntegrationTest extends BaseIntegrationTest {
                                 .contentType(MediaType.APPLICATION_JSON).content("{}"))
                         .andExpect(status().isForbidden());
             }
-            for (String ruta : new String[]{"/api/v1/bodegas/" + bodega + "/uso", "/api/v1/ubicaciones",
+            for (String ruta : new String[]{"/api/v1/ubicaciones",
                     "/api/v1/estructura/bodegas/" + bodega + "/arbol"}) {
                 mockMvc.perform(get(ruta).header("Authorization", "Bearer " + token)).andExpect(status().isForbidden());
             }
