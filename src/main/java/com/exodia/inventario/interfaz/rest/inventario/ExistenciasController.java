@@ -1,5 +1,6 @@
 package com.exodia.inventario.interfaz.rest.inventario;
 
+import com.exodia.sesion.autorizacion.RequiereAccion;
 import com.exodia.inventario.aplicacion.consulta.ExistenciasAlcanceQueryService;
 import com.exodia.inventario.aplicacion.consulta.ExistenciasAlcanceQueryService.Pagina;
 import com.exodia.inventario.domain.enums.TipoAlcance;
@@ -10,7 +11,6 @@ import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
-import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -19,7 +19,6 @@ import org.springframework.web.bind.annotation.RestController;
 import static com.exodia.inventario.util.InventarioConstantes.MAX_RESULTADOS_PAGINA;
 
 @RestController
-@PreAuthorize("hasAuthority('ROLE_inventario')")
 @RequestMapping("/api/v1/existencias")
 @RequiredArgsConstructor
 @Tag(name = "Existencias", description = "Consulta de existencias por alcance con un solo escaneo")
@@ -27,6 +26,7 @@ public class ExistenciasController {
 
     private final ExistenciasAlcanceQueryService consulta;
 
+    @RequiereAccion("inventario.stock.consultar")
     @GetMapping("/alcance")
     @Operation(summary = "Ficha de un alcance",
             description = "Por codigo leido (parametro codigo) o por tipo e id. Solo lectura")

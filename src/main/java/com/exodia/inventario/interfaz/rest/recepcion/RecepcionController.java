@@ -1,5 +1,6 @@
 package com.exodia.inventario.interfaz.rest.recepcion;
 
+import com.exodia.sesion.autorizacion.RequiereAccion;
 import com.exodia.inventario.aplicacion.acceso.EnAlcance;
 import com.exodia.inventario.domain.enums.RecursoBodega;
 import com.exodia.inventario.interfaz.dto.request.FiltroDocumentoRequest;
@@ -7,7 +8,6 @@ import org.springdoc.core.annotations.ParameterObject;
 import com.exodia.sesion.EmpresaActual;
 import com.exodia.inventario.aplicacion.comando.ComandoUnico;
 import org.springframework.web.bind.annotation.RequestHeader;
-import org.springframework.security.access.prepost.PreAuthorize;
 import com.exodia.inventario.aplicacion.comando.RecepcionService;
 import com.exodia.inventario.interfaz.dto.request.CrearRecepcionRequest;
 import com.exodia.inventario.interfaz.dto.response.ApiResponse;
@@ -35,7 +35,6 @@ import static com.exodia.inventario.util.InventarioConstantes.MAX_RESULTADOS_PAG
 import static com.exodia.inventario.util.InventarioConstantes.TAMANIO_PAGINA_DEFAULT;
 
 @RestController
-@PreAuthorize("hasAuthority('ROLE_inventario')")
 @RequestMapping("/api/v1/recepciones")
 @RequiredArgsConstructor
 @Tag(name = "Recepciones", description = "Recepcion de inventario")
@@ -47,6 +46,7 @@ public class RecepcionController {
 
     private final com.exodia.inventario.aplicacion.comando.MermaService mermas;
 
+    @RequiereAccion("inventario.recepcion.crear")
     @PostMapping
     @Operation(summary = "Crear recepcion", description = "Crea una recepcion completa con contenedores y operaciones en el kardex")
     @ApiResponses({
@@ -64,6 +64,7 @@ public class RecepcionController {
                 .body(ApiResponse.exitoso(response, "Recepción creada exitosamente"));
     }
 
+    @RequiereAccion("inventario.recepcion.consultar")
     @GetMapping("/merma-sugerida")
     @Operation(summary = "Merma sugerida al recibir", description = "Porcentaje configurado sobre la cantidad; 0 sin configuracion")
     @ApiResponses({
@@ -77,6 +78,7 @@ public class RecepcionController {
         return ResponseEntity.ok(ApiResponse.exitoso(mermas.sugerir(empresaId, productoId, bodegaId, cantidad)));
     }
 
+    @RequiereAccion("inventario.recepcion.consultar")
     @GetMapping("/{id}")
     @Operation(summary = "Obtener recepcion por ID")
     @ApiResponses({
@@ -90,6 +92,7 @@ public class RecepcionController {
         return ResponseEntity.ok(ApiResponse.exitoso(response));
     }
 
+    @RequiereAccion("inventario.recepcion.consultar")
     @GetMapping
     @Operation(summary = "Listar recepciones por empresa", description = "Lista recepciones paginadas")
     @ApiResponses({

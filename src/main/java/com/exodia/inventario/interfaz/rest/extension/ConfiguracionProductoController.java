@@ -1,7 +1,7 @@
 package com.exodia.inventario.interfaz.rest.extension;
 
+import com.exodia.sesion.autorizacion.RequiereAccion;
 import com.exodia.sesion.EmpresaActual;
-import org.springframework.security.access.prepost.PreAuthorize;
 import com.exodia.inventario.aplicacion.comando.ConfiguracionProductoService;
 import com.exodia.inventario.interfaz.dto.request.ActualizarConfiguracionProductoRequest;
 import com.exodia.inventario.interfaz.dto.response.ApiResponse;
@@ -21,7 +21,6 @@ import org.springframework.web.bind.annotation.RestController;
 
 
 @RestController
-@PreAuthorize("hasAuthority('ROLE_inventario')")
 @RequestMapping("/api/v1/configuracion-producto")
 @RequiredArgsConstructor
 @Tag(name = "Configuracion Producto", description = "Parametros por producto por empresa")
@@ -29,6 +28,7 @@ public class ConfiguracionProductoController {
 
     private final ConfiguracionProductoService configuracionProductoService;
 
+    @RequiereAccion("inventario.parametro.consultar")
     @GetMapping("/{productoId}")
     @Operation(summary = "Obtener configuracion por producto", description = "Obtiene o crea configuracion con defaults para un producto")
     @ApiResponses({
@@ -41,6 +41,7 @@ public class ConfiguracionProductoController {
         return ResponseEntity.ok(ApiResponse.exitoso(response));
     }
 
+    @RequiereAccion("inventario.parametro.gestionar")
     @PatchMapping("/{productoId}")
     @Operation(summary = "Actualizar configuracion de producto")
     @ApiResponses({

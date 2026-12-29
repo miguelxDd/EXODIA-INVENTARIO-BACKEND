@@ -1,5 +1,6 @@
 package com.exodia.inventario.interfaz.rest.ajuste;
 
+import com.exodia.sesion.autorizacion.RequiereAccion;
 import com.exodia.inventario.aplicacion.acceso.EnAlcance;
 import com.exodia.inventario.domain.enums.RecursoBodega;
 import com.exodia.inventario.interfaz.dto.request.FiltroDocumentoRequest;
@@ -7,7 +8,6 @@ import org.springdoc.core.annotations.ParameterObject;
 import com.exodia.sesion.EmpresaActual;
 import com.exodia.inventario.aplicacion.comando.ComandoUnico;
 import org.springframework.web.bind.annotation.RequestHeader;
-import org.springframework.security.access.prepost.PreAuthorize;
 import com.exodia.inventario.aplicacion.comando.AjusteInventarioService;
 import com.exodia.inventario.interfaz.dto.request.CrearAjusteRequest;
 import com.exodia.inventario.interfaz.dto.response.AjusteResponse;
@@ -35,7 +35,6 @@ import static com.exodia.inventario.util.InventarioConstantes.MAX_RESULTADOS_PAG
 import static com.exodia.inventario.util.InventarioConstantes.TAMANIO_PAGINA_DEFAULT;
 
 @RestController
-@PreAuthorize("hasAuthority('ROLE_inventario')")
 @RequestMapping("/api/v1/ajustes")
 @RequiredArgsConstructor
 @Tag(name = "Ajustes", description = "Ajustes de inventario (cantidad y/o precio)")
@@ -44,6 +43,7 @@ public class AjusteController {
     private final ComandoUnico comandos;
     private final AjusteInventarioService ajusteInventarioService;
 
+    @RequiereAccion("inventario.ajuste.crear")
     @PostMapping
     @Operation(summary = "Crear ajuste", description = "Crea un ajuste de inventario con validacion de stock para ajustes negativos")
     @ApiResponses({
@@ -63,6 +63,7 @@ public class AjusteController {
                 .body(ApiResponse.exitoso(response, "Ajuste creado exitosamente"));
     }
 
+    @RequiereAccion("inventario.ajuste.consultar")
     @GetMapping("/{id}")
     @Operation(summary = "Obtener ajuste por ID")
     @ApiResponses({
@@ -76,6 +77,7 @@ public class AjusteController {
         return ResponseEntity.ok(ApiResponse.exitoso(response));
     }
 
+    @RequiereAccion("inventario.ajuste.consultar")
     @GetMapping
     @Operation(summary = "Listar ajustes por empresa", description = "Lista ajustes paginados")
     @ApiResponses({

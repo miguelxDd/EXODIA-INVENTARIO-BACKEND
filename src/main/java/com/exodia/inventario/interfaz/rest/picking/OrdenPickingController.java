@@ -1,5 +1,6 @@
 package com.exodia.inventario.interfaz.rest.picking;
 
+import com.exodia.sesion.autorizacion.RequiereAccion;
 import com.exodia.inventario.aplicacion.acceso.EnAlcance;
 import com.exodia.inventario.domain.enums.RecursoBodega;
 import com.exodia.inventario.interfaz.dto.request.FiltroDocumentoRequest;
@@ -11,7 +12,6 @@ import com.exodia.inventario.interfaz.dto.request.RespaldoRequest;
 import com.exodia.sesion.EmpresaActual;
 import com.exodia.inventario.aplicacion.comando.ComandoUnico;
 import org.springframework.web.bind.annotation.RequestHeader;
-import org.springframework.security.access.prepost.PreAuthorize;
 import com.exodia.inventario.aplicacion.comando.PickingService;
 import com.exodia.inventario.aplicacion.comando.SurtidoPickingService;
 import com.exodia.inventario.interfaz.dto.request.CerrarPickingRequest;
@@ -44,7 +44,6 @@ import static com.exodia.inventario.util.InventarioConstantes.MAX_RESULTADOS_PAG
 import static com.exodia.inventario.util.InventarioConstantes.TAMANIO_PAGINA_DEFAULT;
 
 @RestController
-@PreAuthorize("hasAuthority('ROLE_inventario')")
 @RequestMapping("/api/v1/picking")
 @RequiredArgsConstructor
 @Tag(name = "Picking", description = "Ordenes de picking de inventario")
@@ -57,6 +56,7 @@ public class OrdenPickingController {
     private final RespaldoService respaldos;
     private final SurtidoPickingService surtidos;
 
+    @RequiereAccion("inventario.picking.crear")
     @PostMapping
     @Operation(summary = "Crear orden de picking", description = "Crea una orden de picking en estado PENDIENTE")
     @ApiResponses({
@@ -74,6 +74,7 @@ public class OrdenPickingController {
                 .body(ApiResponse.exitoso(response, "Orden de picking creada exitosamente"));
     }
 
+    @RequiereAccion("inventario.picking.ejecutar")
     @PatchMapping("/{id}/ejecutar")
     @Operation(summary = "Ejecutar picking", description = "Ejecuta el picking segun la politica configurada (FEFO/FIFO/MANUAL)")
     @ApiResponses({
@@ -97,6 +98,7 @@ public class OrdenPickingController {
         return ResponseEntity.ok(ApiResponse.exitoso(response, "Picking ejecutado exitosamente"));
     }
 
+    @RequiereAccion("inventario.picking.consultar")
     @GetMapping("/{id}")
     @Operation(summary = "Obtener orden de picking por ID")
     @ApiResponses({
@@ -110,6 +112,7 @@ public class OrdenPickingController {
         return ResponseEntity.ok(ApiResponse.exitoso(response));
     }
 
+    @RequiereAccion("inventario.picking.consultar")
     @GetMapping
     @Operation(summary = "Listar ordenes de picking", description = "Lista ordenes de picking paginadas por empresa")
     @ApiResponses({
@@ -125,6 +128,7 @@ public class OrdenPickingController {
         return ResponseEntity.ok(ApiResponse.exitoso(PaginaResponse.de(page)));
     }
 
+    @RequiereAccion("inventario.picking.cancelar")
     @PatchMapping("/{id}/cancelar")
     @Operation(summary = "Cancelar orden de picking", description = "Cancela una orden en estado PENDIENTE")
     @ApiResponses({
@@ -138,6 +142,7 @@ public class OrdenPickingController {
         return ResponseEntity.ok(ApiResponse.exitoso(response, "Orden de picking cancelada"));
     }
 
+    @RequiereAccion("inventario.picking.surtir")
     @PostMapping("/{id}/lineas/{lineaId}/surtidos")
     @Operation(summary = "Surtir una linea por escaneo",
             description = "Descuenta del contenedor leido lo indicado. La orden queda PARCIAL hasta completar sus lineas")
@@ -160,6 +165,7 @@ public class OrdenPickingController {
         return ResponseEntity.ok(ApiResponse.exitoso(response, "Surtido registrado"));
     }
 
+    @RequiereAccion("inventario.picking.ejecutar")
     @PatchMapping("/{id}/cerrar")
     @Operation(summary = "Cerrar orden de picking",
             description = "Cierra una orden PENDIENTE o PARCIAL y libera las reservas pendientes de su documento")
@@ -176,6 +182,7 @@ public class OrdenPickingController {
         return ResponseEntity.ok(ApiResponse.exitoso(response, "Orden de picking cerrada"));
     }
 
+    @RequiereAccion("inventario.picking.consultar")
     @GetMapping("/{id}/reservas")
     @Operation(summary = "Reservas de la orden", description = "Contenedores y ubicaciones reservados para su documento")
     @ApiResponses({

@@ -1,5 +1,6 @@
 package com.exodia.inventario.interfaz.rest.transferencia;
 
+import com.exodia.sesion.autorizacion.RequiereAccion;
 import com.exodia.inventario.aplicacion.acceso.EnAlcance;
 import com.exodia.inventario.domain.enums.RecursoBodega;
 import com.exodia.inventario.interfaz.dto.request.FiltroDocumentoRequest;
@@ -8,7 +9,6 @@ import com.exodia.sesion.EmpresaActual;
 import com.exodia.inventario.aplicacion.comando.ComandoUnico;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestHeader;
-import org.springframework.security.access.prepost.PreAuthorize;
 import com.exodia.inventario.aplicacion.comando.TransferenciaService;
 import com.exodia.inventario.aplicacion.comando.traslado.CierreForzadoTransferencia;
 import com.exodia.inventario.interfaz.dto.request.CierreForzadoRequest;
@@ -41,7 +41,6 @@ import static com.exodia.inventario.util.InventarioConstantes.MAX_RESULTADOS_PAG
 import static com.exodia.inventario.util.InventarioConstantes.TAMANIO_PAGINA_DEFAULT;
 
 @RestController
-@PreAuthorize("hasAuthority('ROLE_inventario')")
 @RequestMapping("/api/v1/transferencias")
 @RequiredArgsConstructor
 @Tag(name = "Transferencias", description = "Transferencias de inventario entre bodegas")
@@ -51,6 +50,7 @@ public class TransferenciaController {
     private final TransferenciaService transferenciaService;
     private final CierreForzadoTransferencia cierreForzado;
 
+    @RequiereAccion("inventario.transferencia.crear")
     @PostMapping
     @Operation(summary = "Crear transferencia", description = "Crea una transferencia en estado BORRADOR")
     @ApiResponses({
@@ -69,6 +69,7 @@ public class TransferenciaController {
                 .body(ApiResponse.exitoso(response, "Transferencia creada exitosamente"));
     }
 
+    @RequiereAccion("inventario.transferencia.consultar")
     @GetMapping("/{id}")
     @Operation(summary = "Obtener transferencia por ID")
     @ApiResponses({
@@ -82,6 +83,7 @@ public class TransferenciaController {
         return ResponseEntity.ok(ApiResponse.exitoso(response));
     }
 
+    @RequiereAccion("inventario.transferencia.consultar")
     @GetMapping
     @Operation(summary = "Listar transferencias", description = "Lista transferencias paginadas por empresa")
     @ApiResponses({
@@ -97,6 +99,7 @@ public class TransferenciaController {
         return ResponseEntity.ok(ApiResponse.exitoso(PaginaResponse.de(page)));
     }
 
+    @RequiereAccion("inventario.transferencia.confirmar")
     @PatchMapping("/{id}/confirmar")
     @Operation(summary = "Confirmar transferencia", description = "Transicion BORRADOR -> CONFIRMADO. Con reservar=true aparta el stock de origen; sin indicarlo manda la configuracion de la empresa")
     @ApiResponses({
@@ -113,6 +116,7 @@ public class TransferenciaController {
         return ResponseEntity.ok(ApiResponse.exitoso(response, "Transferencia confirmada"));
     }
 
+    @RequiereAccion("inventario.transferencia.crear")
     @PutMapping("/{id}/lineas")
     @Operation(summary = "Reemplazar las lineas", description = "Agrega, quita o cambia lineas y contenedores; solo en BORRADOR")
     @ApiResponses({
@@ -129,6 +133,7 @@ public class TransferenciaController {
         return ResponseEntity.ok(ApiResponse.exitoso(response, "Líneas actualizadas"));
     }
 
+    @RequiereAccion("inventario.transferencia.cerrar_forzado")
     @PatchMapping("/{id}/cierre-forzado")
     @Operation(summary = "Cerrar con faltantes",
             description = "Lo que sigue en transito se registra como faltante con un ajuste y la transferencia queda en CIERRE_FORZADO")
@@ -149,6 +154,7 @@ public class TransferenciaController {
         return ResponseEntity.ok(ApiResponse.exitoso(response, "Transferencia cerrada con faltantes"));
     }
 
+    @RequiereAccion("inventario.transferencia.despachar")
     @PatchMapping("/{id}/despachar")
     @Operation(summary = "Despachar transferencia", description = "Transicion CONFIRMADO -> DESPACHADO -> EN_TRANSITO. Resuelve contenedores FEFO, crea operaciones de salida")
     @ApiResponses({
@@ -163,6 +169,7 @@ public class TransferenciaController {
         return ResponseEntity.ok(ApiResponse.exitoso(response, "Transferencia despachada"));
     }
 
+    @RequiereAccion("inventario.transferencia.recibir")
     @PatchMapping("/{id}/recibir")
     @Operation(summary = "Recibir transferencia", description = "Transicion EN_TRANSITO -> RECIBIDO_PARCIAL o RECIBIDO_COMPLETO")
     @ApiResponses({
@@ -178,6 +185,7 @@ public class TransferenciaController {
         return ResponseEntity.ok(ApiResponse.exitoso(response, "Transferencia recibida"));
     }
 
+    @RequiereAccion("inventario.transferencia.cancelar")
     @PatchMapping("/{id}/cancelar")
     @Operation(summary = "Cancelar transferencia", description = "Transicion BORRADOR/CONFIRMADO -> CANCELADO")
     @ApiResponses({

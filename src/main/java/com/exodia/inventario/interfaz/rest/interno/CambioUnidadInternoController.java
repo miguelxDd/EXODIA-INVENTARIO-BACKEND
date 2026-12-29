@@ -1,5 +1,6 @@
 package com.exodia.inventario.interfaz.rest.interno;
 
+import com.exodia.sesion.autorizacion.RequiereAccion;
 import com.exodia.inventario.aplicacion.acceso.ExigeTodaLaEmpresa;
 import com.exodia.inventario.aplicacion.comando.unidad.CambioUnidadService;
 import com.exodia.inventario.interfaz.dto.request.CrearCambioUnidadRequest;
@@ -33,6 +34,7 @@ public class CambioUnidadInternoController {
 
     private final CambioUnidadService cambios;
 
+    @RequiereAccion("inventario.cambio_unidad.participar")
     @PostMapping("/simulacion")
     @Operation(summary = "Simular el cambio", description = "Vista previa y bloqueos sin tocar el producto")
     @ApiResponses({
@@ -46,6 +48,7 @@ public class CambioUnidadInternoController {
         return ResponseEntity.ok(ApiResponse.exitoso(cambios.simular(empresaId, request)));
     }
 
+    @RequiereAccion("inventario.cambio_unidad.participar")
     @PutMapping("/{cambioId}")
     @Operation(summary = "Preparar el cambio",
             description = "Retiene el producto y revalida; con bloqueos responde RECHAZADO sin retener nada")
@@ -60,6 +63,7 @@ public class CambioUnidadInternoController {
         return ResponseEntity.ok(ApiResponse.exitoso(cambios.preparar(empresaId, cambioId, request)));
     }
 
+    @RequiereAccion("inventario.cambio_unidad.participar")
     @PostMapping("/{cambioId}/aplicar")
     @Operation(summary = "Aplicar el cambio", description = "Convierte en una transacción; repetir devuelve lo mismo")
     @ApiResponses({
@@ -72,6 +76,7 @@ public class CambioUnidadInternoController {
         return ResponseEntity.ok(ApiResponse.exitoso(cambios.aplicar(empresaId, cambioId)));
     }
 
+    @RequiereAccion("inventario.cambio_unidad.participar")
     @PostMapping("/{cambioId}/finalizar")
     @Operation(summary = "Finalizar el cambio", description = "Libera el producto de un cambio aplicado")
     @ApiResponses({
@@ -84,6 +89,7 @@ public class CambioUnidadInternoController {
         return ResponseEntity.ok(ApiResponse.exitoso(cambios.finalizar(empresaId, cambioId)));
     }
 
+    @RequiereAccion("inventario.cambio_unidad.participar")
     @DeleteMapping("/{cambioId}")
     @Operation(summary = "Cancelar el cambio", description = "Libera el producto si el cambio no se aplicó")
     @ApiResponses({
@@ -98,6 +104,7 @@ public class CambioUnidadInternoController {
                 .orElseGet(() -> ResponseEntity.noContent().build());
     }
 
+    @RequiereAccion("inventario.cambio_unidad.participar")
     @GetMapping("/{cambioId}")
     @Operation(summary = "Consultar el cambio", description = "Se usa cuando se perdió una respuesta")
     @ApiResponses({

@@ -1,5 +1,6 @@
 package com.exodia.inventario.interfaz.rest.catalogo;
 
+import com.exodia.sesion.autorizacion.RequiereAccion;
 import com.exodia.inventario.aplicacion.acceso.EnAlcance;
 import com.exodia.inventario.domain.enums.RecursoBodega;
 import org.springframework.data.domain.Pageable;
@@ -10,7 +11,6 @@ import com.exodia.inventario.domain.enums.TipoZona;
 import com.exodia.inventario.interfaz.dto.response.PaginaResponse;
 import com.exodia.inventario.interfaz.dto.response.VistaPreviaUbicacionResponse;
 import com.exodia.sesion.EmpresaActual;
-import org.springframework.security.access.prepost.PreAuthorize;
 import com.exodia.inventario.aplicacion.comando.UbicacionService;
 import com.exodia.inventario.interfaz.dto.request.ActualizarUbicacionRequest;
 import com.exodia.inventario.interfaz.dto.request.CrearUbicacionRequest;
@@ -36,7 +36,6 @@ import org.springframework.web.bind.annotation.RestController;
 import java.util.List;
 
 @RestController
-@PreAuthorize("hasAuthority('ROLE_inventario')")
 @RequestMapping("/api/v1/ubicaciones")
 @RequiredArgsConstructor
 @Tag(name = "Ubicaciones", description = "CRUD de ubicaciones")
@@ -45,6 +44,7 @@ public class UbicacionController {
     private final UbicacionService ubicacionService;
     private final BusquedaUbicacionService busqueda;
 
+    @RequiereAccion("inventario.ubicacion.gestionar")
     @PostMapping
     @Operation(summary = "Crear ubicacion", description = "Crea una nueva ubicacion en una bodega")
     @ApiResponses({
@@ -60,6 +60,7 @@ public class UbicacionController {
                 .body(ApiResponse.exitoso(response, "Ubicación creada exitosamente"));
     }
 
+    @RequiereAccion("inventario.ubicacion.gestionar")
     @PostMapping("/vista-previa")
     @Operation(summary = "Vista previa de una ubicacion",
             description = "Codigo sugerido, codigo de barras y nodos que crearia, sin guardar nada")
@@ -74,6 +75,7 @@ public class UbicacionController {
         return ResponseEntity.ok(ApiResponse.exitoso(ubicacionService.vistaPrevia(empresaId, request)));
     }
 
+    @RequiereAccion("inventario.ubicacion.consultar")
     @GetMapping("/buscar")
     @Operation(summary = "Buscar ubicaciones",
             description = "Paginada, por codigo, nombre, codigo de barras, ruta o nodo, tipo y zona")
@@ -91,6 +93,7 @@ public class UbicacionController {
                 busqueda.buscar(empresaId, texto, bodegaId, tipoUbicacion, tipoZona, pageable))));
     }
 
+    @RequiereAccion("inventario.ubicacion.consultar")
     @GetMapping("/{id}")
     @Operation(summary = "Obtener ubicacion por ID",
             description = "Tambien desactivada o de una bodega desactivada, para nombrar documentos antiguos")
@@ -105,6 +108,7 @@ public class UbicacionController {
         return ResponseEntity.ok(ApiResponse.exitoso(response));
     }
 
+    @RequiereAccion("inventario.ubicacion.consultar")
     @GetMapping
     @Operation(summary = "Listar ubicaciones por bodega",
             description = "Activas, aunque la bodega este desactivada; con incluirInactivas tambien las desactivadas")
@@ -120,6 +124,7 @@ public class UbicacionController {
         return ResponseEntity.ok(ApiResponse.exitoso(response));
     }
 
+    @RequiereAccion("inventario.ubicacion.gestionar")
     @PatchMapping("/{id}")
     @Operation(summary = "Actualizar ubicacion")
     @ApiResponses({
@@ -134,6 +139,7 @@ public class UbicacionController {
         return ResponseEntity.ok(ApiResponse.exitoso(response, "Ubicación actualizada exitosamente"));
     }
 
+    @RequiereAccion("inventario.ubicacion.gestionar")
     @DeleteMapping("/{id}/desactivar")
     @Operation(summary = "Desactivar ubicacion", description = "Soft delete de la ubicacion")
     @ApiResponses({

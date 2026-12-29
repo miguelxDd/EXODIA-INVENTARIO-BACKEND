@@ -1,5 +1,6 @@
 package com.exodia.inventario.interfaz.rest.inventario;
 
+import com.exodia.sesion.autorizacion.RequiereAccion;
 import com.exodia.inventario.aplicacion.acceso.EnAlcance;
 import com.exodia.inventario.domain.enums.RecursoBodega;
 import com.exodia.inventario.domain.enums.EstadoLote;
@@ -9,7 +10,6 @@ import com.exodia.inventario.aplicacion.consulta.ExistenciasAlcanceQueryService.
 import com.exodia.inventario.aplicacion.consulta.ExistenciasLoteQueryService;
 import com.exodia.inventario.interfaz.dto.response.LoteContenedorResponse;
 import com.exodia.inventario.interfaz.dto.response.PaginaResponse;
-import org.springframework.security.access.prepost.PreAuthorize;
 import com.exodia.inventario.aplicacion.comando.ConfiguracionEmpresaService;
 import com.exodia.inventario.aplicacion.comando.LoteService;
 import com.exodia.inventario.aplicacion.consulta.ExistenciasAlcanceQueryService;
@@ -37,7 +37,6 @@ import org.springframework.web.bind.annotation.RestController;
 import java.util.List;
 
 @RestController
-@PreAuthorize("hasAuthority('ROLE_inventario')")
 @RequestMapping("/api/v1/lotes")
 @RequiredArgsConstructor
 @Tag(name = "Lotes", description = "Consulta y gestion de estado de lotes de inventario")
@@ -49,6 +48,7 @@ public class LoteController {
     private final ExistenciasLoteQueryService existenciasQueryService;
     private final ConfiguracionEmpresaService configuracion;
 
+    @RequiereAccion("inventario.lote.consultar")
     @GetMapping("/buscar")
     @Operation(summary = "Buscar lotes", description = "Paginada, por numero, producto y estado; la mas reciente primero")
     @ApiResponses({
@@ -65,6 +65,7 @@ public class LoteController {
                 productoId, estado, PageRequest.of(Math.max(pagina, 0), Math.clamp(tamanio, 1, 200))))));
     }
 
+    @RequiereAccion("inventario.lote.consultar")
     @GetMapping("/{id}")
     @Operation(summary = "Obtener lote por ID")
     @ApiResponses({
@@ -78,6 +79,7 @@ public class LoteController {
         return ResponseEntity.ok(ApiResponse.exitoso(response));
     }
 
+    @RequiereAccion("inventario.lote.consultar")
     @GetMapping("/{id}/contenedores")
     @Operation(summary = "Contenedores de un lote",
             description = "Codigo de barras, ruta de ubicacion, saldo y reservado de cada contenedor")
@@ -96,6 +98,7 @@ public class LoteController {
                 incluirAgotados, new Pagina(Math.max(pagina, 0), Math.clamp(tamanio, 1, 100)))));
     }
 
+    @RequiereAccion("inventario.lote.consultar")
     @GetMapping("/{id}/trazabilidad")
     @Operation(summary = "Trazabilidad de un lote",
             description = "Origen, ubicacion actual, movimientos cronologicos y salidas por venta")
@@ -112,6 +115,7 @@ public class LoteController {
         return ResponseEntity.ok(ApiResponse.exitoso(trazabilidadQueryService.consultar(empresaId, id, movimientos)));
     }
 
+    @RequiereAccion("inventario.lote.consultar")
     @GetMapping("/por-producto/{productoId}")
     @Operation(summary = "Listar lotes por producto")
     @ApiResponses({
@@ -124,6 +128,7 @@ public class LoteController {
         return ResponseEntity.ok(ApiResponse.exitoso(response));
     }
 
+    @RequiereAccion("inventario.lote.consultar")
     @GetMapping("/por-vencer")
     @Operation(
             summary = "Listar lotes proximos a vencer",
@@ -140,6 +145,7 @@ public class LoteController {
         return ResponseEntity.ok(ApiResponse.exitoso(response));
     }
 
+    @RequiereAccion("inventario.lote.cambiar_estado")
     @PatchMapping("/{id}")
     @Operation(
             summary = "Actualizar un lote: estado, notas, numero y vencimiento",

@@ -54,6 +54,8 @@ logging:
     level: "%5p [%X{correlacion:-}]"
 
 exodia:
+  seguridad:
+    autorizacion: ${EXODIA_AUTORIZACION:MIXTO}
   sesion:
     cache:
       ttl: ${EXODIA_SESION_CACHE_TTL:15s}

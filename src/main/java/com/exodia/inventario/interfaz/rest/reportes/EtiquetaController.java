@@ -1,5 +1,6 @@
 package com.exodia.inventario.interfaz.rest.reportes;
 
+import com.exodia.sesion.autorizacion.RequiereAccion;
 import com.exodia.inventario.aplicacion.acceso.EnAlcance;
 import com.exodia.inventario.domain.enums.RecursoBodega;
 import com.exodia.inventario.interfaz.dto.response.EtiquetasBodegaResponse;
@@ -23,7 +24,6 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
-import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -33,7 +33,6 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController
-@PreAuthorize("hasAuthority('ROLE_inventario')")
 @RequestMapping("/api/v1/etiquetas")
 @RequiredArgsConstructor
 @Tag(name = "Etiquetas", description = "Etiquetas de contenedores, ubicaciones y nodos de la estructura, en JSON, SVG, PNG y ZPL con Code 128, QR o GS1")
@@ -43,6 +42,7 @@ public class EtiquetaController {
 
     private final EtiquetaInventarioService etiquetas;
 
+    @RequiereAccion("inventario.etiqueta.imprimir")
     @GetMapping("/contenedores/{id}")
     @Operation(summary = "Generar etiqueta de contenedor", description = "Incluye el ZPL y la vista previa SVG; CODE_128 (por defecto), QR, GS1_128, ITF_14 o GS1_DATA_MATRIX; plantilla lote-gs1 o logistica-gs1")
     @ApiResponses({
@@ -59,6 +59,7 @@ public class EtiquetaController {
         return ResponseEntity.ok(ApiResponse.exitoso(etiquetas.generarEtiquetaContenedor(empresaId, id, simbologia, plantillaDe(plantilla))));
     }
 
+    @RequiereAccion("inventario.etiqueta.imprimir")
     @GetMapping(value = "/contenedores/{id}/zpl", produces = MediaType.TEXT_PLAIN_VALUE)
     @Operation(summary = "Exportar etiqueta de contenedor en ZPL")
     @ApiResponses({
@@ -77,6 +78,7 @@ public class EtiquetaController {
                 .body(etiquetas.generarEtiquetaContenedor(empresaId, id, simbologia, plantillaDe(plantilla)).zpl());
     }
 
+    @RequiereAccion("inventario.etiqueta.imprimir")
     @GetMapping(value = "/contenedores/{id}/png", produces = MediaType.IMAGE_PNG_VALUE)
     @Operation(summary = "Exportar etiqueta PNG de contenedor")
     @ApiResponses({
@@ -94,6 +96,7 @@ public class EtiquetaController {
         return ResponseEntity.ok().contentType(MediaType.IMAGE_PNG).body(imagen.contenido());
     }
 
+    @RequiereAccion("inventario.etiqueta.imprimir")
     @GetMapping(value = "/contenedores/{id}/svg", produces = SVG)
     @Operation(summary = "Exportar etiqueta SVG de contenedor")
     @ApiResponses({
@@ -110,6 +113,7 @@ public class EtiquetaController {
                 .body(etiquetas.generarEtiquetaContenedor(empresaId, id, simbologia, plantillaDe(plantilla)).svgVistaPrevia());
     }
 
+    @RequiereAccion("inventario.etiqueta.imprimir")
     @GetMapping("/ubicaciones/{id}")
     @Operation(summary = "Generar etiqueta de ubicacion", description = "Incluye el ZPL y la vista previa SVG; simbologia CODE_128 (por defecto) o QR")
     @ApiResponses({
@@ -124,6 +128,7 @@ public class EtiquetaController {
         return ResponseEntity.ok(ApiResponse.exitoso(etiquetas.generarEtiquetaUbicacion(empresaId, id, simbologia)));
     }
 
+    @RequiereAccion("inventario.etiqueta.imprimir")
     @GetMapping(value = "/ubicaciones/{id}/zpl", produces = MediaType.TEXT_PLAIN_VALUE)
     @Operation(summary = "Exportar etiqueta de ubicacion en ZPL")
     @ApiResponses({
@@ -140,6 +145,7 @@ public class EtiquetaController {
                 .body(etiquetas.generarEtiquetaUbicacion(empresaId, id, simbologia).zpl());
     }
 
+    @RequiereAccion("inventario.etiqueta.imprimir")
     @GetMapping(value = "/ubicaciones/{id}/png", produces = MediaType.IMAGE_PNG_VALUE)
     @Operation(summary = "Exportar etiqueta PNG de ubicacion")
     @ApiResponses({
@@ -154,6 +160,7 @@ public class EtiquetaController {
         return ResponseEntity.ok().contentType(MediaType.IMAGE_PNG).body(imagen.contenido());
     }
 
+    @RequiereAccion("inventario.etiqueta.imprimir")
     @GetMapping(value = "/ubicaciones/{id}/svg", produces = SVG)
     @Operation(summary = "Exportar etiqueta SVG de ubicacion")
     @ApiResponses({
@@ -168,6 +175,7 @@ public class EtiquetaController {
                 .body(etiquetas.generarEtiquetaUbicacion(empresaId, id, simbologia).svgVistaPrevia());
     }
 
+    @RequiereAccion("inventario.etiqueta.imprimir")
     @GetMapping("/nodos/{id}")
     @Operation(summary = "Generar etiqueta de nodo de la estructura", description = "Incluye el ZPL y la vista previa SVG; simbologia CODE_128 (por defecto) o QR")
     @ApiResponses({
@@ -182,6 +190,7 @@ public class EtiquetaController {
         return ResponseEntity.ok(ApiResponse.exitoso(etiquetas.generarEtiquetaNodo(empresaId, id, simbologia)));
     }
 
+    @RequiereAccion("inventario.etiqueta.imprimir")
     @GetMapping(value = "/nodos/{id}/zpl", produces = MediaType.TEXT_PLAIN_VALUE)
     @Operation(summary = "Exportar etiqueta de nodo de la estructura en ZPL")
     @ApiResponses({
@@ -198,6 +207,7 @@ public class EtiquetaController {
                 .body(etiquetas.generarEtiquetaNodo(empresaId, id, simbologia).zpl());
     }
 
+    @RequiereAccion("inventario.etiqueta.imprimir")
     @GetMapping(value = "/nodos/{id}/png", produces = MediaType.IMAGE_PNG_VALUE)
     @Operation(summary = "Exportar etiqueta PNG de nodo de la estructura")
     @ApiResponses({
@@ -212,6 +222,7 @@ public class EtiquetaController {
         return ResponseEntity.ok().contentType(MediaType.IMAGE_PNG).body(imagen.contenido());
     }
 
+    @RequiereAccion("inventario.etiqueta.imprimir")
     @GetMapping(value = "/nodos/{id}/svg", produces = SVG)
     @Operation(summary = "Exportar etiqueta SVG de nodo de la estructura")
     @ApiResponses({
@@ -226,6 +237,7 @@ public class EtiquetaController {
                 .body(etiquetas.generarEtiquetaNodo(empresaId, id, simbologia).svgVistaPrevia());
     }
 
+    @RequiereAccion("inventario.etiqueta.imprimir")
     @GetMapping("/bodegas/{bodegaId}/todas")
     @Operation(summary = "Cuantas etiquetas tiene toda la bodega")
     @ApiResponses({
@@ -238,6 +250,7 @@ public class EtiquetaController {
         return ResponseEntity.ok(ApiResponse.exitoso(etiquetas.resumenBodega(empresaId, bodegaId)));
     }
 
+    @RequiereAccion("inventario.etiqueta.imprimir")
     @GetMapping(value = "/bodegas/{bodegaId}/todas/zpl", produces = MediaType.TEXT_PLAIN_VALUE)
     @Operation(summary = "ZPL de toda la bodega",
             description = "Nodos y todas las ubicaciones, con y sin nodo, sin tope; se escribe por bloques")
@@ -271,6 +284,7 @@ public class EtiquetaController {
                 .orElseThrow(() -> new OperacionInvalidaException("Plantilla no admitida: " + parametro));
     }
 
+    @RequiereAccion("inventario.etiqueta.imprimir")
     @PostMapping(value = "/lotes/zpl", produces = MediaType.TEXT_PLAIN_VALUE)
     @Operation(summary = "Etiquetas en lote para Zebra",
             description = "ZPL concatenado de nodos y ubicaciones indicados, o de todo lo que cuelga de un nodo raiz; tope de 500 etiquetas por llamada")

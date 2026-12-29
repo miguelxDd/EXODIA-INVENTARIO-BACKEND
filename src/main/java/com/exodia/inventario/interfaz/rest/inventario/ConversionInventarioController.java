@@ -1,7 +1,7 @@
 package com.exodia.inventario.interfaz.rest.inventario;
 
+import com.exodia.sesion.autorizacion.RequiereAccion;
 import com.exodia.sesion.EmpresaActual;
-import org.springframework.security.access.prepost.PreAuthorize;
 import com.exodia.inventario.aplicacion.comando.ConversionInventarioService;
 import com.exodia.inventario.interfaz.dto.request.ConvertirInventarioRequest;
 import com.exodia.inventario.interfaz.dto.response.ApiResponse;
@@ -19,7 +19,6 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController
-@PreAuthorize("hasAuthority('ROLE_inventario')")
 @RequestMapping("/api/v1/inventario/conversiones")
 @RequiredArgsConstructor
 @Tag(name = "Conversiones Inventario", description = "Conversion operativa de inventario por contenedor")
@@ -27,6 +26,7 @@ public class ConversionInventarioController {
 
     private final ConversionInventarioService conversionInventarioService;
 
+    @RequiereAccion("inventario.conversion.ejecutar")
     @PostMapping
     @Operation(summary = "Convertir inventario", description = "Convierte stock de un contenedor desde su unidad actual hacia otra unidad")
     @ApiResponses({

@@ -1,7 +1,7 @@
 package com.exodia.inventario.interfaz.rest.catalogo;
 
+import com.exodia.sesion.autorizacion.RequiereAccion;
 import com.exodia.sesion.EmpresaActual;
-import org.springframework.security.access.prepost.PreAuthorize;
 import com.exodia.inventario.aplicacion.comando.ConversionUnidadService;
 import com.exodia.inventario.interfaz.dto.request.ActualizarConversionUnidadRequest;
 import com.exodia.inventario.interfaz.dto.request.CrearConversionUnidadRequest;
@@ -28,7 +28,6 @@ import org.springframework.web.bind.annotation.RestController;
 import java.util.List;
 
 @RestController
-@PreAuthorize("hasAuthority('ROLE_inventario')")
 @RequestMapping("/api/v1/conversiones-unidad")
 @RequiredArgsConstructor
 @Tag(name = "Conversiones de Unidad", description = "CRUD de conversiones de unidad")
@@ -36,6 +35,7 @@ public class ConversionUnidadController {
 
     private final ConversionUnidadService conversionUnidadService;
 
+    @RequiereAccion("inventario.unidad.gestionar")
     @PostMapping
     @Operation(summary = "Crear conversion de unidad")
     @ApiResponses({
@@ -52,6 +52,7 @@ public class ConversionUnidadController {
                 .body(ApiResponse.exitoso(response, "Conversión de unidad creada exitosamente"));
     }
 
+    @RequiereAccion("inventario.unidad.consultar")
     @GetMapping("/{id}")
     @Operation(summary = "Obtener conversion por ID")
     @ApiResponses({
@@ -65,6 +66,7 @@ public class ConversionUnidadController {
         return ResponseEntity.ok(ApiResponse.exitoso(response));
     }
 
+    @RequiereAccion("inventario.unidad.consultar")
     @GetMapping
     @Operation(summary = "Listar conversiones por empresa")
     @ApiResponses({
@@ -83,6 +85,7 @@ public class ConversionUnidadController {
         return ResponseEntity.ok(ApiResponse.exitoso(response));
     }
 
+    @RequiereAccion("inventario.unidad.gestionar")
     @PatchMapping("/{id}")
     @Operation(summary = "Actualizar conversion de unidad")
     @ApiResponses({
@@ -98,6 +101,7 @@ public class ConversionUnidadController {
         return ResponseEntity.ok(ApiResponse.exitoso(response, "Conversión actualizada exitosamente"));
     }
 
+    @RequiereAccion("inventario.unidad.gestionar")
     @DeleteMapping("/{id}/desactivar")
     @Operation(summary = "Desactivar conversion", description = "Soft delete de la conversion de unidad")
     @ApiResponses({

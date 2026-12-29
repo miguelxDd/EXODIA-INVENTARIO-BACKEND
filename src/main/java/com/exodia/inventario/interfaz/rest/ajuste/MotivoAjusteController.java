@@ -1,5 +1,6 @@
 package com.exodia.inventario.interfaz.rest.ajuste;
 
+import com.exodia.sesion.autorizacion.RequiereAccion;
 import com.exodia.inventario.aplicacion.comando.MotivoAjusteService;
 import com.exodia.sesion.EmpresaActual;
 import com.exodia.inventario.interfaz.dto.request.ActualizarMotivoAjusteRequest;
@@ -13,7 +14,6 @@ import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
-import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
@@ -26,7 +26,6 @@ import org.springframework.web.bind.annotation.RestController;
 import java.util.List;
 
 @RestController
-@PreAuthorize("hasAuthority('ROLE_inventario')")
 @RequestMapping("/api/v1/motivos-ajuste")
 @RequiredArgsConstructor
 @Tag(name = "Motivos de ajuste", description = "Catalogo de motivos de ajuste por empresa")
@@ -34,6 +33,7 @@ public class MotivoAjusteController {
 
     private final MotivoAjusteService motivos;
 
+    @RequiereAccion("inventario.parametro.gestionar")
     @PostMapping
     @Operation(summary = "Crear motivo de ajuste")
     @ApiResponses({
@@ -47,6 +47,7 @@ public class MotivoAjusteController {
                 .body(ApiResponse.exitoso(motivos.crear(empresaId, request), "Motivo creado"));
     }
 
+    @RequiereAccion("inventario.parametro.consultar")
     @GetMapping
     @Operation(summary = "Listar motivos", description = "Activos; con incluirInactivos tambien los desactivados")
     @ApiResponses(@io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Motivos"))
@@ -55,6 +56,7 @@ public class MotivoAjusteController {
         return ResponseEntity.ok(ApiResponse.exitoso(motivos.listar(empresaId, incluirInactivos)));
     }
 
+    @RequiereAccion("inventario.parametro.consultar")
     @GetMapping("/{id}")
     @Operation(summary = "Obtener motivo")
     @ApiResponses({
@@ -66,6 +68,7 @@ public class MotivoAjusteController {
         return ResponseEntity.ok(ApiResponse.exitoso(motivos.obtener(empresaId, id)));
     }
 
+    @RequiereAccion("inventario.parametro.gestionar")
     @PatchMapping("/{id}")
     @Operation(summary = "Actualizar motivo")
     @ApiResponses({
@@ -78,6 +81,7 @@ public class MotivoAjusteController {
         return ResponseEntity.ok(ApiResponse.exitoso(motivos.actualizar(empresaId, id, request), "Motivo actualizado"));
     }
 
+    @RequiereAccion("inventario.parametro.gestionar")
     @PatchMapping("/{id}/reactivar")
     @Operation(summary = "Reactivar motivo")
     @ApiResponses({
@@ -89,6 +93,7 @@ public class MotivoAjusteController {
         return ResponseEntity.ok(ApiResponse.exitoso(motivos.reactivar(empresaId, id), "Motivo reactivado"));
     }
 
+    @RequiereAccion("inventario.parametro.gestionar")
     @DeleteMapping("/{id}/desactivar")
     @Operation(summary = "Desactivar motivo", description = "Los ajustes anteriores lo conservan")
     @ApiResponses({

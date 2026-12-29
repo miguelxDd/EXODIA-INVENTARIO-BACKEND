@@ -1,5 +1,6 @@
 package com.exodia.inventario.interfaz.rest.costeo;
 
+import com.exodia.sesion.autorizacion.RequiereAccion;
 import com.exodia.inventario.aplicacion.acceso.EnAlcance;
 import com.exodia.inventario.domain.enums.RecursoBodega;
 import com.exodia.inventario.aplicacion.consulta.FuentesReporteQueryService;
@@ -12,7 +13,6 @@ import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
 import org.springframework.format.annotation.DateTimeFormat;
-import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -21,7 +21,6 @@ import org.springframework.web.bind.annotation.RestController;
 import java.time.LocalDate;
 
 @RestController
-@PreAuthorize("hasAuthority('ROLE_inventario')")
 @RequestMapping("/api/v1/existencias")
 @RequiredArgsConstructor
 @Tag(name = "Existencias a fecha", description = "Existencias valorizadas a una fecha de corte")
@@ -29,6 +28,7 @@ public class CorteController {
 
     private final FuentesReporteQueryService consultas;
 
+    @RequiereAccion("inventario.stock.consultar")
     @GetMapping("/corte")
     @Operation(summary = "Existencias a una fecha", description = "Cantidad en unidad base y costo promedio a esa fecha")
     @ApiResponses({

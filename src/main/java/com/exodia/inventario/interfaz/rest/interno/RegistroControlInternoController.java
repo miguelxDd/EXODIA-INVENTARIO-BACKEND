@@ -1,5 +1,6 @@
 package com.exodia.inventario.interfaz.rest.interno;
 
+import com.exodia.sesion.autorizacion.RequiereAccion;
 import com.exodia.inventario.aplicacion.comando.RespaldoService;
 import com.exodia.inventario.interfaz.dto.request.AdjuntarDocumentoRequest;
 import com.exodia.inventario.interfaz.dto.response.ApiResponse;
@@ -19,6 +20,7 @@ import org.springframework.web.bind.annotation.RestController;
 public class RegistroControlInternoController {
     private final RespaldoService respaldos;
 
+    @RequiereAccion("inventario.registro_control.adjuntar")
     @PostMapping("/documentos")
     public ApiResponse<Void> adjuntar(@EmpresaActual Long empresaId,
                                       @Valid @RequestBody AdjuntarDocumentoRequest request) {

@@ -1,5 +1,6 @@
 package com.exodia.inventario.interfaz.rest.venta;
 
+import com.exodia.sesion.autorizacion.RequiereAccion;
 import com.exodia.inventario.aplicacion.acceso.EnAlcance;
 import com.exodia.inventario.domain.enums.RecursoBodega;
 import com.exodia.sesion.EmpresaActual;
@@ -8,7 +9,6 @@ import com.exodia.inventario.aplicacion.consulta.SalidaVentaQueryService;
 import com.exodia.inventario.interfaz.dto.response.SalidaVentaResponse;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
-import org.springframework.security.access.prepost.PreAuthorize;
 import com.exodia.inventario.aplicacion.comando.VentaAjusteService;
 import com.exodia.inventario.interfaz.dto.request.CrearAjusteVentaRequest;
 import com.exodia.inventario.interfaz.dto.response.AjusteResponse;
@@ -26,7 +26,6 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController
-@PreAuthorize("hasAuthority('ROLE_inventario')")
 @RequestMapping("/api/v1/ventas-ajustes")
 @RequiredArgsConstructor
 @Tag(name = "Ventas Ajustes", description = "Salida de inventario por ventas facturadas")
@@ -38,6 +37,7 @@ public class VentaAjusteController {
 
     private final SalidaVentaQueryService salidas;
 
+    @RequiereAccion("inventario.salida_venta.consultar")
     @GetMapping("/salidas/{ventaId}")
     @Operation(summary = "Salida registrada de una venta")
     @ApiResponses({
@@ -49,8 +49,8 @@ public class VentaAjusteController {
         return ApiResponse.exitoso(salidas.consultar(empresaId, ventaId));
     }
 
+    @RequiereAccion("inventario.salida_venta.registrar")
     @PostMapping
-    @PreAuthorize("hasAuthority('ROLE_inventario') and hasAuthority('ADMIN_EMPRESA')")
     @Operation(summary = "Ajustar inventario por venta facturada",
             description = "Salida manual, solo para administradores, con la politica FEFO o FIFO; Ventas despacha por la ruta interna")
     @ApiResponses({

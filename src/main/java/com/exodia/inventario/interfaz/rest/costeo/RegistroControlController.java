@@ -1,5 +1,6 @@
 package com.exodia.inventario.interfaz.rest.costeo;
 
+import com.exodia.sesion.autorizacion.RequiereAccion;
 import com.exodia.inventario.aplicacion.comando.RespaldoService;
 import com.exodia.inventario.interfaz.dto.request.AdjuntarDocumentoRequest;
 import com.exodia.inventario.interfaz.dto.response.ApiResponse;
@@ -22,6 +23,7 @@ public class RegistroControlController {
 
     private final RespaldoService respaldos;
 
+    @RequiereAccion("inventario.registro_control.adjuntar")
     @PostMapping("/documentos")
     @Operation(summary = "Adjuntar el documento de un movimiento",
             description = "Una sola vez por movimiento; repetir lo mismo no cambia nada")

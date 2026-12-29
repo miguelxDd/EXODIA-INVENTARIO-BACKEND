@@ -1,9 +1,9 @@
 package com.exodia.inventario.interfaz.rest.inventario;
 
+import com.exodia.sesion.autorizacion.RequiereAccion;
 import com.exodia.inventario.aplicacion.acceso.EnAlcance;
 import com.exodia.inventario.domain.enums.RecursoBodega;
 import com.exodia.sesion.EmpresaActual;
-import org.springframework.security.access.prepost.PreAuthorize;
 import com.exodia.inventario.aplicacion.consulta.KardexQueryService;
 import com.exodia.inventario.domain.modelo.contenedor.Operacion;
 import com.exodia.inventario.interfaz.dto.response.ApiResponse;
@@ -32,7 +32,6 @@ import static com.exodia.inventario.util.InventarioConstantes.TAMANIO_PAGINA_DEF
 import com.exodia.inventario.aplicacion.consulta.RutasLegibles;
 
 @RestController
-@PreAuthorize("hasAuthority('ROLE_inventario')")
 @RequestMapping("/api/v1/inventario/kardex")
 @RequiredArgsConstructor
 @Tag(name = "Kardex", description = "Consultas de kardex (historial de operaciones)")
@@ -44,6 +43,7 @@ public class KardexController {
     private final com.exodia.inventario.aplicacion.consulta.DocumentosDeReferencia documentos;
     private final RutasLegibles rutas;
 
+    @RequiereAccion("inventario.kardex.consultar")
     @GetMapping
     @Operation(summary = "Consultar kardex", description = "Consulta el historial de operaciones con filtros opcionales y paginacion")
     @ApiResponses({

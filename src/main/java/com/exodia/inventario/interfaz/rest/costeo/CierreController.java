@@ -1,5 +1,6 @@
 package com.exodia.inventario.interfaz.rest.costeo;
 
+import com.exodia.sesion.autorizacion.RequiereAccion;
 import com.exodia.inventario.aplicacion.acceso.ExigeTodaLaEmpresa;
 import com.exodia.inventario.aplicacion.comando.CierreInventarioService;
 import com.exodia.inventario.aplicacion.comando.ComandoUnico;
@@ -14,7 +15,6 @@ import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
-import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -27,7 +27,6 @@ import java.util.List;
 
 @RestController
 @ExigeTodaLaEmpresa
-@PreAuthorize("hasAuthority('ROLE_inventario')")
 @RequestMapping("/api/v1/cierres")
 @RequiredArgsConstructor
 @Tag(name = "Cierres", description = "Cierre de inventario del ejercicio ligado al conteo fisico")
@@ -36,6 +35,7 @@ public class CierreController {
     private final CierreInventarioService cierres;
     private final ComandoUnico comandos;
 
+    @RequiereAccion("inventario.cierre.crear")
     @PostMapping
     @Operation(summary = "Cerrar el ejercicio", description = "Uno por ejercicio. Exige Idempotency-Key.")
     @ApiResponses({
@@ -53,6 +53,7 @@ public class CierreController {
         return ResponseEntity.status(HttpStatus.CREATED).body(ApiResponse.exitoso(cierre, "Cierre registrado"));
     }
 
+    @RequiereAccion("inventario.cierre.consultar")
     @GetMapping("/{id}")
     @Operation(summary = "Cierre con sus lineas")
     @ApiResponses({
@@ -63,6 +64,7 @@ public class CierreController {
         return ApiResponse.exitoso(cierres.obtener(empresaId, id));
     }
 
+    @RequiereAccion("inventario.cierre.consultar")
     @GetMapping
     @Operation(summary = "Cierres de la empresa")
     @ApiResponses({

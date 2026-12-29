@@ -1,7 +1,7 @@
 {
   "servicio": "inventario",
   "nombre": "Inventario",
-  "version": 6,
+  "version": 7,
   "recursos": [
     {
       "codigo": "salida_venta",
@@ -9,17 +9,35 @@
       "acciones": [
         {
           "codigo": "inventario.salida_venta.registrar",
-          "nombre": "Registrar la salida de una venta",
-          "tipo": "OPERACION",
-          "riesgo": "MEDIO",
-          "alcance": "BODEGA"
+          "nombre": "Registrar a mano la salida de una venta",
+          "tipo": "APROBACION",
+          "riesgo": "ALTO",
+          "alcance": "BODEGA",
+          "plantillas": [
+            "supervisor_bodega"
+          ],
+          "legado": {
+            "modulos": [
+              "inventario"
+            ],
+            "administrador": true
+          }
         },
         {
           "codigo": "inventario.salida_venta.consultar",
           "nombre": "Consultar la salida de una venta",
           "tipo": "LECTURA",
           "riesgo": "BAJO",
-          "alcance": "BODEGA"
+          "alcance": "BODEGA",
+          "plantillas": [
+            "supervisor_bodega"
+          ],
+          "legado": {
+            "modulos": [
+              "inventario"
+            ],
+            "administrador": false
+          }
         }
       ]
     },
@@ -59,7 +77,16 @@
           "nombre": "Adjuntar el documento de un movimiento",
           "tipo": "OPERACION",
           "riesgo": "MEDIO",
-          "alcance": "NINGUNO"
+          "alcance": "NINGUNO",
+          "plantillas": [
+            "contador"
+          ],
+          "legado": {
+            "modulos": [
+              "inventario"
+            ],
+            "administrador": false
+          }
         }
       ]
     },
@@ -79,15 +106,24 @@
     },
     {
       "codigo": "unidad",
-      "nombre": "Unidades para Catálogo",
+      "nombre": "Unidades",
       "acciones": [
         {
           "codigo": "inventario.unidad.consultar",
-          "nombre": "Consultar unidades, sus usos y conversiones",
+          "nombre": "Consultar unidades y conversiones",
           "tipo": "LECTURA",
           "riesgo": "BAJO",
           "alcance": "NINGUNO",
-          "usuarios": false
+          "plantillas": [
+            "bodeguero",
+            "supervisor_bodega"
+          ],
+          "legado": {
+            "modulos": [
+              "inventario"
+            ],
+            "administrador": false
+          }
         },
         {
           "codigo": "inventario.unidad.proyectar",
@@ -96,6 +132,22 @@
           "riesgo": "MEDIO",
           "alcance": "NINGUNO",
           "usuarios": false
+        },
+        {
+          "codigo": "inventario.unidad.gestionar",
+          "nombre": "Administrar unidades y conversiones",
+          "tipo": "ADMINISTRACION",
+          "riesgo": "MEDIO",
+          "alcance": "NINGUNO",
+          "dependeDe": [
+            "inventario.unidad.consultar"
+          ],
+          "legado": {
+            "modulos": [
+              "inventario"
+            ],
+            "administrador": false
+          }
         }
       ]
     },
@@ -110,6 +162,1056 @@
           "riesgo": "ALTO",
           "alcance": "NINGUNO",
           "usuarios": false
+        }
+      ]
+    },
+    {
+      "codigo": "stock",
+      "nombre": "Existencias",
+      "acciones": [
+        {
+          "codigo": "inventario.stock.consultar",
+          "nombre": "Consultar existencias",
+          "tipo": "LECTURA",
+          "riesgo": "BAJO",
+          "alcance": "BODEGA",
+          "plantillas": [
+            "bodeguero",
+            "supervisor_bodega",
+            "comprador",
+            "contador"
+          ],
+          "legado": {
+            "modulos": [
+              "inventario"
+            ],
+            "administrador": false
+          }
+        }
+      ]
+    },
+    {
+      "codigo": "lote",
+      "nombre": "Lotes",
+      "acciones": [
+        {
+          "codigo": "inventario.lote.consultar",
+          "nombre": "Consultar lotes y trazabilidad",
+          "tipo": "LECTURA",
+          "riesgo": "BAJO",
+          "alcance": "BODEGA",
+          "plantillas": [
+            "bodeguero",
+            "supervisor_bodega",
+            "contador"
+          ],
+          "legado": {
+            "modulos": [
+              "inventario"
+            ],
+            "administrador": false
+          }
+        },
+        {
+          "codigo": "inventario.lote.cambiar_estado",
+          "nombre": "Bloquear, poner en cuarentena o liberar lotes",
+          "tipo": "APROBACION",
+          "riesgo": "MEDIO",
+          "alcance": "BODEGA",
+          "dependeDe": [
+            "inventario.lote.consultar"
+          ],
+          "plantillas": [
+            "supervisor_bodega"
+          ],
+          "legado": {
+            "modulos": [
+              "inventario"
+            ],
+            "administrador": false
+          }
+        }
+      ]
+    },
+    {
+      "codigo": "kardex",
+      "nombre": "Kardex",
+      "acciones": [
+        {
+          "codigo": "inventario.kardex.consultar",
+          "nombre": "Consultar el kardex",
+          "tipo": "LECTURA",
+          "riesgo": "BAJO",
+          "alcance": "BODEGA",
+          "plantillas": [
+            "supervisor_bodega",
+            "contador"
+          ],
+          "legado": {
+            "modulos": [
+              "inventario"
+            ],
+            "administrador": false
+          }
+        }
+      ]
+    },
+    {
+      "codigo": "costo",
+      "nombre": "Costos",
+      "acciones": [
+        {
+          "codigo": "inventario.costo.consultar",
+          "nombre": "Ver costos y valorización",
+          "tipo": "LECTURA",
+          "riesgo": "BAJO",
+          "alcance": "BODEGA",
+          "plantillas": [
+            "contador"
+          ],
+          "legado": {
+            "modulos": [
+              "inventario"
+            ],
+            "administrador": false
+          }
+        }
+      ]
+    },
+    {
+      "codigo": "valorizacion",
+      "nombre": "Valorización",
+      "acciones": [
+        {
+          "codigo": "inventario.valorizacion.generar",
+          "nombre": "Generar la foto de costo",
+          "tipo": "ADMINISTRACION",
+          "riesgo": "MEDIO",
+          "alcance": "NINGUNO",
+          "plantillas": [
+            "contador"
+          ],
+          "legado": {
+            "modulos": [
+              "inventario"
+            ],
+            "administrador": false
+          }
+        }
+      ]
+    },
+    {
+      "codigo": "reporte",
+      "nombre": "Reportes de inventario",
+      "acciones": [
+        {
+          "codigo": "inventario.reporte.consultar",
+          "nombre": "Consultar reportes de inventario",
+          "tipo": "LECTURA",
+          "riesgo": "BAJO",
+          "alcance": "BODEGA",
+          "plantillas": [
+            "supervisor_bodega",
+            "contador"
+          ],
+          "legado": {
+            "modulos": [
+              "inventario"
+            ],
+            "administrador": false
+          }
+        }
+      ]
+    },
+    {
+      "codigo": "bodega",
+      "nombre": "Bodegas",
+      "acciones": [
+        {
+          "codigo": "inventario.bodega.consultar",
+          "nombre": "Consultar bodegas",
+          "tipo": "LECTURA",
+          "riesgo": "BAJO",
+          "alcance": "BODEGA",
+          "plantillas": [
+            "vendedor",
+            "cajero",
+            "bodeguero",
+            "supervisor_bodega",
+            "comprador",
+            "contador"
+          ],
+          "legado": {
+            "modulos": [
+              "inventario",
+              "ventas",
+              "compras"
+            ],
+            "administrador": false
+          }
+        },
+        {
+          "codigo": "inventario.bodega.gestionar",
+          "nombre": "Crear, editar y desactivar bodegas",
+          "tipo": "ADMINISTRACION",
+          "riesgo": "MEDIO",
+          "alcance": "NINGUNO",
+          "dependeDe": [
+            "inventario.bodega.consultar"
+          ],
+          "legado": {
+            "modulos": [
+              "inventario"
+            ],
+            "administrador": false
+          }
+        }
+      ]
+    },
+    {
+      "codigo": "ubicacion",
+      "nombre": "Ubicaciones",
+      "acciones": [
+        {
+          "codigo": "inventario.ubicacion.consultar",
+          "nombre": "Consultar ubicaciones",
+          "tipo": "LECTURA",
+          "riesgo": "BAJO",
+          "alcance": "BODEGA",
+          "plantillas": [
+            "bodeguero",
+            "supervisor_bodega"
+          ],
+          "legado": {
+            "modulos": [
+              "inventario"
+            ],
+            "administrador": false
+          }
+        },
+        {
+          "codigo": "inventario.ubicacion.gestionar",
+          "nombre": "Crear y editar ubicaciones",
+          "tipo": "ADMINISTRACION",
+          "riesgo": "MEDIO",
+          "alcance": "BODEGA",
+          "dependeDe": [
+            "inventario.ubicacion.consultar"
+          ],
+          "plantillas": [
+            "supervisor_bodega"
+          ],
+          "legado": {
+            "modulos": [
+              "inventario"
+            ],
+            "administrador": false
+          }
+        }
+      ]
+    },
+    {
+      "codigo": "estructura",
+      "nombre": "Estructura de bodega",
+      "acciones": [
+        {
+          "codigo": "inventario.estructura.consultar",
+          "nombre": "Consultar la estructura de bodega",
+          "tipo": "LECTURA",
+          "riesgo": "BAJO",
+          "alcance": "BODEGA",
+          "plantillas": [
+            "bodeguero",
+            "supervisor_bodega"
+          ],
+          "legado": {
+            "modulos": [
+              "inventario"
+            ],
+            "administrador": false
+          }
+        },
+        {
+          "codigo": "inventario.estructura.gestionar",
+          "nombre": "Editar y generar la estructura",
+          "tipo": "ADMINISTRACION",
+          "riesgo": "MEDIO",
+          "alcance": "BODEGA",
+          "dependeDe": [
+            "inventario.estructura.consultar"
+          ],
+          "plantillas": [
+            "supervisor_bodega"
+          ],
+          "legado": {
+            "modulos": [
+              "inventario"
+            ],
+            "administrador": false
+          }
+        }
+      ]
+    },
+    {
+      "codigo": "parametro",
+      "nombre": "Configuración de inventario",
+      "acciones": [
+        {
+          "codigo": "inventario.parametro.consultar",
+          "nombre": "Consultar la configuración de inventario",
+          "tipo": "LECTURA",
+          "riesgo": "BAJO",
+          "alcance": "NINGUNO",
+          "plantillas": [
+            "bodeguero",
+            "supervisor_bodega",
+            "comprador",
+            "contador"
+          ],
+          "legado": {
+            "modulos": [
+              "inventario"
+            ],
+            "administrador": false
+          }
+        },
+        {
+          "codigo": "inventario.parametro.gestionar",
+          "nombre": "Configurar inventario",
+          "tipo": "ADMINISTRACION",
+          "riesgo": "MEDIO",
+          "alcance": "NINGUNO",
+          "dependeDe": [
+            "inventario.parametro.consultar"
+          ],
+          "legado": {
+            "modulos": [
+              "inventario"
+            ],
+            "administrador": false
+          }
+        }
+      ]
+    },
+    {
+      "codigo": "recepcion",
+      "nombre": "Recepciones",
+      "acciones": [
+        {
+          "codigo": "inventario.recepcion.consultar",
+          "nombre": "Consultar recepciones",
+          "tipo": "LECTURA",
+          "riesgo": "BAJO",
+          "alcance": "BODEGA",
+          "plantillas": [
+            "bodeguero",
+            "supervisor_bodega",
+            "comprador",
+            "contador"
+          ],
+          "legado": {
+            "modulos": [
+              "inventario"
+            ],
+            "administrador": false
+          }
+        },
+        {
+          "codigo": "inventario.recepcion.crear",
+          "nombre": "Registrar recepciones",
+          "tipo": "OPERACION",
+          "riesgo": "MEDIO",
+          "alcance": "BODEGA",
+          "dependeDe": [
+            "inventario.recepcion.consultar"
+          ],
+          "plantillas": [
+            "bodeguero",
+            "supervisor_bodega"
+          ],
+          "legado": {
+            "modulos": [
+              "inventario"
+            ],
+            "administrador": false
+          }
+        }
+      ]
+    },
+    {
+      "codigo": "ajuste",
+      "nombre": "Ajustes",
+      "acciones": [
+        {
+          "codigo": "inventario.ajuste.consultar",
+          "nombre": "Consultar ajustes",
+          "tipo": "LECTURA",
+          "riesgo": "BAJO",
+          "alcance": "BODEGA",
+          "plantillas": [
+            "bodeguero",
+            "supervisor_bodega",
+            "contador"
+          ],
+          "legado": {
+            "modulos": [
+              "inventario"
+            ],
+            "administrador": false
+          }
+        },
+        {
+          "codigo": "inventario.ajuste.crear",
+          "nombre": "Solicitar ajustes de inventario",
+          "tipo": "OPERACION",
+          "riesgo": "MEDIO",
+          "alcance": "BODEGA",
+          "dependeDe": [
+            "inventario.ajuste.consultar"
+          ],
+          "plantillas": [
+            "bodeguero",
+            "supervisor_bodega"
+          ],
+          "legado": {
+            "modulos": [
+              "inventario"
+            ],
+            "administrador": false
+          }
+        }
+      ]
+    },
+    {
+      "codigo": "merma",
+      "nombre": "Mermas",
+      "acciones": [
+        {
+          "codigo": "inventario.merma.consultar",
+          "nombre": "Consultar mermas",
+          "tipo": "LECTURA",
+          "riesgo": "BAJO",
+          "alcance": "BODEGA",
+          "plantillas": [
+            "bodeguero",
+            "supervisor_bodega",
+            "contador"
+          ],
+          "legado": {
+            "modulos": [
+              "inventario"
+            ],
+            "administrador": false
+          }
+        },
+        {
+          "codigo": "inventario.merma.registrar",
+          "nombre": "Registrar mermas",
+          "tipo": "OPERACION",
+          "riesgo": "MEDIO",
+          "alcance": "BODEGA",
+          "dependeDe": [
+            "inventario.merma.consultar"
+          ],
+          "plantillas": [
+            "bodeguero",
+            "supervisor_bodega"
+          ],
+          "legado": {
+            "modulos": [
+              "inventario"
+            ],
+            "administrador": false
+          }
+        }
+      ]
+    },
+    {
+      "codigo": "transferencia",
+      "nombre": "Traslados",
+      "acciones": [
+        {
+          "codigo": "inventario.transferencia.consultar",
+          "nombre": "Consultar traslados",
+          "tipo": "LECTURA",
+          "riesgo": "BAJO",
+          "alcance": "BODEGA",
+          "plantillas": [
+            "bodeguero",
+            "supervisor_bodega"
+          ],
+          "legado": {
+            "modulos": [
+              "inventario"
+            ],
+            "administrador": false
+          }
+        },
+        {
+          "codigo": "inventario.transferencia.crear",
+          "nombre": "Preparar traslados",
+          "tipo": "OPERACION",
+          "riesgo": "MEDIO",
+          "alcance": "BODEGA",
+          "dependeDe": [
+            "inventario.transferencia.consultar"
+          ],
+          "plantillas": [
+            "supervisor_bodega"
+          ],
+          "legado": {
+            "modulos": [
+              "inventario"
+            ],
+            "administrador": false
+          }
+        },
+        {
+          "codigo": "inventario.transferencia.confirmar",
+          "nombre": "Confirmar traslados",
+          "tipo": "APROBACION",
+          "riesgo": "MEDIO",
+          "alcance": "BODEGA",
+          "dependeDe": [
+            "inventario.transferencia.consultar"
+          ],
+          "plantillas": [
+            "supervisor_bodega"
+          ],
+          "legado": {
+            "modulos": [
+              "inventario"
+            ],
+            "administrador": false
+          }
+        },
+        {
+          "codigo": "inventario.transferencia.despachar",
+          "nombre": "Despachar traslados",
+          "tipo": "OPERACION",
+          "riesgo": "MEDIO",
+          "alcance": "BODEGA",
+          "dependeDe": [
+            "inventario.transferencia.consultar"
+          ],
+          "plantillas": [
+            "bodeguero",
+            "supervisor_bodega"
+          ],
+          "legado": {
+            "modulos": [
+              "inventario"
+            ],
+            "administrador": false
+          }
+        },
+        {
+          "codigo": "inventario.transferencia.recibir",
+          "nombre": "Recibir traslados",
+          "tipo": "OPERACION",
+          "riesgo": "MEDIO",
+          "alcance": "BODEGA",
+          "dependeDe": [
+            "inventario.transferencia.consultar"
+          ],
+          "plantillas": [
+            "bodeguero",
+            "supervisor_bodega"
+          ],
+          "legado": {
+            "modulos": [
+              "inventario"
+            ],
+            "administrador": false
+          }
+        },
+        {
+          "codigo": "inventario.transferencia.cancelar",
+          "nombre": "Cancelar traslados",
+          "tipo": "APROBACION",
+          "riesgo": "MEDIO",
+          "alcance": "BODEGA",
+          "dependeDe": [
+            "inventario.transferencia.consultar"
+          ],
+          "plantillas": [
+            "supervisor_bodega"
+          ],
+          "legado": {
+            "modulos": [
+              "inventario"
+            ],
+            "administrador": false
+          }
+        },
+        {
+          "codigo": "inventario.transferencia.cerrar_forzado",
+          "nombre": "Cerrar traslados con faltante",
+          "tipo": "APROBACION",
+          "riesgo": "ALTO",
+          "alcance": "BODEGA",
+          "dependeDe": [
+            "inventario.transferencia.consultar"
+          ],
+          "plantillas": [
+            "supervisor_bodega"
+          ],
+          "legado": {
+            "modulos": [
+              "inventario"
+            ],
+            "administrador": false
+          }
+        }
+      ]
+    },
+    {
+      "codigo": "picking",
+      "nombre": "Picking",
+      "acciones": [
+        {
+          "codigo": "inventario.picking.consultar",
+          "nombre": "Consultar picking",
+          "tipo": "LECTURA",
+          "riesgo": "BAJO",
+          "alcance": "BODEGA",
+          "plantillas": [
+            "bodeguero",
+            "supervisor_bodega"
+          ],
+          "legado": {
+            "modulos": [
+              "inventario"
+            ],
+            "administrador": false
+          }
+        },
+        {
+          "codigo": "inventario.picking.crear",
+          "nombre": "Crear órdenes de picking",
+          "tipo": "OPERACION",
+          "riesgo": "MEDIO",
+          "alcance": "BODEGA",
+          "dependeDe": [
+            "inventario.picking.consultar"
+          ],
+          "plantillas": [
+            "supervisor_bodega"
+          ],
+          "legado": {
+            "modulos": [
+              "inventario"
+            ],
+            "administrador": false
+          }
+        },
+        {
+          "codigo": "inventario.picking.surtir",
+          "nombre": "Surtir picking",
+          "tipo": "OPERACION",
+          "riesgo": "MEDIO",
+          "alcance": "BODEGA",
+          "dependeDe": [
+            "inventario.picking.consultar"
+          ],
+          "plantillas": [
+            "bodeguero",
+            "supervisor_bodega"
+          ],
+          "legado": {
+            "modulos": [
+              "inventario"
+            ],
+            "administrador": false
+          }
+        },
+        {
+          "codigo": "inventario.picking.ejecutar",
+          "nombre": "Ejecutar y cerrar picking",
+          "tipo": "OPERACION",
+          "riesgo": "MEDIO",
+          "alcance": "BODEGA",
+          "dependeDe": [
+            "inventario.picking.consultar"
+          ],
+          "plantillas": [
+            "bodeguero",
+            "supervisor_bodega"
+          ],
+          "legado": {
+            "modulos": [
+              "inventario"
+            ],
+            "administrador": false
+          }
+        },
+        {
+          "codigo": "inventario.picking.cancelar",
+          "nombre": "Cancelar picking",
+          "tipo": "APROBACION",
+          "riesgo": "MEDIO",
+          "alcance": "BODEGA",
+          "dependeDe": [
+            "inventario.picking.consultar"
+          ],
+          "plantillas": [
+            "supervisor_bodega"
+          ],
+          "legado": {
+            "modulos": [
+              "inventario"
+            ],
+            "administrador": false
+          }
+        }
+      ]
+    },
+    {
+      "codigo": "reserva",
+      "nombre": "Reservas",
+      "acciones": [
+        {
+          "codigo": "inventario.reserva.consultar",
+          "nombre": "Consultar reservas",
+          "tipo": "LECTURA",
+          "riesgo": "BAJO",
+          "alcance": "BODEGA",
+          "plantillas": [
+            "bodeguero",
+            "supervisor_bodega"
+          ],
+          "legado": {
+            "modulos": [
+              "inventario"
+            ],
+            "administrador": false
+          }
+        },
+        {
+          "codigo": "inventario.reserva.gestionar",
+          "nombre": "Cancelar reservas",
+          "tipo": "OPERACION",
+          "riesgo": "MEDIO",
+          "alcance": "BODEGA",
+          "dependeDe": [
+            "inventario.reserva.consultar"
+          ],
+          "plantillas": [
+            "supervisor_bodega"
+          ],
+          "legado": {
+            "modulos": [
+              "inventario"
+            ],
+            "administrador": false
+          }
+        },
+        {
+          "codigo": "inventario.reserva.crear_manual",
+          "nombre": "Reservar existencias a mano",
+          "tipo": "APROBACION",
+          "riesgo": "ALTO",
+          "alcance": "BODEGA",
+          "dependeDe": [
+            "inventario.reserva.consultar"
+          ],
+          "legado": {
+            "modulos": [
+              "inventario"
+            ],
+            "administrador": true
+          }
+        }
+      ]
+    },
+    {
+      "codigo": "conteo",
+      "nombre": "Conteos físicos",
+      "acciones": [
+        {
+          "codigo": "inventario.conteo.consultar",
+          "nombre": "Consultar conteos",
+          "tipo": "LECTURA",
+          "riesgo": "BAJO",
+          "alcance": "BODEGA",
+          "plantillas": [
+            "bodeguero",
+            "supervisor_bodega",
+            "contador"
+          ],
+          "legado": {
+            "modulos": [
+              "inventario"
+            ],
+            "administrador": false
+          }
+        },
+        {
+          "codigo": "inventario.conteo.crear",
+          "nombre": "Programar conteos",
+          "tipo": "OPERACION",
+          "riesgo": "MEDIO",
+          "alcance": "BODEGA",
+          "dependeDe": [
+            "inventario.conteo.consultar"
+          ],
+          "plantillas": [
+            "supervisor_bodega"
+          ],
+          "legado": {
+            "modulos": [
+              "inventario"
+            ],
+            "administrador": false
+          }
+        },
+        {
+          "codigo": "inventario.conteo.registrar",
+          "nombre": "Registrar lo contado",
+          "tipo": "OPERACION",
+          "riesgo": "MEDIO",
+          "alcance": "BODEGA",
+          "dependeDe": [
+            "inventario.conteo.consultar"
+          ],
+          "plantillas": [
+            "bodeguero",
+            "supervisor_bodega"
+          ],
+          "legado": {
+            "modulos": [
+              "inventario"
+            ],
+            "administrador": false
+          }
+        },
+        {
+          "codigo": "inventario.conteo.aplicar",
+          "nombre": "Aplicar conteos",
+          "tipo": "APROBACION",
+          "riesgo": "ALTO",
+          "alcance": "BODEGA",
+          "dependeDe": [
+            "inventario.conteo.consultar"
+          ],
+          "plantillas": [
+            "supervisor_bodega"
+          ],
+          "legado": {
+            "modulos": [
+              "inventario"
+            ],
+            "administrador": false
+          }
+        },
+        {
+          "codigo": "inventario.conteo.cancelar",
+          "nombre": "Cancelar conteos",
+          "tipo": "APROBACION",
+          "riesgo": "MEDIO",
+          "alcance": "BODEGA",
+          "dependeDe": [
+            "inventario.conteo.consultar"
+          ],
+          "plantillas": [
+            "supervisor_bodega"
+          ],
+          "legado": {
+            "modulos": [
+              "inventario"
+            ],
+            "administrador": false
+          }
+        }
+      ]
+    },
+    {
+      "codigo": "movimiento",
+      "nombre": "Movimientos",
+      "acciones": [
+        {
+          "codigo": "inventario.movimiento.ejecutar",
+          "nombre": "Mover contenedores y lotes",
+          "tipo": "OPERACION",
+          "riesgo": "MEDIO",
+          "alcance": "BODEGA",
+          "plantillas": [
+            "bodeguero",
+            "supervisor_bodega"
+          ],
+          "legado": {
+            "modulos": [
+              "inventario"
+            ],
+            "administrador": false
+          }
+        }
+      ]
+    },
+    {
+      "codigo": "conversion",
+      "nombre": "Conversión de unidades",
+      "acciones": [
+        {
+          "codigo": "inventario.conversion.ejecutar",
+          "nombre": "Convertir existencias de unidad",
+          "tipo": "OPERACION",
+          "riesgo": "MEDIO",
+          "alcance": "BODEGA",
+          "plantillas": [
+            "supervisor_bodega"
+          ],
+          "legado": {
+            "modulos": [
+              "inventario"
+            ],
+            "administrador": false
+          }
+        }
+      ]
+    },
+    {
+      "codigo": "etiqueta",
+      "nombre": "Etiquetas",
+      "acciones": [
+        {
+          "codigo": "inventario.etiqueta.imprimir",
+          "nombre": "Imprimir etiquetas",
+          "tipo": "LECTURA",
+          "riesgo": "BAJO",
+          "alcance": "BODEGA",
+          "plantillas": [
+            "bodeguero",
+            "supervisor_bodega"
+          ],
+          "legado": {
+            "modulos": [
+              "inventario"
+            ],
+            "administrador": false
+          }
+        },
+        {
+          "codigo": "inventario.etiqueta.reemplazar",
+          "nombre": "Reemplazar etiquetas de ubicaciones y estructura",
+          "tipo": "ADMINISTRACION",
+          "riesgo": "MEDIO",
+          "alcance": "BODEGA",
+          "plantillas": [
+            "supervisor_bodega"
+          ],
+          "legado": {
+            "modulos": [
+              "inventario"
+            ],
+            "administrador": false
+          }
+        }
+      ]
+    },
+    {
+      "codigo": "cierre",
+      "nombre": "Cierres de periodo",
+      "acciones": [
+        {
+          "codigo": "inventario.cierre.consultar",
+          "nombre": "Consultar cierres de periodo",
+          "tipo": "LECTURA",
+          "riesgo": "BAJO",
+          "alcance": "NINGUNO",
+          "plantillas": [
+            "contador"
+          ],
+          "legado": {
+            "modulos": [
+              "inventario"
+            ],
+            "administrador": false
+          }
+        },
+        {
+          "codigo": "inventario.cierre.crear",
+          "nombre": "Cerrar un periodo",
+          "tipo": "ADMINISTRACION",
+          "riesgo": "ALTO",
+          "alcance": "NINGUNO",
+          "dependeDe": [
+            "inventario.cierre.consultar"
+          ],
+          "plantillas": [
+            "contador"
+          ],
+          "legado": {
+            "modulos": [
+              "inventario"
+            ],
+            "administrador": false
+          }
+        }
+      ]
+    },
+    {
+      "codigo": "conciliacion",
+      "nombre": "Cuadre de inventario",
+      "acciones": [
+        {
+          "codigo": "inventario.conciliacion.consultar",
+          "nombre": "Consultar el cuadre",
+          "tipo": "LECTURA",
+          "riesgo": "BAJO",
+          "alcance": "NINGUNO",
+          "plantillas": [
+            "supervisor_bodega",
+            "contador"
+          ],
+          "legado": {
+            "modulos": [
+              "inventario"
+            ],
+            "administrador": false
+          }
+        },
+        {
+          "codigo": "inventario.conciliacion.ejecutar",
+          "nombre": "Ejecutar el cuadre",
+          "tipo": "OPERACION",
+          "riesgo": "MEDIO",
+          "alcance": "NINGUNO",
+          "dependeDe": [
+            "inventario.conciliacion.consultar"
+          ],
+          "plantillas": [
+            "supervisor_bodega",
+            "contador"
+          ],
+          "legado": {
+            "modulos": [
+              "inventario"
+            ],
+            "administrador": false
+          }
+        }
+      ]
+    },
+    {
+      "codigo": "fuente_reporte",
+      "nombre": "Fuentes de reportes",
+      "acciones": [
+        {
+          "codigo": "inventario.fuente_reporte.consultar",
+          "nombre": "Leer las fuentes del registro de control y del F-983",
+          "tipo": "LECTURA",
+          "riesgo": "BAJO",
+          "alcance": "NINGUNO",
+          "plantillas": [
+            "contador"
+          ],
+          "legado": {
+            "modulos": [
+              "inventario"
+            ],
+            "administrador": false
+          }
         }
       ]
     }

@@ -251,7 +251,7 @@ Módulos expuestos:
 
 Detalles de estos contratos:
 
-- **Salida y reserva manuales**: `POST /api/v1/ventas-ajustes` y `POST /api/v1/reservas` exigen el módulo `inventario` y ser administrador de la empresa (403 en otro caso): una salida manual por venta impide después el despacho real. Ventas usa las rutas `/interno/v1`, con token de servicio.
+- **Salida y reserva manuales**: `POST /api/v1/ventas-ajustes` y `POST /api/v1/reservas` exigen `inventario.salida_venta.registrar` e `inventario.reserva.crear_manual` (por módulo, `inventario` y ser administrador de la empresa; 403 en otro caso): una salida manual por venta impide después el despacho real. Ventas usa las rutas `/interno/v1`, con token de servicio.
 - **Ubicaciones desactivadas**: se leen para nombrar el kardex y los documentos antiguos. `GET /api/v1/ubicaciones/{id}` devuelve también las desactivadas y las de una bodega desactivada; `GET ?bodegaId=` lista las activas aunque la bodega esté desactivada y, con `incluirInactivas=true`, todas. Cada una trae `activo`. `/buscar`, `vista-previa` y las escrituras no las admiten.
 - **Lotes por vencer**: `GET /api/v1/lotes/por-vencer` sin `dias` usa `diasAlertaVencimiento` de la empresa.
 - **Rutas sin pantalla que se conservan**: las consultas por id (`/mermas`, `/config-merma`, `/maximos-minimos`, `/conversiones-unidad`, `/reservas` y `/motivos-ajuste`), `/cierres` (no hay cierre de 2026) y `/valorizacion` (fotos de costo).
@@ -260,6 +260,10 @@ Detalles de estos contratos:
 - **Etiquetas**: se componen con las plantillas de la biblioteca `codigos`, que dibujan el mismo diseño en ZPL, SVG y PNG (`CompositorEtiquetas` traduce los datos de Inventario e `ImpresorEtiquetas` imprime). El ZPL sale en ASCII, sin acentos. Un Code 128 largo ensancha la etiqueta. Las etiquetas de nodos y ubicaciones llevan la ruta (Bodega, Zona, Pasillo, Estante, Nivel). `POST /lotes/zpl` acepta `nodoIds`, `ubicacionIds` y/o `raizNodoId` (todo lo que cuelga, con `incluirNodos` e `incluirUbicaciones`) y rechaza más de 500 etiquetas. El PNG necesita fuentes en el JRE; sin ellas sale sin textos.
 - **Lecturas**: resuelve el código de un lector láser o de cámara a `{ tipo, id, codigo, descripcion, bodegaId?, productoId? }` con `tipo` en `CONTENEDOR`, `UBICACION`, `ZONA`, `PASILLO`, `ESTANTE`, `NIVEL`, `RECEPCION`, `TRANSFERENCIA`, `PICKING` o `CONTEO`. Cada tipo es una implementación de `ResolutorLectura` (los documentos se reconocen por el prefijo de `BarcodeService`: `REC`, `TRF`, `PKG`, `CNT`) y siempre se filtra por la empresa de la sesión; si ninguna lo reconoce, 404. Una ubicación se busca por código de barras y después por código; si dos bodegas repiten el código, gana la de menor id.
 - **Saldo inicial**: `tipoRecepcion=SALDO_INICIAL` registra saldos de apertura de una migración sin referencia de origen. Genera operaciones `SALDO_INICIAL` (signo +1, migración V417) en lugar de `RECEPCION`, de modo que el kardex distingue la carga inicial.
+
+## Permisos por acción
+
+Cada manejador declara su acceso con `@RequiereAccion`; las acciones, su módulo heredado y las concesiones a otros servicios están en `META-INF/exodia/acciones.json`. Con `EXODIA_AUTORIZACION=MIXTO` (por defecto) vale la acción del usuario o la regla anterior por módulo; con `ACCION`, solo la acción. `PermisosHeredadosTest` compara ruta por ruta con `src/test/resources/seguridad/matriz-legada.csv` y `CoberturaAccionesTest` falla si un manejador no declara su acceso.
 
 ## Códigos GS1 y enlaces QR
 

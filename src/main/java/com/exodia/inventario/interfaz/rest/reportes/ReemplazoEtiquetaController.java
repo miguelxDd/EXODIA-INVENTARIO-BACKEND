@@ -1,5 +1,6 @@
 package com.exodia.inventario.interfaz.rest.reportes;
 
+import com.exodia.sesion.autorizacion.RequiereAccion;
 import com.exodia.inventario.aplicacion.acceso.EnAlcance;
 import com.exodia.inventario.domain.enums.RecursoBodega;
 import com.exodia.inventario.aplicacion.comando.ComandoUnico;
@@ -16,7 +17,6 @@ import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
-import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -28,7 +28,6 @@ import org.springframework.web.bind.annotation.RestController;
 import java.util.List;
 
 @RestController
-@PreAuthorize("hasAuthority('ROLE_inventario')")
 @RequestMapping("/api/v1/etiquetas")
 @RequiredArgsConstructor
 @Tag(name = "Reemplazo de etiquetas", description = "Sustituir la etiqueta de una ubicacion o un nodo, con historial")
@@ -37,6 +36,7 @@ public class ReemplazoEtiquetaController {
     private final ReemplazoEtiquetaService reemplazos;
     private final ComandoUnico comandos;
 
+    @RequiereAccion("inventario.etiqueta.reemplazar")
     @PostMapping("/ubicaciones/{id}/reemplazar")
     @Operation(summary = "Reemplazar la etiqueta de una ubicacion", description = "Exige Idempotency-Key")
     @ApiResponses({
@@ -53,6 +53,7 @@ public class ReemplazoEtiquetaController {
         return reemplazar(empresaId, TipoEtiquetado.UBICACION, id, clave, request);
     }
 
+    @RequiereAccion("inventario.etiqueta.reemplazar")
     @PostMapping("/nodos/{id}/reemplazar")
     @Operation(summary = "Reemplazar la etiqueta de un nodo", description = "Exige Idempotency-Key")
     @ApiResponses({
@@ -69,6 +70,7 @@ public class ReemplazoEtiquetaController {
         return reemplazar(empresaId, TipoEtiquetado.NODO, id, clave, request);
     }
 
+    @RequiereAccion("inventario.etiqueta.imprimir")
     @GetMapping("/ubicaciones/{id}/historial")
     @Operation(summary = "Historial de etiquetas de una ubicacion")
     @ApiResponses({
@@ -80,6 +82,7 @@ public class ReemplazoEtiquetaController {
         return ResponseEntity.ok(ApiResponse.exitoso(reemplazos.historial(empresaId, TipoEtiquetado.UBICACION, id)));
     }
 
+    @RequiereAccion("inventario.etiqueta.imprimir")
     @GetMapping("/nodos/{id}/historial")
     @Operation(summary = "Historial de etiquetas de un nodo")
     @ApiResponses({

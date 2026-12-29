@@ -1,5 +1,6 @@
 package com.exodia.inventario.interfaz.rest.reserva;
 
+import com.exodia.sesion.autorizacion.RequiereAccion;
 import com.exodia.inventario.aplicacion.acceso.EnAlcance;
 import com.exodia.inventario.domain.enums.RecursoBodega;
 import com.exodia.inventario.interfaz.dto.request.FiltroReservaRequest;
@@ -7,7 +8,6 @@ import com.exodia.inventario.interfaz.dto.response.PaginaResponse;
 import org.springdoc.core.annotations.ParameterObject;
 import org.springframework.data.domain.PageRequest;
 import com.exodia.sesion.EmpresaActual;
-import org.springframework.security.access.prepost.PreAuthorize;
 import com.exodia.inventario.aplicacion.comando.ReservaService;
 import com.exodia.inventario.interfaz.dto.request.CrearReservaRequest;
 import com.exodia.inventario.interfaz.dto.response.ApiResponse;
@@ -31,7 +31,6 @@ import org.springframework.web.bind.annotation.RestController;
 import java.util.List;
 
 @RestController
-@PreAuthorize("hasAuthority('ROLE_inventario')")
 @RequestMapping("/api/v1/reservas")
 @RequiredArgsConstructor
 @Tag(name = "Reservas", description = "Reservas de stock sobre contenedores")
@@ -39,8 +38,8 @@ public class ReservaController {
 
     private final ReservaService reservaService;
 
+    @RequiereAccion("inventario.reserva.crear_manual")
     @PostMapping
-    @PreAuthorize("hasAuthority('ROLE_inventario') and hasAuthority('ADMIN_EMPRESA')")
     @Operation(summary = "Crear reserva",
             description = "Reserva manual, solo para administradores; las ventas reservan por la ruta interna")
     @ApiResponses({
@@ -57,6 +56,7 @@ public class ReservaController {
                 .body(ApiResponse.exitoso(response, "Reserva creada exitosamente"));
     }
 
+    @RequiereAccion("inventario.reserva.consultar")
     @GetMapping
     @Operation(summary = "Listar reservas", description = "Paginada, por bodega, producto, estado y documento")
     @ApiResponses({
@@ -71,6 +71,7 @@ public class ReservaController {
                 PageRequest.of(Math.max(pagina, 0), Math.clamp(tamanio, 1, 200))))));
     }
 
+    @RequiereAccion("inventario.reserva.consultar")
     @GetMapping("/{id}")
     @Operation(summary = "Obtener reserva por ID")
     @ApiResponses({
@@ -84,6 +85,7 @@ public class ReservaController {
         return ResponseEntity.ok(ApiResponse.exitoso(response));
     }
 
+    @RequiereAccion("inventario.reserva.consultar")
     @GetMapping("/contenedor/{contenedorId}")
     @Operation(summary = "Listar reservas por contenedor", description = "Reservas activas (PENDIENTE/PARCIAL) de un contenedor")
     @ApiResponses({
@@ -96,6 +98,7 @@ public class ReservaController {
         return ResponseEntity.ok(ApiResponse.exitoso(response));
     }
 
+    @RequiereAccion("inventario.reserva.gestionar")
     @PatchMapping("/{id}/cancelar")
     @Operation(summary = "Cancelar reserva", description = "Cancela una reserva activa")
     @ApiResponses({

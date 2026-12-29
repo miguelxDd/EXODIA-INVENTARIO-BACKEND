@@ -1,5 +1,6 @@
 package com.exodia.inventario.interfaz.rest.interno;
 
+import com.exodia.sesion.autorizacion.RequiereAccion;
 import com.exodia.inventario.aplicacion.acceso.EnAlcance;
 import com.exodia.inventario.domain.enums.RecursoBodega;
 import com.exodia.inventario.aplicacion.comando.BodegaService;
@@ -30,16 +31,19 @@ public class ExistenciasInternoController {
     private final StockQueryService existencias;
     private final StockMapper mapper;
 
+    @RequiereAccion("inventario.disponibilidad.consultar")
     @GetMapping("/bodegas/{id}")
     public ApiResponse<BodegaResponse> bodega(@EmpresaActual Long empresaId, @EnAlcance(RecursoBodega.BODEGA) @PathVariable Long id) {
         return ApiResponse.exitoso(bodegas.obtenerPorId(empresaId, id));
     }
 
+    @RequiereAccion("inventario.disponibilidad.consultar")
     @GetMapping("/unidades/{id}")
     public ApiResponse<UnidadResponse> unidad(@EmpresaActual Long empresaId, @PathVariable Long id) {
         return ApiResponse.exitoso(unidades.obtenerPorId(empresaId, id));
     }
 
+    @RequiereAccion("inventario.disponibilidad.consultar")
     @GetMapping("/stock/disponible-fefo")
     public ApiResponse<List<ContenedorStockResponse>> disponibles(@EmpresaActual Long empresaId,
             @RequestParam Long productoId, @EnAlcance(RecursoBodega.BODEGA) @RequestParam Long bodegaId,

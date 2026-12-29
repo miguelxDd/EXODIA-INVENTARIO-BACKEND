@@ -1,5 +1,6 @@
 package com.exodia.inventario.interfaz.rest.extension;
 
+import com.exodia.sesion.autorizacion.RequiereAccion;
 import com.exodia.inventario.aplicacion.acceso.EnAlcance;
 import com.exodia.inventario.domain.enums.RecursoBodega;
 import org.springframework.data.domain.Sort;
@@ -10,7 +11,6 @@ import com.exodia.inventario.interfaz.dto.response.ApartadoMermaResponse;
 import com.exodia.inventario.interfaz.dto.response.EvaluacionMermaResponse;
 import org.springframework.web.bind.annotation.RequestParam;
 import com.exodia.sesion.EmpresaActual;
-import org.springframework.security.access.prepost.PreAuthorize;
 import com.exodia.inventario.aplicacion.comando.ComandoUnico;
 import com.exodia.inventario.aplicacion.comando.MermaService;
 import com.exodia.inventario.interfaz.dto.request.CrearMermaPorProductoRequest;
@@ -40,7 +40,6 @@ import java.util.List;
 import org.springframework.data.domain.PageImpl;
 
 @RestController
-@PreAuthorize("hasAuthority('ROLE_inventario')")
 @RequestMapping("/api/v1/mermas")
 @RequiredArgsConstructor
 @Tag(name = "Mermas", description = "Registro de mermas de inventario")
@@ -62,6 +61,7 @@ public class MermaController {
         return rutas.anotar(filas, ApartadoMermaResponse::ubicacionId, ApartadoMermaResponse::conRuta);
     }
 
+    @RequiereAccion("inventario.merma.registrar")
     @PostMapping
     @Operation(summary = "Registrar merma", description = "Registra una merma manual sobre un contenedor")
     @ApiResponses({
@@ -79,6 +79,7 @@ public class MermaController {
                 .body(ApiResponse.exitoso(conRuta(List.of(response)).getFirst(), "Merma registrada exitosamente"));
     }
 
+    @RequiereAccion("inventario.merma.registrar")
     @PostMapping("/por-producto")
     @Operation(summary = "Merma por producto",
             description = "Reparte la cantidad entre contenedores segun FEFO o FIFO; con simular solo la calcula")
@@ -104,6 +105,7 @@ public class MermaController {
                 .body(ApiResponse.exitoso(response, "Merma registrada exitosamente"));
     }
 
+    @RequiereAccion("inventario.merma.registrar")
     @PostMapping("/apartar")
     @Operation(summary = "Apartar en la zona de merma",
             description = "Mueve la cantidad a la zona de merma sin darla de baja todavia; exige Idempotency-Key")
@@ -124,6 +126,7 @@ public class MermaController {
                 .body(ApiResponse.exitoso(apartadosConRuta(List.of(response)).getFirst(), "Stock apartado en merma"));
     }
 
+    @RequiereAccion("inventario.merma.consultar")
     @GetMapping("/apartados")
     @Operation(summary = "Apartados pendientes", description = "Stock en la zona de merma que aun no se da de baja")
     @ApiResponses({
@@ -135,6 +138,7 @@ public class MermaController {
         return ResponseEntity.ok(ApiResponse.exitoso(apartadosConRuta(apartados.pendientes(empresaId, bodegaId))));
     }
 
+    @RequiereAccion("inventario.merma.consultar")
     @GetMapping("/evaluacion")
     @Operation(summary = "Evaluar antes de registrar",
             description = "Disponible, limites y ubicacion de merma de un contenedor, por id o codigo leido")
@@ -149,6 +153,7 @@ public class MermaController {
         return ResponseEntity.ok(ApiResponse.exitoso(apartados.evaluar(empresaId, contenedorId, codigoBarras)));
     }
 
+    @RequiereAccion("inventario.merma.consultar")
     @GetMapping("/{id}")
     @Operation(summary = "Obtener merma por ID")
     @ApiResponses({
@@ -162,6 +167,7 @@ public class MermaController {
         return ResponseEntity.ok(ApiResponse.exitoso(conRuta(List.of(response)).getFirst()));
     }
 
+    @RequiereAccion("inventario.merma.consultar")
     @GetMapping
     @Operation(summary = "Listar mermas por empresa", description = "Lista paginada de mermas registradas")
     @ApiResponses({

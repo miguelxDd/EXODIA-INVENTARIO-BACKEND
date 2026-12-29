@@ -1,7 +1,7 @@
 package com.exodia.inventario.interfaz.rest.catalogo;
 
+import com.exodia.sesion.autorizacion.RequiereAccion;
 import com.exodia.sesion.EmpresaActual;
-import org.springframework.security.access.prepost.PreAuthorize;
 import com.exodia.inventario.aplicacion.comando.UnidadService;
 import com.exodia.inventario.interfaz.dto.response.UsoUnidadResponse;
 import com.exodia.inventario.interfaz.mapper.UnidadMapper;
@@ -30,7 +30,6 @@ import org.springframework.web.bind.annotation.RestController;
 import java.util.List;
 
 @RestController
-@PreAuthorize("hasAuthority('ROLE_inventario')")
 @RequestMapping("/api/v1/unidades")
 @RequiredArgsConstructor
 @Tag(name = "Unidades", description = "CRUD de unidades de medida")
@@ -39,6 +38,7 @@ public class UnidadController {
     private final UnidadService unidadService;
     private final UnidadMapper unidadMapper;
 
+    @RequiereAccion("inventario.unidad.gestionar")
     @PostMapping
     @Operation(summary = "Crear unidad de medida")
     @ApiResponses({
@@ -55,6 +55,7 @@ public class UnidadController {
                 .body(ApiResponse.exitoso(response, "Unidad creada exitosamente"));
     }
 
+    @RequiereAccion("inventario.unidad.consultar")
     @GetMapping("/{id}")
     @Operation(summary = "Obtener unidad por ID")
     @ApiResponses({
@@ -68,6 +69,7 @@ public class UnidadController {
         return ResponseEntity.ok(ApiResponse.exitoso(response));
     }
 
+    @RequiereAccion("inventario.unidad.consultar")
     @GetMapping
     @Operation(summary = "Listar unidades por empresa")
     @ApiResponses({
@@ -80,6 +82,7 @@ public class UnidadController {
         return ResponseEntity.ok(ApiResponse.exitoso(response));
     }
 
+    @RequiereAccion("inventario.unidad.consultar")
     @GetMapping("/{id}/uso")
     @Operation(summary = "Consultar lo que impide desactivar una unidad")
     @ApiResponses({
@@ -92,6 +95,7 @@ public class UnidadController {
         return ResponseEntity.ok(ApiResponse.exitoso(unidadService.uso(empresaId, id)));
     }
 
+    @RequiereAccion("inventario.unidad.gestionar")
     @PatchMapping("/{id}")
     @Operation(summary = "Actualizar unidad")
     @ApiResponses({
@@ -107,6 +111,7 @@ public class UnidadController {
         return ResponseEntity.ok(ApiResponse.exitoso(response, "Unidad actualizada exitosamente"));
     }
 
+    @RequiereAccion("inventario.unidad.gestionar")
     @DeleteMapping("/{id}/desactivar")
     @Operation(summary = "Desactivar unidad", description = "Soft delete de la unidad")
     @ApiResponses({

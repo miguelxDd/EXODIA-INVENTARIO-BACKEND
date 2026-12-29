@@ -1,5 +1,6 @@
 package com.exodia.inventario.interfaz.rest.interno;
 
+import com.exodia.sesion.autorizacion.RequiereAccion;
 import com.exodia.inventario.aplicacion.acceso.EnAlcance;
 import com.exodia.inventario.domain.enums.RecursoBodega;
 import com.exodia.inventario.aplicacion.comando.ReservaVentaService;
@@ -26,6 +27,7 @@ import org.springframework.web.bind.annotation.RestController;
 public class ReservaVentaInternoController {
     private final ReservaVentaService reservas;
 
+    @RequiereAccion("inventario.reserva_venta.gestionar")
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     public ApiResponse<ReservasVentaResponse> reservar(@EmpresaActual Long empresaId,
@@ -33,11 +35,13 @@ public class ReservaVentaInternoController {
         return ApiResponse.exitoso(reservas.reservar(empresaId, request), "Stock reservado");
     }
 
+    @RequiereAccion("inventario.reserva_venta.gestionar")
     @PostMapping("/{ventaId}/liberar")
     public ApiResponse<ReservasVentaResponse> liberar(@EmpresaActual Long empresaId, @EnAlcance(RecursoBodega.RESERVAS_VENTA) @PathVariable Long ventaId) {
         return ApiResponse.exitoso(reservas.liberar(empresaId, ventaId), "Reservas liberadas");
     }
 
+    @RequiereAccion("inventario.reserva_venta.gestionar")
     @GetMapping("/{ventaId}")
     public ApiResponse<ReservasVentaResponse> consultar(@EmpresaActual Long empresaId, @EnAlcance(RecursoBodega.RESERVAS_VENTA) @PathVariable Long ventaId) {
         return ApiResponse.exitoso(reservas.consultar(empresaId, ventaId));

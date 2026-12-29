@@ -1,9 +1,9 @@
 package com.exodia.inventario.interfaz.rest.catalogo;
 
+import com.exodia.sesion.autorizacion.RequiereAccion;
 import com.exodia.inventario.aplicacion.acceso.EnAlcance;
 import com.exodia.inventario.domain.enums.RecursoBodega;
 import com.exodia.sesion.EmpresaActual;
-import org.springframework.security.access.prepost.PreAuthorize;
 import com.exodia.inventario.aplicacion.comando.BodegaService;
 import com.exodia.inventario.interfaz.dto.request.ActualizarBodegaRequest;
 import com.exodia.inventario.interfaz.dto.request.CrearBodegaRequest;
@@ -30,7 +30,6 @@ import org.springframework.web.bind.annotation.RestController;
 import java.util.List;
 
 @RestController
-@PreAuthorize("hasAuthority('ROLE_inventario')")
 @RequestMapping("/api/v1/bodegas")
 @RequiredArgsConstructor
 @Tag(name = "Bodegas", description = "CRUD de bodegas")
@@ -38,6 +37,7 @@ public class BodegaController {
 
     private final BodegaService bodegaService;
 
+    @RequiereAccion("inventario.bodega.gestionar")
     @PostMapping
     @Operation(summary = "Crear bodega", description = "Crea una nueva bodega para la empresa")
     @ApiResponses({
@@ -57,7 +57,7 @@ public class BodegaController {
                 .body(ApiResponse.exitoso(response, "Bodega creada exitosamente"));
     }
 
-    @PreAuthorize("hasAnyAuthority('ROLE_inventario', 'ROLE_ventas', 'ROLE_compras')")
+    @RequiereAccion("inventario.bodega.consultar")
     @GetMapping("/{id}")
     @Operation(summary = "Obtener bodega por ID")
     @ApiResponses({
@@ -71,7 +71,7 @@ public class BodegaController {
         return ResponseEntity.ok(ApiResponse.exitoso(response));
     }
 
-    @PreAuthorize("hasAnyAuthority('ROLE_inventario', 'ROLE_ventas', 'ROLE_compras')")
+    @RequiereAccion("inventario.bodega.consultar")
     @GetMapping
     @Operation(summary = "Listar bodegas por empresa")
     @ApiResponses({
@@ -87,6 +87,7 @@ public class BodegaController {
         return ResponseEntity.ok(ApiResponse.exitoso(response));
     }
 
+    @RequiereAccion("inventario.bodega.gestionar")
     @PatchMapping("/{id}")
     @Operation(summary = "Actualizar bodega")
     @ApiResponses({
@@ -107,6 +108,7 @@ public class BodegaController {
         return ResponseEntity.ok(ApiResponse.exitoso(response, "Bodega actualizada exitosamente"));
     }
 
+    @RequiereAccion("inventario.bodega.gestionar")
     @DeleteMapping("/{id}/desactivar")
     @Operation(summary = "Desactivar bodega", description = "Soft delete de la bodega")
     @ApiResponses({

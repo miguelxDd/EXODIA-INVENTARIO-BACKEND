@@ -1,5 +1,6 @@
 package com.exodia.inventario.interfaz.rest.inventario;
 
+import com.exodia.sesion.autorizacion.RequiereAccion;
 import com.exodia.inventario.aplicacion.acceso.EnAlcance;
 import com.exodia.inventario.domain.enums.RecursoBodega;
 import com.exodia.sesion.EmpresaActual;
@@ -8,7 +9,6 @@ import com.exodia.inventario.aplicacion.consulta.ExistenciasLoteQueryService;
 import com.exodia.inventario.domain.enums.EstadoVencimientoLote;
 import com.exodia.inventario.interfaz.dto.response.ExistenciasPorLoteResponse;
 import com.exodia.inventario.repository.projection.FiltroPorLote;
-import org.springframework.security.access.prepost.PreAuthorize;
 import com.exodia.inventario.aplicacion.consulta.StockQueryService;
 import com.exodia.inventario.interfaz.dto.response.ApiResponse;
 import com.exodia.inventario.interfaz.dto.response.ContenedorStockResponse;
@@ -43,7 +43,6 @@ import static com.exodia.inventario.util.InventarioConstantes.MAX_RESULTADOS_PAG
 import static com.exodia.inventario.util.InventarioConstantes.TAMANIO_PAGINA_DEFAULT;
 
 @RestController
-@PreAuthorize("hasAuthority('ROLE_inventario')")
 @RequestMapping("/api/v1/inventario/stock")
 @RequiredArgsConstructor
 @Tag(name = "Stock", description = "Consultas de stock de inventario")
@@ -56,6 +55,7 @@ public class StockController {
     private final ConsultaStockService consultaStockService;
     private final ExistenciasLoteQueryService existenciasPorLote;
 
+    @RequiereAccion("inventario.stock.consultar")
     @GetMapping("/contenedor/{contenedorId}")
     @Operation(summary = "Stock de un contenedor", description = "Obtiene el stock total calculado de un contenedor")
     @ApiResponses({
@@ -69,6 +69,7 @@ public class StockController {
         return ResponseEntity.ok(ApiResponse.exitoso(stock));
     }
 
+    @RequiereAccion("inventario.stock.consultar")
     @GetMapping("/barcode/{codigoBarras}")
     @Operation(summary = "Stock por codigo de barras", description = "Obtiene el stock total por codigo de barras del contenedor")
     @ApiResponses({
@@ -81,6 +82,7 @@ public class StockController {
         return ResponseEntity.ok(ApiResponse.exitoso(stock));
     }
 
+    @RequiereAccion("inventario.stock.consultar")
     @GetMapping("/producto-bodega")
     @Operation(summary = "Stock por producto y bodega", description = "Saldo del producto en la bodega. Con unidadId se expresa en esa unidad; "
             + "sin ella, si hay saldos en varias unidades se convierten a la unidad base")
@@ -98,6 +100,7 @@ public class StockController {
         return ResponseEntity.ok(ApiResponse.exitoso(stock));
     }
 
+    @RequiereAccion("inventario.stock.consultar")
     @GetMapping("/consolidado")
     @Operation(summary = "Stock consolidado", description = "Consulta consolidada de stock con filtros opcionales, paginada")
     @ApiResponses({
@@ -123,6 +126,7 @@ public class StockController {
                 PaginaResponse.de(consultaStockService.consolidado(empresaId, filtro, sucursalId, pageable))));
     }
 
+    @RequiereAccion("inventario.stock.consultar")
     @GetMapping("/consolidado/total")
     @Operation(summary = "Totales del stock consolidado", description = "Numero de contenedores y valor total con los mismos filtros")
     @ApiResponses(@io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Totales"))
@@ -142,6 +146,7 @@ public class StockController {
         return ResponseEntity.ok(ApiResponse.exitoso(consultaStockService.total(empresaId, filtro, sucursalId)));
     }
 
+    @RequiereAccion("inventario.stock.consultar")
     @GetMapping("/por-lote")
     @Operation(summary = "Existencias por lote y bodega",
             description = "Una fila por lote, bodega y unidad, ordenada por vencimiento. numeroLote busca por texto contenido. "
@@ -170,6 +175,7 @@ public class StockController {
                 new Pagina(Math.max(pagina, 0), Math.clamp(tamanio, 1, MAX_RESULTADOS_PAGINA)))));
     }
 
+    @RequiereAccion("inventario.stock.consultar")
     @GetMapping("/agrupado")
     @Operation(summary = "Stock agrupado por producto-bodega", description = "Compara uno o varios productos contra una o varias bodegas")
     @ApiResponses({
@@ -187,6 +193,7 @@ public class StockController {
         return ResponseEntity.ok(ApiResponse.exitoso(response));
     }
 
+    @RequiereAccion("inventario.stock.consultar")
     @GetMapping("/proximos-a-vencer")
     @Operation(summary = "Contenedores proximos a vencer",
             description = "Contenedores con stock cuya fecha de vencimiento esta dentro del umbral configurado (diasAlertaVencimiento)")
@@ -202,6 +209,7 @@ public class StockController {
         return ResponseEntity.ok(ApiResponse.exitoso(response));
     }
 
+    @RequiereAccion("inventario.stock.consultar")
     @GetMapping("/disponible-fefo")
     @Operation(summary = "Contenedores disponibles FEFO",
             description = "Contenedores que una salida podria usar, ordenados por fecha de vencimiento ASC")

@@ -1,8 +1,8 @@
 package com.exodia.inventario.interfaz.rest.extension;
 
+import com.exodia.sesion.autorizacion.RequiereAccion;
 import com.exodia.inventario.aplicacion.acceso.ExigeTodaLaEmpresa;
 import com.exodia.sesion.EmpresaActual;
-import org.springframework.security.access.prepost.PreAuthorize;
 import com.exodia.inventario.aplicacion.comando.ValorizacionService;
 import com.exodia.inventario.interfaz.dto.response.ApiResponse;
 import com.exodia.inventario.interfaz.dto.response.FotoCostoResponse;
@@ -26,7 +26,6 @@ import static com.exodia.inventario.util.InventarioConstantes.TAMANIO_PAGINA_DEF
 
 @RestController
 @ExigeTodaLaEmpresa
-@PreAuthorize("hasAuthority('ROLE_inventario')")
 @RequestMapping("/api/v1/valorizacion")
 @RequiredArgsConstructor
 @Tag(name = "Valorizacion", description = "Valorizacion de inventario y fotos de costo")
@@ -34,6 +33,7 @@ public class ValorizacionController {
 
     private final ValorizacionService valorizacionService;
 
+    @RequiereAccion("inventario.valorizacion.generar")
     @PostMapping("/foto-costo")
     @Operation(summary = "Generar foto de costo", description = "Genera una foto de costo del inventario actual")
     @ApiResponses({
@@ -46,6 +46,7 @@ public class ValorizacionController {
         return ResponseEntity.ok(ApiResponse.exitoso(null, "Foto de costo generada exitosamente"));
     }
 
+    @RequiereAccion("inventario.costo.consultar")
     @GetMapping("/fotos-costo")
     @Operation(summary = "Listar fotos de costo", description = "Lista fotos de costo paginadas")
     @ApiResponses({

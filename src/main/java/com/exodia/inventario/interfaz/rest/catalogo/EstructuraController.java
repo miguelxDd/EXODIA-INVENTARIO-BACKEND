@@ -1,5 +1,6 @@
 package com.exodia.inventario.interfaz.rest.catalogo;
 
+import com.exodia.sesion.autorizacion.RequiereAccion;
 import com.exodia.inventario.aplicacion.acceso.EnAlcance;
 import com.exodia.inventario.domain.enums.RecursoBodega;
 import com.exodia.inventario.aplicacion.comando.ComandoUnico;
@@ -23,7 +24,6 @@ import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
-import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
@@ -38,7 +38,6 @@ import org.springframework.web.bind.annotation.RestController;
 import java.util.List;
 
 @RestController
-@PreAuthorize("hasAuthority('ROLE_inventario')")
 @RequestMapping("/api/v1/estructura")
 @RequiredArgsConstructor
 @Tag(name = "Estructura fisica", description = "Zonas, pasillos, estantes y niveles de cada bodega, con codigo propio")
@@ -49,6 +48,7 @@ public class EstructuraController {
     private final GeneracionEstructuraService generacionService;
     private final ComandoUnico comandos;
 
+    @RequiereAccion("inventario.estructura.consultar")
     @GetMapping("/bodegas/{bodegaId}/arbol")
     @Operation(summary = "Arbol de la bodega", description = "Nodos anidados por orden y codigo, con las ubicaciones directas de cada uno")
     @ApiResponses({
@@ -62,6 +62,7 @@ public class EstructuraController {
         return ResponseEntity.ok(ApiResponse.exitoso(consultaService.arbol(empresaId, bodegaId, incluirInactivos)));
     }
 
+    @RequiereAccion("inventario.estructura.consultar")
     @GetMapping("/nodos/{id}")
     @Operation(summary = "Detalle de un nodo", description = "Ruta, hijos directos y resumen de ubicaciones, contenedores y cantidad bajo el nodo")
     @ApiResponses({
@@ -74,6 +75,7 @@ public class EstructuraController {
         return ResponseEntity.ok(ApiResponse.exitoso(consultaService.detalle(empresaId, id)));
     }
 
+    @RequiereAccion("inventario.estructura.consultar")
     @GetMapping("/nodos/{id}/ubicaciones")
     @Operation(summary = "Ubicaciones de un nodo", description = "Las que cuelgan del nodo y, con descendientes, de todo su subarbol")
     @ApiResponses({
@@ -87,6 +89,7 @@ public class EstructuraController {
         return ResponseEntity.ok(ApiResponse.exitoso(consultaService.ubicaciones(empresaId, id, descendientes)));
     }
 
+    @RequiereAccion("inventario.estructura.gestionar")
     @PostMapping("/nodos")
     @Operation(summary = "Crear nodo", description = "La politica de jerarquia decide que tipo puede colgar de cual; el codigo se compone desde la raiz")
     @ApiResponses({
@@ -102,6 +105,7 @@ public class EstructuraController {
                 .body(ApiResponse.exitoso(estructuraService.crearNodo(empresaId, request), "Nodo creado exitosamente"));
     }
 
+    @RequiereAccion("inventario.estructura.gestionar")
     @PatchMapping("/nodos/{id}")
     @Operation(summary = "Editar nodo", description = "Nombre, codigo de barras y orden; exige la version leida")
     @ApiResponses({
@@ -117,6 +121,7 @@ public class EstructuraController {
                 "Nodo actualizado exitosamente"));
     }
 
+    @RequiereAccion("inventario.estructura.gestionar")
     @DeleteMapping("/nodos/{id}")
     @Operation(summary = "Desactivar nodo", description = "Solo sin existencias, sin nodos hijos activos y sin ubicaciones activas")
     @ApiResponses({
@@ -131,6 +136,7 @@ public class EstructuraController {
         return ResponseEntity.noContent().build();
     }
 
+    @RequiereAccion("inventario.estructura.gestionar")
     @PostMapping("/bodegas/{bodegaId}/generaciones")
     @Operation(summary = "Generar estructura en masa",
             description = "Monta niveles anidados con patron de numeracion y, opcionalmente, ubicaciones. Con simular=true no crea nada ni exige Idempotency-Key; si no, la clave es obligatoria y repetirla devuelve el resultado anterior")

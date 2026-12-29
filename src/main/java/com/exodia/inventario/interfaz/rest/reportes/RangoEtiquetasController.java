@@ -1,5 +1,6 @@
 package com.exodia.inventario.interfaz.rest.reportes;
 
+import com.exodia.sesion.autorizacion.RequiereAccion;
 import com.exodia.inventario.aplicacion.comando.ComandoUnico;
 import com.exodia.inventario.aplicacion.comando.RangoEtiquetasService;
 import com.exodia.inventario.interfaz.dto.request.RangoEtiquetasRequest;
@@ -13,7 +14,6 @@ import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
-import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestHeader;
@@ -21,7 +21,6 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController
-@PreAuthorize("hasAuthority('ROLE_inventario')")
 @RequestMapping("/api/v1/etiquetas")
 @RequiredArgsConstructor
 @Tag(name = "Etiquetas", description = "Etiquetas de contenedores, ubicaciones y nodos de la estructura, en JSON, SVG, PNG y ZPL con CODE_128 o QR")
@@ -30,6 +29,7 @@ public class RangoEtiquetasController {
     private final ComandoUnico comandos;
     private final RangoEtiquetasService rangos;
 
+    @RequiereAccion("inventario.etiqueta.imprimir")
     @PostMapping("/rangos")
     @Operation(summary = "Reservar codigos preimpresos",
             description = "Entrega codigos nuevos de la empresa y su ZPL; con Idempotency-Key, repetir devuelve los mismos")

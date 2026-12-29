@@ -1,5 +1,6 @@
 package com.exodia.inventario.interfaz.rest.conteo;
 
+import com.exodia.sesion.autorizacion.RequiereAccion;
 import com.exodia.inventario.aplicacion.acceso.EnAlcance;
 import com.exodia.inventario.domain.enums.RecursoBodega;
 import com.exodia.inventario.interfaz.dto.request.FiltroDocumentoRequest;
@@ -7,7 +8,6 @@ import org.springdoc.core.annotations.ParameterObject;
 import com.exodia.sesion.EmpresaActual;
 import com.exodia.inventario.aplicacion.comando.ComandoUnico;
 import org.springframework.web.bind.annotation.RequestHeader;
-import org.springframework.security.access.prepost.PreAuthorize;
 import com.exodia.inventario.aplicacion.comando.ConteoFisicoService;
 import com.exodia.inventario.interfaz.dto.request.CrearConteoAlcanceRequest;
 import com.exodia.inventario.interfaz.dto.request.CrearConteoFisicoRequest;
@@ -38,7 +38,6 @@ import static com.exodia.inventario.util.InventarioConstantes.MAX_RESULTADOS_PAG
 import static com.exodia.inventario.util.InventarioConstantes.TAMANIO_PAGINA_DEFAULT;
 
 @RestController
-@PreAuthorize("hasAuthority('ROLE_inventario')")
 @RequestMapping("/api/v1/conteos")
 @RequiredArgsConstructor
 @Tag(name = "Conteo Fisico", description = "Conteos fisicos de inventario")
@@ -47,6 +46,7 @@ public class ConteoFisicoController {
     private final ComandoUnico comandos;
     private final ConteoFisicoService conteoFisicoService;
 
+    @RequiereAccion("inventario.conteo.crear")
     @PostMapping
     @Operation(summary = "Crear conteo fisico", description = "Crea un conteo fisico en estado EN_PROGRESO")
     @ApiResponses({
@@ -64,6 +64,7 @@ public class ConteoFisicoController {
                 .body(ApiResponse.exitoso(response, "Conteo físico creado exitosamente"));
     }
 
+    @RequiereAccion("inventario.conteo.crear")
     @PostMapping("/por-alcance")
     @Operation(summary = "Crear conteo de un alcance",
             description = "Precarga todos los contenedores con existencias; en modo ciego no devuelve lo esperado. "
@@ -83,6 +84,7 @@ public class ConteoFisicoController {
                 .body(ApiResponse.exitoso(response, "Conteo físico creado exitosamente"));
     }
 
+    @RequiereAccion("inventario.conteo.registrar")
     @PostMapping("/{id}/lineas")
     @Operation(summary = "Registrar linea de conteo", description = "Registra la cantidad contada para un contenedor")
     @ApiResponses({
@@ -98,6 +100,7 @@ public class ConteoFisicoController {
         return ResponseEntity.ok(ApiResponse.exitoso(response, "Línea de conteo registrada"));
     }
 
+    @RequiereAccion("inventario.conteo.aplicar")
     @PatchMapping("/{id}/aplicar")
     @Operation(summary = "Aplicar conteo fisico", description = "Genera ajustes automaticos a partir de las diferencias")
     @ApiResponses({
@@ -111,6 +114,7 @@ public class ConteoFisicoController {
         return ResponseEntity.ok(ApiResponse.exitoso(response, "Conteo físico aplicado exitosamente"));
     }
 
+    @RequiereAccion("inventario.conteo.consultar")
     @GetMapping("/{id}")
     @Operation(summary = "Obtener conteo fisico por ID")
     @ApiResponses({
@@ -124,6 +128,7 @@ public class ConteoFisicoController {
         return ResponseEntity.ok(ApiResponse.exitoso(response));
     }
 
+    @RequiereAccion("inventario.conteo.consultar")
     @GetMapping
     @Operation(summary = "Listar conteos fisicos", description = "Lista conteos fisicos paginados por empresa")
     @ApiResponses({
@@ -139,6 +144,7 @@ public class ConteoFisicoController {
         return ResponseEntity.ok(ApiResponse.exitoso(PaginaResponse.de(page)));
     }
 
+    @RequiereAccion("inventario.conteo.cancelar")
     @PatchMapping("/{id}/cancelar")
     @Operation(summary = "Cancelar conteo fisico", description = "Cancela un conteo en estado EN_PROGRESO")
     @ApiResponses({

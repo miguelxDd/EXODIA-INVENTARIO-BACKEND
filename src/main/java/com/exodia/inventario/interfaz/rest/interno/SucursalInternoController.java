@@ -1,5 +1,6 @@
 package com.exodia.inventario.interfaz.rest.interno;
 
+import com.exodia.sesion.autorizacion.RequiereAccion;
 import com.exodia.inventario.aplicacion.consulta.UsoSucursalQueryService;
 import com.exodia.inventario.interfaz.dto.response.ApiResponse;
 import com.exodia.inventario.interfaz.dto.response.UsoSucursalResponse;
@@ -21,6 +22,7 @@ public class SucursalInternoController {
 
     private final UsoSucursalQueryService uso;
 
+    @RequiereAccion("inventario.sucursal.consultar_uso")
     @GetMapping("/{id}/uso")
     @Operation(summary = "Bodegas activas de una sucursal de la empresa del token")
     @ApiResponses({

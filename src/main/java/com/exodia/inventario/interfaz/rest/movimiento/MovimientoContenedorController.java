@@ -1,9 +1,9 @@
 package com.exodia.inventario.interfaz.rest.movimiento;
 
+import com.exodia.sesion.autorizacion.RequiereAccion;
 import com.exodia.inventario.aplicacion.acceso.EnAlcance;
 import com.exodia.inventario.domain.enums.RecursoBodega;
 import com.exodia.sesion.EmpresaActual;
-import org.springframework.security.access.prepost.PreAuthorize;
 import com.exodia.inventario.aplicacion.comando.MovimientoContenedorService;
 import com.exodia.inventario.interfaz.dto.request.MoverContenedorRequest;
 import com.exodia.inventario.interfaz.dto.request.OperacionContenedorRequest;
@@ -22,7 +22,6 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController
-@PreAuthorize("hasAuthority('ROLE_inventario')")
 @RequestMapping("/api/v1/movimientos/contenedores")
 @RequiredArgsConstructor
 @Tag(name = "Movimientos", description = "Movimientos internos de contenedores")
@@ -30,6 +29,7 @@ public class MovimientoContenedorController {
 
     private final MovimientoContenedorService movimientoContenedorService;
 
+    @RequiereAccion("inventario.movimiento.ejecutar")
     @PostMapping("/{contenedorId}/mover")
     @Operation(summary = "Mover contenedor", description = "Mueve un contenedor a otra ubicacion dentro de la misma bodega")
     @ApiResponses({
@@ -45,6 +45,7 @@ public class MovimientoContenedorController {
         return ResponseEntity.ok(ApiResponse.exitoso(response, "Contenedor movido exitosamente"));
     }
 
+    @RequiereAccion("inventario.movimiento.ejecutar")
     @PostMapping("/{contenedorId}/enviar-standby")
     @Operation(summary = "Enviar a standby", description = "Mueve un contenedor a la ubicacion standby configurada en su bodega")
     public ResponseEntity<ApiResponse<MovimientoContenedorResponse>> enviarAStandby(
@@ -57,6 +58,7 @@ public class MovimientoContenedorController {
         return ResponseEntity.ok(ApiResponse.exitoso(response, "Contenedor enviado a standby"));
     }
 
+    @RequiereAccion("inventario.movimiento.ejecutar")
     @PostMapping("/{contenedorId}/sacar-standby")
     @Operation(summary = "Sacar de standby", description = "Saca un contenedor desde standby hacia una ubicacion operativa")
     public ResponseEntity<ApiResponse<MovimientoContenedorResponse>> sacarDeStandby(

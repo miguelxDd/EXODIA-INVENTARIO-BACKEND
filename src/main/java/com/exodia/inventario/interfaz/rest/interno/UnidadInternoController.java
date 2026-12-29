@@ -1,5 +1,6 @@
 package com.exodia.inventario.interfaz.rest.interno;
 
+import com.exodia.sesion.autorizacion.RequiereAccion;
 import com.exodia.inventario.aplicacion.comando.UnidadService;
 import com.exodia.inventario.aplicacion.comando.unidad.ProyeccionUnidadService;
 import com.exodia.inventario.aplicacion.comando.ConversionUnidadService;
@@ -40,17 +41,20 @@ public class UnidadInternoController {
     private final ProyeccionConversionService proyeccionConversiones;
     private final UnidadMapper mapper;
 
+    @RequiereAccion("inventario.unidad.consultar")
     @GetMapping("/unidades")
     public ApiResponse<List<UnidadResponse>> listar(@EmpresaActual Long empresaId,
             @RequestParam(defaultValue = "false") boolean incluirInactivas) {
         return ApiResponse.exitoso(unidades.listarPorEmpresa(empresaId, incluirInactivas));
     }
 
+    @RequiereAccion("inventario.unidad.consultar")
     @GetMapping("/unidades/{id}/uso")
     public ApiResponse<UsoUnidadResponse> uso(@EmpresaActual Long empresaId, @PathVariable Long id) {
         return ApiResponse.exitoso(unidades.uso(empresaId, id));
     }
 
+    @RequiereAccion("inventario.unidad.proyectar")
     @PutMapping("/unidades/{id}/proyeccion")
     public ApiResponse<UnidadResponse> proyectarUnidad(@EmpresaActual Long empresaId, @PathVariable Long id,
             @Valid @RequestBody ActualizarProyeccionUnidadRequest r) {
@@ -60,12 +64,14 @@ public class UnidadInternoController {
         return ApiResponse.exitoso(mapper.toResponse(proyeccionUnidades.proyectar(empresaId, id, datos)));
     }
 
+    @RequiereAccion("inventario.unidad.consultar")
     @GetMapping("/conversiones-unidad")
     public ApiResponse<List<ConversionUnidadResponse>> listarConversiones(@EmpresaActual Long empresaId,
             @RequestParam(defaultValue = "false") boolean incluirInactivas) {
         return ApiResponse.exitoso(conversiones.listarPorEmpresa(empresaId, incluirInactivas));
     }
 
+    @RequiereAccion("inventario.unidad.proyectar")
     @PutMapping("/conversiones-unidad/{id}/proyeccion")
     public ApiResponse<Void> proyectarConversion(@EmpresaActual Long empresaId, @PathVariable Long id,
             @Valid @RequestBody ActualizarProyeccionConversionRequest r) {

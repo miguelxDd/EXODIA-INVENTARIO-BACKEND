@@ -1,5 +1,6 @@
 package com.exodia.inventario.interfaz.rest.costeo;
 
+import com.exodia.sesion.autorizacion.RequiereAccion;
 import com.exodia.inventario.aplicacion.acceso.EnAlcance;
 import com.exodia.inventario.domain.enums.RecursoBodega;
 import com.exodia.inventario.aplicacion.consulta.FuentesReporteQueryService;
@@ -13,7 +14,6 @@ import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
 import org.springframework.format.annotation.DateTimeFormat;
-import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -22,7 +22,6 @@ import org.springframework.web.bind.annotation.RestController;
 import java.time.LocalDate;
 
 @RestController
-@PreAuthorize("hasAuthority('ROLE_inventario')")
 @RequestMapping("/api/v1/fuentes-reporte")
 @RequiredArgsConstructor
 @Tag(name = "Fuentes de reporte", description = "Datos para Reportes: registro de control y F-983")
@@ -30,6 +29,7 @@ public class FuentesReporteController {
 
     private final FuentesReporteQueryService fuentes;
 
+    @RequiereAccion("inventario.fuente_reporte.consultar")
     @GetMapping("/registro-control")
     @Operation(summary = "Registro de control de inventarios (art. 142-A)",
             description = "Sin movimientos internos. Con bodegaId incluye los traslados de esa bodega.")
@@ -50,6 +50,7 @@ public class FuentesReporteController {
                 fuentes.registroControl(empresaId, desde, hasta, productoId, bodegaId, sucursalId, page, size));
     }
 
+    @RequiereAccion("inventario.fuente_reporte.consultar")
     @GetMapping("/inventario-fisico")
     @Operation(summary = "Inventario fisico a una fecha (F-983)")
     @ApiResponses({

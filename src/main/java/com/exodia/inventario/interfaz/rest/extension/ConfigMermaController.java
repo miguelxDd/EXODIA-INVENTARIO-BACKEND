@@ -1,9 +1,9 @@
 package com.exodia.inventario.interfaz.rest.extension;
 
+import com.exodia.sesion.autorizacion.RequiereAccion;
 import com.exodia.inventario.aplicacion.acceso.EnAlcance;
 import com.exodia.inventario.domain.enums.RecursoBodega;
 import com.exodia.sesion.EmpresaActual;
-import org.springframework.security.access.prepost.PreAuthorize;
 import com.exodia.inventario.aplicacion.comando.ConfigMermaService;
 import com.exodia.inventario.interfaz.dto.request.ActualizarConfigMermaRequest;
 import com.exodia.inventario.interfaz.dto.request.CrearConfigMermaRequest;
@@ -28,7 +28,6 @@ import org.springframework.web.bind.annotation.RestController;
 import java.util.List;
 
 @RestController
-@PreAuthorize("hasAuthority('ROLE_inventario')")
 @RequestMapping("/api/v1/config-merma")
 @RequiredArgsConstructor
 @Tag(name = "Configuracion Merma", description = "Configuracion de merma por empresa/producto/bodega")
@@ -36,6 +35,7 @@ public class ConfigMermaController {
 
     private final ConfigMermaService configMermaService;
 
+    @RequiereAccion("inventario.parametro.gestionar")
     @PostMapping
     @Operation(summary = "Crear configuracion de merma", description = "Crea regla de merma para empresa/producto/bodega")
     @ApiResponses({
@@ -51,6 +51,7 @@ public class ConfigMermaController {
                 .body(ApiResponse.exitoso(response, "Configuración de merma creada"));
     }
 
+    @RequiereAccion("inventario.parametro.consultar")
     @GetMapping("/{id}")
     @Operation(summary = "Obtener configuracion por ID")
     @ApiResponses({
@@ -64,6 +65,7 @@ public class ConfigMermaController {
         return ResponseEntity.ok(ApiResponse.exitoso(response));
     }
 
+    @RequiereAccion("inventario.parametro.consultar")
     @GetMapping
     @Operation(summary = "Listar por empresa", description = "Lista configuraciones de merma activas de la empresa")
     @ApiResponses({
@@ -75,6 +77,7 @@ public class ConfigMermaController {
         return ResponseEntity.ok(ApiResponse.exitoso(response));
     }
 
+    @RequiereAccion("inventario.parametro.gestionar")
     @PatchMapping("/{id}")
     @Operation(summary = "Actualizar configuracion")
     @ApiResponses({
@@ -90,6 +93,7 @@ public class ConfigMermaController {
         return ResponseEntity.ok(ApiResponse.exitoso(response, "Configuración actualizada"));
     }
 
+    @RequiereAccion("inventario.parametro.gestionar")
     @DeleteMapping("/{id}/desactivar")
     @Operation(summary = "Desactivar configuracion")
     @ApiResponses({
