@@ -232,7 +232,7 @@ Módulos expuestos:
 - `/api/v1/recepciones`: `POST` (exige `Idempotency-Key`), `GET/{id}`, `GET`
 - `/api/v1/ajustes`: `POST` (`Idempotency-Key` opcional), `GET/{id}`, `GET`
 - `/api/v1/ventas-ajustes`: `POST` (solo administradores), `GET /salidas/{ventaId}`
-- `/interno/v1` (token de servicio, acciones en `META-INF/exodia/acciones.json`): `ventas-ajustes`, `ventas-ajustes/salidas/{ventaId}`, `registro-control/documentos`, `bodegas/{id}`, `sucursales/{id}/uso`, `stock/disponible-fefo`, `stock/disponible-por-producto` y `unidades/{id}`. Al atenderlas, Catálogo y Ventas se consultan con la identidad de Inventario
+- `/interno/v1` (token de servicio, acciones en `META-INF/exodia/acciones.json`): `ventas-ajustes`, `ventas-ajustes/salidas/{ventaId}`, `registro-control/documentos`, `bodegas/{id}`, `sucursales/{id}/uso`, `stock/disponible-fefo`, `stock/disponible-por-producto`, `unidades/{id}` y las fuentes de Reportes. Al atenderlas, Catálogo y Ventas se consultan con la identidad de Inventario
 - `/api/v1/transferencias`: `POST` (`Idempotency-Key` opcional), `GET/{id}`, `GET`, `PATCH /{id}/confirmar`, `PATCH /{id}/despachar`, `PATCH /{id}/recibir`, `PATCH /{id}/cancelar`
 - `/api/v1/picking`: `POST`, `PATCH /{id}/ejecutar`, `GET/{id}`, `GET`, `PATCH /{id}/cancelar`
 - `/api/v1/conteos`: `POST` (`Idempotency-Key` opcional), `POST /{id}/lineas`, `PATCH /{id}/aplicar`, `GET/{id}`, `GET`, `PATCH /{id}/cancelar`
@@ -265,11 +265,30 @@ Detalles de estos contratos:
 
 Cada manejador declara su acceso con `@RequiereAccion`; las acciones, su módulo heredado y las concesiones a otros servicios están en `META-INF/exodia/acciones.json`. Con `EXODIA_AUTORIZACION=MIXTO` (por defecto) vale la acción del usuario o la regla anterior por módulo; con `ACCION`, solo la acción. `PermisosHeredadosTest` compara ruta por ruta con `src/test/resources/seguridad/matriz-legada.csv` y `CoberturaAccionesTest` falla si un manejador no declara su acceso.
 
-Sin `inventario.costo.consultar`, las respuestas de `/api` no incluyen los campos de costo, precio de compra ni valor (`@CampoDeCosto`): existencias, kardex, lotes, corte, recepciones, ajustes, conversiones, auxiliar y cierres. Las fuentes del registro de control y del F-983 y el canal `/interno` no se recortan.
+Sin `inventario.costo.consultar`, las respuestas de `/api` no incluyen los campos de costo, precio de compra ni valor (`@CampoDeCosto`): existencias, kardex, lotes, corte, recepciones, ajustes, conversiones, auxiliar y cierres. Las fuentes del registro de control y del F-983 de `/interno` no se recortan; ver «Fuentes internas para Reportes».
 
 ## Disponible por producto
 
 `GET /api/v1/inventario/stock/disponible-por-producto?bodegaId=1&productoId=10&productoId=11` (`inventario.stock.consultar`) y, para Ventas, `GET /interno/v1/stock/disponible-por-producto` con los mismos parámetros (`inventario.disponibilidad.consultar`). Entrega `[{productoId, unidadId, disponible}]`: lo vendible sin reservas, con las mismas reglas que `disponible-fefo`. Entre 1 y 100 productos (400 `INV-004`); uno sin existencias no aparece; bodega ajena o fuera del alcance, 404.
+
+## Fuentes internas para Reportes
+
+`GET /interno/v1/` + `fuentes-reporte/registro-control`, `fuentes-reporte/inventario-fisico`, `kardex`, `stock/consolidado`, `existencias/corte`, `reportes/auxiliar-inventario`, `reportes/valorizacion-actual/paginada`, `bodegas`, `ubicaciones` y `unidades` atienden con los mismos parámetros, campos y alcance que sus rutas `/api` (son el mismo manejador). Cada una exige su acción de servicio (concedida a `reportes`) y un token con usuario; sin él, 403 (`unidades` es la que ya usaba Catálogo).
+
+Costos: el token delegado solo trae las acciones que pide el consumidor. `kardex` y `stock/consolidado` los omiten salvo que también traiga `inventario.costo.consultar`. Registro de control, inventario físico, corte, auxiliar y valorización los llevan siempre, porque todo reporte que los lee exige esa acción al usuario; Inventario no puede comprobarlo por sí mismo.
+
+## Salidas por contenedor
+
+Cada fila de `GET /api/v1/inventario/stock/consolidado` trae `salidas.{venta,traslado,ajuste,merma}`, cada una `{permitida, motivo}`, evaluadas con las mismas políticas que ejecutan la operación:
+
+| Operación | Impide |
+|---|---|
+| `venta` (venta y picking) | estado distinto de DISPONIBLE o RESERVADO; standby, ubicación sin picking o zona que no despacha; lote no activo; vencido (salvo «vender vencidos»); todo reservado |
+| `traslado` (por contenedor) | estado; todo reservado |
+| `ajuste` (bajar la cantidad) | estado; todo reservado |
+| `merma` (del contenedor) | estado; todo reservado; sin apartar cuando la empresa lo exige |
+
+Desde una ubicación de standby se puede trasladar por contenedor (es como se libera) pero no surtir ni vender; el traslado por producto la excluye. Un contenedor en estado `EN_STANDBY` (enviado con `enviar-standby`) se libera con `sacar-standby`. No se anticipan los límites de merma ni el bloqueo temporal por cambio de unidad, que dependen de la petición. Una orden con reserva propia puede usar lo reservado aunque `venta` diga que todo está reservado.
 
 ## Códigos GS1 y enlaces QR
 

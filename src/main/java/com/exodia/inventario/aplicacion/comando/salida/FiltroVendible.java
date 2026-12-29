@@ -27,6 +27,10 @@ public class FiltroVendible {
     public Optional<String> impedimento(Long empresaId, Contenedor contenedor) {
         boolean venderVencidos = Boolean.TRUE.equals(
                 configuracionEmpresaService.obtenerEntidadOCrear(empresaId).getVenderVencidos());
+        return impedimento(contenedor, venderVencidos);
+    }
+
+    public Optional<String> impedimento(Contenedor contenedor, boolean venderVencidos) {
         return ubicaciones.impedimento(contenedor)
                 .or(() -> politica.impedimento(contenedor, LocalDate.now(), venderVencidos));
     }

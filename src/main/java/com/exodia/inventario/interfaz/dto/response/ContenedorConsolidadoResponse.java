@@ -13,5 +13,6 @@ public record ContenedorConsolidadoResponse(
         @CampoDeCosto @Schema(description = "Saldo por precio unitario") BigDecimal valor,
         @Schema(description = "SKU; vacio si Catalogo no responde") String productoSku,
         @Schema(description = "Nombre; vacio si Catalogo no responde") String productoNombre,
-        @Schema(description = "SSCC; vacio si la empresa no tenia prefijo GS1 al crear el contenedor") String sscc
+        @Schema(description = "SSCC; vacio si la empresa no tenia prefijo GS1 al crear el contenedor") String sscc,
+        SalidasContenedorResponse salidas
 ) {}

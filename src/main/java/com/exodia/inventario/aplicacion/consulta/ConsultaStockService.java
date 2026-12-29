@@ -2,6 +2,7 @@ package com.exodia.inventario.aplicacion.consulta;
 
 import com.exodia.inventario.infraestructura.integracion.ProductoAdapter;
 import com.exodia.inventario.interfaz.dto.response.ContenedorConsolidadoResponse;
+import com.exodia.inventario.interfaz.dto.response.SalidasContenedorResponse;
 import com.exodia.inventario.interfaz.dto.response.TotalStockResponse;
 import com.exodia.inventario.repository.contenedor.ConsultaStockRepository;
 import com.exodia.inventario.repository.projection.ContenedorConsolidado;
@@ -28,6 +29,7 @@ public class ConsultaStockService {
     private final ConsultaStockRepository consultas;
     private final StockQueryService stock;
     private final ProductoAdapter productos;
+    private final EvaluadorSalidas evaluador;
 
     public Page<ContenedorConsolidadoResponse> consolidado(Long empresaId, FiltroStock pedido, Long sucursalId,
                                                            Pageable pagina) {
@@ -36,7 +38,11 @@ public class ConsultaStockService {
                 consultas.buscar(empresaId, filtro, pagina.getPageSize(), pagina.getOffset());
         var fichas = filas.isEmpty() ? java.util.Map.<Long, ProductoAdapter.Ficha>of() : productos.describir(empresaId,
                 filas.stream().map(ContenedorConsolidado::productoId).collect(Collectors.toSet()));
-        var contenido = filas.stream().map(f -> responder(f, fichas.get(f.productoId()))).toList();
+        var salidas = evaluador.evaluar(empresaId, filas.stream().collect(Collectors.toMap(
+                ContenedorConsolidado::contenedorId,
+                f -> f.stockCantidad().subtract(f.cantidadReservada()))));
+        var contenido = filas.stream()
+                .map(f -> responder(f, fichas.get(f.productoId()), salidas.get(f.contenedorId()))).toList();
         return new PageImpl<>(contenido, pagina, consultas.totalizar(empresaId, filtro).contenedores());
     }
 
@@ -64,12 +70,13 @@ public class ConsultaStockService {
         return ids.size() == 1 ? ids.iterator().next() : null;
     }
 
-    private static ContenedorConsolidadoResponse responder(ContenedorConsolidado f, ProductoAdapter.Ficha ficha) {
+    private static ContenedorConsolidadoResponse responder(ContenedorConsolidado f, ProductoAdapter.Ficha ficha,
+                                                           SalidasContenedorResponse salidas) {
         return new ContenedorConsolidadoResponse(f.contenedorId(), f.codigoBarras(), f.productoId(), f.proveedorId(),
                 f.unidadId(), f.bodegaId(), f.ubicacionId(), f.precioUnitario(), f.numeroLote(), f.fechaVencimiento(),
                 f.estadoCodigo(), f.stockCantidad(), f.cantidadReservada(),
                 f.stockCantidad().subtract(f.cantidadReservada()).max(java.math.BigDecimal.ZERO),
                 f.stockCantidad().multiply(f.precioUnitario()),
-                ficha == null ? null : ficha.sku(), ficha == null ? null : ficha.nombre(), f.sscc());
+                ficha == null ? null : ficha.sku(), ficha == null ? null : ficha.nombre(), f.sscc(), salidas);
     }
 }
