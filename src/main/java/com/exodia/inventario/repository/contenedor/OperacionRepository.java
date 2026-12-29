@@ -134,7 +134,7 @@ public interface OperacionRepository extends JpaRepository<Operacion, Long>,
             JOIN inv_ubicaciones u ON u.id = c.ubicacion_id
             JOIN inv_bodegas b ON b.id = c.bodega_id
             LEFT JOIN inv_operaciones o ON o.contenedor_id = c.id AND o.activo = true
-            WHERE c.empresa_id = :empresaId AND c.producto_id = :productoId
+            WHERE c.empresa_id = :empresaId AND c.producto_id IN (:productoIds)
               AND c.bodega_id = :bodegaId AND ec.permite_picking = true AND c.activo = true
               AND (CAST(:unidadId AS BIGINT) IS NULL OR c.unidad_id = :unidadId)
               AND u.permite_picking = true AND u.tipo_ubicacion <> 'STANDBY'
@@ -149,11 +149,16 @@ public interface OperacionRepository extends JpaRepository<Operacion, Long>,
             -- cantidadDisponible = stockCantidad - cantidadReservada (calculada en ContenedorStockProjection)
             ORDER BY c.fecha_vencimiento ASC NULLS LAST, c.creado_en ASC
             """, nativeQuery = true)
-    List<ContenedorStockProjection> findContenedoresDisponiblesFEFO(
+    List<ContenedorStockProjection> findContenedoresDisponiblesFEFOPorProductos(
             @Param("empresaId") Long empresaId,
-            @Param("productoId") Long productoId,
+            @Param("productoIds") java.util.Collection<Long> productoIds,
             @Param("bodegaId") Long bodegaId,
             @Param("unidadId") Long unidadId);
+
+    default List<ContenedorStockProjection> findContenedoresDisponiblesFEFO(Long empresaId, Long productoId,
+                                                                            Long bodegaId, Long unidadId) {
+        return findContenedoresDisponiblesFEFOPorProductos(empresaId, List.of(productoId), bodegaId, unidadId);
+    }
 
     // ── Contenedores proximos a vencer (native) ──────────────────────────────────
     @Query(value = """

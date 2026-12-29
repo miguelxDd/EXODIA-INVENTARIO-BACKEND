@@ -20,6 +20,7 @@ public final class InventarioConstantes {
     // ── Estructura fisica y etiquetas ─────────────────────────────────────────
     public static final int MAX_ELEMENTOS_GENERACION = 5000;
     public static final int MAX_ETIQUETAS_LOTE = 500;
+    public static final int MAX_PRODUCTOS_POR_CONSULTA = 100;
 
     // ── Escalas BigDecimal ────────────────────────────────────────────────────
     public static final int ESCALA_CANTIDAD = 6;

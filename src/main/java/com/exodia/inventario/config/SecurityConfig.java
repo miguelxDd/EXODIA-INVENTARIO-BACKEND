@@ -43,7 +43,8 @@ public class SecurityConfig extends SeguridadApi {
                 .hasAuthority("inventario.sucursal.consultar_uso");
         rutas.requestMatchers("/interno/v1/reservas/ventas", "/interno/v1/reservas/ventas/**")
                 .hasAuthority("inventario.reserva_venta.gestionar");
-        rutas.requestMatchers(HttpMethod.GET, "/interno/v1/bodegas/*", "/interno/v1/stock/disponible-fefo", "/interno/v1/unidades/*")
+        rutas.requestMatchers(HttpMethod.GET, "/interno/v1/bodegas/*", "/interno/v1/stock/disponible-fefo",
+                "/interno/v1/stock/disponible-por-producto", "/interno/v1/unidades/*")
                 .hasAuthority("inventario.disponibilidad.consultar");
     }
 }

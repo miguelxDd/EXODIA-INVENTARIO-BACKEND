@@ -12,6 +12,9 @@ import com.exodia.inventario.aplicacion.consulta.StockQueryService;
 import com.exodia.inventario.domain.modelo.extension.ConfiguracionEmpresa;
 import com.exodia.inventario.domain.servicio.CalculadorStock;
 import com.exodia.inventario.exception.EntidadNoEncontradaException;
+import com.exodia.inventario.exception.OperacionInvalidaException;
+import com.exodia.inventario.repository.projection.DisponibleProducto;
+import com.exodia.inventario.util.InventarioConstantes;
 import com.exodia.inventario.repository.contenedor.ContenedorRepository;
 import com.exodia.inventario.repository.contenedor.OperacionRepository;
 import com.exodia.inventario.repository.contenedor.ReservaRepository;
@@ -22,6 +25,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
+import java.util.Collection;
+import java.util.LinkedHashMap;
 import java.util.List;
 
 /**
@@ -138,6 +143,24 @@ public class StockQueryServiceImpl implements StockQueryService {
 
     @Override
     @Transactional
+    public List<DisponibleProducto> obtenerDisponiblePorProducto(Long empresaId, Collection<Long> productoIds,
+                                                                 Long bodegaId) {
+        if (productoIds.isEmpty() || productoIds.size() > InventarioConstantes.MAX_PRODUCTOS_POR_CONSULTA) {
+            throw new OperacionInvalidaException("Pide entre 1 y "
+                    + InventarioConstantes.MAX_PRODUCTOS_POR_CONSULTA + " productos");
+        }
+        record Clave(Long productoId, Long unidadId) {}
+        var totales = new LinkedHashMap<Clave, BigDecimal>();
+        filtroVendible.filtrar(empresaId, operacionRepository.findContenedoresDisponiblesFEFOPorProductos(
+                        empresaId, productoIds, bodegaId, null))
+                .forEach(c -> totales.merge(new Clave(c.getProductoId(), c.getUnidadId()),
+                        c.getStockCantidad().subtract(c.getCantidadReservada()), BigDecimal::add));
+        return totales.entrySet().stream()
+                .map(t -> new DisponibleProducto(t.getKey().productoId(), t.getKey().unidadId(), t.getValue()))
+                .toList();
+    }
+
+    @Override
     public List<ContenedorStockProjection> obtenerContenedoresVendiblesFEFO(Long empresaId, Long productoId,
                                                                            Long bodegaId, Long unidadId) {
         return filtroVendible.filtrar(empresaId,

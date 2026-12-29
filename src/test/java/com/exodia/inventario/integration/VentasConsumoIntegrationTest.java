@@ -48,6 +48,27 @@ class VentasConsumoIntegrationTest extends EscenarioCoberturaBase {
     }
 
     @Test
+    void disponiblePorProductoSumaLoVendibleSinReservasDeVariosProductos() throws Exception {
+        long conStock = nuevoProducto();
+        long vencidoSolo = nuevoProducto();
+        long reservado = recibir(conStock, unidad, ubicacion, 5);
+        recibir(conStock, unidad, ubicacion, 2);
+        long vencido = recibir(vencidoSolo, unidad, ubicacion, 3);
+        jdbc.update("UPDATE inv_contenedores SET fecha_vencimiento = CURRENT_DATE - 1 WHERE id = ?", vencido);
+        enviar(post("/api/v1/reservas"), """
+                {"contenedorId":%d,"cantidadReservada":4,"tipoReferencia":"VENTA","referenciaId":1}
+                """.formatted(reservado), 201);
+
+        JsonNode lista = obtener("/api/v1/inventario/stock/disponible-por-producto?bodegaId=" + bodega
+                + "&productoId=" + conStock + "&productoId=" + vencidoSolo);
+
+        assertEquals(1, lista.size(), lista.toString());
+        assertEquals(conStock, lista.at("/0/productoId").asLong());
+        assertEquals(unidad, lista.at("/0/unidadId").asLong());
+        assertEquals(3, lista.at("/0/disponible").asInt());
+    }
+
+    @Test
     void conPoliticaManualYSinContenedorElErrorEsClaro() throws Exception {
         long producto = nuevoProducto();
         recibir(producto, unidad, ubicacion, 5);

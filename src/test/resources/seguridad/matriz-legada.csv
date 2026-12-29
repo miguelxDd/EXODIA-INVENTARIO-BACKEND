@@ -80,6 +80,7 @@ GET /api/v1/inventario/stock/consolidado;0;0;0;1;1;0;0;0;0;0;0;0;0;0;0;0;0;0;0;0
 GET /api/v1/inventario/stock/consolidado/total;0;0;0;1;1;0;0;0;0;0;0;0;0;0;0;0;0;0;0;0;0;0;0;0;0
 GET /api/v1/inventario/stock/contenedor/{contenedorId};0;0;0;1;1;0;0;0;0;0;0;0;0;0;0;0;0;0;0;0;0;0;0;0;0
 GET /api/v1/inventario/stock/disponible-fefo;0;0;0;1;1;0;0;0;0;0;0;0;0;0;0;0;0;0;0;0;0;0;0;0;0
+GET /api/v1/inventario/stock/disponible-por-producto;0;0;0;1;1;0;0;0;0;0;0;0;0;0;0;0;0;0;0;0;0;0;0;0;0
 GET /api/v1/inventario/stock/por-lote;0;0;0;1;1;0;0;0;0;0;0;0;0;0;0;0;0;0;0;0;0;0;0;0;0
 GET /api/v1/inventario/stock/producto-bodega;0;0;0;1;1;0;0;0;0;0;0;0;0;0;0;0;0;0;0;0;0;0;0;0;0
 GET /api/v1/inventario/stock/proximos-a-vencer;0;0;0;1;1;0;0;0;0;0;0;0;0;0;0;0;0;0;0;0;0;0;0;0;0

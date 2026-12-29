@@ -227,12 +227,12 @@ Módulos expuestos:
 - `/api/v1/unidades`: `POST`, `GET/{id}`, `GET` (`?incluirInactivas=true`), `PATCH/{id}`, `DELETE/{id}/desactivar`, `GET/{id}/uso`
 - `/api/v1/conversiones-unidad`: `POST`, `GET/{id}`, `GET` (`?incluirInactivas=true`), `PATCH/{id}`, `DELETE/{id}/desactivar` (ver «Equivalencias»)
 - `/api/v1/inventario/conversiones`: `POST`
-- `/api/v1/inventario/stock`: `GET /contenedor/{id}`, `GET /barcode/{codigoBarras}`, `GET /producto-bodega`, `GET /consolidado`, `GET /agrupado`, `GET /proximos-a-vencer`, `GET /disponible-fefo`
+- `/api/v1/inventario/stock`: `GET /contenedor/{id}`, `GET /barcode/{codigoBarras}`, `GET /producto-bodega`, `GET /consolidado`, `GET /agrupado`, `GET /proximos-a-vencer`, `GET /disponible-fefo`, `GET /disponible-por-producto`
 - `/api/v1/inventario/kardex`: `GET`
 - `/api/v1/recepciones`: `POST` (exige `Idempotency-Key`), `GET/{id}`, `GET`
 - `/api/v1/ajustes`: `POST` (`Idempotency-Key` opcional), `GET/{id}`, `GET`
 - `/api/v1/ventas-ajustes`: `POST` (solo administradores), `GET /salidas/{ventaId}`
-- `/interno/v1` (token de servicio, acciones en `META-INF/exodia/acciones.json`): `ventas-ajustes`, `ventas-ajustes/salidas/{ventaId}`, `registro-control/documentos`, `bodegas/{id}`, `sucursales/{id}/uso`, `stock/disponible-fefo` y `unidades/{id}`. Al atenderlas, Catálogo y Ventas se consultan con la identidad de Inventario
+- `/interno/v1` (token de servicio, acciones en `META-INF/exodia/acciones.json`): `ventas-ajustes`, `ventas-ajustes/salidas/{ventaId}`, `registro-control/documentos`, `bodegas/{id}`, `sucursales/{id}/uso`, `stock/disponible-fefo`, `stock/disponible-por-producto` y `unidades/{id}`. Al atenderlas, Catálogo y Ventas se consultan con la identidad de Inventario
 - `/api/v1/transferencias`: `POST` (`Idempotency-Key` opcional), `GET/{id}`, `GET`, `PATCH /{id}/confirmar`, `PATCH /{id}/despachar`, `PATCH /{id}/recibir`, `PATCH /{id}/cancelar`
 - `/api/v1/picking`: `POST`, `PATCH /{id}/ejecutar`, `GET/{id}`, `GET`, `PATCH /{id}/cancelar`
 - `/api/v1/conteos`: `POST` (`Idempotency-Key` opcional), `POST /{id}/lineas`, `PATCH /{id}/aplicar`, `GET/{id}`, `GET`, `PATCH /{id}/cancelar`
@@ -266,6 +266,10 @@ Detalles de estos contratos:
 Cada manejador declara su acceso con `@RequiereAccion`; las acciones, su módulo heredado y las concesiones a otros servicios están en `META-INF/exodia/acciones.json`. Con `EXODIA_AUTORIZACION=MIXTO` (por defecto) vale la acción del usuario o la regla anterior por módulo; con `ACCION`, solo la acción. `PermisosHeredadosTest` compara ruta por ruta con `src/test/resources/seguridad/matriz-legada.csv` y `CoberturaAccionesTest` falla si un manejador no declara su acceso.
 
 Sin `inventario.costo.consultar`, las respuestas de `/api` no incluyen los campos de costo, precio de compra ni valor (`@CampoDeCosto`): existencias, kardex, lotes, corte, recepciones, ajustes, conversiones, auxiliar y cierres. Las fuentes del registro de control y del F-983 y el canal `/interno` no se recortan.
+
+## Disponible por producto
+
+`GET /api/v1/inventario/stock/disponible-por-producto?bodegaId=1&productoId=10&productoId=11` (`inventario.stock.consultar`) y, para Ventas, `GET /interno/v1/stock/disponible-por-producto` con los mismos parámetros (`inventario.disponibilidad.consultar`). Entrega `[{productoId, unidadId, disponible}]`: lo vendible sin reservas, con las mismas reglas que `disponible-fefo`. Entre 1 y 100 productos (400 `INV-004`); uno sin existencias no aparece; bodega ajena o fuera del alcance, 404.
 
 ## Códigos GS1 y enlaces QR
 

@@ -12,6 +12,7 @@ import com.exodia.inventario.repository.projection.FiltroPorLote;
 import com.exodia.inventario.aplicacion.consulta.StockQueryService;
 import com.exodia.inventario.interfaz.dto.response.ApiResponse;
 import com.exodia.inventario.interfaz.dto.response.ContenedorStockResponse;
+import com.exodia.inventario.interfaz.dto.response.DisponibleProductoResponse;
 import com.exodia.inventario.interfaz.dto.response.PaginaResponse;
 import com.exodia.inventario.interfaz.dto.response.ProductoBodegaStockResponse;
 import com.exodia.inventario.interfaz.mapper.StockMapper;
@@ -225,6 +226,24 @@ public class StockController {
                 stockQueryService.obtenerContenedoresVendiblesFEFO(empresaId, productoId, bodegaId, unidadId);
         List<ContenedorStockResponse> response = stockMapper.toResponseList(projections);
         return ResponseEntity.ok(ApiResponse.exitoso(response));
+    }
+
+    @RequiereAccion("inventario.stock.consultar")
+    @GetMapping("/disponible-por-producto")
+    @Operation(summary = "Disponible vendible de varios productos",
+            description = "Por producto y unidad, sin reservas ni lotes no vendibles, para hasta 100 productos de "
+                    + "una bodega. Los productos sin existencias no aparecen")
+    @ApiResponses({
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Disponibles"),
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "400", description = "Sin productos o demasiados"),
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "404", description = "Bodega ajena o fuera del alcance")
+    })
+    public ResponseEntity<ApiResponse<List<DisponibleProductoResponse>>> disponiblePorProducto(
+            @EmpresaActual Long empresaId,
+            @EnAlcance(RecursoBodega.BODEGA) @RequestParam Long bodegaId,
+            @RequestParam("productoId") List<Long> productoIds) {
+        return ResponseEntity.ok(ApiResponse.exitoso(stockMapper.toDisponibles(
+                stockQueryService.obtenerDisponiblePorProducto(empresaId, productoIds, bodegaId))));
     }
 
     private static Set<Long> unir(Long uno, List<Long> varios) {

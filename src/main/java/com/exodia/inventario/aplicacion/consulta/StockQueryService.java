@@ -4,6 +4,8 @@ import com.exodia.inventario.repository.projection.ContenedorStockProjection;
 import com.exodia.inventario.repository.projection.ProductoBodegaStockProjection;
 
 import java.math.BigDecimal;
+import com.exodia.inventario.repository.projection.DisponibleProducto;
+import java.util.Collection;
 import java.util.List;
 
 /**
@@ -63,6 +65,9 @@ public interface StockQueryService {
     List<ProductoBodegaStockProjection> obtenerStockPorProductoBodega(Long empresaId,
                                                                       Long bodegaId,
                                                                       Long productoId);
+
+    /** Disponible vendible y sin reservas por producto y unidad; los que no tienen no aparecen. */
+    List<DisponibleProducto> obtenerDisponiblePorProducto(Long empresaId, Collection<Long> productoIds, Long bodegaId);
 
     /**
      * Obtiene contenedores disponibles ordenados por FEFO para picking.

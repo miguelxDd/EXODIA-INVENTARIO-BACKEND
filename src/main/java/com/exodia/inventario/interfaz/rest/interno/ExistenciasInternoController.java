@@ -9,6 +9,7 @@ import com.exodia.inventario.aplicacion.consulta.StockQueryService;
 import com.exodia.inventario.interfaz.dto.response.ApiResponse;
 import com.exodia.inventario.interfaz.dto.response.BodegaResponse;
 import com.exodia.inventario.interfaz.dto.response.ContenedorStockResponse;
+import com.exodia.inventario.interfaz.dto.response.DisponibleProductoResponse;
 import com.exodia.inventario.interfaz.dto.response.UnidadResponse;
 import com.exodia.inventario.interfaz.mapper.StockMapper;
 import com.exodia.sesion.EmpresaActual;
@@ -50,5 +51,14 @@ public class ExistenciasInternoController {
             @RequestParam(required = false) Long unidadId) {
         return ApiResponse.exitoso(mapper.toResponseList(
                 existencias.obtenerContenedoresVendiblesFEFO(empresaId, productoId, bodegaId, unidadId)));
+    }
+
+    @RequiereAccion("inventario.disponibilidad.consultar")
+    @GetMapping("/stock/disponible-por-producto")
+    public ApiResponse<List<DisponibleProductoResponse>> disponiblePorProducto(@EmpresaActual Long empresaId,
+            @EnAlcance(RecursoBodega.BODEGA) @RequestParam Long bodegaId,
+            @RequestParam("productoId") List<Long> productoIds) {
+        return ApiResponse.exitoso(mapper.toDisponibles(
+                existencias.obtenerDisponiblePorProducto(empresaId, productoIds, bodegaId)));
     }
 }

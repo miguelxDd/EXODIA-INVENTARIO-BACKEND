@@ -123,6 +123,7 @@ Un endpoint nuevo declara su alcance con `@EnAlcance` o `@ExigeTodaLaEmpresa` y 
 | GET | `/api/v1/inventario/stock/agrupado` | Filtra y exige | Solo bodegas visibles. Exige: bodega (`bodegaId`); bodega (`bodegaIds`). |
 | GET | `/api/v1/inventario/stock/proximos-a-vencer` | Filtra y exige | Solo contenedores de bodegas visibles. Exige: bodega (`bodegaId`). |
 | GET | `/api/v1/inventario/stock/disponible-fefo` | Exige | Exige: bodega (`bodegaId`). |
+| GET | `/api/v1/inventario/stock/disponible-por-producto` | Exige | Exige: bodega (`bodegaId`). |
 | POST | `/api/v1/movimientos/lotes` | Exige | Exige: ubicación (`ubicacionDestinoId`); contenedor (`contenedorIds`); alguna bodega del lote (`loteId`); recepción (`recepcionId`). |
 | POST | `/api/v1/movimientos/contenedores/{contenedorId}/mover` | Exige | Exige: contenedor (`contenedorId`); ubicación (`ubicacionDestinoId`). |
 | POST | `/api/v1/movimientos/contenedores/{contenedorId}/enviar-standby` | Exige | Exige: contenedor (`contenedorId`). |
@@ -188,6 +189,7 @@ Un endpoint nuevo declara su alcance con `@EnAlcance` o `@ExigeTodaLaEmpresa` y 
 | GET | `/interno/v1/bodegas/{id}` | Exige | Exige: bodega (`id`). |
 | GET | `/interno/v1/unidades/{id}` | No aplica | La unidad es de la empresa. |
 | GET | `/interno/v1/stock/disponible-fefo` | Exige | Exige: bodega (`bodegaId`). |
+| GET | `/interno/v1/stock/disponible-por-producto` | Exige | Exige: bodega (`bodegaId`). |
 | POST | `/interno/v1/registro-control/documentos` | Exige | Igual que la ruta pública, si la llamada es delegada. |
 | POST | `/interno/v1/reservas/ventas` | Exige | Exige: bodega (`bodegaId`); contenedor (`contenedorId`). |
 | POST | `/interno/v1/reservas/ventas/{ventaId}/liberar` | Exige | Exige: bodegas de las reservas de la venta (`ventaId`). |
