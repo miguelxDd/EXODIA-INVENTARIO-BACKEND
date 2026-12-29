@@ -8,7 +8,4 @@ import java.lang.annotation.Target;
 /** Manejador que además sirve a otro servicio por {@code /interno} en nombre de un usuario. */
 @Target(ElementType.METHOD)
 @Retention(RetentionPolicy.RUNTIME)
-public @interface FuenteInterna {
-    /** El reporte que la lee exige al usuario {@code inventario.costo.consultar}, así que lleva costos. */
-    boolean valorizada() default false;
-}
+public @interface FuenteInterna {}

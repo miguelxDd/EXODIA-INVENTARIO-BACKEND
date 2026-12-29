@@ -39,6 +39,6 @@ public class CostosSoloConPermisoAdvice implements ResponseBodyAdvice<Object> {
         if (ruta.startsWith("/api/")) return !autorizacion.tiene(VER_COSTOS);
         var fuente = retorno == null ? null : retorno.getMethodAnnotation(FuenteInterna.class);
         // El token delegado solo trae las acciones que pidió el consumidor, no las del usuario.
-        return fuente != null && !fuente.valorizada() && !autorizacion.tiene(VER_COSTOS);
+        return fuente != null && !autorizacion.tiene(VER_COSTOS);
     }
 }

@@ -31,7 +31,7 @@ public class FuentesReporteController {
     private final FuentesReporteQueryService fuentes;
 
     @RequiereAccion("inventario.fuente_reporte.consultar")
-    @FuenteInterna(valorizada = true)
+    @FuenteInterna
     @GetMapping("/registro-control")
     @Operation(summary = "Registro de control de inventarios (art. 142-A)",
             description = "Sin movimientos internos. Con bodegaId incluye los traslados de esa bodega.")
@@ -53,7 +53,7 @@ public class FuentesReporteController {
     }
 
     @RequiereAccion("inventario.fuente_reporte.consultar")
-    @FuenteInterna(valorizada = true)
+    @FuenteInterna
     @GetMapping("/inventario-fisico")
     @Operation(summary = "Inventario fisico a una fecha (F-983)")
     @ApiResponses({

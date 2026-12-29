@@ -100,6 +100,14 @@ class FuentesInternasIntegrationTest extends EventosNotificacionesBase {
     void cadaFuenteExigeSuAccionYUnUsuario() throws Exception {
         for (Fuente fuente : fuentes()) {
             var respuesta = pedir(fuente.ruta(), delegado(null, fuente.accion()));
+            if (fuente.accion().equals(COSTOS)) {
+                assertEquals(200, respuesta.estado(), fuente.ruta() + " " + respuesta.cuerpo());
+            } else if (fuente.costo() != null) {
+                assertEquals(200, respuesta.estado(), fuente.ruta() + " " + respuesta.cuerpo());
+                assertTrue(!respuesta.cuerpo().contains("\"" + fuente.costo() + "\""),
+                        fuente.ruta() + " " + respuesta.cuerpo());
+                respuesta = pedir(fuente.ruta(), delegado(null, fuente.accion(), COSTOS));
+            }
             assertEquals(200, respuesta.estado(), fuente.ruta() + " " + respuesta.cuerpo());
             if (fuente.costo() != null) assertTrue(respuesta.cuerpo().contains("\"" + fuente.costo() + "\""),
                     fuente.ruta() + " " + respuesta.cuerpo());

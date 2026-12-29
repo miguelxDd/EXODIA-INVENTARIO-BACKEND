@@ -30,7 +30,7 @@ public class CorteController {
     private final FuentesReporteQueryService consultas;
 
     @RequiereAccion("inventario.stock.consultar")
-    @FuenteInterna(valorizada = true)
+    @FuenteInterna
     @GetMapping("/corte")
     @Operation(summary = "Existencias a una fecha", description = "Cantidad en unidad base y costo promedio a esa fecha")
     @ApiResponses({

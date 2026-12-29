@@ -32,7 +32,7 @@ public class ReporteInventarioController {
     private final ReporteInventarioService reporteInventarioService;
 
     @RequiereAccion("inventario.reporte.consultar")
-    @FuenteInterna(valorizada = true)
+    @FuenteInterna
     @GetMapping("/auxiliar-inventario")
     @Operation(summary = "Auxiliar de inventario",
             description = "Kardex de un producto, con el precio de cada movimiento y a costo promedio. Sin productoId "
@@ -55,7 +55,7 @@ public class ReporteInventarioController {
     }
 
     @RequiereAccion("inventario.costo.consultar")
-    @FuenteInterna(valorizada = true)
+    @FuenteInterna
     @GetMapping("/valorizacion-actual/paginada")
     @Operation(summary = "Valorizacion actual por paginas", description = "Por producto y bodega, sin persistir una foto")
     public ResponseEntity<ApiResponse<PaginaResponse<ValorizacionActualResponse>>> valorizacionPaginada(
