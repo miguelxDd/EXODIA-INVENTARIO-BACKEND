@@ -125,7 +125,7 @@ class ComprasAdapterRestTest {
 
     @Test
     void registraLaRecepcionConClaveDerivadaYReferenciaDeInventario() {
-        respuesta = "{\"exito\":true,\"datos\":{\"id\":77}}";
+        respuesta = "{\"exito\":true,\"datos\":{\"id\":77,\"lineas\":[{\"productoId\":11,\"costoImporte\":10.00}]}}";
         estado.set(201);
         recibir("cmd-0001");
         recibir("cmd-0001");
@@ -140,8 +140,18 @@ class ComprasAdapterRestTest {
     }
 
     @Test
+    void devuelveElImporteQueFijaComprasYNoAdmiteQueFalte() {
+        respuesta = "{\"exito\":true,\"datos\":{\"id\":77,\"lineas\":[{\"productoId\":11,\"costoImporte\":30.00}]}}";
+        estado.set(201);
+        assertEquals(new BigDecimal("30.00"), adapter.registrarRecepcion(1L, 5L, "cmd-0001", 9L, 3L,
+                List.of(new LineaRecepcionCompra(11L, new BigDecimal("72")))).get(11L));
+        respuesta = "{\"exito\":true,\"datos\":{\"id\":77,\"lineas\":[{\"productoId\":11}]}}";
+        assertEquals(503, assertThrows(FalloRemoto.class, () -> recibir("cmd-0002")).estado());
+    }
+
+    @Test
     void usaUnHashCuandoLaClaveNoCabeEnElContratoDeCompras() {
-        respuesta = "{\"exito\":true,\"datos\":{\"id\":77}}";
+        respuesta = "{\"exito\":true,\"datos\":{\"id\":77,\"lineas\":[{\"productoId\":11,\"costoImporte\":10.00}]}}";
         estado.set(201);
         recibir("x".repeat(128));
         recibir("clave con espacios");

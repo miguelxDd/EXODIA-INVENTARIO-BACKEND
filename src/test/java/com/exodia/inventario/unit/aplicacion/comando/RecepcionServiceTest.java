@@ -135,9 +135,9 @@ class RecepcionServiceTest {
             c.setId(1L);
             return c;
         });
-        when(operacionService.crearOperacion(any(), eq(TipoOperacionCodigo.RECEPCION),
-                any(), any(), eq(TipoReferencia.RECEPCION), any(), any(), any()))
-                .thenReturn(Operacion.builder().build());
+        when(operacionService.crearSinValorizar(any(), eq(TipoOperacionCodigo.RECEPCION),
+                any(), any(), eq(TipoReferencia.RECEPCION), any()))
+                .thenReturn(operacionSinValorizar());
         when(recepcionRepository.save(any(Recepcion.class))).thenAnswer(inv -> {
             Recepcion r = inv.getArgument(0);
             r.setId(1L);
@@ -151,8 +151,9 @@ class RecepcionServiceTest {
 
         assertNotNull(response);
         assertEquals("REC00000001", response.numeroRecepcion());
-        verify(operacionService).crearOperacion(any(), eq(TipoOperacionCodigo.RECEPCION),
-                any(), any(), eq(TipoReferencia.RECEPCION), any(), any(), any());
+        verify(operacionService).crearSinValorizar(any(), eq(TipoOperacionCodigo.RECEPCION),
+                any(), any(), eq(TipoReferencia.RECEPCION), any());
+        verify(costeo).valorizar(any(), eq(TipoOperacionCodigo.RECEPCION), eq(new BigDecimal("10")), any(), any());
         verifyNoInteractions(mermaService);
         verify(eventPublisher).publishEvent(any(Object.class));
     }
@@ -184,9 +185,9 @@ class RecepcionServiceTest {
             c.setId(1L);
             return c;
         });
-        when(operacionService.crearOperacion(any(), eq(TipoOperacionCodigo.RECEPCION),
-                any(), any(), eq(TipoReferencia.RECEPCION), any(), any(), any()))
-                .thenReturn(Operacion.builder().build());
+        when(operacionService.crearSinValorizar(any(), eq(TipoOperacionCodigo.RECEPCION),
+                any(), any(), eq(TipoReferencia.RECEPCION), any()))
+                .thenReturn(operacionSinValorizar());
         when(recepcionRepository.save(any(Recepcion.class))).thenAnswer(inv -> {
             Recepcion r = inv.getArgument(0);
             r.setId(1L);
@@ -201,6 +202,10 @@ class RecepcionServiceTest {
         assertNotNull(response);
         verify(mermaService).registrarAutomaticaEnRecepcion(
                 eq(1L), eq(1L), eq(new BigDecimal("2")), contains("Recepción REC00000001"));
+    }
+
+    private Operacion operacionSinValorizar() {
+        return Operacion.builder().empresa(empresa).fechaOperacion(java.time.OffsetDateTime.now()).build();
     }
 
     @Test
@@ -253,9 +258,9 @@ class RecepcionServiceTest {
             c.setId(1L);
             return c;
         });
-        when(operacionService.crearOperacion(any(), eq(TipoOperacionCodigo.RECEPCION),
-                any(), any(), eq(TipoReferencia.RECEPCION), any(), any(), any()))
-                .thenReturn(Operacion.builder().build());
+        when(operacionService.crearSinValorizar(any(), eq(TipoOperacionCodigo.RECEPCION),
+                any(), any(), eq(TipoReferencia.RECEPCION), any()))
+                .thenReturn(operacionSinValorizar());
         when(recepcionRepository.save(any(Recepcion.class))).thenAnswer(inv -> {
             Recepcion r = inv.getArgument(0);
             r.setId(1L);
@@ -269,11 +274,12 @@ class RecepcionServiceTest {
 
         recepcionService.crear(1L, "clave-0001", request);
 
-        var orden = inOrder(origen, productoAdapter, operacionService, eventPublisher);
+        var orden = inOrder(origen, productoAdapter, operacionService, costeo, eventPublisher);
         orden.verify(origen).preparar(1L, request);
         orden.verify(productoAdapter).verificar(eq(1L), any(), eq(java.util.Set.of(9L)));
-        orden.verify(operacionService).crearOperacion(any(), any(), any(), any(), any(), any(), any(), any());
+        orden.verify(operacionService).crearSinValorizar(any(), any(), any(), any(), any(), any());
         orden.verify(origen).confirmar(1L, "clave-0001", request, 9L);
+        orden.verify(costeo).valorizar(any(), any(), any(), any(), any());
         orden.verify(eventPublisher).publishEvent(any(Object.class));
     }
 

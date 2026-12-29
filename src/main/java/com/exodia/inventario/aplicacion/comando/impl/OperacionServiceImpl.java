@@ -65,6 +65,23 @@ public class OperacionServiceImpl implements OperacionService {
                                      Long referenciaId,
                                      Long referenciaLineaId,
                                      DatosValoracion datos) {
+        Operacion operacion = mover(contenedor, tipoCodigo, cantidad, comentarios, tipoReferencia, referenciaId,
+                referenciaLineaId);
+        costeo.valorizar(operacion, tipoCodigo, cantidad, datos,
+                RelojInventario.fecha(operacion.getFechaOperacion()));
+        return operacion;
+    }
+
+    @Override
+    @Transactional
+    public Operacion crearSinValorizar(Contenedor contenedor, TipoOperacionCodigo tipoCodigo, BigDecimal cantidad,
+                                       String comentarios, TipoReferencia tipoReferencia, Long referenciaId) {
+        return mover(contenedor, tipoCodigo, cantidad, comentarios, tipoReferencia, referenciaId, null);
+    }
+
+    private Operacion mover(Contenedor contenedor, TipoOperacionCodigo tipoCodigo, BigDecimal cantidad,
+                            String comentarios, TipoReferencia tipoReferencia, Long referenciaId,
+                            Long referenciaLineaId) {
 
         validarParametros(contenedor, tipoCodigo, cantidad);
         // Red de seguridad: ningún caso de uso mueve stock fuera del alcance.
@@ -103,7 +120,6 @@ public class OperacionServiceImpl implements OperacionService {
                 .build();
 
         operacion = operacionRepository.save(operacion);
-        costeo.valorizar(operacion, tipoCodigo, cantidad, datos, RelojInventario.fecha(ahora));
         estadoContenedor.sincronizar(contenedor);
         minimos.anotar(contenedor.getEmpresa().getId(), contenedor.getBodega().getId(), contenedor.getProductoId());
 

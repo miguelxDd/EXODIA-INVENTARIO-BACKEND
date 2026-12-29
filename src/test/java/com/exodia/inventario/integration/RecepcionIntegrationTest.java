@@ -34,6 +34,9 @@ class RecepcionIntegrationTest extends BaseIntegrationTest {
     @Autowired private UnidadRepository unidadRepository;
     @Autowired private com.exodia.inventario.repository.recepcion.RecepcionRepository recepcionRepository;
 
+    @Autowired private org.springframework.jdbc.core.JdbcTemplate jdbc;
+    @Autowired private com.exodia.inventario.aplicacion.comando.ComandoUnico comandos;
+
     private Long empresaId;
     private Long bodegaId;
     private Long ubicacionId;
@@ -160,6 +163,59 @@ class RecepcionIntegrationTest extends BaseIntegrationTest {
                 .andExpect(jsonPath("$.datos.lineas[0].precioUnitario").value(1.0));
         Mockito.verify(comprasAdapter).registrarRecepcion(empresaId, 7L, clave, 9L, bodegaId,
                 List.of(new ComprasAdapter.LineaRecepcionCompra(100L, new BigDecimal("48"))));
+    }
+
+    @Test
+    void elCostoDeUnaOrdenEsElImporteDeComprasAunqueLaLineaTraigaOtroPrecio() throws Exception {
+        // 3 cajas de 24 a 10: el unitario 0.416667 por 72 daría 30.000024
+        Mockito.when(comprasAdapter.consultarOrden(empresaId, 8L)).thenReturn(new ComprasAdapter.OrdenCompra(
+                8L, 9L, "APROBADA", List.of(new ComprasAdapter.LineaOrden(100L, new BigDecimal("72"),
+                        new BigDecimal("0.416667"), unidadId))));
+        String clave = "costo-" + java.util.UUID.randomUUID();
+        Mockito.when(comprasAdapter.registrarRecepcion(Mockito.eq(empresaId), Mockito.eq(8L), Mockito.eq(clave),
+                Mockito.any(), Mockito.any(), Mockito.any())).thenReturn(java.util.Map.of(100L, new BigDecimal("30.00")));
+        String datos = """
+                {"bodegaId":%d,"tipoRecepcion":"ORDEN_COMPRA","referenciaOrigenId":8,"lineas":[
+                {"productoId":100,"unidadId":%d,"ubicacionId":%d,"cantidad":24,"precioUnitario":99},
+                {"productoId":100,"unidadId":%d,"ubicacionId":%d,"cantidad":48,"cantidadMerma":6}]}
+                """.formatted(bodegaId, unidadId, ubicacionId, unidadId, ubicacionId);
+        var respuesta = mockMvc.perform(post("/api/v1/recepciones").header("Idempotency-Key", clave)
+                        .header("Authorization", AUTORIZACION).contentType(MediaType.APPLICATION_JSON).content(datos))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.datos.lineas[0].precioUnitario").value(0.416667))
+                .andReturn().getResponse().getContentAsString();
+        long id = new com.fasterxml.jackson.databind.ObjectMapper().readTree(respuesta).path("datos").path("id").asLong();
+        var importes = jdbc.queryForList("""
+                SELECT c.importe FROM inv_costos_operacion c JOIN inv_operaciones o ON o.id = c.operacion_id
+                WHERE o.tipo_referencia = 'RECEPCION' AND o.referencia_id = ? ORDER BY o.id
+                """, BigDecimal.class, id);
+        org.junit.jupiter.api.Assertions.assertEquals(2, importes.size());
+        org.junit.jupiter.api.Assertions.assertEquals(0, new BigDecimal("10.00").compareTo(importes.get(0)));
+        org.junit.jupiter.api.Assertions.assertEquals(0, new BigDecimal("20.00").compareTo(importes.get(1)));
+        mockMvc.perform(post("/api/v1/recepciones").header("Authorization", AUTORIZACION)
+                        .contentType(MediaType.APPLICATION_JSON).content(datos)).andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void resolverConfirmaLaRecepcionHechaYDescartaLaQueNuncaLlego() throws Exception {
+        String hecha = "res-" + java.util.UUID.randomUUID();
+        String datos = """
+                {"bodegaId":%d,"tipoRecepcion":"MANUAL","lineas":[{"productoId":101,
+                "unidadId":%d,"ubicacionId":%d,"cantidad":1,"precioUnitario":1}]}
+                """.formatted(bodegaId, unidadId, ubicacionId);
+        mockMvc.perform(post("/api/v1/recepciones").header("Idempotency-Key", hecha)
+                        .header("Authorization", AUTORIZACION).contentType(MediaType.APPLICATION_JSON).content(datos))
+                .andExpect(status().isCreated());
+        org.junit.jupiter.api.Assertions.assertFalse(comandos.descartar(empresaId, "RECEPCION", hecha));
+
+        String perdida = "res-" + java.util.UUID.randomUUID();
+        org.junit.jupiter.api.Assertions.assertTrue(comandos.descartar(empresaId, "RECEPCION", perdida));
+        org.junit.jupiter.api.Assertions.assertTrue(comandos.descartar(empresaId, "RECEPCION", perdida));
+        long antes = recepcionRepository.count();
+        mockMvc.perform(post("/api/v1/recepciones").header("Idempotency-Key", perdida)
+                        .header("Authorization", AUTORIZACION).contentType(MediaType.APPLICATION_JSON).content(datos))
+                .andExpect(status().isConflict());
+        org.junit.jupiter.api.Assertions.assertEquals(antes, recepcionRepository.count());
     }
 
     @Test

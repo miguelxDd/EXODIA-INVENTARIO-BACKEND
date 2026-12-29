@@ -46,6 +46,17 @@ public interface OperacionService {
                              DatosValoracion datos);
 
     /**
+     * Mueve el stock sin fijar su costo: quien la pide debe valorizarla en la misma transacción,
+     * cuando conozca el importe.
+     */
+    Operacion crearSinValorizar(Contenedor contenedor,
+                                TipoOperacionCodigo tipoCodigo,
+                                BigDecimal cantidad,
+                                String comentarios,
+                                TipoReferencia tipoReferencia,
+                                Long referenciaId);
+
+    /**
      * Crea una operacion en el kardex sin referencia cruzada.
      *
      * @param contenedor  contenedor sobre el que opera

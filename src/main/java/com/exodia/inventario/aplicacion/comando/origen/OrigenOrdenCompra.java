@@ -63,7 +63,7 @@ public class OrigenOrdenCompra implements OrigenRecepcion {
                 throw new OperacionInvalidaException("El proveedor de la línea no coincide con el de la orden de compra");
             }
         }
-        return new Preparacion(orden.proveedorId(), null, precios(orden), false);
+        return new Preparacion(orden.proveedorId(), null, precios(orden), true);
     }
 
     private static String documento(ComprasAdapter.OrdenCompra orden) {
@@ -88,8 +88,9 @@ public class OrigenOrdenCompra implements OrigenRecepcion {
     }
 
     @Override
-    public void confirmar(Long empresaId, String claveComando, CrearRecepcionRequest request, Long proveedorId) {
-        compras.registrarRecepcion(empresaId, request.referenciaOrigenId(), claveComando, proveedorId,
+    public Map<Long, BigDecimal> confirmar(Long empresaId, String claveComando, CrearRecepcionRequest request,
+                                           Long proveedorId) {
+        return compras.registrarRecepcion(empresaId, request.referenciaOrigenId(), claveComando, proveedorId,
                 request.bodegaId(), sumarPorProducto(request.lineas()));
     }
 

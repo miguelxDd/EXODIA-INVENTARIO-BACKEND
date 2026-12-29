@@ -63,7 +63,8 @@ public class CosteoService {
         switch (clase) {
             case ENTRADA -> {
                 BigDecimal precio = datos.costoUnitario() != null ? datos.costoUnitario() : operacion.getPrecioUnitario();
-                var v = metodo.entrada(saldo, base, cantidad.multiply(precio).setScale(ESCALA, RoundingMode.HALF_UP));
+                var v = metodo.entrada(saldo, base, datos.importe() != null ? datos.importe()
+                        : cantidad.multiply(precio).setScale(ESCALA, RoundingMode.HALF_UP));
                 importe = v.importe();
                 saldo = v.saldo();
                 if (origen == null) origen = origenPorDefecto(tipo);

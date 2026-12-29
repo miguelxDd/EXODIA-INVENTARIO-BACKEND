@@ -27,6 +27,12 @@ public record DatosValoracion(BigDecimal costoUnitario, BigDecimal revalorizacio
         return NINGUNO;
     }
 
+    /** Entrada cuyo importe fija el documento de origen: no se calcula como cantidad por unitario. */
+    public DatosValoracion conImporte(BigDecimal importe) {
+        return new DatosValoracion(costoUnitario, revalorizacion, origenCosto, terceroId, terceroNombre,
+                terceroPais, importe);
+    }
+
     public static DatosValoracion revalorizar(BigDecimal importe) {
         return new DatosValoracion(null, importe, null, null, null, null);
     }

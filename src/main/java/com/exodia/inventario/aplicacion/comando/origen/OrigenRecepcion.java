@@ -9,7 +9,8 @@ import java.util.Map;
 
 /**
  * Documento de origen de una recepción. {@code preparar} valida antes de crear stock y resuelve el
- * proveedor; {@code confirmar} registra el efecto en el sistema de origen al final de la transacción.
+ * proveedor; {@code confirmar} registra el efecto en el sistema de origen cuando todas las líneas ya pasaron
+ * sus validaciones y antes de valorizarlas.
  */
 public interface OrigenRecepcion {
 
@@ -28,7 +29,10 @@ public interface OrigenRecepcion {
         return Preparacion.de(request.proveedorId());
     }
 
-    default void confirmar(Long empresaId, String claveComando, CrearRecepcionRequest request, Long proveedorId) {
+    /** Devuelve el importe de entrada por producto cuando lo fija el origen; vacío si lo pone el precio. */
+    default Map<Long, BigDecimal> confirmar(Long empresaId, String claveComando, CrearRecepcionRequest request,
+                                            Long proveedorId) {
+        return Map.of();
     }
 
     /**

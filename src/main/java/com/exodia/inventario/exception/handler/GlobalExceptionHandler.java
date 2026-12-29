@@ -77,6 +77,11 @@ public class GlobalExceptionHandler {
         return error(409, "INV-409", "Referencia utilizada previamente");
     }
 
+    @ExceptionHandler(com.exodia.inventario.aplicacion.comando.ComandoUnico.Descartado.class)
+    public ResponseEntity<ProblemaApi> descartado() {
+        return error(409, "INV-409", "El intento anterior no se completó y quedó descartado: vuelva a registrarlo");
+    }
+
     @ExceptionHandler(org.springframework.dao.DataIntegrityViolationException.class)
     public ResponseEntity<ProblemaApi> integridad(org.springframework.dao.DataIntegrityViolationException ex) {
         var cambio = candadoDeCambioUnidad(ex);

@@ -40,6 +40,9 @@ import static com.exodia.inventario.util.InventarioConstantes.TAMANIO_PAGINA_DEF
 @Tag(name = "Recepciones", description = "Recepcion de inventario")
 public class RecepcionController {
 
+    // Hasta aquí la referencia que guarda Compras («inv:» + clave) permite volver a la clave.
+    private static final int CLAVE_CON_COMPRAS = 124;
+
     private final ComandoUnico comandos;
 
     private final RecepcionService recepcionService;
@@ -58,7 +61,11 @@ public class RecepcionController {
             @EmpresaActual Long empresaId,
             @RequestHeader(value = "Idempotency-Key", required = false) String clave,
             @Valid @RequestBody CrearRecepcionRequest request) {
-        RecepcionResponse response = comandos.ejecutar(empresaId, "RECEPCION", clave, request,
+        if ("ORDEN_COMPRA".equals(request.tipoRecepcion()) && (clave == null || clave.length() > CLAVE_CON_COMPRAS)) {
+            throw new com.exodia.inventario.exception.OperacionInvalidaException(
+                    "Recibir una orden de compra exige Idempotency-Key de hasta " + CLAVE_CON_COMPRAS + " caracteres");
+        }
+        RecepcionResponse response = comandos.ejecutar(empresaId, RecepcionService.COMANDO, clave, request,
                 RecepcionResponse.class, () -> recepcionService.crear(empresaId, clave, request));
         return ResponseEntity.status(HttpStatus.CREATED)
                 .body(ApiResponse.exitoso(response, "Recepción creada exitosamente"));

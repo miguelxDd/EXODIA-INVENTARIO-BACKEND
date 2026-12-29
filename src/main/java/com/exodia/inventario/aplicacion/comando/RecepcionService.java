@@ -12,6 +12,9 @@ import org.springframework.data.domain.Pageable;
  */
 public interface RecepcionService {
 
+    /** Operación con la que se guarda la clave de idempotencia de una recepción. */
+    String COMANDO = "RECEPCION";
+
     /**
      * Crea una recepcion completa con todas sus lineas.
      * Por cada linea: crea contenedor, genera barcode, crea operacion RECEPCION.

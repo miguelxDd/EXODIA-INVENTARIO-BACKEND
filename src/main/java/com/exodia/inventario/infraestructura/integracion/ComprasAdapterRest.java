@@ -17,6 +17,8 @@ import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.util.HexFormat;
 import java.util.List;
+import java.util.Map;
+import java.util.stream.Collectors;
 
 @Component
 public class ComprasAdapterRest implements ComprasAdapter {
@@ -43,16 +45,21 @@ public class ComprasAdapterRest implements ComprasAdapter {
     }
 
     @Override
-    public void registrarRecepcion(Long empresaId, Long ordenCompraId, String claveComando,
+    public Map<Long, BigDecimal> registrarRecepcion(Long empresaId, Long ordenCompraId, String claveComando,
                                    Long proveedorId, Long bodegaId, List<LineaRecepcionCompra> lineas) {
         var cuerpo = new Recepcion(lineas, proveedorId, derivar("inv:", claveComando), bodegaId);
         try {
             var respuesta = compras.post(RUTA + "/recepciones", ordenCompraId).credencial(Credencial.SERVICIO)
                     .acciones("compras.recepcion.registrar").empresa(empresaId)
                     .idempotencia(derivar("inv-rec:", claveComando)).cuerpo(cuerpo).ejecutar(RespuestaRecepcion.class);
-            if (!respuesta.exito() || respuesta.datos() == null || respuesta.datos().id() == null) {
+            var datos = respuesta.datos();
+            if (!respuesta.exito() || datos == null || datos.id() == null || datos.lineas() == null) {
                 throw noDisponible();
             }
+            var importes = datos.lineas().stream().filter(l -> l.costoImporte() != null)
+                    .collect(Collectors.toMap(LineaRegistrada::productoId, LineaRegistrada::costoImporte));
+            if (!lineas.stream().allMatch(l -> importes.containsKey(l.productoId()))) throw noDisponible();
+            return importes;
         } catch (FalloRemoto fallo) {
             throw traducir(fallo, ordenCompraId);
         }
@@ -105,5 +112,8 @@ public class ComprasAdapterRest implements ComprasAdapter {
     record RespuestaRecepcion(boolean exito, IdRecepcion datos) {}
 
     @JsonIgnoreProperties(ignoreUnknown = true)
-    record IdRecepcion(Long id) {}
+    record IdRecepcion(Long id, List<LineaRegistrada> lineas) {}
+
+    @JsonIgnoreProperties(ignoreUnknown = true)
+    record LineaRegistrada(Long productoId, BigDecimal costoImporte) {}
 }

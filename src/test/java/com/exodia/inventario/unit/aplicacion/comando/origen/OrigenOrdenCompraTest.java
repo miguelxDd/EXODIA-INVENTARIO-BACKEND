@@ -19,6 +19,7 @@ import java.math.BigDecimal;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -81,6 +82,7 @@ class OrigenOrdenCompraTest {
         when(compras.consultarOrden(1L, 5L)).thenReturn(caja);
         assertEquals(0, BigDecimal.ONE.compareTo(
                 origen.preparar(1L, pedido(null, linea(11L, "48", null))).costos().get(11L)));
+        assertTrue(origen.preparar(1L, pedido(null, linea(11L, "48", null))).costoObligatorio());
         var otraUnidad = new RecepcionLineaRequest(11L, 2L, 1L, BigDecimal.ONE, null, null, null, null, null, null);
         assertThrows(OperacionInvalidaException.class, () -> origen.preparar(1L, pedido(null, otraUnidad)));
     }

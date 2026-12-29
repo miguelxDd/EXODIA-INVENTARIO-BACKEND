@@ -18,6 +18,8 @@ import com.exodia.inventario.aplicacion.comando.VerificadorCodigoLibre;
 import com.exodia.inventario.aplicacion.comando.costeo.ClasificadorOrigenCosto;
 import com.exodia.inventario.aplicacion.comando.costeo.CosteoService;
 import com.exodia.inventario.aplicacion.comando.costeo.DatosValoracion;
+import com.exodia.inventario.aplicacion.comando.costeo.Reparto;
+import com.exodia.inventario.aplicacion.comando.costeo.RelojInventario;
 import com.exodia.inventario.domain.enums.ReferenciaRespaldo;
 import com.exodia.inventario.infraestructura.integracion.TerceroAdapter;
 import com.exodia.inventario.aplicacion.comando.origen.OrigenRecepcion;
@@ -164,6 +166,7 @@ public class RecepcionServiceImpl implements RecepcionService {
                         .ifPresent(x -> contenedorRepository.findByIdForUpdate(empresaId, x.getId())));
         costeo.bloquear(empresaId, request.lineas().stream().map(RecepcionLineaRequest::productoId).toList());
 
+        List<PorValorizar> porValorizar = new ArrayList<>();
         List<Long> contenedorIds = new ArrayList<>();
         List<Long> productoIds = new ArrayList<>();
         AtomicInteger lineaNum = new AtomicInteger(0);
@@ -173,7 +176,7 @@ public class RecepcionServiceImpl implements RecepcionService {
             RecepcionLinea linea = procesarLinea(
                     recepcion, empresa, bodega, estadoDisponible, lineaReq, preparacion,
                     origen.tipoOperacion(), fichas,
-                    request.documento() == null ? null : request.documento().tipo());
+                    request.documento() == null ? null : request.documento().tipo(), porValorizar);
             recepcion.getLineas().add(linea);
             contenedorIds.add(linea.getContenedor().getId());
             productoIds.add(lineaReq.productoId());
@@ -186,7 +189,8 @@ public class RecepcionServiceImpl implements RecepcionService {
 
         respaldos.registrar(empresaId, ReferenciaRespaldo.RECEPCION, recepcion.getId(), request.documento(), null);
 
-        origen.confirmar(empresaId, claveComando, request, proveedorRecepcion);
+        valorizar(porValorizar, origen.confirmar(empresaId, claveComando, request, proveedorRecepcion),
+                recepcion.getNumeroRecepcion());
 
         // Publicar evento
         eventPublisher.publishEvent(new InventarioRecibidoEvent(
@@ -218,7 +222,7 @@ public class RecepcionServiceImpl implements RecepcionService {
                                          RecepcionLineaRequest lineaReq, OrigenRecepcion.Preparacion preparacion,
                                          TipoOperacionCodigo tipoOperacion,
                                          Map<Long, TerceroAdapter.Tercero> fichas,
-                                         String documentoTipo) {
+                                         String documentoTipo, List<PorValorizar> porValorizar) {
 
         Unidad unidad = unidades.buscar(empresa.getId(), lineaReq.unidadId())
                 .filter(u -> u.getEmpresa().getId().equals(empresa.getId()))
@@ -354,26 +358,18 @@ public class RecepcionServiceImpl implements RecepcionService {
         BigDecimal costo = precioUnitario.signum() > 0 ? precioUnitario : contenedor.getPrecioUnitario();
 
         // Crear operacion RECEPCION en el kardex
-        Operacion operacion = operacionService.crearOperacion(
+        Operacion operacion = operacionService.crearSinValorizar(
                 contenedor,
                 tipoOperacion,
                 lineaReq.cantidad(),
                 "Recepción " + recepcion.getNumeroRecepcion(),
                 TipoReferencia.RECEPCION,
-                recepcion.getId(),
-                null,
-                new DatosValoracion(costo, null,
+                recepcion.getId());
+        porValorizar.add(new PorValorizar(operacion, tipoOperacion, lineaReq.productoId(), lineaReq.cantidad(),
+                cantidadMerma, contenedor, new DatosValoracion(costo, null,
                         clasificador.clasificar(recepcion.getTipoRecepcion(), documentoTipo, tercero),
                         terceroId, tercero == null ? null : tercero.nombre(),
-                        tercero == null ? null : tercero.codigoPais()));
-
-        if (cantidadMerma.compareTo(BigDecimal.ZERO) > 0) {
-            mermaService.registrarAutomaticaEnRecepcion(
-                    empresa.getId(),
-                    contenedor.getId(),
-                    cantidadMerma,
-                    "Recepción " + recepcion.getNumeroRecepcion());
-        }
+                        tercero == null ? null : tercero.codigoPais())));
 
         // Crear linea de recepcion
         return RecepcionLinea.builder()
@@ -391,6 +387,29 @@ public class RecepcionServiceImpl implements RecepcionService {
                 .operacion(operacion)
                 .cantidadMerma(cantidadMerma)
                 .build();
+    }
+
+    private record PorValorizar(Operacion operacion, TipoOperacionCodigo tipo, Long productoId, BigDecimal cantidad,
+                                BigDecimal merma, Contenedor contenedor, DatosValoracion datos) {}
+
+    /**
+     * Va después de avisar al origen porque él puede fijar el importe; la merma sale detrás de su entrada,
+     * ya con el costo en el promedio.
+     */
+    private void valorizar(List<PorValorizar> lineas, Map<Long, BigDecimal> importes, String numero) {
+        var repartidos = Reparto.porCantidad(importes, lineas.stream()
+                .map(l -> new Reparto.Parte(l.productoId(), l.cantidad())).toList());
+        for (int i = 0; i < lineas.size(); i++) {
+            PorValorizar linea = lineas.get(i);
+            Operacion operacion = linea.operacion();
+            costeo.valorizar(operacion, linea.tipo(), linea.cantidad(),
+                    repartidos.get(i) == null ? linea.datos() : linea.datos().conImporte(repartidos.get(i)),
+                    RelojInventario.fecha(operacion.getFechaOperacion()));
+            if (linea.merma().signum() > 0) {
+                mermaService.registrarAutomaticaEnRecepcion(operacion.getEmpresa().getId(),
+                        linea.contenedor().getId(), linea.merma(), "Recepción " + numero);
+            }
+        }
     }
 
     private Ubicacion destinoDe(Bodega bodega, Long ubicacionId) {

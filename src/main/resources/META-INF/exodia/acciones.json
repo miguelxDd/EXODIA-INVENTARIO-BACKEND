@@ -1,7 +1,7 @@
 {
   "servicio": "inventario",
   "nombre": "Inventario",
-  "version": 13,
+  "version": 14,
   "recursos": [
     {
       "codigo": "salida_venta",
@@ -566,6 +566,14 @@
             ],
             "administrador": false
           }
+        },
+        {
+          "codigo": "inventario.recepcion.resolver",
+          "nombre": "Confirmar o descartar una recepción anotada en Compras",
+          "tipo": "OPERACION",
+          "riesgo": "MEDIO",
+          "alcance": "NINGUNO",
+          "usuarios": false
         }
       ]
     },
@@ -1265,6 +1273,12 @@
     }
   ],
   "servicios": [
+    {
+      "accion": "inventario.recepcion.resolver",
+      "concedidaA": [
+        "compras"
+      ]
+    },
     {
       "accion": "inventario.fuente_reporte.consultar",
       "concedidaA": [
