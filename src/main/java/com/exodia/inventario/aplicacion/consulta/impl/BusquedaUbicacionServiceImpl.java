@@ -25,6 +25,7 @@ import java.util.stream.Stream;
 @RequiredArgsConstructor
 public class BusquedaUbicacionServiceImpl implements BusquedaUbicacionService {
 
+    private final com.exodia.inventario.aplicacion.acceso.AlcanceBodegas alcanceBodegas;
     private final UbicacionRepository ubicaciones;
     private final UbicacionMapper mapper;
 
@@ -32,12 +33,14 @@ public class BusquedaUbicacionServiceImpl implements BusquedaUbicacionService {
     @Transactional(readOnly = true)
     public Page<UbicacionResponse> buscar(Long empresaId, String texto, Long bodegaId, TipoUbicacion tipoUbicacion,
                                           TipoZona tipoZona, Pageable pageable) {
+        var visibles = alcanceBodegas.visibles(empresaId);
         Specification<Ubicacion> filtro = (u, consulta, cb) -> {
             List<Predicate> condiciones = new ArrayList<>();
             var bodega = u.join("bodega");
             condiciones.add(cb.equal(bodega.get("empresa").get("id"), empresaId));
             condiciones.add(cb.isTrue(u.get("activo")));
             condiciones.add(cb.isTrue(bodega.get("activo")));
+            if (!visibles.isEmpty()) condiciones.add(bodega.get("id").in(visibles));
             if (bodegaId != null) condiciones.add(cb.equal(bodega.get("id"), bodegaId));
             if (tipoUbicacion != null) condiciones.add(cb.equal(u.get("tipoUbicacion"), tipoUbicacion));
             if (tipoZona != null) condiciones.add(cb.equal(u.get("tipoZona"), tipoZona));

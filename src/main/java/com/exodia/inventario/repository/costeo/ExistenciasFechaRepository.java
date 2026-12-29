@@ -1,5 +1,6 @@
 package com.exodia.inventario.repository.costeo;
 
+import java.util.Set;
 import com.exodia.inventario.repository.projection.ExistenciaCorte;
 import com.exodia.inventario.repository.projection.MovimientoRegistro;
 import com.exodia.inventario.repository.projection.TramoConsulta;
@@ -28,15 +29,15 @@ public class ExistenciasFechaRepository {
                 ORDER BY producto_id, fecha DESC, operacion_id DESC
             ), fisico AS (
                 SELECT producto_id, SUM(cantidad) AS total,
-                       COALESCE(SUM(cantidad) FILTER (WHERE bodega_id = CAST(:b AS BIGINT)), 0) AS en_bodega
+                       COALESCE(SUM(cantidad) FILTER (WHERE bodega_id IN (:bs)), 0) AS en_bodega
                 FROM inv_costos_operacion
                 WHERE empresa_id = :e AND fecha <= :f AND (CAST(:p AS BIGINT) IS NULL OR producto_id = :p)
                 GROUP BY producto_id
             ), filas AS (
                 SELECT s.producto_id, s.unidad_id,
-                       CASE WHEN CAST(:b AS BIGINT) IS NULL THEN s.saldo_cantidad ELSE x.en_bodega END AS cantidad,
+                       CASE WHEN NOT :filtra THEN s.saldo_cantidad ELSE x.en_bodega END AS cantidad,
                        round(s.costo, 10) AS costo,
-                       CASE WHEN CAST(:b AS BIGINT) IS NULL THEN round(s.saldo_cantidad - x.total, 6) ELSE 0 END AS transito
+                       CASE WHEN NOT :filtra THEN round(s.saldo_cantidad - x.total, 6) ELSE 0 END AS transito
                 FROM saldo s JOIN fisico x ON x.producto_id = s.producto_id
             )
             """;
@@ -46,7 +47,7 @@ public class ExistenciasFechaRepository {
                    trim_scale(round(s.costo, 10)) AS costo, 0 AS transito
             FROM inv_costos_operacion c JOIN saldo s ON s.producto_id = c.producto_id
             WHERE c.empresa_id = :e AND c.fecha <= :f
-              AND (CAST(:b AS BIGINT) IS NULL OR c.bodega_id = :b)
+              AND (NOT :filtra OR c.bodega_id IN (:bs))
             GROUP BY c.producto_id, c.bodega_id, s.unidad_id, s.costo
             HAVING SUM(c.cantidad) > 0.000001
             """;
@@ -56,16 +57,16 @@ public class ExistenciasFechaRepository {
                 SELECT v.operacion_id, v.producto_id, v.bodega_id, v.fecha, v.correlativo, v.tipo_operacion,
                        v.tipo_documento, v.numero_documento, v.fecha_documento, v.tercero_id, v.tercero_nombre,
                        v.tercero_pais, v.origen_costo, v.cantidad, v.costo_unitario, v.importe, v.unidad_id,
-                       CASE WHEN CAST(:b AS BIGINT) IS NULL THEN v.saldo_cantidad
+                       CASE WHEN NOT :filtra THEN v.saldo_cantidad
                             ELSE SUM(v.cantidad) OVER w END AS saldo_unidades,
-                       CASE WHEN CAST(:b AS BIGINT) IS NULL THEN v.saldo_importe
+                       CASE WHEN NOT :filtra THEN v.saldo_importe
                             ELSE SUM(v.cantidad) OVER w * CASE WHEN v.saldo_cantidad > 0
                                  THEN v.saldo_importe / v.saldo_cantidad ELSE v.costo_unitario END END AS saldo_monto
                 FROM inv_v_registro v
                 WHERE v.empresa_id = :e AND v.fecha <= :h
                   AND (CAST(:p AS BIGINT) IS NULL OR v.producto_id = :p)
-                  AND CASE WHEN CAST(:b AS BIGINT) IS NULL THEN NOT v.interno
-                           ELSE v.bodega_id = :b AND (NOT v.interno
+                  AND CASE WHEN NOT :filtra THEN NOT v.interno
+                           ELSE v.bodega_id IN (:bs) AND (NOT v.interno
                                 OR v.tipo_operacion IN ('SALIDA_TRANSFERENCIA', 'ENTRADA_TRANSFERENCIA')) END
                 WINDOW w AS (PARTITION BY v.producto_id ORDER BY v.fecha, v.operacion_id)
             ), previo AS (
@@ -105,41 +106,41 @@ public class ExistenciasFechaRepository {
 
     private final NamedParameterJdbcTemplate jdbc;
 
-    public List<ExistenciaCorte> corte(long empresaId, LocalDate fecha, Long bodegaId, Long productoId,
+    public List<ExistenciaCorte> corte(long empresaId, LocalDate fecha, Set<Long> bodegas, Long productoId,
                                        TramoConsulta tramo) {
         return jdbc.query(CORTE + """
                 SELECT producto_id, CAST(:b AS BIGINT) AS bodega_id, unidad_id, trim_scale(cantidad) AS cantidad,
                        trim_scale(costo) AS costo, trim_scale(transito) AS transito
                 FROM filas WHERE cantidad > 0.000001 ORDER BY producto_id LIMIT :limite OFFSET :salto
-                """, parametros(empresaId, fecha, bodegaId, productoId)
+                """, parametros(empresaId, fecha, bodegas, productoId)
                 .addValue("limite", tramo.limite()).addValue("salto", tramo.salto()), EXISTENCIA);
     }
 
-    public long contarCorte(long empresaId, LocalDate fecha, Long bodegaId, Long productoId) {
+    public long contarCorte(long empresaId, LocalDate fecha, Set<Long> bodegas, Long productoId) {
         return jdbc.queryForObject(CORTE + "SELECT count(*) FROM filas WHERE cantidad > 0.000001",
-                parametros(empresaId, fecha, bodegaId, productoId), Long.class);
+                parametros(empresaId, fecha, bodegas, productoId), Long.class);
     }
 
     /** Una fila por producto y bodega, sin lo que está en tránsito. */
-    public List<ExistenciaCorte> porBodega(long empresaId, LocalDate fecha, Long bodegaId, Long productoId) {
+    public List<ExistenciaCorte> porBodega(long empresaId, LocalDate fecha, Set<Long> bodegas, Long productoId) {
         return jdbc.query(CORTE + POR_BODEGA + " ORDER BY c.bodega_id, c.producto_id",
-                parametros(empresaId, fecha, bodegaId, productoId), EXISTENCIA);
+                parametros(empresaId, fecha, bodegas, productoId), EXISTENCIA);
     }
 
-    public List<ExistenciaCorte> porBodega(long empresaId, LocalDate fecha, Long bodegaId, Long productoId,
+    public List<ExistenciaCorte> porBodega(long empresaId, LocalDate fecha, Set<Long> bodegas, Long productoId,
                                            TramoConsulta tramo) {
         return jdbc.query(CORTE + POR_BODEGA + " ORDER BY c.bodega_id, c.producto_id LIMIT :limite OFFSET :salto",
-                parametros(empresaId, fecha, bodegaId, productoId)
+                parametros(empresaId, fecha, bodegas, productoId)
                         .addValue("limite", tramo.limite()).addValue("salto", tramo.salto()), EXISTENCIA);
     }
 
-    public long contarPorBodega(long empresaId, LocalDate fecha, Long bodegaId, Long productoId) {
+    public long contarPorBodega(long empresaId, LocalDate fecha, Set<Long> bodegas, Long productoId) {
         return jdbc.queryForObject(CORTE + "SELECT count(*) FROM (" + POR_BODEGA + ") t",
-                parametros(empresaId, fecha, bodegaId, productoId), Long.class);
+                parametros(empresaId, fecha, bodegas, productoId), Long.class);
     }
 
     public List<MovimientoRegistro> registro(long empresaId, LocalDate desde, LocalDate hasta, Long productoId,
-                                             Long bodegaId, TramoConsulta tramo) {
+                                             Set<Long> bodegas, TramoConsulta tramo) {
         return jdbc.query(REGISTRO + """
                 SELECT correlativo, fecha, operacion_id, tipo_operacion, producto_id, bodega_id, tipo_documento,
                        numero_documento, fecha_documento, tercero_id, tercero_nombre, tercero_pais, origen_costo,
@@ -150,7 +151,7 @@ public class ExistenciasFechaRepository {
                        trim_scale(round(GREATEST(-importe, 0), 10)) AS salida_monto,
                        trim_scale(round(saldo_monto, 10)) AS saldo_monto, unidad_id
                 FROM filas ORDER BY producto_id, orden, fecha, operacion_id LIMIT :limite OFFSET :salto
-                """, rango(empresaId, desde, hasta, productoId, bodegaId)
+                """, rango(empresaId, desde, hasta, productoId, bodegas)
                 .addValue("limite", tramo.limite()).addValue("salto", tramo.salto()),
                 (rs, i) -> new MovimientoRegistro(
                         rs.getLong("correlativo"), rs.getObject("fecha", LocalDate.class),
@@ -165,19 +166,25 @@ public class ExistenciasFechaRepository {
                         rs.getObject("unidad_id", Long.class)));
     }
 
-    public long contarRegistro(long empresaId, LocalDate desde, LocalDate hasta, Long productoId, Long bodegaId) {
+    public long contarRegistro(long empresaId, LocalDate desde, LocalDate hasta, Long productoId, Set<Long> bodegas) {
         return jdbc.queryForObject(REGISTRO + "SELECT count(*) FROM filas",
-                rango(empresaId, desde, hasta, productoId, bodegaId), Long.class);
+                rango(empresaId, desde, hasta, productoId, bodegas), Long.class);
     }
 
-    private MapSqlParameterSource parametros(long empresaId, LocalDate fecha, Long bodegaId, Long productoId) {
+    private MapSqlParameterSource parametros(long empresaId, LocalDate fecha, Set<Long> bodegas, Long productoId) {
         return new MapSqlParameterSource("e", empresaId).addValue("f", fecha)
-                .addValue("b", bodegaId, Types.BIGINT).addValue("p", productoId, Types.BIGINT);
+                .addValue("b", unica(bodegas), Types.BIGINT).addValue("filtra", !bodegas.isEmpty())
+                .addValue("bs", bodegas.isEmpty() ? Set.of(-1L) : bodegas).addValue("p", productoId, Types.BIGINT);
     }
 
     private MapSqlParameterSource rango(long empresaId, LocalDate desde, LocalDate hasta, Long productoId,
-                                        Long bodegaId) {
+                                        Set<Long> bodegas) {
         return new MapSqlParameterSource("e", empresaId).addValue("d", desde).addValue("h", hasta)
-                .addValue("b", bodegaId, Types.BIGINT).addValue("p", productoId, Types.BIGINT);
+                .addValue("b", unica(bodegas), Types.BIGINT).addValue("filtra", !bodegas.isEmpty())
+                .addValue("bs", bodegas.isEmpty() ? Set.of(-1L) : bodegas).addValue("p", productoId, Types.BIGINT);
+    }
+
+    private static Long unica(Set<Long> bodegas) {
+        return bodegas.size() == 1 ? bodegas.iterator().next() : null;
     }
 }

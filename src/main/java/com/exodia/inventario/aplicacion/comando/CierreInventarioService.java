@@ -1,5 +1,6 @@
 package com.exodia.inventario.aplicacion.comando;
 
+import java.util.Set;
 import com.exodia.inventario.aplicacion.comando.costeo.CosteoService;
 import com.exodia.inventario.aplicacion.comando.costeo.RelojInventario;
 import com.exodia.inventario.exception.CierreConflictoException;
@@ -69,12 +70,12 @@ public class CierreInventarioService {
         }
 
         Map<Clave, ExistenciaCorte> kardex = new TreeMap<>();
-        existencias.porBodega(empresaId, corte, null, null)
+        existencias.porBodega(empresaId, corte, Set.of(), null)
                 .forEach(e -> kardex.put(new Clave(e.productoId(), e.bodegaId()), e));
         Map<Clave, CierreRepository.Diferencia> diferencias = new TreeMap<>();
         cierres.diferencias(empresaId, corte, conteoIds)
                 .forEach(d -> diferencias.put(new Clave(d.productoId(), d.bodegaId()), d));
-        List<ExistenciaCorte> empresa = existencias.corte(empresaId, corte, null, null,
+        List<ExistenciaCorte> empresa = existencias.corte(empresaId, corte, Set.of(), null,
                 new TramoConsulta(Integer.MAX_VALUE, 0));
         Map<Long, ExistenciaCorte> porProducto = empresa.stream()
                 .collect(Collectors.toMap(ExistenciaCorte::productoId, e -> e));

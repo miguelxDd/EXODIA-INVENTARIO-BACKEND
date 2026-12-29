@@ -1,5 +1,6 @@
 package com.exodia.inventario.interfaz.rest.extension;
 
+import com.exodia.inventario.aplicacion.acceso.ExigeTodaLaEmpresa;
 import com.exodia.sesion.EmpresaActual;
 import org.springframework.security.access.prepost.PreAuthorize;
 import com.exodia.inventario.aplicacion.comando.ValorizacionService;
@@ -24,6 +25,7 @@ import static com.exodia.inventario.util.InventarioConstantes.MAX_RESULTADOS_PAG
 import static com.exodia.inventario.util.InventarioConstantes.TAMANIO_PAGINA_DEFAULT;
 
 @RestController
+@ExigeTodaLaEmpresa
 @PreAuthorize("hasAuthority('ROLE_inventario')")
 @RequestMapping("/api/v1/valorizacion")
 @RequiredArgsConstructor

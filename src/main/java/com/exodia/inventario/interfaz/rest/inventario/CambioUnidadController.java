@@ -1,5 +1,6 @@
 package com.exodia.inventario.interfaz.rest.inventario;
 
+import com.exodia.inventario.aplicacion.acceso.ExigeTodaLaEmpresa;
 import com.exodia.inventario.aplicacion.comando.unidad.CambioUnidadService;
 import com.exodia.inventario.interfaz.dto.request.CrearCambioUnidadRequest;
 import com.exodia.inventario.interfaz.dto.response.ApiResponse;
@@ -24,6 +25,7 @@ import org.springframework.web.bind.annotation.RestController;
 import java.util.UUID;
 
 @RestController
+@ExigeTodaLaEmpresa
 @PreAuthorize("hasAuthority('ROLE_inventario') and hasAuthority('ADMIN_EMPRESA')")
 @RequestMapping("/api/v1/inventario/cambios-unidad")
 @RequiredArgsConstructor

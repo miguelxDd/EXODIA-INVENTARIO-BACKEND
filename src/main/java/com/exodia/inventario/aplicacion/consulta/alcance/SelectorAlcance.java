@@ -1,5 +1,7 @@
 package com.exodia.inventario.aplicacion.consulta.alcance;
 
+import com.exodia.inventario.domain.enums.RecursoBodega;
+import com.exodia.inventario.aplicacion.acceso.AlcanceBodegas;
 import com.exodia.inventario.aplicacion.consulta.LecturaQueryService;
 import com.exodia.inventario.domain.enums.TipoAlcance;
 import com.exodia.inventario.exception.OperacionInvalidaException;
@@ -14,7 +16,11 @@ public class SelectorAlcance {
     private final List<AlcanceExistencias> alcances;
     private final LecturaQueryService lecturas;
 
-    public SelectorAlcance(List<AlcanceExistencias> alcances, LecturaQueryService lecturas) {
+    private final AlcanceBodegas alcanceBodegas;
+
+    public SelectorAlcance(List<AlcanceExistencias> alcances, LecturaQueryService lecturas,
+                           AlcanceBodegas alcanceBodegas) {
+        this.alcanceBodegas = alcanceBodegas;
         this.alcances = alcances;
         this.lecturas = lecturas;
     }
@@ -33,8 +39,11 @@ public class SelectorAlcance {
     }
 
     private Alcance resolver(Long empresaId, TipoAlcance tipo, Long id) {
-        return alcances.stream().filter(a -> a.tipo() == tipo).findFirst()
+        var resuelto = alcances.stream().filter(a -> a.tipo() == tipo).findFirst()
                 .orElseThrow(() -> new OperacionInvalidaException("Alcance no admitido: " + tipo))
                 .resolver(empresaId, id);
+        if (resuelto.bodegaId() != null) alcanceBodegas.exigirBodega(empresaId, resuelto.bodegaId());
+        if (tipo == TipoAlcance.LOTE) alcanceBodegas.exigir(empresaId, RecursoBodega.LOTE, id);
+        return resuelto.conFiltro(resuelto.filtro().acotado(alcanceBodegas.visibles(empresaId)));
     }
 }

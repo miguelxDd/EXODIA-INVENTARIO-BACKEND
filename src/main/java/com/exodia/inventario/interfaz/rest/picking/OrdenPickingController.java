@@ -1,5 +1,7 @@
 package com.exodia.inventario.interfaz.rest.picking;
 
+import com.exodia.inventario.aplicacion.acceso.EnAlcance;
+import com.exodia.inventario.domain.enums.RecursoBodega;
 import com.exodia.inventario.interfaz.dto.request.FiltroDocumentoRequest;
 import org.springdoc.core.annotations.ParameterObject;
 import com.exodia.inventario.aplicacion.comando.RespaldoService;
@@ -81,7 +83,7 @@ public class OrdenPickingController {
     })
     public ResponseEntity<ApiResponse<OrdenPickingResponse>> ejecutar(
             @EmpresaActual Long empresaId,
-            @PathVariable Long id,
+            @EnAlcance(RecursoBodega.PICKING) @PathVariable Long id,
             @Valid @RequestBody(required = false) RespaldoRequest respaldo) {
         OrdenPickingResponse response = comandos.ejecutar(empresaId, "EJECUTAR_PICKING", id.toString(),
                 respaldo == null ? id : java.util.List.of(id, respaldo), OrdenPickingResponse.class, () -> {
@@ -103,7 +105,7 @@ public class OrdenPickingController {
     })
     public ResponseEntity<ApiResponse<OrdenPickingResponse>> obtenerPorId(
             @EmpresaActual Long empresaId,
-            @PathVariable Long id) {
+            @EnAlcance(RecursoBodega.PICKING) @PathVariable Long id) {
         OrdenPickingResponse response = pickingService.obtenerPorId(empresaId, id);
         return ResponseEntity.ok(ApiResponse.exitoso(response));
     }
@@ -131,7 +133,7 @@ public class OrdenPickingController {
     })
     public ResponseEntity<ApiResponse<OrdenPickingResponse>> cancelar(
             @EmpresaActual Long empresaId,
-            @PathVariable Long id) {
+            @EnAlcance(RecursoBodega.PICKING) @PathVariable Long id) {
         OrdenPickingResponse response = pickingService.cancelar(empresaId, id);
         return ResponseEntity.ok(ApiResponse.exitoso(response, "Orden de picking cancelada"));
     }
@@ -148,7 +150,7 @@ public class OrdenPickingController {
     })
     public ResponseEntity<ApiResponse<OrdenPickingResponse>> surtir(
             @EmpresaActual Long empresaId,
-            @PathVariable Long id,
+            @EnAlcance(RecursoBodega.PICKING) @PathVariable Long id,
             @PathVariable Long lineaId,
             @RequestHeader(value = "Idempotency-Key", required = false) String clave,
             @Valid @RequestBody SurtirPickingRequest request) {
@@ -168,7 +170,7 @@ public class OrdenPickingController {
     })
     public ResponseEntity<ApiResponse<OrdenPickingResponse>> cerrar(
             @EmpresaActual Long empresaId,
-            @PathVariable Long id,
+            @EnAlcance(RecursoBodega.PICKING) @PathVariable Long id,
             @Valid @RequestBody(required = false) CerrarPickingRequest request) {
         OrdenPickingResponse response = surtidos.cerrar(empresaId, id, request == null ? null : request.motivo());
         return ResponseEntity.ok(ApiResponse.exitoso(response, "Orden de picking cerrada"));
@@ -182,7 +184,7 @@ public class OrdenPickingController {
     })
     public ResponseEntity<ApiResponse<java.util.List<PickingReservaResponse>>> reservas(
             @EmpresaActual Long empresaId,
-            @PathVariable Long id) {
+            @EnAlcance(RecursoBodega.PICKING) @PathVariable Long id) {
         return ResponseEntity.ok(ApiResponse.exitoso(surtidos.reservas(empresaId, id)));
     }
 }

@@ -41,6 +41,7 @@ import java.util.List;
 @RequiredArgsConstructor
 public class ApartadoMermaServiceImpl implements ApartadoMermaService {
 
+    private final com.exodia.inventario.aplicacion.acceso.AlcanceBodegas alcanceBodegas;
     private final ApartadoMermaRepository apartados;
     private final UbicacionRepository ubicaciones;
     private final ContenedorRepository contenedores;
@@ -104,7 +105,10 @@ public class ApartadoMermaServiceImpl implements ApartadoMermaService {
     @Override
     @Transactional(readOnly = true)
     public List<ApartadoMermaResponse> pendientes(Long empresaId, Long bodegaId) {
-        return apartados.pendientes(empresaId, bodegaId, TipoZona.MERMA).stream().map(mapper::toResponse).toList();
+        var visibles = alcanceBodegas.visibles(empresaId);
+        return apartados.pendientes(empresaId, bodegaId, TipoZona.MERMA).stream()
+                .filter(a -> visibles.isEmpty() || visibles.contains(a.getContenedor().getBodega().getId()))
+                .map(mapper::toResponse).toList();
     }
 
     @Override

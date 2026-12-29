@@ -1,5 +1,7 @@
 package com.exodia.inventario.interfaz.rest.costeo;
 
+import com.exodia.inventario.aplicacion.acceso.EnAlcance;
+import com.exodia.inventario.domain.enums.RecursoBodega;
 import com.exodia.inventario.aplicacion.consulta.FuentesReporteQueryService;
 import com.exodia.inventario.interfaz.dto.response.ApiResponse;
 import com.exodia.inventario.interfaz.dto.response.ExistenciaCorteResponse;
@@ -35,7 +37,7 @@ public class CorteController {
     public ApiResponse<PaginaResponse<ExistenciaCorteResponse>> corte(
             @EmpresaActual Long empresaId,
             @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate fecha,
-            @RequestParam(required = false) Long bodegaId,
+            @EnAlcance(RecursoBodega.BODEGA) @RequestParam(required = false) Long bodegaId,
             @RequestParam(required = false) Long productoId,
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "200") int size,

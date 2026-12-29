@@ -1,5 +1,7 @@
 package com.exodia.inventario.interfaz.rest.recepcion;
 
+import com.exodia.inventario.aplicacion.acceso.EnAlcance;
+import com.exodia.inventario.domain.enums.RecursoBodega;
 import com.exodia.inventario.interfaz.dto.request.FiltroDocumentoRequest;
 import org.springdoc.core.annotations.ParameterObject;
 import com.exodia.sesion.EmpresaActual;
@@ -70,7 +72,7 @@ public class RecepcionController {
     public ResponseEntity<ApiResponse<java.math.BigDecimal>> mermaSugerida(
             @EmpresaActual Long empresaId,
             @RequestParam Long productoId,
-            @RequestParam(required = false) Long bodegaId,
+            @EnAlcance(RecursoBodega.BODEGA) @RequestParam(required = false) Long bodegaId,
             @RequestParam java.math.BigDecimal cantidad) {
         return ResponseEntity.ok(ApiResponse.exitoso(mermas.sugerir(empresaId, productoId, bodegaId, cantidad)));
     }
@@ -83,7 +85,7 @@ public class RecepcionController {
     })
     public ResponseEntity<ApiResponse<RecepcionResponse>> obtenerPorId(
             @EmpresaActual Long empresaId,
-            @PathVariable Long id) {
+            @EnAlcance(RecursoBodega.RECEPCION) @PathVariable Long id) {
         RecepcionResponse response = recepcionService.obtenerPorId(empresaId, id);
         return ResponseEntity.ok(ApiResponse.exitoso(response));
     }

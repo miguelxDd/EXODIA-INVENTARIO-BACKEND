@@ -37,6 +37,7 @@ import static com.exodia.inventario.util.InventarioConstantes.ESTADO_RESERVA_PEN
 @Slf4j
 public class ReservaServiceImpl implements ReservaService {
 
+    private final com.exodia.inventario.aplicacion.acceso.AlcanceBodegas alcanceBodegas;
     private final ReservaRepository reservaRepository;
     private final ContenedorRepository contenedorRepository;
     private final StockQueryService stockQueryService;
@@ -108,12 +109,14 @@ public class ReservaServiceImpl implements ReservaService {
     @Override
     @Transactional(readOnly = true)
     public Page<ReservaResponse> buscar(Long empresaId, FiltroReservaRequest f, Pageable pageable) {
+        var visibles = alcanceBodegas.visibles(empresaId);
         Specification<Reserva> filtro = (r, consulta, cb) -> {
             List<Predicate> p = new java.util.ArrayList<>();
             p.add(cb.equal(r.get("empresa").get("id"), empresaId));
             if (f.estado() != null && !f.estado().isEmpty()) {
                 p.add(r.get("estado").in(f.estado().stream().map(e -> e.toUpperCase(java.util.Locale.ROOT)).toList()));
             }
+            if (!visibles.isEmpty()) p.add(r.get("bodega").get("id").in(visibles));
             if (f.bodegaId() != null) p.add(cb.equal(r.get("bodega").get("id"), f.bodegaId()));
             if (f.productoId() != null) p.add(cb.equal(r.get("productoId"), f.productoId()));
             if (f.tipoReferencia() != null) p.add(cb.equal(r.get("tipoReferencia"), f.tipoReferencia()));

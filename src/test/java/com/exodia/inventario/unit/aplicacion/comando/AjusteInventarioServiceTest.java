@@ -60,6 +60,7 @@ class AjusteInventarioServiceTest {
     @Mock private com.exodia.inventario.aplicacion.comando.RespaldoService respaldos;
 
     @Mock private com.exodia.inventario.aplicacion.comando.unidad.BloqueoProducto bloqueoProducto;
+    @Mock private com.exodia.inventario.aplicacion.acceso.AlcanceBodegas alcanceBodegas;
     @InjectMocks
     private AjusteInventarioServiceImpl ajusteService;
 

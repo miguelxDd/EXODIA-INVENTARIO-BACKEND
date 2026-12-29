@@ -1,5 +1,6 @@
 package com.exodia.inventario.interfaz.rest.costeo;
 
+import com.exodia.inventario.aplicacion.acceso.ExigeTodaLaEmpresa;
 import com.exodia.inventario.aplicacion.comando.CierreInventarioService;
 import com.exodia.inventario.aplicacion.comando.ComandoUnico;
 import com.exodia.inventario.interfaz.dto.request.CrearCierreRequest;
@@ -25,6 +26,7 @@ import org.springframework.web.bind.annotation.RestController;
 import java.util.List;
 
 @RestController
+@ExigeTodaLaEmpresa
 @PreAuthorize("hasAuthority('ROLE_inventario')")
 @RequestMapping("/api/v1/cierres")
 @RequiredArgsConstructor

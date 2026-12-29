@@ -1,5 +1,7 @@
 package com.exodia.inventario.interfaz.rest.extension;
 
+import com.exodia.inventario.aplicacion.acceso.EnAlcance;
+import com.exodia.inventario.domain.enums.RecursoBodega;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.web.PageableDefault;
 import com.exodia.inventario.aplicacion.comando.ApartadoMermaService;
@@ -129,7 +131,7 @@ public class MermaController {
     })
     public ResponseEntity<ApiResponse<List<ApartadoMermaResponse>>> apartados(
             @EmpresaActual Long empresaId,
-            @RequestParam(required = false) Long bodegaId) {
+            @EnAlcance(RecursoBodega.BODEGA) @RequestParam(required = false) Long bodegaId) {
         return ResponseEntity.ok(ApiResponse.exitoso(apartadosConRuta(apartados.pendientes(empresaId, bodegaId))));
     }
 
@@ -142,8 +144,8 @@ public class MermaController {
     })
     public ResponseEntity<ApiResponse<EvaluacionMermaResponse>> evaluar(
             @EmpresaActual Long empresaId,
-            @RequestParam(required = false) Long contenedorId,
-            @RequestParam(required = false) String codigoBarras) {
+            @EnAlcance(RecursoBodega.CONTENEDOR) @RequestParam(required = false) Long contenedorId,
+            @EnAlcance(RecursoBodega.CONTENEDOR_CODIGO) @RequestParam(required = false) String codigoBarras) {
         return ResponseEntity.ok(ApiResponse.exitoso(apartados.evaluar(empresaId, contenedorId, codigoBarras)));
     }
 
@@ -155,7 +157,7 @@ public class MermaController {
     })
     public ResponseEntity<ApiResponse<MermaResponse>> obtenerPorId(
             @EmpresaActual Long empresaId,
-            @PathVariable Long id) {
+            @EnAlcance(RecursoBodega.MERMA) @PathVariable Long id) {
         MermaResponse response = mermaService.obtenerPorId(empresaId, id);
         return ResponseEntity.ok(ApiResponse.exitoso(conRuta(List.of(response)).getFirst()));
     }

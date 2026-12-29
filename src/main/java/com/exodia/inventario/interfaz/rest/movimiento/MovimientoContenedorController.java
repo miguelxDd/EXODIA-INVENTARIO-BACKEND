@@ -1,5 +1,7 @@
 package com.exodia.inventario.interfaz.rest.movimiento;
 
+import com.exodia.inventario.aplicacion.acceso.EnAlcance;
+import com.exodia.inventario.domain.enums.RecursoBodega;
 import com.exodia.sesion.EmpresaActual;
 import org.springframework.security.access.prepost.PreAuthorize;
 import com.exodia.inventario.aplicacion.comando.MovimientoContenedorService;
@@ -37,7 +39,7 @@ public class MovimientoContenedorController {
     })
     public ResponseEntity<ApiResponse<MovimientoContenedorResponse>> mover(
             @EmpresaActual Long empresaId,
-            @PathVariable Long contenedorId,
+            @EnAlcance(RecursoBodega.CONTENEDOR) @PathVariable Long contenedorId,
             @Valid @RequestBody MoverContenedorRequest request) {
         MovimientoContenedorResponse response = movimientoContenedorService.mover(empresaId, contenedorId, request);
         return ResponseEntity.ok(ApiResponse.exitoso(response, "Contenedor movido exitosamente"));
@@ -47,7 +49,7 @@ public class MovimientoContenedorController {
     @Operation(summary = "Enviar a standby", description = "Mueve un contenedor a la ubicacion standby configurada en su bodega")
     public ResponseEntity<ApiResponse<MovimientoContenedorResponse>> enviarAStandby(
             @EmpresaActual Long empresaId,
-            @PathVariable Long contenedorId,
+            @EnAlcance(RecursoBodega.CONTENEDOR) @PathVariable Long contenedorId,
             @Valid @RequestBody(required = false) OperacionContenedorRequest request) {
         OperacionContenedorRequest payload = request != null ? request : new OperacionContenedorRequest(null);
         MovimientoContenedorResponse response = movimientoContenedorService.enviarAStandby(
@@ -59,7 +61,7 @@ public class MovimientoContenedorController {
     @Operation(summary = "Sacar de standby", description = "Saca un contenedor desde standby hacia una ubicacion operativa")
     public ResponseEntity<ApiResponse<MovimientoContenedorResponse>> sacarDeStandby(
             @EmpresaActual Long empresaId,
-            @PathVariable Long contenedorId,
+            @EnAlcance(RecursoBodega.CONTENEDOR) @PathVariable Long contenedorId,
             @Valid @RequestBody MoverContenedorRequest request) {
         MovimientoContenedorResponse response = movimientoContenedorService.sacarDeStandby(
                 empresaId, contenedorId, request);

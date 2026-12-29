@@ -1,5 +1,7 @@
 package com.exodia.inventario.interfaz.rest.inventario;
 
+import com.exodia.inventario.aplicacion.acceso.EnAlcance;
+import com.exodia.inventario.domain.enums.RecursoBodega;
 import com.exodia.sesion.EmpresaActual;
 import com.exodia.inventario.aplicacion.consulta.ExistenciasAlcanceQueryService.Pagina;
 import com.exodia.inventario.aplicacion.consulta.ExistenciasLoteQueryService;
@@ -62,7 +64,7 @@ public class StockController {
     })
     public ResponseEntity<ApiResponse<BigDecimal>> stockPorContenedor(
             @EmpresaActual Long empresaId,
-            @PathVariable Long contenedorId) {
+            @EnAlcance(RecursoBodega.CONTENEDOR) @PathVariable Long contenedorId) {
         BigDecimal stock = stockQueryService.obtenerStockContenedorPorEmpresa(empresaId, contenedorId);
         return ResponseEntity.ok(ApiResponse.exitoso(stock));
     }
@@ -74,7 +76,7 @@ public class StockController {
     })
     public ResponseEntity<ApiResponse<BigDecimal>> stockPorBarcode(
             @EmpresaActual Long empresaId,
-            @PathVariable String codigoBarras) {
+            @EnAlcance(RecursoBodega.CONTENEDOR_CODIGO) @PathVariable String codigoBarras) {
         BigDecimal stock = stockQueryService.obtenerStockPorBarcode(empresaId, codigoBarras);
         return ResponseEntity.ok(ApiResponse.exitoso(stock));
     }
@@ -88,7 +90,7 @@ public class StockController {
     public ResponseEntity<ApiResponse<BigDecimal>> stockPorProductoYBodega(
             @EmpresaActual Long empresaId,
             @RequestParam Long productoId,
-            @RequestParam Long bodegaId,
+            @EnAlcance(RecursoBodega.BODEGA) @RequestParam Long bodegaId,
             @RequestParam(required = false) Long unidadId) {
         BigDecimal stock = unidadId == null
                 ? stockQueryService.obtenerStockPorProductoYBodega(empresaId, productoId, bodegaId)
@@ -103,13 +105,13 @@ public class StockController {
     })
     public ResponseEntity<ApiResponse<PaginaResponse<ContenedorConsolidadoResponse>>> stockConsolidado(
             @EmpresaActual Long empresaId,
-            @RequestParam(required = false) Long bodegaId,
+            @EnAlcance(RecursoBodega.BODEGA) @RequestParam(required = false) Long bodegaId,
             @RequestParam(required = false) Long productoId,
             @RequestParam(required = false) Long proveedorId,
             @RequestParam(required = false) String codigoBarras,
             @RequestParam(required = false) String numeroLote,
-            @RequestParam(required = false) Long ubicacionId,
-            @RequestParam(required = false) List<Long> bodegaIds,
+            @EnAlcance(RecursoBodega.UBICACION) @RequestParam(required = false) Long ubicacionId,
+            @EnAlcance(RecursoBodega.BODEGA) @RequestParam(required = false) List<Long> bodegaIds,
             @RequestParam(required = false) List<Long> productoIds,
             @RequestParam(defaultValue = "0") int pagina,
             @RequestParam(defaultValue = "" + TAMANIO_PAGINA_DEFAULT) int tamanio) {
@@ -125,13 +127,13 @@ public class StockController {
     @ApiResponses(@io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Totales"))
     public ResponseEntity<ApiResponse<TotalStockResponse>> totalConsolidado(
             @EmpresaActual Long empresaId,
-            @RequestParam(required = false) Long bodegaId,
+            @EnAlcance(RecursoBodega.BODEGA) @RequestParam(required = false) Long bodegaId,
             @RequestParam(required = false) Long productoId,
             @RequestParam(required = false) Long proveedorId,
             @RequestParam(required = false) String codigoBarras,
             @RequestParam(required = false) String numeroLote,
-            @RequestParam(required = false) Long ubicacionId,
-            @RequestParam(required = false) List<Long> bodegaIds,
+            @EnAlcance(RecursoBodega.UBICACION) @RequestParam(required = false) Long ubicacionId,
+            @EnAlcance(RecursoBodega.BODEGA) @RequestParam(required = false) List<Long> bodegaIds,
             @RequestParam(required = false) List<Long> productoIds) {
         var filtro = new FiltroStock(unir(bodegaId, bodegaIds), unir(productoId, productoIds), proveedorId,
                 ubicacionId, codigoBarras, numeroLote);
@@ -150,7 +152,7 @@ public class StockController {
             @EmpresaActual Long empresaId,
             @RequestParam(required = false) List<Long> loteId,
             @RequestParam(required = false) Long productoId,
-            @RequestParam(required = false) Long bodegaId,
+            @EnAlcance(RecursoBodega.BODEGA) @RequestParam(required = false) Long bodegaId,
             @RequestParam(required = false) String numeroLote,
             @RequestParam(required = false) EstadoVencimientoLote estado,
             @RequestParam(required = false) Integer diasAviso,
@@ -173,9 +175,9 @@ public class StockController {
     })
     public ResponseEntity<ApiResponse<List<ProductoBodegaStockResponse>>> stockAgrupado(
             @EmpresaActual Long empresaId,
-            @RequestParam(required = false) Long bodegaId,
+            @EnAlcance(RecursoBodega.BODEGA) @RequestParam(required = false) Long bodegaId,
             @RequestParam(required = false) Long productoId,
-            @RequestParam(required = false) List<Long> bodegaIds,
+            @EnAlcance(RecursoBodega.BODEGA) @RequestParam(required = false) List<Long> bodegaIds,
             @RequestParam(required = false) List<Long> productoIds) {
         List<ProductoBodegaStockResponse> response = costos.conCostoPromedio(empresaId,
                 stockMapper.toProductoBodegaResponseList(
@@ -191,7 +193,7 @@ public class StockController {
     })
     public ResponseEntity<ApiResponse<List<ContenedorStockResponse>>> proximosAVencer(
             @EmpresaActual Long empresaId,
-            @RequestParam(required = false) Long bodegaId) {
+            @EnAlcance(RecursoBodega.BODEGA) @RequestParam(required = false) Long bodegaId) {
         List<ContenedorStockProjection> projections =
                 stockQueryService.obtenerContenedoresProximosAVencer(empresaId, bodegaId);
         List<ContenedorStockResponse> response = stockMapper.toResponseList(projections);
@@ -207,7 +209,7 @@ public class StockController {
     public ResponseEntity<ApiResponse<List<ContenedorStockResponse>>> disponiblesFEFO(
             @EmpresaActual Long empresaId,
             @RequestParam Long productoId,
-            @RequestParam Long bodegaId,
+            @EnAlcance(RecursoBodega.BODEGA) @RequestParam Long bodegaId,
             @RequestParam(required = false) Long unidadId) {
         List<ContenedorStockProjection> projections =
                 stockQueryService.obtenerContenedoresVendiblesFEFO(empresaId, productoId, bodegaId, unidadId);

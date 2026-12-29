@@ -1,5 +1,6 @@
 package com.exodia.inventario.aplicacion.consulta.impl;
 
+import com.exodia.inventario.domain.enums.RecursoBodega;
 import com.exodia.inventario.interfaz.dto.response.EtiquetasBodegaResponse;
 import java.io.IOException;
 import java.io.UncheckedIOException;
@@ -54,6 +55,7 @@ public class EtiquetaInventarioServiceImpl implements EtiquetaInventarioService 
     private static final int BLOQUE = 100;
 
 
+    private final com.exodia.inventario.aplicacion.acceso.AlcanceBodegas alcanceBodegas;
     private final ContenedorRepository contenedorRepository;
     private final com.exodia.inventario.repository.recepcion.RecepcionRepository recepcionRepository;
     private final UbicacionRepository ubicacionRepository;
@@ -102,13 +104,20 @@ public class EtiquetaInventarioServiceImpl implements EtiquetaInventarioService 
     @Override
     public ImagenEtiqueta generarImagen(Long empresaId, TipoAlcance tipo, Long id, FormatoImagen formato,
                                         SimbologiaEtiqueta simbologia, PlantillaGs1 plantilla) {
+        exigirAlcance(empresaId, tipo, id);
         return imagen(empresaId, fuente(tipo).contenido(empresaId, id), formato, simbologia, plantilla);
     }
 
     @Override
     public EtiquetaResponse generarEtiqueta(Long empresaId, TipoAlcance tipo, Long id, SimbologiaEtiqueta simbologia,
                                             PlantillaGs1 plantilla) {
+        exigirAlcance(empresaId, tipo, id);
         return respuesta(empresaId, fuente(tipo).contenido(empresaId, id), simbologia, plantilla);
+    }
+
+    private void exigirAlcance(Long empresaId, TipoAlcance tipo, Long id) {
+        if (tipo == TipoAlcance.BODEGA) alcanceBodegas.exigir(empresaId, RecursoBodega.BODEGA, id);
+        if (tipo == TipoAlcance.LOTE) alcanceBodegas.exigir(empresaId, RecursoBodega.LOTE, id);
     }
 
     private FuenteEtiqueta fuente(TipoAlcance tipo) {

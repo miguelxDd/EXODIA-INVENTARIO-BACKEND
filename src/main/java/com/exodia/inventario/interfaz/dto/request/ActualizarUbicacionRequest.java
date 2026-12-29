@@ -1,5 +1,7 @@
 package com.exodia.inventario.interfaz.dto.request;
 
+import com.exodia.inventario.aplicacion.acceso.EnAlcance;
+import com.exodia.inventario.domain.enums.RecursoBodega;
 import java.math.BigDecimal;
 
 import io.swagger.v3.oas.annotations.media.Schema;
@@ -27,7 +29,7 @@ public record ActualizarUbicacionRequest(
     @Schema(description = "Admite operaciones de picking") Boolean permitePicking,
     @Schema(description = "Admite reservas de inventario") Boolean permiteReserva,
     @Schema(description = "Puede alojar stock en cuarentena") Boolean permiteCuarentena,
-    @Schema(description = "Mueve la ubicacion a este nodo de la estructura") Long nodoId,
+    @Schema(description = "Mueve la ubicacion a este nodo de la estructura") @EnAlcance(RecursoBodega.NODO) Long nodoId,
     @jakarta.validation.constraints.Positive @Schema(description = "Contenedores con existencias que admite") Integer maximoContenedores,
     @Schema(description = "Campos a vaciar; vaciar un nivel vacia los que cuelgan de el") java.util.Set<String> limpiar,
     @Schema(description = "Confirma crear los nodos que falten de la ruta en texto") Boolean crearNodos

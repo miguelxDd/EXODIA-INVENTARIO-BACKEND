@@ -1,5 +1,7 @@
 package com.exodia.inventario.interfaz.rest.reserva;
 
+import com.exodia.inventario.aplicacion.acceso.EnAlcance;
+import com.exodia.inventario.domain.enums.RecursoBodega;
 import com.exodia.inventario.interfaz.dto.request.FiltroReservaRequest;
 import com.exodia.inventario.interfaz.dto.response.PaginaResponse;
 import org.springdoc.core.annotations.ParameterObject;
@@ -77,7 +79,7 @@ public class ReservaController {
     })
     public ResponseEntity<ApiResponse<ReservaResponse>> obtenerPorId(
             @EmpresaActual Long empresaId,
-            @PathVariable Long id) {
+            @EnAlcance(RecursoBodega.RESERVA) @PathVariable Long id) {
         ReservaResponse response = reservaService.obtenerPorId(empresaId, id);
         return ResponseEntity.ok(ApiResponse.exitoso(response));
     }
@@ -89,7 +91,7 @@ public class ReservaController {
     })
     public ResponseEntity<ApiResponse<List<ReservaResponse>>> listarPorContenedor(
             @EmpresaActual Long empresaId,
-            @PathVariable Long contenedorId) {
+            @EnAlcance(RecursoBodega.CONTENEDOR) @PathVariable Long contenedorId) {
         List<ReservaResponse> response = reservaService.listarPorContenedor(empresaId, contenedorId);
         return ResponseEntity.ok(ApiResponse.exitoso(response));
     }
@@ -102,7 +104,7 @@ public class ReservaController {
     })
     public ResponseEntity<ApiResponse<ReservaResponse>> cancelar(
             @EmpresaActual Long empresaId,
-            @PathVariable Long id) {
+            @EnAlcance(RecursoBodega.RESERVA) @PathVariable Long id) {
         ReservaResponse response = reservaService.cancelar(empresaId, id);
         return ResponseEntity.ok(ApiResponse.exitoso(response, "Reserva cancelada"));
     }

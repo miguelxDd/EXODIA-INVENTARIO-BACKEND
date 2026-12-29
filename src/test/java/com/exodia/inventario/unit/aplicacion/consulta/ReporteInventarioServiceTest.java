@@ -38,6 +38,7 @@ class ReporteInventarioServiceTest {
     @Mock private com.exodia.inventario.aplicacion.consulta.DocumentosDeReferencia documentos;
     @Mock private com.exodia.inventario.aplicacion.consulta.RutasLegibles rutas;
 
+    @Mock private com.exodia.inventario.aplicacion.acceso.AlcanceBodegas alcanceBodegas;
     @InjectMocks
     private ReporteInventarioServiceImpl reporteInventarioService;
 
@@ -45,12 +46,13 @@ class ReporteInventarioServiceTest {
     void deberiaGenerarAuxiliarInventarioConSaldosAcumulados() {
         OffsetDateTime fechaDesde = OffsetDateTime.parse("2026-03-01T00:00:00Z");
         OffsetDateTime fechaHasta = OffsetDateTime.parse("2026-03-31T23:59:59Z");
+        when(alcanceBodegas.pedida(1L, 10L)).thenReturn(java.util.Set.of(10L));
 
-        when(operacionRepository.obtenerAcumuladoCantidadAntesDe(1L, 100L, 10L, fechaDesde))
+        when(operacionRepository.obtenerAcumuladoCantidadAntesDe(1L, 100L, false, java.util.Set.of(10L), fechaDesde))
                 .thenReturn(new BigDecimal("5"));
-        when(operacionRepository.obtenerAcumuladoValorAntesDe(1L, 100L, 10L, fechaDesde))
+        when(operacionRepository.obtenerAcumuladoValorAntesDe(1L, 100L, false, java.util.Set.of(10L), fechaDesde))
                 .thenReturn(new BigDecimal("25"));
-        when(operacionRepository.findAuxiliarInventario(1L, 100L, 10L, fechaDesde, fechaHasta))
+        when(operacionRepository.findAuxiliarInventario(1L, 100L, false, java.util.Set.of(10L), fechaDesde, fechaHasta))
                 .thenReturn(List.of(
                         crearOperacion(1L, new BigDecimal("3"), new BigDecimal("5"),
                                 "RECEPCION", OffsetDateTime.parse("2026-03-05T10:00:00Z")),
@@ -74,8 +76,9 @@ class ReporteInventarioServiceTest {
 
     @Test
     void deberiaConstruirValorizacionActual() {
+        when(alcanceBodegas.pedida(1L, 10L)).thenReturn(java.util.Set.of(10L));
         when(reloj.hoy()).thenReturn(java.time.LocalDate.of(2026, 3, 31));
-        when(existencias.porBodega(1L, java.time.LocalDate.of(2026, 3, 31), 10L, 100L,
+        when(existencias.porBodega(1L, java.time.LocalDate.of(2026, 3, 31), java.util.Set.of(10L), 100L,
                 new com.exodia.inventario.repository.projection.TramoConsulta(20, 0))).thenReturn(List.of(
                 new com.exodia.inventario.repository.projection.ExistenciaCorte(100L, 10L, 1L,
                         new BigDecimal("12"), new BigDecimal("4.50"), BigDecimal.ZERO)));

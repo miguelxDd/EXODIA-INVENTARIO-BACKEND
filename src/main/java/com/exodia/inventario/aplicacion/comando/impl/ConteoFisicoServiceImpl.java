@@ -59,6 +59,7 @@ public class ConteoFisicoServiceImpl implements ConteoFisicoService {
 
     private static final int MAX_CONTENEDORES = 2000;
 
+    private final com.exodia.inventario.aplicacion.acceso.AlcanceBodegas alcanceBodegas;
     private final BloqueoProducto bloqueoProducto;
     private final ConteoFisicoRepository conteoFisicoRepository;
     private final EmpresaRepository empresaRepository;
@@ -342,7 +343,7 @@ public class ConteoFisicoServiceImpl implements ConteoFisicoService {
     @Override
     @Transactional(readOnly = true)
     public Page<ConteoFisicoResponse> listarPorEmpresa(Long empresaId, FiltroDocumentoRequest filtro, Pageable pageable) {
-        return conteoFisicoRepository.findAll(FiltrosDocumento.de(empresaId, filtro, CAMPOS), FiltrosDocumento.recientes(pageable))
+        return conteoFisicoRepository.findAll(FiltrosDocumento.de(empresaId, filtro, CAMPOS, alcanceBodegas.visibles(empresaId)), FiltrosDocumento.recientes(pageable))
                 .map(this::responder);
     }
 

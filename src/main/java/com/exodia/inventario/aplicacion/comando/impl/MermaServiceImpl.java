@@ -51,6 +51,7 @@ import java.time.OffsetDateTime;
 @Slf4j
 public class MermaServiceImpl implements MermaService {
 
+    private final com.exodia.inventario.aplicacion.acceso.AlcanceBodegas alcanceBodegas;
     private final RegistroMermaRepository registroMermaRepository;
     private final ContenedorRepository contenedorRepository;
     private final LimitesMerma limites;
@@ -187,8 +188,10 @@ public class MermaServiceImpl implements MermaService {
     @Override
     @Transactional(readOnly = true)
     public Page<MermaResponse> listarPorEmpresa(Long empresaId, Pageable pageable) {
-        return registroMermaRepository.findByEmpresaId(empresaId, pageable)
-                .map(mermaMapper::toResponse);
+        var visibles = alcanceBodegas.visibles(empresaId);
+        var pagina = visibles.isEmpty() ? registroMermaRepository.findByEmpresaId(empresaId, pageable)
+                : registroMermaRepository.findByEmpresaIdEnBodegas(empresaId, visibles, pageable);
+        return pagina.map(mermaMapper::toResponse);
     }
 
     private MermaResponse registrarMerma(Long empresaId,

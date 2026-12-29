@@ -28,6 +28,7 @@ class KardexQueryServiceTest {
     @Mock
     private OperacionRepository operacionRepository;
 
+    @Mock private com.exodia.inventario.aplicacion.acceso.AlcanceBodegas alcanceBodegas;
     @InjectMocks
     private KardexQueryServiceImpl kardexQueryService;
 

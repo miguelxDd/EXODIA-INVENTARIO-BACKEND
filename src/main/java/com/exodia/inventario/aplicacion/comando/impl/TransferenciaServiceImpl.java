@@ -76,6 +76,7 @@ public class TransferenciaServiceImpl implements TransferenciaService {
     private static final FiltrosDocumento.Campos CAMPOS = new FiltrosDocumento.Campos(
             "numeroTransferencia", "creadoEn", r -> r.get("estadoTransferencia").get("codigo"), List.of("bodegaOrigen", "bodegaDestino"));
 
+    private final com.exodia.inventario.aplicacion.acceso.AlcanceBodegas alcanceBodegas;
     private final BloqueoProducto bloqueoProducto;
     private final ProductoAdapter productoAdapter;
     private final TransferenciaRepository transferenciaRepository;
@@ -439,7 +440,7 @@ public class TransferenciaServiceImpl implements TransferenciaService {
     @Override
     @Transactional(readOnly = true)
     public Page<TransferenciaResponse> listarPorEmpresa(Long empresaId, FiltroDocumentoRequest filtro, Pageable pageable) {
-        return transferenciaRepository.findAll(FiltrosDocumento.de(empresaId, filtro, CAMPOS), FiltrosDocumento.recientes(pageable))
+        return transferenciaRepository.findAll(FiltrosDocumento.de(empresaId, filtro, CAMPOS, alcanceBodegas.visibles(empresaId)), FiltrosDocumento.recientes(pageable))
                 .map(transferenciaMapper::toResponse);
     }
 

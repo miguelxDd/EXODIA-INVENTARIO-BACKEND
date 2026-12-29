@@ -43,6 +43,7 @@ class BodegaServiceTest {
     private com.exodia.inventario.aplicacion.comando.InicializadorBodega inicializador;
 
 
+    @Mock private com.exodia.inventario.aplicacion.acceso.AlcanceBodegas alcanceBodegas;
     @InjectMocks
     private BodegaServiceImpl bodegaService;
 

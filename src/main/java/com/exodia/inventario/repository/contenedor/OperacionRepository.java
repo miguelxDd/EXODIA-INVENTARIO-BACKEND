@@ -62,7 +62,7 @@ public interface OperacionRepository extends JpaRepository<Operacion, Long>,
             SELECT o FROM Operacion o
             WHERE o.empresa.id = :empresaId AND o.activo = true
               AND o.productoId = :productoId
-              AND (:bodegaId IS NULL OR o.bodega.id = :bodegaId)
+              AND (:todas = true OR o.bodega.id IN :bodegas)
               AND o.fechaOperacion >= COALESCE(:fechaDesde, o.fechaOperacion)
               AND o.fechaOperacion <= COALESCE(:fechaHasta, o.fechaOperacion)
             ORDER BY o.fechaOperacion ASC, o.id ASC
@@ -70,7 +70,8 @@ public interface OperacionRepository extends JpaRepository<Operacion, Long>,
     List<Operacion> findAuxiliarInventario(
             @Param("empresaId") Long empresaId,
             @Param("productoId") Long productoId,
-            @Param("bodegaId") Long bodegaId,
+            @Param("todas") boolean todas,
+            @Param("bodegas") java.util.Set<Long> bodegas,
             @Param("fechaDesde") OffsetDateTime fechaDesde,
             @Param("fechaHasta") OffsetDateTime fechaHasta);
 
@@ -79,13 +80,14 @@ public interface OperacionRepository extends JpaRepository<Operacion, Long>,
             FROM Operacion o
             WHERE o.empresa.id = :empresaId AND o.activo = true
               AND o.productoId = :productoId
-              AND (:bodegaId IS NULL OR o.bodega.id = :bodegaId)
+              AND (:todas = true OR o.bodega.id IN :bodegas)
               AND o.fechaOperacion < :fechaDesde
             """)
     BigDecimal obtenerAcumuladoCantidadAntesDe(
             @Param("empresaId") Long empresaId,
             @Param("productoId") Long productoId,
-            @Param("bodegaId") Long bodegaId,
+            @Param("todas") boolean todas,
+            @Param("bodegas") java.util.Set<Long> bodegas,
             @Param("fechaDesde") OffsetDateTime fechaDesde);
 
     @Query("""
@@ -93,13 +95,14 @@ public interface OperacionRepository extends JpaRepository<Operacion, Long>,
             FROM Operacion o
             WHERE o.empresa.id = :empresaId AND o.activo = true
               AND o.productoId = :productoId
-              AND (:bodegaId IS NULL OR o.bodega.id = :bodegaId)
+              AND (:todas = true OR o.bodega.id IN :bodegas)
               AND o.fechaOperacion < :fechaDesde
             """)
     BigDecimal obtenerAcumuladoValorAntesDe(
             @Param("empresaId") Long empresaId,
             @Param("productoId") Long productoId,
-            @Param("bodegaId") Long bodegaId,
+            @Param("todas") boolean todas,
+            @Param("bodegas") java.util.Set<Long> bodegas,
             @Param("fechaDesde") OffsetDateTime fechaDesde);
 
     /** Costo vigente del libro de costos; es por empresa, no por bodega. */

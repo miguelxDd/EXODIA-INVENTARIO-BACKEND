@@ -59,6 +59,7 @@ public class PickingServiceImpl implements PickingService {
     private static final FiltrosDocumento.Campos CAMPOS = new FiltrosDocumento.Campos(
             "numeroOrden", "creadoEn", r -> r.get("estado"), List.of("bodega"));
 
+    private final com.exodia.inventario.aplicacion.acceso.AlcanceBodegas alcanceBodegas;
     private final BloqueoProducto bloqueoProducto;
     private final ProductoAdapter productoAdapter;
     private final OrdenPickingRepository ordenPickingRepository;
@@ -207,7 +208,7 @@ public class PickingServiceImpl implements PickingService {
     @Override
     @Transactional(readOnly = true)
     public Page<OrdenPickingResponse> listarPorEmpresa(Long empresaId, FiltroDocumentoRequest filtro, Pageable pageable) {
-        return ordenPickingRepository.findAll(FiltrosDocumento.de(empresaId, filtro, CAMPOS), FiltrosDocumento.recientes(pageable))
+        return ordenPickingRepository.findAll(FiltrosDocumento.de(empresaId, filtro, CAMPOS, alcanceBodegas.visibles(empresaId)), FiltrosDocumento.recientes(pageable))
                 .map(pickingMapper::toResponse);
     }
 

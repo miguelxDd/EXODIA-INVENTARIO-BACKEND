@@ -1,5 +1,7 @@
 package com.exodia.inventario.interfaz.rest.ajuste;
 
+import com.exodia.inventario.aplicacion.acceso.EnAlcance;
+import com.exodia.inventario.domain.enums.RecursoBodega;
 import com.exodia.inventario.interfaz.dto.request.FiltroDocumentoRequest;
 import org.springdoc.core.annotations.ParameterObject;
 import com.exodia.sesion.EmpresaActual;
@@ -69,7 +71,7 @@ public class AjusteController {
     })
     public ResponseEntity<ApiResponse<AjusteResponse>> obtenerPorId(
             @EmpresaActual Long empresaId,
-            @PathVariable Long id) {
+            @EnAlcance(RecursoBodega.AJUSTE) @PathVariable Long id) {
         AjusteResponse response = ajusteInventarioService.obtenerPorId(empresaId, id);
         return ResponseEntity.ok(ApiResponse.exitoso(response));
     }

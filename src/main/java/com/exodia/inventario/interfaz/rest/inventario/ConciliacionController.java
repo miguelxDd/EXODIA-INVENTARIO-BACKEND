@@ -1,5 +1,6 @@
 package com.exodia.inventario.interfaz.rest.inventario;
 
+import com.exodia.inventario.aplicacion.acceso.ExigeTodaLaEmpresa;
 import com.exodia.inventario.aplicacion.consulta.ConciliacionService;
 import com.exodia.inventario.interfaz.dto.response.ApiResponse;
 import com.exodia.inventario.interfaz.dto.response.ConciliacionResponse;
@@ -15,6 +16,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController
+@ExigeTodaLaEmpresa
 @PreAuthorize("hasAuthority('ROLE_inventario')")
 @RequestMapping("/api/v1/conciliacion")
 @RequiredArgsConstructor

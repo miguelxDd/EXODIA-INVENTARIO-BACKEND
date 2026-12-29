@@ -74,6 +74,7 @@ class TransferenciaServiceTest {
         @Mock private com.exodia.inventario.aplicacion.comando.unidad.LocalizadorUnidad unidades;
     @Mock private com.exodia.inventario.aplicacion.comando.unidad.BloqueoProducto bloqueoProducto;
     @Mock private com.exodia.inventario.aplicacion.comando.ingreso.GuardiaIngreso guardia;
+    @Mock private com.exodia.inventario.aplicacion.acceso.AlcanceBodegas alcanceBodegas;
     @InjectMocks
     private TransferenciaServiceImpl transferenciaService;
 

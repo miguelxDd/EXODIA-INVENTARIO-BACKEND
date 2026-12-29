@@ -21,10 +21,15 @@ import org.springframework.transaction.annotation.Transactional;
 @Transactional(readOnly = true)
 public class KardexQueryServiceImpl implements KardexQueryService {
 
+    private final com.exodia.inventario.aplicacion.acceso.AlcanceBodegas alcanceBodegas;
     private final OperacionRepository operacionRepository;
 
     @Override
     public Page<Operacion> consultarKardex(Long empresaId, FiltroKardex filtro, Pageable pageable) {
-        return operacionRepository.findAll(EspecificacionKardex.de(empresaId, filtro), pageable);
+        var pedidas = filtro.bodegaIds() == null ? java.util.Set.<Long>of() : java.util.Set.copyOf(filtro.bodegaIds());
+        var acotado = new FiltroKardex(filtro.contenedorId(), filtro.codigoBarras(), filtro.productoIds(),
+                java.util.List.copyOf(alcanceBodegas.acotar(empresaId, pedidas)), filtro.ubicacionId(),
+                filtro.proveedorId(), filtro.numeroLote(), filtro.tipos(), filtro.desde(), filtro.hasta());
+        return operacionRepository.findAll(EspecificacionKardex.de(empresaId, acotado), pageable);
     }
 }

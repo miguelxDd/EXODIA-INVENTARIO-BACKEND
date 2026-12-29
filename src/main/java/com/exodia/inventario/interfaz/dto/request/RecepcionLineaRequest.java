@@ -1,5 +1,7 @@
 package com.exodia.inventario.interfaz.dto.request;
 
+import com.exodia.inventario.aplicacion.acceso.EnAlcance;
+import com.exodia.inventario.domain.enums.RecursoBodega;
 import jakarta.validation.constraints.Pattern;
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.NotNull;
@@ -13,7 +15,7 @@ import java.time.LocalDate;
 public record RecepcionLineaRequest(
     @NotNull @Schema(description = "ID del producto") Long productoId,
     @NotNull @Schema(description = "ID de la unidad") Long unidadId,
-    @Schema(description = "ID de la ubicacion destino; vacio usa la de recibo de la bodega") Long ubicacionId,
+    @Schema(description = "ID de la ubicacion destino; vacio usa la de recibo de la bodega") @EnAlcance(RecursoBodega.UBICACION) Long ubicacionId,
     @NotNull @Positive @Schema(description = "Cantidad a recibir") BigDecimal cantidad,
     @Schema(description = "Cantidad de merma detectada en recepcion") @Positive BigDecimal cantidadMerma,
     @Schema(description = "Precio unitario") BigDecimal precioUnitario,

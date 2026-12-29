@@ -25,7 +25,7 @@ class ValorizacionAuxiliarTest {
     void elSaldoFinalDeUnaBodegaUsaElPromedioVigenteAlCierreDelPeriodo() {
         var libro = List.of(asiento(1, 1, 10, 10, 20, 0), asiento(2, 2, 10, 20, 80, 1),
                 asiento(3, 2, 20, 40, 400, 5));
-        var auxiliar = new ValorizacionAuxiliar(libro, 1L, null, DIA.plusDays(2));
+        var auxiliar = new ValorizacionAuxiliar(libro, java.util.Set.of(1L), null, DIA.plusDays(2));
 
         var paso = auxiliar.avanzar(1);
 

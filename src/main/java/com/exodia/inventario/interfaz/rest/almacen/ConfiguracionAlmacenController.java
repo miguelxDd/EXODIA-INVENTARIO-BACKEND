@@ -1,5 +1,7 @@
 package com.exodia.inventario.interfaz.rest.almacen;
 
+import com.exodia.inventario.aplicacion.acceso.EnAlcance;
+import com.exodia.inventario.domain.enums.RecursoBodega;
 import com.exodia.inventario.aplicacion.comando.ConfiguracionAlmacenService;
 import com.exodia.inventario.interfaz.dto.request.ActualizarConfigAlmacenRequest;
 import com.exodia.inventario.interfaz.dto.request.ActualizarUbicacionesDefectoRequest;
@@ -55,7 +57,7 @@ public class ConfiguracionAlmacenController {
             @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "404", description = "Bodega no encontrada")
     })
     public ApiResponse<UbicacionesDefectoResponse> defectos(@EmpresaActual Long empresaId,
-                                                            @PathVariable Long bodegaId) {
+                                                            @EnAlcance(RecursoBodega.BODEGA) @PathVariable Long bodegaId) {
         return ApiResponse.exitoso(configuracion.defectos(empresaId, bodegaId));
     }
 
@@ -69,7 +71,7 @@ public class ConfiguracionAlmacenController {
     })
     public ApiResponse<UbicacionesDefectoResponse> actualizarDefectos(
             @EmpresaActual Long empresaId,
-            @PathVariable Long bodegaId,
+            @EnAlcance(RecursoBodega.BODEGA) @PathVariable Long bodegaId,
             @Valid @RequestBody ActualizarUbicacionesDefectoRequest request) {
         return ApiResponse.exitoso(configuracion.actualizarDefectos(empresaId, bodegaId, request),
                 "Ubicaciones por defecto guardadas");

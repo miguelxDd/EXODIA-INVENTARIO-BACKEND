@@ -26,6 +26,7 @@ import java.util.List;
 @Slf4j
 public class ConfigMermaServiceImpl implements ConfigMermaService {
 
+    private final com.exodia.inventario.aplicacion.acceso.AlcanceBodegas alcanceBodegas;
     private final ProductoAdapter productoAdapter;
     private final ConfigMermaRepository configMermaRepository;
     private final EmpresaRepository empresaRepository;
@@ -42,6 +43,8 @@ public class ConfigMermaServiceImpl implements ConfigMermaService {
                 .orElseThrow(() -> new EntidadNoEncontradaException("Empresa", empresaId));
 
         Bodega bodega = null;
+        // Sin bodega, la regla rige en toda la empresa.
+        if (request.bodegaId() == null) alcanceBodegas.exigirTodaLaEmpresa();
         if (request.bodegaId() != null) {
             bodega = bodegaRepository.findById(request.bodegaId())
                     .filter(b -> b.getEmpresa().getId().equals(empresaId))
@@ -89,8 +92,12 @@ public class ConfigMermaServiceImpl implements ConfigMermaService {
     @Override
     @Transactional(readOnly = true)
     public List<ConfigMermaResponse> listarPorEmpresa(Long empresaId) {
+        var visibles = alcanceBodegas.visibles(empresaId);
         return configMermaMapper.toResponseList(
-                configMermaRepository.findByEmpresaIdAndActivoTrue(empresaId));
+                configMermaRepository.findByEmpresaIdAndActivoTrue(empresaId).stream()
+                        .filter(c -> visibles.isEmpty() || c.getBodega() == null
+                                || visibles.contains(c.getBodega().getId()))
+                        .toList());
     }
 
     @Override
@@ -100,6 +107,8 @@ public class ConfigMermaServiceImpl implements ConfigMermaService {
                 .filter(c -> c.getEmpresa().getId().equals(empresaId))
                 .filter(c -> Boolean.TRUE.equals(c.getActivo()))
                 .orElseThrow(() -> new EntidadNoEncontradaException("ConfigMerma", id));
+
+        if (config.getBodega() == null) alcanceBodegas.exigirTodaLaEmpresa();
 
         if (request.tipoMerma() != null) {
             config.setTipoMerma(request.tipoMerma());
@@ -137,6 +146,8 @@ public class ConfigMermaServiceImpl implements ConfigMermaService {
                 .filter(c -> c.getEmpresa().getId().equals(empresaId))
                 .filter(c -> Boolean.TRUE.equals(c.getActivo()))
                 .orElseThrow(() -> new EntidadNoEncontradaException("ConfigMerma", id));
+
+        if (config.getBodega() == null) alcanceBodegas.exigirTodaLaEmpresa();
 
         config.setActivo(false);
         configMermaRepository.save(config);

@@ -1,5 +1,7 @@
 package com.exodia.inventario.interfaz.rest.reportes;
 
+import com.exodia.inventario.aplicacion.acceso.EnAlcance;
+import com.exodia.inventario.domain.enums.RecursoBodega;
 import com.exodia.inventario.interfaz.dto.response.PaginaResponse;
 import org.springframework.data.domain.PageRequest;
 import com.exodia.sesion.EmpresaActual;
@@ -36,7 +38,7 @@ public class ReporteInventarioController {
     public ResponseEntity<ApiResponse<Object>> auxiliarInventario(
             @EmpresaActual Long empresaId,
             @RequestParam(required = false) Long productoId,
-            @RequestParam(required = false) Long bodegaId,
+            @EnAlcance(RecursoBodega.BODEGA) @RequestParam(required = false) Long bodegaId,
             @RequestParam(required = false) OffsetDateTime fechaDesde,
             @RequestParam(required = false) OffsetDateTime fechaHasta,
             @RequestParam(defaultValue = "0") int pagina,
@@ -53,7 +55,7 @@ public class ReporteInventarioController {
     @Operation(summary = "Valorizacion actual por paginas", description = "Por producto y bodega, sin persistir una foto")
     public ResponseEntity<ApiResponse<PaginaResponse<ValorizacionActualResponse>>> valorizacionPaginada(
             @EmpresaActual Long empresaId,
-            @RequestParam(required = false) Long bodegaId,
+            @EnAlcance(RecursoBodega.BODEGA) @RequestParam(required = false) Long bodegaId,
             @RequestParam(required = false) Long productoId,
             @RequestParam(defaultValue = "0") int pagina,
             @RequestParam(defaultValue = "100") int tamanio) {

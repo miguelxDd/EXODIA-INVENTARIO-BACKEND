@@ -34,6 +34,7 @@ import java.util.function.Consumer;
 @Slf4j
 public class BodegaServiceImpl implements BodegaService {
 
+    private final com.exodia.inventario.aplicacion.acceso.AlcanceBodegas alcanceBodegas;
     private final BodegaRepository bodegaRepository;
     private final EmpresaRepository empresaRepository;
     private final AsignacionSucursal asignacion;
@@ -53,6 +54,7 @@ public class BodegaServiceImpl implements BodegaService {
                 ? RegimenTemperatura.valueOf(request.regimenTemperatura())
                 : null;
 
+        alcanceBodegas.exigirBodegaNueva(empresaId, request.sucursalId());
         verificadorCodigoLibre.exigirLibreParaBodega(empresaId, request.codigo());
 
         Bodega bodega = Bodega.builder()
@@ -97,7 +99,10 @@ public class BodegaServiceImpl implements BodegaService {
     @Override
     @Transactional(readOnly = true)
     public List<BodegaResponse> listarPorEmpresa(Long empresaId, Long sucursalId) {
-        List<Bodega> bodegas = bodegaRepository.findByEmpresaIdAndActivoTrue(empresaId);
+        var visibles = alcanceBodegas.visibles(empresaId);
+        List<Bodega> bodegas = bodegaRepository.findByEmpresaIdAndActivoTrue(empresaId).stream()
+                .filter(b -> visibles.isEmpty() || visibles.contains(b.getId()))
+                .toList();
         return sucursales.presentar(empresaId, sucursales.filtrar(empresaId, bodegas, sucursalId));
     }
 
@@ -107,6 +112,7 @@ public class BodegaServiceImpl implements BodegaService {
         Bodega bodega = request.sucursalId() == null ? buscarBodega(empresaId, bodegaId)
                 : propia(bodegaRepository.findByIdForUpdate(bodegaId), empresaId, bodegaId);
         var limpiar = camposAVaciar(request);
+        if (request.sucursalId() != null) alcanceBodegas.exigirBodegaNueva(empresaId, request.sucursalId());
         asignacion.cambiar(bodega, request.sucursalId());
 
         if (request.nombre() != null) bodega.setNombre(request.nombre());

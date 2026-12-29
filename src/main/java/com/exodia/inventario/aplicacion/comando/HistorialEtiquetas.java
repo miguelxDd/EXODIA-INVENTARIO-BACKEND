@@ -1,5 +1,6 @@
 package com.exodia.inventario.aplicacion.comando;
 
+import com.exodia.inventario.domain.enums.RecursoBodega;
 import com.exodia.inventario.domain.enums.MotivoReemplazo;
 import com.exodia.inventario.domain.enums.TipoEtiquetado;
 import com.exodia.inventario.domain.modelo.catalogo.Ubicacion;
@@ -19,6 +20,7 @@ import java.util.Optional;
 @RequiredArgsConstructor
 public class HistorialEtiquetas {
 
+    private final com.exodia.inventario.aplicacion.acceso.AlcanceBodegas alcanceBodegas;
     private final EtiquetaReemplazadaRepository repository;
     private final UbicacionRepository ubicaciones;
     private final NodoEstructuraRepository nodos;
@@ -43,6 +45,8 @@ public class HistorialEtiquetas {
 
     public void exigirVigente(Long empresaId, String codigo) {
         reemplazo(empresaId, codigo).ifPresent(r -> {
+            alcanceBodegas.exigir(empresaId, r.getTipo() == TipoEtiquetado.NODO
+                    ? RecursoBodega.NODO : RecursoBodega.UBICACION, r.getReferenciaId());
             throw new EtiquetaReemplazadaException(actual(empresaId, r));
         });
     }

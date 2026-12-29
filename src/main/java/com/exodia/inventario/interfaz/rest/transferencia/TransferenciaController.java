@@ -1,5 +1,7 @@
 package com.exodia.inventario.interfaz.rest.transferencia;
 
+import com.exodia.inventario.aplicacion.acceso.EnAlcance;
+import com.exodia.inventario.domain.enums.RecursoBodega;
 import com.exodia.inventario.interfaz.dto.request.FiltroDocumentoRequest;
 import org.springdoc.core.annotations.ParameterObject;
 import com.exodia.sesion.EmpresaActual;
@@ -75,7 +77,7 @@ public class TransferenciaController {
     })
     public ResponseEntity<ApiResponse<TransferenciaResponse>> obtenerPorId(
             @EmpresaActual Long empresaId,
-            @PathVariable Long id) {
+            @EnAlcance(RecursoBodega.TRANSFERENCIA) @PathVariable Long id) {
         TransferenciaResponse response = transferenciaService.obtenerPorId(empresaId, id);
         return ResponseEntity.ok(ApiResponse.exitoso(response));
     }
@@ -105,7 +107,7 @@ public class TransferenciaController {
     })
     public ResponseEntity<ApiResponse<TransferenciaResponse>> confirmar(
             @EmpresaActual Long empresaId,
-            @PathVariable Long id,
+            @EnAlcance(RecursoBodega.TRANSFERENCIA_ORIGEN) @PathVariable Long id,
             @RequestParam(required = false) Boolean reservar) {
         TransferenciaResponse response = transferenciaService.confirmar(empresaId, id, reservar);
         return ResponseEntity.ok(ApiResponse.exitoso(response, "Transferencia confirmada"));
@@ -121,7 +123,7 @@ public class TransferenciaController {
     })
     public ResponseEntity<ApiResponse<TransferenciaResponse>> reemplazarLineas(
             @EmpresaActual Long empresaId,
-            @PathVariable Long id,
+            @EnAlcance(RecursoBodega.TRANSFERENCIA_ORIGEN) @PathVariable Long id,
             @Valid @RequestBody ReemplazarLineasTransferenciaRequest request) {
         TransferenciaResponse response = transferenciaService.reemplazarLineas(empresaId, id, request.lineas());
         return ResponseEntity.ok(ApiResponse.exitoso(response, "Líneas actualizadas"));
@@ -138,7 +140,7 @@ public class TransferenciaController {
     })
     public ResponseEntity<ApiResponse<TransferenciaResponse>> cerrarForzado(
             @EmpresaActual Long empresaId,
-            @PathVariable Long id,
+            @EnAlcance(RecursoBodega.TRANSFERENCIA_ORIGEN) @PathVariable Long id,
             @RequestHeader(value = "Idempotency-Key", required = false) String clave,
             @Valid @RequestBody CierreForzadoRequest request) {
         TransferenciaResponse response = comandos.ejecutarSiHayClave(empresaId, "CIERRE_TRANSFERENCIA", clave,
@@ -156,7 +158,7 @@ public class TransferenciaController {
     })
     public ResponseEntity<ApiResponse<TransferenciaResponse>> despachar(
             @EmpresaActual Long empresaId,
-            @PathVariable Long id) {
+            @EnAlcance(RecursoBodega.TRANSFERENCIA_ORIGEN) @PathVariable Long id) {
         TransferenciaResponse response = transferenciaService.despachar(empresaId, id);
         return ResponseEntity.ok(ApiResponse.exitoso(response, "Transferencia despachada"));
     }
@@ -170,7 +172,7 @@ public class TransferenciaController {
     })
     public ResponseEntity<ApiResponse<TransferenciaResponse>> recibir(
             @EmpresaActual Long empresaId,
-            @PathVariable Long id,
+            @EnAlcance(RecursoBodega.TRANSFERENCIA_DESTINO) @PathVariable Long id,
             @Valid @RequestBody RecibirTransferenciaRequest request) {
         TransferenciaResponse response = transferenciaService.recibir(empresaId, id, request);
         return ResponseEntity.ok(ApiResponse.exitoso(response, "Transferencia recibida"));
@@ -184,7 +186,7 @@ public class TransferenciaController {
     })
     public ResponseEntity<ApiResponse<TransferenciaResponse>> cancelar(
             @EmpresaActual Long empresaId,
-            @PathVariable Long id) {
+            @EnAlcance(RecursoBodega.TRANSFERENCIA_ORIGEN) @PathVariable Long id) {
         TransferenciaResponse response = transferenciaService.cancelar(empresaId, id);
         return ResponseEntity.ok(ApiResponse.exitoso(response, "Transferencia cancelada"));
     }

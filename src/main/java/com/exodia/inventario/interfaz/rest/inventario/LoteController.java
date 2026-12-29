@@ -1,5 +1,7 @@
 package com.exodia.inventario.interfaz.rest.inventario;
 
+import com.exodia.inventario.aplicacion.acceso.EnAlcance;
+import com.exodia.inventario.domain.enums.RecursoBodega;
 import com.exodia.inventario.domain.enums.EstadoLote;
 import org.springframework.data.domain.PageRequest;
 import com.exodia.sesion.EmpresaActual;
@@ -71,7 +73,7 @@ public class LoteController {
     })
     public ResponseEntity<ApiResponse<LoteResponse>> obtenerPorId(
             @EmpresaActual Long empresaId,
-            @PathVariable Long id) {
+            @EnAlcance(RecursoBodega.LOTE) @PathVariable Long id) {
         LoteResponse response = loteQueryService.obtenerPorId(empresaId, id);
         return ResponseEntity.ok(ApiResponse.exitoso(response));
     }
@@ -85,8 +87,8 @@ public class LoteController {
     })
     public ResponseEntity<ApiResponse<PaginaResponse<LoteContenedorResponse>>> contenedores(
             @EmpresaActual Long empresaId,
-            @PathVariable Long id,
-            @RequestParam(required = false) Long bodegaId,
+            @EnAlcance(RecursoBodega.LOTE) @PathVariable Long id,
+            @EnAlcance(RecursoBodega.BODEGA) @RequestParam(required = false) Long bodegaId,
             @RequestParam(defaultValue = "false") boolean incluirAgotados,
             @RequestParam(defaultValue = "0") int pagina,
             @RequestParam(defaultValue = "20") int tamanio) {
@@ -103,7 +105,7 @@ public class LoteController {
     })
     public ResponseEntity<ApiResponse<TrazabilidadLoteResponse>> trazabilidad(
             @EmpresaActual Long empresaId,
-            @PathVariable Long id,
+            @EnAlcance(RecursoBodega.LOTE) @PathVariable Long id,
             @RequestParam(defaultValue = "0") int pagina,
             @RequestParam(defaultValue = "100") int tamano) {
         var movimientos = new ExistenciasAlcanceQueryService.Pagina(Math.max(pagina, 0), Math.clamp(tamano, 1, 500));
@@ -151,7 +153,7 @@ public class LoteController {
     })
     public ResponseEntity<ApiResponse<LoteResponse>> actualizarEstado(
             @EmpresaActual Long empresaId,
-            @PathVariable Long id,
+            @EnAlcance(RecursoBodega.LOTE_COMPLETO) @PathVariable Long id,
             @Valid @RequestBody ActualizarLoteRequest request) {
         LoteResponse response = loteService.actualizarEstado(empresaId, id, request);
         return ResponseEntity.ok(ApiResponse.exitoso(response, "Lote actualizado exitosamente"));

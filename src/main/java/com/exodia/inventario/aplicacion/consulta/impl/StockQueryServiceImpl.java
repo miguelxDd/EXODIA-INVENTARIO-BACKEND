@@ -34,6 +34,7 @@ import java.util.List;
 @Slf4j
 public class StockQueryServiceImpl implements StockQueryService {
 
+    private final com.exodia.inventario.aplicacion.acceso.AlcanceBodegas alcanceBodegas;
     private final OperacionRepository operacionRepository;
     private final ContenedorRepository contenedorRepository;
     private final ReservaRepository reservaRepository;
@@ -111,8 +112,11 @@ public class StockQueryServiceImpl implements StockQueryService {
     @Override
     public List<ContenedorStockProjection> obtenerContenedoresProximosAVencer(Long empresaId, Long bodegaId) {
         ConfiguracionEmpresa config = configuracionEmpresaService.obtenerEntidadOCrear(empresaId);
+        var visibles = alcanceBodegas.visibles(empresaId);
         return operacionRepository.findContenedoresProximosAVencer(
-                empresaId, bodegaId, config.getDiasAlertaVencimiento());
+                        empresaId, bodegaId, config.getDiasAlertaVencimiento()).stream()
+                .filter(c -> visibles.isEmpty() || visibles.contains(c.getBodegaId()))
+                .toList();
     }
 
     @Override

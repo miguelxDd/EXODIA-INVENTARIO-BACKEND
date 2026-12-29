@@ -24,11 +24,13 @@ import java.util.stream.Collectors;
 @Transactional(readOnly = true)
 public class ConsultaStockService {
 
+    private final com.exodia.inventario.aplicacion.acceso.AlcanceBodegas alcanceBodegas;
     private final ConsultaStockRepository consultas;
     private final StockQueryService stock;
     private final ProductoAdapter productos;
 
-    public Page<ContenedorConsolidadoResponse> consolidado(Long empresaId, FiltroStock filtro, Pageable pagina) {
+    public Page<ContenedorConsolidadoResponse> consolidado(Long empresaId, FiltroStock pedido, Pageable pagina) {
+        var filtro = acotado(empresaId, pedido);
         List<ContenedorConsolidado> filas =
                 consultas.buscar(empresaId, filtro, pagina.getPageSize(), pagina.getOffset());
         var fichas = filas.isEmpty() ? java.util.Map.<Long, ProductoAdapter.Ficha>of() : productos.describir(empresaId,
@@ -37,16 +39,24 @@ public class ConsultaStockService {
         return new PageImpl<>(contenido, pagina, consultas.totalizar(empresaId, filtro).contenedores());
     }
 
-    public TotalStockResponse total(Long empresaId, FiltroStock filtro) {
+    public TotalStockResponse total(Long empresaId, FiltroStock pedido) {
+        var filtro = acotado(empresaId, pedido);
         TotalStock total = consultas.totalizar(empresaId, filtro);
         return new TotalStockResponse(total.contenedores(), total.valorTotal());
     }
 
-    public List<ProductoBodegaStockProjection> agrupado(Long empresaId, Set<Long> bodegaIds, Set<Long> productoIds) {
+    public List<ProductoBodegaStockProjection> agrupado(Long empresaId, Set<Long> pedidas, Set<Long> productoIds) {
+        var bodegaIds = alcanceBodegas.acotar(empresaId, pedidas);
         return stock.obtenerStockPorProductoBodega(empresaId, unico(bodegaIds), unico(productoIds)).stream()
                 .filter(f -> bodegaIds.isEmpty() || bodegaIds.contains(f.getBodegaId()))
                 .filter(f -> productoIds.isEmpty() || productoIds.contains(f.getProductoId()))
                 .toList();
+    }
+
+    private FiltroStock acotado(Long empresaId, FiltroStock f) {
+        var pedidas = f.bodegaIds() == null ? Set.<Long>of() : Set.copyOf(f.bodegaIds());
+        return new FiltroStock(alcanceBodegas.acotar(empresaId, pedidas), f.productoIds(), f.proveedorId(),
+                f.ubicacionId(), f.codigoBarras(), f.numeroLote());
     }
 
     private static Long unico(Set<Long> ids) {

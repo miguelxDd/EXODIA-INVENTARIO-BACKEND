@@ -1,5 +1,7 @@
 package com.exodia.inventario.interfaz.rest.inventario;
 
+import com.exodia.inventario.aplicacion.acceso.EnAlcance;
+import com.exodia.inventario.domain.enums.RecursoBodega;
 import com.exodia.sesion.EmpresaActual;
 import org.springframework.security.access.prepost.PreAuthorize;
 import com.exodia.inventario.aplicacion.consulta.KardexQueryService;
@@ -49,18 +51,18 @@ public class KardexController {
     })
     public ResponseEntity<ApiResponse<PaginaResponse<OperacionResponse>>> consultarKardex(
             @EmpresaActual Long empresaId,
-            @RequestParam(required = false) Long contenedorId,
+            @EnAlcance(RecursoBodega.CONTENEDOR) @RequestParam(required = false) Long contenedorId,
             @RequestParam(required = false) String codigoBarras,
             @RequestParam(required = false) Long productoId,
-            @RequestParam(required = false) Long bodegaId,
+            @EnAlcance(RecursoBodega.BODEGA) @RequestParam(required = false) Long bodegaId,
             @RequestParam(required = false) OffsetDateTime fechaDesde,
             @RequestParam(required = false) OffsetDateTime fechaHasta,
-            @RequestParam(required = false) Long ubicacionId,
+            @EnAlcance(RecursoBodega.UBICACION) @RequestParam(required = false) Long ubicacionId,
             @RequestParam(required = false) Long proveedorId,
             @RequestParam(required = false) String numeroLote,
             @RequestParam(required = false) java.util.List<String> tipoOperacion,
             @RequestParam(required = false) java.util.List<Long> productoIds,
-            @RequestParam(required = false) java.util.List<Long> bodegaIds,
+            @EnAlcance(RecursoBodega.BODEGA) @RequestParam(required = false) java.util.List<Long> bodegaIds,
             @RequestParam(defaultValue = "0") int pagina,
             @RequestParam(defaultValue = "" + TAMANIO_PAGINA_DEFAULT) int tamanio) {
         Pageable pageable = PageRequest.of(pagina, Math.min(tamanio, MAX_RESULTADOS_PAGINA),

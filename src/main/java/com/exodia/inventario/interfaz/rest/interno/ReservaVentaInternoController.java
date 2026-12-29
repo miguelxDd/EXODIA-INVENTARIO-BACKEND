@@ -1,5 +1,7 @@
 package com.exodia.inventario.interfaz.rest.interno;
 
+import com.exodia.inventario.aplicacion.acceso.EnAlcance;
+import com.exodia.inventario.domain.enums.RecursoBodega;
 import com.exodia.inventario.aplicacion.comando.ReservaVentaService;
 import com.exodia.inventario.interfaz.dto.request.ReservarVentaRequest;
 import com.exodia.inventario.interfaz.dto.response.ApiResponse;
@@ -32,12 +34,12 @@ public class ReservaVentaInternoController {
     }
 
     @PostMapping("/{ventaId}/liberar")
-    public ApiResponse<ReservasVentaResponse> liberar(@EmpresaActual Long empresaId, @PathVariable Long ventaId) {
+    public ApiResponse<ReservasVentaResponse> liberar(@EmpresaActual Long empresaId, @EnAlcance(RecursoBodega.RESERVAS_VENTA) @PathVariable Long ventaId) {
         return ApiResponse.exitoso(reservas.liberar(empresaId, ventaId), "Reservas liberadas");
     }
 
     @GetMapping("/{ventaId}")
-    public ApiResponse<ReservasVentaResponse> consultar(@EmpresaActual Long empresaId, @PathVariable Long ventaId) {
+    public ApiResponse<ReservasVentaResponse> consultar(@EmpresaActual Long empresaId, @EnAlcance(RecursoBodega.RESERVAS_VENTA) @PathVariable Long ventaId) {
         return ApiResponse.exitoso(reservas.consultar(empresaId, ventaId));
     }
 }

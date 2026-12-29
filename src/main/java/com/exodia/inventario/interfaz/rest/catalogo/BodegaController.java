@@ -1,5 +1,7 @@
 package com.exodia.inventario.interfaz.rest.catalogo;
 
+import com.exodia.inventario.aplicacion.acceso.EnAlcance;
+import com.exodia.inventario.domain.enums.RecursoBodega;
 import com.exodia.sesion.EmpresaActual;
 import org.springframework.security.access.prepost.PreAuthorize;
 import com.exodia.inventario.aplicacion.comando.BodegaService;
@@ -64,7 +66,7 @@ public class BodegaController {
     })
     public ResponseEntity<ApiResponse<BodegaResponse>> obtenerPorId(
             @EmpresaActual Long empresaId,
-            @PathVariable Long id) {
+            @EnAlcance(RecursoBodega.BODEGA) @PathVariable Long id) {
         BodegaResponse response = bodegaService.obtenerPorId(empresaId, id);
         return ResponseEntity.ok(ApiResponse.exitoso(response));
     }
@@ -99,7 +101,7 @@ public class BodegaController {
     })
     public ResponseEntity<ApiResponse<BodegaResponse>> actualizar(
             @EmpresaActual Long empresaId,
-            @PathVariable Long id,
+            @EnAlcance(RecursoBodega.BODEGA) @PathVariable Long id,
             @Valid @RequestBody ActualizarBodegaRequest request) {
         BodegaResponse response = bodegaService.actualizar(empresaId, id, request);
         return ResponseEntity.ok(ApiResponse.exitoso(response, "Bodega actualizada exitosamente"));
@@ -114,7 +116,7 @@ public class BodegaController {
     })
     public ResponseEntity<Void> desactivar(
             @EmpresaActual Long empresaId,
-            @PathVariable Long id) {
+            @EnAlcance(RecursoBodega.BODEGA) @PathVariable Long id) {
         bodegaService.desactivar(empresaId, id);
         return ResponseEntity.noContent().build();
     }

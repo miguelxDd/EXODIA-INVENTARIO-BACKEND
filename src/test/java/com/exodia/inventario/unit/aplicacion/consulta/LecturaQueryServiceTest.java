@@ -32,7 +32,7 @@ class LecturaQueryServiceTest {
         ResolutorLectura ninguno = (e, c) -> Optional.empty();
         ResolutorLectura contenedor = (e, c) -> "ABC".equals(c) ? Optional.of(lectura(TipoLectura.CONTENEDOR)) : Optional.empty();
         ResolutorLectura ubicacion = (e, c) -> Optional.of(lectura(TipoLectura.UBICACION));
-        var servicio = new LecturaQueryServiceImpl(List.of(ninguno, contenedor, ubicacion), Mockito.mock(LectorEscaneo.class),
+        var servicio = new LecturaQueryServiceImpl(Mockito.mock(com.exodia.inventario.aplicacion.acceso.AlcanceBodegas.class), List.of(ninguno, contenedor, ubicacion), Mockito.mock(LectorEscaneo.class),
                 Mockito.mock(com.exodia.inventario.aplicacion.comando.HistorialEtiquetas.class));
 
         assertEquals(TipoLectura.CONTENEDOR, servicio.resolver(1L, "  ABC ").tipo());
@@ -41,7 +41,7 @@ class LecturaQueryServiceTest {
 
     @Test
     void sinResolutorQueLoReconozcaEsNoEncontrado() {
-        var servicio = new LecturaQueryServiceImpl(List.of((e, c) -> Optional.empty()), Mockito.mock(LectorEscaneo.class),
+        var servicio = new LecturaQueryServiceImpl(Mockito.mock(com.exodia.inventario.aplicacion.acceso.AlcanceBodegas.class), List.of((e, c) -> Optional.empty()), Mockito.mock(LectorEscaneo.class),
                 Mockito.mock(com.exodia.inventario.aplicacion.comando.HistorialEtiquetas.class));
         assertThrows(EntidadNoEncontradaException.class, () -> servicio.resolver(1L, "NADA"));
         assertThrows(EntidadNoEncontradaException.class, () -> servicio.resolver(1L, "  "));
@@ -61,7 +61,7 @@ class LecturaQueryServiceTest {
         Mockito.when(repo.findByBodegaEmpresaIdAndCodigoBarrasOrderById(1L, "A-1")).thenReturn(List.of());
         Mockito.when(repo.findByBodegaEmpresaIdAndCodigoOrderById(1L, "A-1")).thenReturn(List.of(inactiva, activa));
 
-        LecturaResponse respuesta = new ResolutorUbicacion(repo).resolver(1L, "A-1").orElseThrow();
+        LecturaResponse respuesta = new ResolutorUbicacion(Mockito.mock(com.exodia.inventario.aplicacion.acceso.AlcanceBodegas.class), repo).resolver(1L, "A-1").orElseThrow();
 
         assertEquals(2L, respuesta.id());
         assertEquals(4L, respuesta.bodegaId());

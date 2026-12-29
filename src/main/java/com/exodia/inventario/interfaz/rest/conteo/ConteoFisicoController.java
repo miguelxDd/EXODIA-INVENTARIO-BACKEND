@@ -1,5 +1,7 @@
 package com.exodia.inventario.interfaz.rest.conteo;
 
+import com.exodia.inventario.aplicacion.acceso.EnAlcance;
+import com.exodia.inventario.domain.enums.RecursoBodega;
 import com.exodia.inventario.interfaz.dto.request.FiltroDocumentoRequest;
 import org.springdoc.core.annotations.ParameterObject;
 import com.exodia.sesion.EmpresaActual;
@@ -90,7 +92,7 @@ public class ConteoFisicoController {
     })
     public ResponseEntity<ApiResponse<ConteoFisicoResponse>> registrarLinea(
             @EmpresaActual Long empresaId,
-            @PathVariable Long id,
+            @EnAlcance(RecursoBodega.CONTEO) @PathVariable Long id,
             @Valid @RequestBody RegistrarConteoLineaRequest request) {
         ConteoFisicoResponse response = conteoFisicoService.registrarLinea(empresaId, id, request);
         return ResponseEntity.ok(ApiResponse.exitoso(response, "Línea de conteo registrada"));
@@ -104,7 +106,7 @@ public class ConteoFisicoController {
     })
     public ResponseEntity<ApiResponse<ConteoFisicoResponse>> aplicar(
             @EmpresaActual Long empresaId,
-            @PathVariable Long id) {
+            @EnAlcance(RecursoBodega.CONTEO) @PathVariable Long id) {
         ConteoFisicoResponse response = conteoFisicoService.aplicar(empresaId, id);
         return ResponseEntity.ok(ApiResponse.exitoso(response, "Conteo físico aplicado exitosamente"));
     }
@@ -117,7 +119,7 @@ public class ConteoFisicoController {
     })
     public ResponseEntity<ApiResponse<ConteoFisicoResponse>> obtenerPorId(
             @EmpresaActual Long empresaId,
-            @PathVariable Long id) {
+            @EnAlcance(RecursoBodega.CONTEO) @PathVariable Long id) {
         ConteoFisicoResponse response = conteoFisicoService.obtenerPorId(empresaId, id);
         return ResponseEntity.ok(ApiResponse.exitoso(response));
     }
@@ -145,7 +147,7 @@ public class ConteoFisicoController {
     })
     public ResponseEntity<ApiResponse<ConteoFisicoResponse>> cancelar(
             @EmpresaActual Long empresaId,
-            @PathVariable Long id) {
+            @EnAlcance(RecursoBodega.CONTEO) @PathVariable Long id) {
         ConteoFisicoResponse response = conteoFisicoService.cancelar(empresaId, id);
         return ResponseEntity.ok(ApiResponse.exitoso(response, "Conteo físico cancelado"));
     }

@@ -26,6 +26,7 @@ public class TrazabilidadLoteQueryServiceImpl implements TrazabilidadLoteQuerySe
 
     private static final int MAX_CONTENEDORES = 500;
 
+    private final com.exodia.inventario.aplicacion.acceso.AlcanceBodegas alcanceBodegas;
     private final LoteRepository lotes;
     private final ExistenciasRepository existencias;
     private final TrazabilidadRepository trazabilidad;
@@ -40,10 +41,11 @@ public class TrazabilidadLoteQueryServiceImpl implements TrazabilidadLoteQuerySe
                 ajustes.getDiasAlertaVencimiento());
         Lote lote = lotes.findByIdAndEmpresaId(loteId, empresaId)
                 .orElseThrow(() -> new EntidadNoEncontradaException("Lote", loteId));
+        var visibles = alcanceBodegas.visibles(empresaId);
         var filtro = new FiltroExistencias(loteId, "c.lote_id = :alcanceId", "c.lote_id = :alcanceId",
-                "c.lote_id = :alcanceId");
+                "c.lote_id = :alcanceId").acotado(visibles);
         var totales = existencias.totales(empresaId, filtro, vencimiento.diasCritico(), vencimiento.diasAlerta());
-        var flujo = trazabilidad.entradasSalidas(empresaId, loteId);
+        var flujo = trazabilidad.entradasSalidas(empresaId, loteId, visibles);
         var movimientos = existencias.movimientos(empresaId, filtro, true, paginaMovimientos.tamanio(),
                 paginaMovimientos.salto());
 
@@ -54,11 +56,11 @@ public class TrazabilidadLoteQueryServiceImpl implements TrazabilidadLoteQuerySe
                         lote.getProveedorId(), lote.getNotas()),
                 new TrazabilidadLoteResponse.Resumen(flujo.entradas(), flujo.salidas(), totales.saldo(),
                         totales.reservado(), totales.disponible(), totales.enTransito()),
-                trazabilidad.origen(empresaId, loteId),
+                trazabilidad.origen(empresaId, loteId, visibles),
                 existencias.contenedores(empresaId, filtro, false, MAX_CONTENEDORES, 0).stream()
                         .map(c -> mapper.contenedor(c, vencimiento)).toList(),
                 mapper.pagina(movimientos.stream().map(mapper::movimiento).toList(), paginaMovimientos.numero(),
                         paginaMovimientos.tamanio(), movimientos.isEmpty() ? 0 : movimientos.getFirst().filas()),
-                trazabilidad.ventas(empresaId, loteId));
+                trazabilidad.ventas(empresaId, loteId, visibles));
     }
 }

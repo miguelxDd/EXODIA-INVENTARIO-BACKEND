@@ -1,5 +1,7 @@
 package com.exodia.inventario.interfaz.rest.extension;
 
+import com.exodia.inventario.aplicacion.acceso.EnAlcance;
+import com.exodia.inventario.domain.enums.RecursoBodega;
 import com.exodia.sesion.EmpresaActual;
 import org.springframework.security.access.prepost.PreAuthorize;
 import com.exodia.inventario.aplicacion.comando.MaximoMinimoService;
@@ -62,7 +64,7 @@ public class MaximoMinimoController {
     })
     public ResponseEntity<ApiResponse<MaximoMinimoResponse>> obtenerPorId(
             @EmpresaActual Long empresaId,
-            @PathVariable Long id) {
+            @EnAlcance(RecursoBodega.MAXIMO_MINIMO) @PathVariable Long id) {
         MaximoMinimoResponse response = maximoMinimoService.obtenerPorId(empresaId, id);
         return ResponseEntity.ok(ApiResponse.exitoso(response));
     }
@@ -75,7 +77,7 @@ public class MaximoMinimoController {
     })
     public ResponseEntity<ApiResponse<List<MaximoMinimoResponse>>> listar(
             @EmpresaActual Long empresaId,
-            @RequestParam(required = false) Long bodegaId,
+            @EnAlcance(RecursoBodega.BODEGA) @RequestParam(required = false) Long bodegaId,
             @RequestParam(required = false) Long productoId,
             @RequestParam(required = false) EstadoStock estado) {
         return ResponseEntity.ok(ApiResponse.exitoso(
@@ -87,7 +89,7 @@ public class MaximoMinimoController {
     @ApiResponses(@io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Conteos"))
     public ResponseEntity<ApiResponse<ResumenMaximoMinimoResponse>> resumen(
             @EmpresaActual Long empresaId,
-            @RequestParam(required = false) Long bodegaId) {
+            @EnAlcance(RecursoBodega.BODEGA) @RequestParam(required = false) Long bodegaId) {
         return ResponseEntity.ok(ApiResponse.exitoso(ResumenMaximoMinimoResponse.de(
                 maximoMinimoService.listar(empresaId, bodegaId, null, null))));
     }
@@ -97,7 +99,7 @@ public class MaximoMinimoController {
     @ApiResponses(@io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Configuraciones verificadas"))
     public ResponseEntity<ApiResponse<List<MaximoMinimoResponse>>> recalcular(
             @EmpresaActual Long empresaId,
-            @RequestParam(required = false) Long bodegaId,
+            @EnAlcance(RecursoBodega.BODEGA) @RequestParam(required = false) Long bodegaId,
             @RequestParam(required = false) Long productoId) {
         recalculo.recalcular(empresaId, bodegaId, productoId);
         return ResponseEntity.ok(ApiResponse.exitoso(
@@ -113,7 +115,7 @@ public class MaximoMinimoController {
     })
     public ResponseEntity<ApiResponse<MaximoMinimoResponse>> actualizar(
             @EmpresaActual Long empresaId,
-            @PathVariable Long id,
+            @EnAlcance(RecursoBodega.MAXIMO_MINIMO) @PathVariable Long id,
             @Valid @RequestBody ActualizarMaximoMinimoRequest request) {
         MaximoMinimoResponse response = maximoMinimoService.actualizar(empresaId, id, request);
         return ResponseEntity.ok(ApiResponse.exitoso(response, "Configuración actualizada"));
@@ -127,7 +129,7 @@ public class MaximoMinimoController {
     })
     public ResponseEntity<Void> desactivar(
             @EmpresaActual Long empresaId,
-            @PathVariable Long id) {
+            @EnAlcance(RecursoBodega.MAXIMO_MINIMO) @PathVariable Long id) {
         maximoMinimoService.desactivar(empresaId, id);
         return ResponseEntity.noContent().build();
     }

@@ -274,7 +274,7 @@ class BrechasBackendIntegrationTest extends AlmacenIntegrationBase {
                 + "&fechaDesde={desde}", manana));
 
         assertTrue(pagina.get("contenido").findValuesAsText("productoId").contains("4112"), pagina.toString());
-        assertEquals(1, libro.productos(empresaId, bodegaId, null, null, 500, 0).stream()
+        assertEquals(1, libro.productos(empresaId, java.util.Set.of(bodegaId), null, null, 500, 0).stream()
                 .filter(p -> p == 4112L).count());
     }
 

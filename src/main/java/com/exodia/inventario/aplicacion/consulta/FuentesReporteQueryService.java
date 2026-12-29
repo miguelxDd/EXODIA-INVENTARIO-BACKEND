@@ -26,6 +26,7 @@ public class FuentesReporteQueryService {
 
     public static final int MAXIMO = 1000;
 
+    private final com.exodia.inventario.aplicacion.acceso.AlcanceBodegas alcanceBodegas;
     private final ExistenciasFechaRepository existencias;
     private final CierreRepository cierres;
     private final RegistroControlMapper mapper;
@@ -37,39 +38,42 @@ public class FuentesReporteQueryService {
             throw new OperacionInvalidaException("El rango debe ir de desde a hasta y no pasar de un ejercicio");
         }
         var pagina = pagina(page, size);
-        var filas = existencias.registro(empresaId, desde, hasta, productoId, bodegaId, tramo(pagina));
+        var bodegas = alcanceBodegas.pedida(empresaId, bodegaId);
+        var filas = existencias.registro(empresaId, desde, hasta, productoId, bodegas, tramo(pagina));
         return pagina(filas.stream().map(mapper::toResponse).toList(), pagina,
-                existencias.contarRegistro(empresaId, desde, hasta, productoId, bodegaId));
+                existencias.contarRegistro(empresaId, desde, hasta, productoId, bodegas));
     }
 
     public PaginaResponse<InventarioFisicoResponse> inventarioFisico(Long empresaId, LocalDate fechaCorte,
                                                                      Long bodegaId, int page, int size) {
         var pagina = pagina(page, size);
+        var bodegas = alcanceBodegas.pedida(empresaId, bodegaId);
         var cierre = cierres.porFecha(empresaId, fechaCorte);
         if (cierre.isPresent()) {
             long id = cierre.get();
-            var filas = cierres.inventario(id, bodegaId, tramo(pagina)).stream()
+            var filas = cierres.inventario(id, bodegas, tramo(pagina)).stream()
                     .map(e -> mapper.toFisico(e, "CIERRE", id)).toList();
-            return pagina(filas, pagina, cierres.contarInventario(id, bodegaId));
+            return pagina(filas, pagina, cierres.contarInventario(id, bodegas));
         }
-        var filas = existencias.corte(empresaId, fechaCorte, bodegaId, null, tramo(pagina)).stream()
+        var filas = existencias.corte(empresaId, fechaCorte, bodegas, null, tramo(pagina)).stream()
                 .map(e -> mapper.toFisico(e, "KARDEX", null)).toList();
-        return pagina(filas, pagina, existencias.contarCorte(empresaId, fechaCorte, bodegaId, null));
+        return pagina(filas, pagina, existencias.contarCorte(empresaId, fechaCorte, bodegas, null));
     }
 
     public PaginaResponse<ExistenciaCorteResponse> corte(Long empresaId, LocalDate fecha, Long bodegaId,
                                                          Long productoId, int page, int size,
                                                          boolean porBodega) {
         var pagina = pagina(page, size);
+        var bodegas = alcanceBodegas.pedida(empresaId, bodegaId);
         if (porBodega) {
-            var filas = existencias.porBodega(empresaId, fecha, bodegaId, productoId, tramo(pagina)).stream()
+            var filas = existencias.porBodega(empresaId, fecha, bodegas, productoId, tramo(pagina)).stream()
                     .map(mapper::toCorte).toList();
-            return pagina(filas, pagina, existencias.contarPorBodega(empresaId, fecha, bodegaId, productoId));
+            return pagina(filas, pagina, existencias.contarPorBodega(empresaId, fecha, bodegas, productoId));
         }
-        var filas = existencias.corte(empresaId, fecha, bodegaId, productoId, tramo(pagina)).stream()
+        var filas = existencias.corte(empresaId, fecha, bodegas, productoId, tramo(pagina)).stream()
                 .map(mapper::toCorte)
                 .toList();
-        return pagina(filas, pagina, existencias.contarCorte(empresaId, fecha, bodegaId, productoId));
+        return pagina(filas, pagina, existencias.contarCorte(empresaId, fecha, bodegas, productoId));
     }
 
     private static PageRequest pagina(int page, int size) {

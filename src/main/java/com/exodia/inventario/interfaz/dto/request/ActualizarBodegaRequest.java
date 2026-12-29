@@ -1,5 +1,7 @@
 package com.exodia.inventario.interfaz.dto.request;
 
+import com.exodia.inventario.aplicacion.acceso.EnAlcance;
+import com.exodia.inventario.domain.enums.RecursoBodega;
 import java.math.BigDecimal;
 
 import io.swagger.v3.oas.annotations.media.Schema;
@@ -31,7 +33,7 @@ public record ActualizarBodegaRequest(
     @Size(max = 200) @Schema(description = "Horario de operacion (ej: Lun-Vie 08:00-17:00)") String horarioOperacion,
     @Size(max = 20) @Schema(description = "Regimen de temperatura: SECO, REFRIGERADO, CONGELADO, CONTROLADO") String regimenTemperatura,
     @Size(max = 30) @Schema(description = "Tipo de operacion: ALMACENAMIENTO, DISTRIBUCION, PRODUCCION, MIXTA") String tipoOperacion,
-    @Schema(description = "Ubicacion de standby; debe ser de la misma bodega") Long ubicacionStandbyId,
+    @Schema(description = "Ubicacion de standby; debe ser de la misma bodega") @EnAlcance(RecursoBodega.UBICACION) Long ubicacionStandbyId,
     @Positive @Schema(description = "Sucursal; cambiar una ya asignada exige la bodega vacía") Long sucursalId,
     @Schema(description = "Campos opcionales a vaciar (dirección, ciudad, coordenadas, mapa, capacidades, muelles, contacto y horario); latitud y longitud van juntas y la ubicación de standby no se vacía") java.util.Set<String> limpiar
 ) {}

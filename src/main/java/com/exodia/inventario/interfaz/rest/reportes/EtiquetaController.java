@@ -1,5 +1,7 @@
 package com.exodia.inventario.interfaz.rest.reportes;
 
+import com.exodia.inventario.aplicacion.acceso.EnAlcance;
+import com.exodia.inventario.domain.enums.RecursoBodega;
 import com.exodia.inventario.interfaz.dto.response.EtiquetasBodegaResponse;
 import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
@@ -51,7 +53,7 @@ public class EtiquetaController {
     })
     public ResponseEntity<ApiResponse<EtiquetaResponse>> etiquetaContenedor(
             @EmpresaActual Long empresaId,
-            @PathVariable Long id,
+            @EnAlcance(RecursoBodega.CONTENEDOR) @PathVariable Long id,
             @RequestParam(required = false) SimbologiaEtiqueta simbologia,
             @RequestParam(required = false) String plantilla) {
         return ResponseEntity.ok(ApiResponse.exitoso(etiquetas.generarEtiquetaContenedor(empresaId, id, simbologia, plantillaDe(plantilla))));
@@ -66,7 +68,7 @@ public class EtiquetaController {
     })
     public ResponseEntity<String> etiquetaContenedorZpl(
             @EmpresaActual Long empresaId,
-            @PathVariable Long id,
+            @EnAlcance(RecursoBodega.CONTENEDOR) @PathVariable Long id,
             @RequestParam(required = false) SimbologiaEtiqueta simbologia,
             @RequestParam(required = false) String plantilla) {
         return ResponseEntity.ok()
@@ -84,7 +86,7 @@ public class EtiquetaController {
     })
     public ResponseEntity<byte[]> etiquetaContenedorPng(
             @EmpresaActual Long empresaId,
-            @PathVariable Long id,
+            @EnAlcance(RecursoBodega.CONTENEDOR) @PathVariable Long id,
             @RequestParam(required = false) SimbologiaEtiqueta simbologia,
             @RequestParam(required = false) String plantilla) {
         ImagenEtiqueta imagen = etiquetas.generarImagenContenedor(empresaId, id, FormatoImagen.PNG, simbologia,
@@ -101,7 +103,7 @@ public class EtiquetaController {
     })
     public ResponseEntity<String> etiquetaContenedorSvg(
             @EmpresaActual Long empresaId,
-            @PathVariable Long id,
+            @EnAlcance(RecursoBodega.CONTENEDOR) @PathVariable Long id,
             @RequestParam(required = false) SimbologiaEtiqueta simbologia,
             @RequestParam(required = false) String plantilla) {
         return ResponseEntity.ok().contentType(MediaType.parseMediaType(SVG))
@@ -117,7 +119,7 @@ public class EtiquetaController {
     })
     public ResponseEntity<ApiResponse<EtiquetaResponse>> etiquetaUbicacion(
             @EmpresaActual Long empresaId,
-            @PathVariable Long id,
+            @EnAlcance(RecursoBodega.UBICACION) @PathVariable Long id,
             @RequestParam(defaultValue = "CODE_128") SimbologiaEtiqueta simbologia) {
         return ResponseEntity.ok(ApiResponse.exitoso(etiquetas.generarEtiquetaUbicacion(empresaId, id, simbologia)));
     }
@@ -130,7 +132,7 @@ public class EtiquetaController {
     })
     public ResponseEntity<String> etiquetaUbicacionZpl(
             @EmpresaActual Long empresaId,
-            @PathVariable Long id,
+            @EnAlcance(RecursoBodega.UBICACION) @PathVariable Long id,
             @RequestParam(defaultValue = "CODE_128") SimbologiaEtiqueta simbologia) {
         return ResponseEntity.ok()
                 .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=ubicacion-" + id + ".zpl")
@@ -146,7 +148,7 @@ public class EtiquetaController {
     })
     public ResponseEntity<byte[]> etiquetaUbicacionPng(
             @EmpresaActual Long empresaId,
-            @PathVariable Long id,
+            @EnAlcance(RecursoBodega.UBICACION) @PathVariable Long id,
             @RequestParam(defaultValue = "CODE_128") SimbologiaEtiqueta simbologia) {
         ImagenEtiqueta imagen = etiquetas.generarImagenUbicacion(empresaId, id, FormatoImagen.PNG, simbologia);
         return ResponseEntity.ok().contentType(MediaType.IMAGE_PNG).body(imagen.contenido());
@@ -160,7 +162,7 @@ public class EtiquetaController {
     })
     public ResponseEntity<String> etiquetaUbicacionSvg(
             @EmpresaActual Long empresaId,
-            @PathVariable Long id,
+            @EnAlcance(RecursoBodega.UBICACION) @PathVariable Long id,
             @RequestParam(defaultValue = "CODE_128") SimbologiaEtiqueta simbologia) {
         return ResponseEntity.ok().contentType(MediaType.parseMediaType(SVG))
                 .body(etiquetas.generarEtiquetaUbicacion(empresaId, id, simbologia).svgVistaPrevia());
@@ -175,7 +177,7 @@ public class EtiquetaController {
     })
     public ResponseEntity<ApiResponse<EtiquetaResponse>> etiquetaNodo(
             @EmpresaActual Long empresaId,
-            @PathVariable Long id,
+            @EnAlcance(RecursoBodega.NODO) @PathVariable Long id,
             @RequestParam(defaultValue = "CODE_128") SimbologiaEtiqueta simbologia) {
         return ResponseEntity.ok(ApiResponse.exitoso(etiquetas.generarEtiquetaNodo(empresaId, id, simbologia)));
     }
@@ -188,7 +190,7 @@ public class EtiquetaController {
     })
     public ResponseEntity<String> etiquetaNodoZpl(
             @EmpresaActual Long empresaId,
-            @PathVariable Long id,
+            @EnAlcance(RecursoBodega.NODO) @PathVariable Long id,
             @RequestParam(defaultValue = "CODE_128") SimbologiaEtiqueta simbologia) {
         return ResponseEntity.ok()
                 .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=nodo-" + id + ".zpl")
@@ -204,7 +206,7 @@ public class EtiquetaController {
     })
     public ResponseEntity<byte[]> etiquetaNodoPng(
             @EmpresaActual Long empresaId,
-            @PathVariable Long id,
+            @EnAlcance(RecursoBodega.NODO) @PathVariable Long id,
             @RequestParam(defaultValue = "CODE_128") SimbologiaEtiqueta simbologia) {
         ImagenEtiqueta imagen = etiquetas.generarImagenNodo(empresaId, id, FormatoImagen.PNG, simbologia);
         return ResponseEntity.ok().contentType(MediaType.IMAGE_PNG).body(imagen.contenido());
@@ -218,7 +220,7 @@ public class EtiquetaController {
     })
     public ResponseEntity<String> etiquetaNodoSvg(
             @EmpresaActual Long empresaId,
-            @PathVariable Long id,
+            @EnAlcance(RecursoBodega.NODO) @PathVariable Long id,
             @RequestParam(defaultValue = "CODE_128") SimbologiaEtiqueta simbologia) {
         return ResponseEntity.ok().contentType(MediaType.parseMediaType(SVG))
                 .body(etiquetas.generarEtiquetaNodo(empresaId, id, simbologia).svgVistaPrevia());
@@ -232,7 +234,7 @@ public class EtiquetaController {
     })
     public ResponseEntity<ApiResponse<EtiquetasBodegaResponse>> resumenBodega(
             @EmpresaActual Long empresaId,
-            @PathVariable Long bodegaId) {
+            @EnAlcance(RecursoBodega.BODEGA) @PathVariable Long bodegaId) {
         return ResponseEntity.ok(ApiResponse.exitoso(etiquetas.resumenBodega(empresaId, bodegaId)));
     }
 
@@ -246,7 +248,7 @@ public class EtiquetaController {
     })
     public void bodegaZpl(
             @EmpresaActual Long empresaId,
-            @PathVariable Long bodegaId,
+            @EnAlcance(RecursoBodega.BODEGA) @PathVariable Long bodegaId,
             @RequestParam(defaultValue = "CODE_128") SimbologiaEtiqueta simbologia,
             @RequestParam(defaultValue = "true") boolean incluirNodos,
             @RequestParam(defaultValue = "true") boolean incluirUbicaciones,

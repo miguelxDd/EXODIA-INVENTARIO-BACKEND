@@ -37,6 +37,7 @@ import java.util.stream.Collectors;
 @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
 public class ExistenciasLoteQueryServiceImpl implements ExistenciasLoteQueryService {
 
+    private final com.exodia.inventario.aplicacion.acceso.AlcanceBodegas alcanceBodegas;
     private final ExistenciasLoteRepository porLote;
     private final ExistenciasRepository existencias;
     private final LoteRepository lotes;
@@ -50,8 +51,10 @@ public class ExistenciasLoteQueryServiceImpl implements ExistenciasLoteQueryServ
     @Override
     public ExistenciasPorLoteResponse porLote(Long empresaId, FiltroPorLote filtro, Pagina pagina) {
         var hoy = reloj.hoy();
-        List<TotalExistenciaLote> totales = porLote.totales(empresaId, filtro, hoy);
-        List<ExistenciaLote> filas = porLote.buscar(empresaId, filtro, hoy, pagina.tamanio(), pagina.salto());
+        var visibles = alcanceBodegas.visibles(empresaId);
+        List<TotalExistenciaLote> totales = porLote.totales(empresaId, filtro, visibles, hoy);
+        List<ExistenciaLote> filas = porLote.buscar(empresaId, filtro, visibles, hoy, pagina.tamanio(),
+                pagina.salto());
         var fichas = filas.isEmpty() ? Map.<Long, ProductoAdapter.Ficha>of() : productos.describir(empresaId,
                 filas.stream().map(ExistenciaLote::productoId).collect(Collectors.toSet()));
         return new ExistenciasPorLoteResponse(
@@ -70,7 +73,8 @@ public class ExistenciasLoteQueryServiceImpl implements ExistenciasLoteQueryServ
                 .orElseThrow(() -> new EntidadNoEncontradaException("Lote", loteId));
         // bodegaId es un Long ya validado por Spring, nunca texto del usuario.
         String condicion = "c.lote_id = :alcanceId" + (bodegaId == null ? "" : " AND c.bodega_id = " + bodegaId);
-        var filtro = new FiltroExistencias(loteId, condicion, "false", null);
+        var filtro = new FiltroExistencias(loteId, condicion, "false", null)
+                .acotado(alcanceBodegas.visibles(empresaId));
         var filas = existencias.contenedores(empresaId, filtro, incluirAgotados, pagina.tamanio(), pagina.salto());
         var rutasPorUbicacion = rutas.de(filas.stream().map(ContenedorExistencia::ubicacionId).distinct().toList());
         var nombres = unidades.findAllById(filas.stream().map(ContenedorExistencia::unidadId).distinct().toList())

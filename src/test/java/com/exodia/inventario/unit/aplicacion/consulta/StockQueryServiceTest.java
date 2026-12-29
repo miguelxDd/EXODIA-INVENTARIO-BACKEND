@@ -41,6 +41,7 @@ class StockQueryServiceTest {
     @Mock
     private ConfiguracionEmpresaService configuracionEmpresaService;
 
+    @Mock private com.exodia.inventario.aplicacion.acceso.AlcanceBodegas alcanceBodegas;
     @InjectMocks
     private StockQueryServiceImpl stockQueryService;
 

@@ -1,5 +1,7 @@
 package com.exodia.inventario.interfaz.rest.extension;
 
+import com.exodia.inventario.aplicacion.acceso.EnAlcance;
+import com.exodia.inventario.domain.enums.RecursoBodega;
 import com.exodia.sesion.EmpresaActual;
 import org.springframework.security.access.prepost.PreAuthorize;
 import com.exodia.inventario.aplicacion.comando.ConfigMermaService;
@@ -57,7 +59,7 @@ public class ConfigMermaController {
     })
     public ResponseEntity<ApiResponse<ConfigMermaResponse>> obtenerPorId(
             @EmpresaActual Long empresaId,
-            @PathVariable Long id) {
+            @EnAlcance(RecursoBodega.CONFIG_MERMA) @PathVariable Long id) {
         ConfigMermaResponse response = configMermaService.obtenerPorId(empresaId, id);
         return ResponseEntity.ok(ApiResponse.exitoso(response));
     }
@@ -82,7 +84,7 @@ public class ConfigMermaController {
     })
     public ResponseEntity<ApiResponse<ConfigMermaResponse>> actualizar(
             @EmpresaActual Long empresaId,
-            @PathVariable Long id,
+            @EnAlcance(RecursoBodega.CONFIG_MERMA) @PathVariable Long id,
             @Valid @RequestBody ActualizarConfigMermaRequest request) {
         ConfigMermaResponse response = configMermaService.actualizar(empresaId, id, request);
         return ResponseEntity.ok(ApiResponse.exitoso(response, "Configuración actualizada"));
@@ -96,7 +98,7 @@ public class ConfigMermaController {
     })
     public ResponseEntity<Void> desactivar(
             @EmpresaActual Long empresaId,
-            @PathVariable Long id) {
+            @EnAlcance(RecursoBodega.CONFIG_MERMA) @PathVariable Long id) {
         configMermaService.desactivar(empresaId, id);
         return ResponseEntity.noContent().build();
     }

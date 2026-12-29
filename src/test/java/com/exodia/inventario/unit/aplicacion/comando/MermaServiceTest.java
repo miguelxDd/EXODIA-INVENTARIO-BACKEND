@@ -58,6 +58,7 @@ class MermaServiceTest {
     @Mock private com.exodia.inventario.aplicacion.comando.merma.ApartadosPendientes apartados;
     @Mock private com.exodia.inventario.aplicacion.comando.almacen.CatalogoTiposAlmacen catalogo;
     @Mock private com.exodia.inventario.aplicacion.comando.merma.LocalizadorContenedor localizador;
+    @Mock private com.exodia.inventario.aplicacion.acceso.AlcanceBodegas alcanceBodegas;
     @InjectMocks
     private MermaServiceImpl mermaService;
 

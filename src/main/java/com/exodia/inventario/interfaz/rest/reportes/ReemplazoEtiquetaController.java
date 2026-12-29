@@ -1,5 +1,7 @@
 package com.exodia.inventario.interfaz.rest.reportes;
 
+import com.exodia.inventario.aplicacion.acceso.EnAlcance;
+import com.exodia.inventario.domain.enums.RecursoBodega;
 import com.exodia.inventario.aplicacion.comando.ComandoUnico;
 import com.exodia.inventario.aplicacion.comando.ReemplazoEtiquetaService;
 import com.exodia.inventario.domain.enums.TipoEtiquetado;
@@ -45,7 +47,7 @@ public class ReemplazoEtiquetaController {
     })
     public ResponseEntity<ApiResponse<EtiquetaReemplazoResponse>> ubicacion(
             @EmpresaActual Long empresaId,
-            @PathVariable Long id,
+            @EnAlcance(RecursoBodega.UBICACION) @PathVariable Long id,
             @RequestHeader(value = "Idempotency-Key", required = false) String clave,
             @Valid @RequestBody ReemplazarEtiquetaRequest request) {
         return reemplazar(empresaId, TipoEtiquetado.UBICACION, id, clave, request);
@@ -61,7 +63,7 @@ public class ReemplazoEtiquetaController {
     })
     public ResponseEntity<ApiResponse<EtiquetaReemplazoResponse>> nodo(
             @EmpresaActual Long empresaId,
-            @PathVariable Long id,
+            @EnAlcance(RecursoBodega.NODO) @PathVariable Long id,
             @RequestHeader(value = "Idempotency-Key", required = false) String clave,
             @Valid @RequestBody ReemplazarEtiquetaRequest request) {
         return reemplazar(empresaId, TipoEtiquetado.NODO, id, clave, request);
@@ -74,7 +76,7 @@ public class ReemplazoEtiquetaController {
             @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "404", description = "Ubicacion no encontrada")
     })
     public ResponseEntity<ApiResponse<List<EtiquetaReemplazoResponse>>> historialUbicacion(
-            @EmpresaActual Long empresaId, @PathVariable Long id) {
+            @EmpresaActual Long empresaId, @EnAlcance(RecursoBodega.UBICACION) @PathVariable Long id) {
         return ResponseEntity.ok(ApiResponse.exitoso(reemplazos.historial(empresaId, TipoEtiquetado.UBICACION, id)));
     }
 
@@ -85,7 +87,7 @@ public class ReemplazoEtiquetaController {
             @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "404", description = "Nodo no encontrado")
     })
     public ResponseEntity<ApiResponse<List<EtiquetaReemplazoResponse>>> historialNodo(
-            @EmpresaActual Long empresaId, @PathVariable Long id) {
+            @EmpresaActual Long empresaId, @EnAlcance(RecursoBodega.NODO) @PathVariable Long id) {
         return ResponseEntity.ok(ApiResponse.exitoso(reemplazos.historial(empresaId, TipoEtiquetado.NODO, id)));
     }
 

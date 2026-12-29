@@ -1,5 +1,7 @@
 package com.exodia.inventario.interfaz.rest.catalogo;
 
+import com.exodia.inventario.aplicacion.acceso.EnAlcance;
+import com.exodia.inventario.domain.enums.RecursoBodega;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.web.PageableDefault;
 import com.exodia.inventario.aplicacion.consulta.BusquedaUbicacionService;
@@ -81,7 +83,7 @@ public class UbicacionController {
     public ResponseEntity<ApiResponse<PaginaResponse<UbicacionResponse>>> buscar(
             @EmpresaActual Long empresaId,
             @RequestParam(required = false) String texto,
-            @RequestParam(required = false) Long bodegaId,
+            @EnAlcance(RecursoBodega.BODEGA) @RequestParam(required = false) Long bodegaId,
             @RequestParam(required = false) TipoUbicacion tipoUbicacion,
             @RequestParam(required = false) TipoZona tipoZona,
             @PageableDefault(size = 20, sort = "codigo") Pageable pageable) {
@@ -98,7 +100,7 @@ public class UbicacionController {
     })
     public ResponseEntity<ApiResponse<UbicacionResponse>> obtenerPorId(
             @EmpresaActual Long empresaId,
-            @PathVariable Long id) {
+            @EnAlcance(RecursoBodega.UBICACION) @PathVariable Long id) {
         UbicacionResponse response = ubicacionService.obtenerPorId(empresaId, id);
         return ResponseEntity.ok(ApiResponse.exitoso(response));
     }
@@ -112,7 +114,7 @@ public class UbicacionController {
     })
     public ResponseEntity<ApiResponse<List<UbicacionResponse>>> listarPorBodega(
             @EmpresaActual Long empresaId,
-            @RequestParam Long bodegaId,
+            @EnAlcance(RecursoBodega.BODEGA) @RequestParam Long bodegaId,
             @RequestParam(defaultValue = "false") boolean incluirInactivas) {
         List<UbicacionResponse> response = ubicacionService.listarPorBodega(empresaId, bodegaId, incluirInactivas);
         return ResponseEntity.ok(ApiResponse.exitoso(response));
@@ -126,7 +128,7 @@ public class UbicacionController {
     })
     public ResponseEntity<ApiResponse<UbicacionResponse>> actualizar(
             @EmpresaActual Long empresaId,
-            @PathVariable Long id,
+            @EnAlcance(RecursoBodega.UBICACION) @PathVariable Long id,
             @Valid @RequestBody ActualizarUbicacionRequest request) {
         UbicacionResponse response = ubicacionService.actualizar(empresaId, id, request);
         return ResponseEntity.ok(ApiResponse.exitoso(response, "Ubicación actualizada exitosamente"));
@@ -141,7 +143,7 @@ public class UbicacionController {
     })
     public ResponseEntity<Void> desactivar(
             @EmpresaActual Long empresaId,
-            @PathVariable Long id) {
+            @EnAlcance(RecursoBodega.UBICACION) @PathVariable Long id) {
         ubicacionService.desactivar(empresaId, id);
         return ResponseEntity.noContent().build();
     }

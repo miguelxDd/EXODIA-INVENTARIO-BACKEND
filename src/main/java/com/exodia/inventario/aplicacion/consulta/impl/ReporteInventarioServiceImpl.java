@@ -36,6 +36,7 @@ import com.exodia.inventario.aplicacion.consulta.RutasLegibles;
 @Transactional(readOnly = true)
 public class ReporteInventarioServiceImpl implements ReporteInventarioService {
 
+    private final com.exodia.inventario.aplicacion.acceso.AlcanceBodegas alcanceBodegas;
     private final OperacionRepository operacionRepository;
     private final com.exodia.inventario.repository.costeo.ExistenciasFechaRepository existencias;
     private final com.exodia.inventario.aplicacion.comando.costeo.RelojInventario reloj;
@@ -51,18 +52,21 @@ public class ReporteInventarioServiceImpl implements ReporteInventarioService {
                                                                 OffsetDateTime fechaHasta) {
         validarRangoFechas(fechaDesde, fechaHasta);
 
+        var bodegas = alcanceBodegas.pedida(empresaId, bodegaId);
+        boolean todas = bodegas.isEmpty();
+        var enBodegas = todas ? java.util.Set.of(-1L) : bodegas;
         BigDecimal saldoInicialCantidad = fechaDesde != null
                 ? operacionRepository.obtenerAcumuladoCantidadAntesDe(
-                        empresaId, productoId, bodegaId, fechaDesde)
+                        empresaId, productoId, todas, enBodegas, fechaDesde)
                 : BigDecimal.ZERO;
 
         BigDecimal saldoInicialValor = fechaDesde != null
                 ? operacionRepository.obtenerAcumuladoValorAntesDe(
-                        empresaId, productoId, bodegaId, fechaDesde)
+                        empresaId, productoId, todas, enBodegas, fechaDesde)
                 : BigDecimal.ZERO;
 
         List<Operacion> operaciones = operacionRepository.findAuxiliarInventario(
-                empresaId, productoId, bodegaId, fechaDesde, fechaHasta);
+                empresaId, productoId, todas, enBodegas, fechaDesde, fechaHasta);
 
         BigDecimal saldoCantidad = saldoInicialCantidad;
         BigDecimal saldoValor = saldoInicialValor;
@@ -71,7 +75,7 @@ public class ReporteInventarioServiceImpl implements ReporteInventarioService {
         BigDecimal totalEntradasBase = BigDecimal.ZERO;
         BigDecimal totalSalidasBase = BigDecimal.ZERO;
         List<AuxiliarInventarioMovimientoResponse> movimientos = new ArrayList<>();
-        var valorizacion = new ValorizacionAuxiliar(libro.de(empresaId, productoId), bodegaId, fechaDesde, fechaHasta);
+        var valorizacion = new ValorizacionAuxiliar(libro.de(empresaId, productoId), bodegas, fechaDesde, fechaHasta);
         BigDecimal inicialBase = valorizacion.saldoCantidad();
         BigDecimal inicialPromedio = valorizacion.saldoValor();
         var numeros = numerosDe(empresaId, operaciones);
@@ -165,24 +169,26 @@ public class ReporteInventarioServiceImpl implements ReporteInventarioService {
     public PaginaResponse<AuxiliarInventarioResponse> generarAuxiliares(Long empresaId, Long bodegaId,
             OffsetDateTime fechaDesde, OffsetDateTime fechaHasta, Pageable pagina) {
         validarRangoFechas(fechaDesde, fechaHasta);
-        var filas = libro.productos(empresaId, bodegaId, fechaDesde, fechaHasta, pagina.getPageSize(),
+        var bodegas = alcanceBodegas.pedida(empresaId, bodegaId);
+        var filas = libro.productos(empresaId, bodegas, fechaDesde, fechaHasta, pagina.getPageSize(),
                         pagina.getOffset()).stream()
                 .map(p -> generarAuxiliarInventario(empresaId, p, bodegaId, fechaDesde, fechaHasta))
                 .toList();
         return PaginaResponse.de(new PageImpl<>(filas, pagina,
-                libro.contarProductos(empresaId, bodegaId, fechaDesde, fechaHasta)));
+                libro.contarProductos(empresaId, bodegas, fechaDesde, fechaHasta)));
     }
 
     @Override
     public PaginaResponse<ValorizacionActualResponse> valorizacionPaginada(Long empresaId, Long bodegaId,
             Long productoId, Pageable pagina) {
         LocalDate hoy = reloj.hoy();
-        var filas = existencias.porBodega(empresaId, hoy, bodegaId, productoId,
+        var bodegas = alcanceBodegas.pedida(empresaId, bodegaId);
+        var filas = existencias.porBodega(empresaId, hoy, bodegas, productoId,
                         new TramoConsulta(pagina.getPageSize(), pagina.getOffset())).stream()
                 .map(ReporteInventarioServiceImpl::fila)
                 .toList();
         return PaginaResponse.de(new PageImpl<>(filas, pagina,
-                existencias.contarPorBodega(empresaId, hoy, bodegaId, productoId)));
+                existencias.contarPorBodega(empresaId, hoy, bodegas, productoId)));
     }
 
     private static ValorizacionActualResponse fila(ExistenciaCorte e) {

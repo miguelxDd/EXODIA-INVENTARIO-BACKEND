@@ -1,5 +1,7 @@
 package com.exodia.inventario.interfaz.rest.interno;
 
+import com.exodia.inventario.aplicacion.acceso.EnAlcance;
+import com.exodia.inventario.domain.enums.RecursoBodega;
 import com.exodia.inventario.aplicacion.comando.ComandoUnico;
 import com.exodia.inventario.aplicacion.comando.VentaAjusteService;
 import com.exodia.inventario.aplicacion.consulta.SalidaVentaQueryService;
@@ -30,7 +32,7 @@ public class VentaAjusteInternoController {
     private final SalidaVentaQueryService salidas;
 
     @GetMapping("/salidas/{ventaId}")
-    public ApiResponse<SalidaVentaResponse> salida(@EmpresaActual Long empresaId, @PathVariable Long ventaId) {
+    public ApiResponse<SalidaVentaResponse> salida(@EmpresaActual Long empresaId, @EnAlcance(RecursoBodega.SALIDA_VENTA) @PathVariable Long ventaId) {
         return ApiResponse.exitoso(salidas.consultar(empresaId, ventaId));
     }
 

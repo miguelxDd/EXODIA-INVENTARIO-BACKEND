@@ -1,5 +1,7 @@
 package com.exodia.inventario.interfaz.rest.catalogo;
 
+import com.exodia.inventario.aplicacion.acceso.EnAlcance;
+import com.exodia.inventario.domain.enums.RecursoBodega;
 import com.exodia.inventario.aplicacion.comando.ComandoUnico;
 import com.exodia.inventario.aplicacion.comando.EstructuraService;
 import com.exodia.inventario.aplicacion.comando.GeneracionEstructuraService;
@@ -55,7 +57,7 @@ public class EstructuraController {
     })
     public ResponseEntity<ApiResponse<List<NodoArbolResponse>>> arbol(
             @EmpresaActual Long empresaId,
-            @PathVariable Long bodegaId,
+            @EnAlcance(RecursoBodega.BODEGA) @PathVariable Long bodegaId,
             @RequestParam(defaultValue = "false") boolean incluirInactivos) {
         return ResponseEntity.ok(ApiResponse.exitoso(consultaService.arbol(empresaId, bodegaId, incluirInactivos)));
     }
@@ -68,7 +70,7 @@ public class EstructuraController {
     })
     public ResponseEntity<ApiResponse<NodoDetalleResponse>> detalle(
             @EmpresaActual Long empresaId,
-            @PathVariable Long id) {
+            @EnAlcance(RecursoBodega.NODO) @PathVariable Long id) {
         return ResponseEntity.ok(ApiResponse.exitoso(consultaService.detalle(empresaId, id)));
     }
 
@@ -80,7 +82,7 @@ public class EstructuraController {
     })
     public ResponseEntity<ApiResponse<List<UbicacionResponse>>> ubicaciones(
             @EmpresaActual Long empresaId,
-            @PathVariable Long id,
+            @EnAlcance(RecursoBodega.NODO) @PathVariable Long id,
             @RequestParam(defaultValue = "true") boolean descendientes) {
         return ResponseEntity.ok(ApiResponse.exitoso(consultaService.ubicaciones(empresaId, id, descendientes)));
     }
@@ -109,7 +111,7 @@ public class EstructuraController {
     })
     public ResponseEntity<ApiResponse<NodoResponse>> actualizar(
             @EmpresaActual Long empresaId,
-            @PathVariable Long id,
+            @EnAlcance(RecursoBodega.NODO) @PathVariable Long id,
             @Valid @RequestBody ActualizarNodoRequest request) {
         return ResponseEntity.ok(ApiResponse.exitoso(estructuraService.actualizarNodo(empresaId, id, request),
                 "Nodo actualizado exitosamente"));
@@ -124,7 +126,7 @@ public class EstructuraController {
     })
     public ResponseEntity<Void> desactivar(
             @EmpresaActual Long empresaId,
-            @PathVariable Long id) {
+            @EnAlcance(RecursoBodega.NODO) @PathVariable Long id) {
         estructuraService.desactivarNodo(empresaId, id);
         return ResponseEntity.noContent().build();
     }
@@ -141,7 +143,7 @@ public class EstructuraController {
     })
     public ResponseEntity<ApiResponse<GeneracionEstructuraResponse>> generar(
             @EmpresaActual Long empresaId,
-            @PathVariable Long bodegaId,
+            @EnAlcance(RecursoBodega.BODEGA) @PathVariable Long bodegaId,
             @RequestHeader(value = "Idempotency-Key", required = false) String clave,
             @Valid @RequestBody GenerarEstructuraRequest request) {
         if (Boolean.TRUE.equals(request.simular())) {

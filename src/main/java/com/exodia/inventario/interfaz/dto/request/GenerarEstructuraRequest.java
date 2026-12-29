@@ -1,5 +1,7 @@
 package com.exodia.inventario.interfaz.dto.request;
 
+import com.exodia.inventario.aplicacion.acceso.EnAlcance;
+import com.exodia.inventario.domain.enums.RecursoBodega;
 import com.exodia.inventario.domain.enums.TipoNodo;
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.Valid;
@@ -14,7 +16,7 @@ import java.util.List;
 
 @Schema(description = "Plan para montar una bodega de una vez: niveles anidados y, opcionalmente, ubicaciones en la hoja")
 public record GenerarEstructuraRequest(
-        @Schema(description = "Nodo bajo el que se genera; vacio para la raiz de la bodega") Long padreId,
+        @Schema(description = "Nodo bajo el que se genera; vacio para la raiz de la bodega") @EnAlcance(RecursoBodega.NODO) Long padreId,
         @Schema(description = "Si es true devuelve lo que se crearia sin crearlo ni exigir Idempotency-Key") Boolean simular,
         @NotEmpty @Size(max = 4) @Valid
         @Schema(description = "De arriba abajo: cada nivel se crea bajo cada nodo del anterior") List<Nivel> niveles,

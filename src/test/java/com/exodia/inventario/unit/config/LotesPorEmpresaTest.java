@@ -19,7 +19,7 @@ class LotesPorEmpresaTest {
     void laConsultaYLaEscrituraExigenLaEmpresaPropietaria() {
         var lotes = mock(LoteRepository.class);
         var mapper = mock(LoteMapper.class);
-        var consulta = new LoteQueryServiceImpl(lotes, mapper);
+        var consulta = new LoteQueryServiceImpl(mock(com.exodia.inventario.aplicacion.acceso.AlcanceBodegas.class), lotes, mapper);
         var comando = new LoteServiceImpl(lotes, mock(EmpresaRepository.class), mapper, null);
         assertThatThrownBy(() -> consulta.obtenerPorId(7L, 99L))
                 .isInstanceOf(EntidadNoEncontradaException.class);

@@ -45,6 +45,7 @@ class ReservaServiceTest {
     @Mock private ReservaMapper reservaMapper;
 
     @Mock private com.exodia.inventario.domain.politica.PoliticaUbicacionReservable reservables;
+    @Mock private com.exodia.inventario.aplicacion.acceso.AlcanceBodegas alcanceBodegas;
     @InjectMocks
     private ReservaServiceImpl reservaService;
 

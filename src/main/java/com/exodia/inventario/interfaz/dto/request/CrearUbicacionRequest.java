@@ -1,5 +1,7 @@
 package com.exodia.inventario.interfaz.dto.request;
 
+import com.exodia.inventario.aplicacion.acceso.EnAlcance;
+import com.exodia.inventario.domain.enums.RecursoBodega;
 import java.math.BigDecimal;
 
 import io.swagger.v3.oas.annotations.media.Schema;
@@ -9,7 +11,7 @@ import jakarta.validation.constraints.Size;
 
 @Schema(description = "Datos para crear una ubicacion")
 public record CrearUbicacionRequest(
-    @NotNull @Schema(description = "ID de la bodega") Long bodegaId,
+    @NotNull @Schema(description = "ID de la bodega") @EnAlcance(RecursoBodega.BODEGA) Long bodegaId,
     @Size(max = 50) @Schema(description = "Codigo unico; vacio se sugiere con el nodo y la posicion") String codigo,
     @Size(max = 200) @Schema(description = "Nombre; vacio usa el codigo sugerido") String nombre,
     @Size(max = 100) @Schema(description = "Codigo de barras de la ubicacion") String codigoBarras,
@@ -30,7 +32,7 @@ public record CrearUbicacionRequest(
     @Schema(description = "Admite operaciones de picking") Boolean permitePicking,
     @Schema(description = "Admite reservas de inventario") Boolean permiteReserva,
     @Schema(description = "Puede alojar stock en cuarentena") Boolean permiteCuarentena,
-    @Schema(description = "Nodo de la estructura del que cuelga; sus zona, pasillo, estante y nivel se derivan de el. Sin nodo, una ruta en texto busca o crea los nodos") Long nodoId,
+    @Schema(description = "Nodo de la estructura del que cuelga; sus zona, pasillo, estante y nivel se derivan de el. Sin nodo, una ruta en texto busca o crea los nodos") @EnAlcance(RecursoBodega.NODO) Long nodoId,
     @jakarta.validation.constraints.Positive @Schema(description = "Contenedores con existencias que admite") Integer maximoContenedores,
     @Schema(description = "Confirma crear los nodos que falten de la ruta en texto") Boolean crearNodos
 ) {

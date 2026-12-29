@@ -1,5 +1,7 @@
 package com.exodia.inventario.interfaz.rest.venta;
 
+import com.exodia.inventario.aplicacion.acceso.EnAlcance;
+import com.exodia.inventario.domain.enums.RecursoBodega;
 import com.exodia.sesion.EmpresaActual;
 import com.exodia.inventario.aplicacion.comando.ComandoUnico;
 import com.exodia.inventario.aplicacion.consulta.SalidaVentaQueryService;
@@ -43,7 +45,7 @@ public class VentaAjusteController {
             @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "404", description = "La venta no tiene salida")
     })
     public ApiResponse<SalidaVentaResponse> salida(
-            @EmpresaActual Long empresaId, @PathVariable Long ventaId) {
+            @EmpresaActual Long empresaId, @EnAlcance(RecursoBodega.SALIDA_VENTA) @PathVariable Long ventaId) {
         return ApiResponse.exitoso(salidas.consultar(empresaId, ventaId));
     }
 

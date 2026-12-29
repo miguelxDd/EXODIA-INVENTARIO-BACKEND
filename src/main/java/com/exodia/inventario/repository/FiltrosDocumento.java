@@ -1,5 +1,6 @@
 package com.exodia.inventario.repository;
 
+import java.util.Set;
 import com.exodia.inventario.interfaz.dto.request.FiltroDocumentoRequest;
 import jakarta.persistence.criteria.CriteriaBuilder;
 import jakarta.persistence.criteria.Path;
@@ -25,13 +26,19 @@ public final class FiltrosDocumento {
     public record Campos(String numero, String fecha, Function<Root<?>, Path<String>> estado, List<String> bodegas) {
     }
 
-    public static <T> Specification<T> de(Long empresaId, FiltroDocumentoRequest f, Campos campos) {
+    public static <T> Specification<T> de(Long empresaId, FiltroDocumentoRequest f, Campos campos,
+                                          Set<Long> visibles) {
         return (raiz, consulta, cb) -> {
             List<Predicate> p = new ArrayList<>();
             p.add(cb.equal(raiz.get("empresa").get("id"), empresaId));
             if (f.estado() != null && !f.estado().isEmpty()) {
                 p.add(campos.estado().apply(raiz)
                         .in(f.estado().stream().map(e -> e.toUpperCase(Locale.ROOT)).toList()));
+            }
+            if (!visibles.isEmpty()) {
+                p.add(cb.or(campos.bodegas().stream()
+                        .map(b -> raiz.get(b).get("id").in(visibles))
+                        .toArray(Predicate[]::new)));
             }
             if (f.bodegaId() != null) {
                 p.add(cb.or(campos.bodegas().stream()

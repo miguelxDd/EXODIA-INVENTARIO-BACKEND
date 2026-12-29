@@ -12,6 +12,10 @@ public record Alcance(TipoAlcance tipo, Long id, String codigo, String codigoBar
                       Long productoId, List<Tramo> ruta, FiltroExistencias filtro,
                       Function<List<SaldoUbicacion>, List<Hijo>> hijos) {
 
+    public Alcance conFiltro(FiltroExistencias acotado) {
+        return new Alcance(tipo, id, codigo, codigoBarras, nombre, bodegaId, productoId, ruta, acotado, hijos);
+    }
+
     public record Tramo(TipoAlcance tipo, Long id, String codigo, String nombre) {
     }
 

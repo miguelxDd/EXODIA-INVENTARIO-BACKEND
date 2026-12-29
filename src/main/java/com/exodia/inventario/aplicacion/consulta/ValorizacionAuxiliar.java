@@ -1,5 +1,6 @@
 package com.exodia.inventario.aplicacion.consulta;
 
+import java.util.Set;
 import com.exodia.inventario.repository.costeo.LibroCostoRepository.Asiento;
 
 import java.math.BigDecimal;
@@ -25,7 +26,7 @@ public class ValorizacionAuxiliar {
     private BigDecimal saldo = BigDecimal.ZERO;
     private BigDecimal promedio = BigDecimal.ZERO;
 
-    public ValorizacionAuxiliar(List<Asiento> libro, Long bodegaId, OffsetDateTime desde, OffsetDateTime hasta) {
+    public ValorizacionAuxiliar(List<Asiento> libro, Set<Long> bodegas, OffsetDateTime desde, OffsetDateTime hasta) {
         this.unidadBaseId = libro.isEmpty() ? null : libro.getLast().unidadId();
         BigDecimal vigente = BigDecimal.ZERO;
         BigDecimal alCierre = BigDecimal.ZERO;
@@ -35,7 +36,7 @@ public class ValorizacionAuxiliar {
             promedioTras.put(a.operacionId(), vigente);
             if (hasta == null || !a.fecha().isAfter(hasta)) alCierre = vigente;
             if (desde != null && a.fecha().isBefore(desde)) {
-                if (bodegaId == null || bodegaId == a.bodegaId()) saldo = saldo.add(a.cantidad());
+                if (bodegas.isEmpty() || bodegas.contains(a.bodegaId())) saldo = saldo.add(a.cantidad());
                 promedio = vigente;
             }
         }

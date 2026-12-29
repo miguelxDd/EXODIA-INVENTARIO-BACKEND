@@ -75,6 +75,7 @@ public class RecepcionServiceImpl implements RecepcionService {
 
     private static final OrigenRecepcion SIN_ORIGEN = () -> null;
 
+    private final com.exodia.inventario.aplicacion.acceso.AlcanceBodegas alcanceBodegas;
     private final BloqueoProducto bloqueoProducto;
     private final RecepcionRepository recepcionRepository;
     private final EmpresaRepository empresaRepository;
@@ -208,7 +209,7 @@ public class RecepcionServiceImpl implements RecepcionService {
     @Override
     @Transactional(readOnly = true)
     public Page<RecepcionResponse> listarPorEmpresa(Long empresaId, FiltroDocumentoRequest filtro, Pageable pageable) {
-        return recepcionRepository.findAll(FiltrosDocumento.de(empresaId, filtro, CAMPOS), FiltrosDocumento.recientes(pageable))
+        return recepcionRepository.findAll(FiltrosDocumento.de(empresaId, filtro, CAMPOS, alcanceBodegas.visibles(empresaId)), FiltrosDocumento.recientes(pageable))
                 .map(recepcionMapper::toResponse);
     }
 

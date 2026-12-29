@@ -15,6 +15,11 @@ public interface RegistroMermaRepository extends JpaRepository<RegistroMerma, Lo
 
     Page<RegistroMerma> findByEmpresaId(Long empresaId, Pageable pageable);
 
+    /** La bodega es la del movimiento: el contenedor puede haberse trasladado después. */
+    @Query("SELECT r FROM RegistroMerma r LEFT JOIN r.operacion o WHERE r.empresa.id = :empresaId "
+            + "AND COALESCE(o.bodega.id, r.contenedor.bodega.id) IN :bodegas")
+    Page<RegistroMerma> findByEmpresaIdEnBodegas(Long empresaId, java.util.Set<Long> bodegas, Pageable pageable);
+
     @Query("SELECT r FROM RegistroMerma r WHERE r.empresa.id = :empresaId "
             + "AND r.contenedor.productoId = :productoId "
             + "AND (:bodegaId IS NULL OR r.contenedor.bodega.id = :bodegaId) "

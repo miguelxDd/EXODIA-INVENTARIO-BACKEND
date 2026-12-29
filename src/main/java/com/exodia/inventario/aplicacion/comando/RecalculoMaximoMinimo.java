@@ -17,6 +17,7 @@ import java.time.OffsetDateTime;
 @Slf4j
 public class RecalculoMaximoMinimo {
 
+    private final com.exodia.inventario.aplicacion.acceso.AlcanceBodegas alcanceBodegas;
     private final MaximoMinimoRepository reglas;
     private final SaldoMaximoMinimo saldos;
     private final EventosNotificaciones eventos;
@@ -24,6 +25,12 @@ public class RecalculoMaximoMinimo {
     /** Avisa una sola vez al cruzar el mínimo y se rearma cuando el saldo vuelve a alcanzarlo. */
     @Transactional
     public void recalcular(Long empresaId, Long bodegaId, Long productoId) {
+        var bodegas = alcanceBodegas.pedida(empresaId, bodegaId);
+        if (bodegas.isEmpty()) recalcularBodega(empresaId, null, productoId);
+        else bodegas.stream().sorted().forEach(b -> recalcularBodega(empresaId, b, productoId));
+    }
+
+    private void recalcularBodega(Long empresaId, Long bodegaId, Long productoId) {
         // El saldo se lee después del bloqueo: así ve lo confirmado por quien lo tenía.
         var bloqueadas = reglas.bloquear(empresaId, bodegaId, productoId);
         if (bloqueadas.isEmpty()) return;

@@ -32,6 +32,7 @@ import java.util.List;
 @Slf4j
 public class MaximoMinimoServiceImpl implements MaximoMinimoService {
 
+    private final com.exodia.inventario.aplicacion.acceso.AlcanceBodegas alcanceBodegas;
     private final BloqueoProducto bloqueoProducto;
     private final ProductoAdapter productoAdapter;
     private final MaximoMinimoRepository maximoMinimoRepository;
@@ -110,7 +111,9 @@ public class MaximoMinimoServiceImpl implements MaximoMinimoService {
     public List<MaximoMinimoResponse> listar(Long empresaId, Long bodegaId, Long productoId, EstadoStock estado) {
         List<MaximoMinimo> reglas = maximoMinimoRepository.buscar(empresaId, bodegaId, productoId);
         var actuales = saldos.de(empresaId, bodegaId, productoId);
+        var visibles = alcanceBodegas.visibles(empresaId);
         return reglas.stream()
+                .filter(m -> visibles.isEmpty() || visibles.contains(m.getBodega().getId()))
                 .map(m -> conSaldo(m, actuales.de(m)))
                 .filter(r -> estado == null || r.estado() == estado)
                 .toList();

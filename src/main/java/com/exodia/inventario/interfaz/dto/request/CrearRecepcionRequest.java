@@ -1,5 +1,7 @@
 package com.exodia.inventario.interfaz.dto.request;
 
+import com.exodia.inventario.aplicacion.acceso.EnAlcance;
+import com.exodia.inventario.domain.enums.RecursoBodega;
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
@@ -11,7 +13,7 @@ import java.util.List;
 
 @Schema(description = "Datos para crear una recepcion de inventario")
 public record CrearRecepcionRequest(
-    @NotNull @Schema(description = "ID de la bodega destino") Long bodegaId,
+    @NotNull @Schema(description = "ID de la bodega destino") @EnAlcance(RecursoBodega.BODEGA) Long bodegaId,
     @NotBlank @Size(max = 30) @Schema(description = "Tipo de recepcion: MANUAL, ORDEN_COMPRA, TRANSFERENCIA, PRODUCCION, DEVOLUCION, SALDO_INICIAL") String tipoRecepcion,
     @Schema(description = "ID de la referencia de origen (orden de compra, transferencia, etc.)") Long referenciaOrigenId,
     @Schema(description = "ID del proveedor") Long proveedorId,

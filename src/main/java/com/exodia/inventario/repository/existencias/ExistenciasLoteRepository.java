@@ -1,5 +1,6 @@
 package com.exodia.inventario.repository.existencias;
 
+import java.util.Set;
 import com.exodia.inventario.domain.politica.almacen.PoliticaZonas;
 import com.exodia.inventario.repository.projection.ExistenciaLote;
 import com.exodia.inventario.repository.projection.FiltroPorLote;
@@ -20,9 +21,10 @@ public class ExistenciasLoteRepository {
     private final NamedParameterJdbcTemplate jdbc;
     private final PoliticaZonas zonas;
 
-    public List<ExistenciaLote> buscar(Long empresaId, FiltroPorLote filtro, LocalDate hoy, int limite, long salto) {
-        var parametros = parametros(empresaId, filtro, hoy).addValue("limite", limite).addValue("salto", salto);
-        String sql = filas(filtro) + """
+    public List<ExistenciaLote> buscar(Long empresaId, FiltroPorLote filtro, Set<Long> bodegas, LocalDate hoy,
+                                       int limite, long salto) {
+        var parametros = parametros(empresaId, filtro, bodegas, hoy).addValue("limite", limite).addValue("salto", salto);
+        String sql = filas(filtro, bodegas) + """
                 SELECT f.*, b.nombre AS bodega_nombre, u.nombre AS unidad_nombre
                 FROM filas f
                 JOIN inv_bodegas b ON b.id = f.bodega_id
@@ -33,8 +35,8 @@ public class ExistenciasLoteRepository {
         return jdbc.query(sql, parametros, new DataClassRowMapper<>(ExistenciaLote.class));
     }
 
-    public List<TotalExistenciaLote> totales(Long empresaId, FiltroPorLote filtro, LocalDate hoy) {
-        String sql = filas(filtro) + """
+    public List<TotalExistenciaLote> totales(Long empresaId, FiltroPorLote filtro, Set<Long> bodegas, LocalDate hoy) {
+        String sql = filas(filtro, bodegas) + """
                 SELECT f.unidad_id, u.nombre AS unidad_nombre, COUNT(*) AS filas, SUM(f.saldo) AS saldo,
                        SUM(f.reservado) AS reservado, SUM(f.disponible) AS disponible, SUM(f.valor) AS valor
                 FROM filas f
@@ -42,15 +44,16 @@ public class ExistenciasLoteRepository {
                 GROUP BY f.unidad_id, u.nombre
                 ORDER BY u.nombre, f.unidad_id
                 """;
-        return jdbc.query(sql, parametros(empresaId, filtro, hoy),
+        return jdbc.query(sql, parametros(empresaId, filtro, bodegas, hoy),
                 new DataClassRowMapper<>(TotalExistenciaLote.class));
     }
 
-    private static String filas(FiltroPorLote filtro) {
+    private static String filas(FiltroPorLote filtro, Set<Long> bodegas) {
         var contenedores = new StringBuilder("c.lote_id IS NOT NULL");
         if (!filtro.loteIds().isEmpty()) contenedores.append(" AND c.lote_id IN (:loteIds)");
         if (filtro.productoId() != null) contenedores.append(" AND c.producto_id = :productoId");
         if (filtro.bodegaId() != null) contenedores.append(" AND c.bodega_id = :bodegaId");
+        if (!bodegas.isEmpty()) contenedores.append(" AND c.bodega_id IN (:bodegas)");
         if (filtro.numeroLote() != null) {
             contenedores.append(" AND POSITION(LOWER(:numeroLote) IN LOWER(l.numero_lote)) > 0");
         }
@@ -81,7 +84,8 @@ public class ExistenciasLoteRepository {
                 """.formatted(grupos);
     }
 
-    private MapSqlParameterSource parametros(Long empresaId, FiltroPorLote filtro, LocalDate hoy) {
+    private MapSqlParameterSource parametros(Long empresaId, FiltroPorLote filtro, Set<Long> bodegas,
+                                             LocalDate hoy) {
         return new MapSqlParameterSource("empresaId", empresaId)
                 .addValue("hoy", hoy)
                 .addValue("zonasSinDespacho", zonas.sinDespacho().stream().map(Enum::name).toList())
@@ -89,6 +93,7 @@ public class ExistenciasLoteRepository {
                 .addValue("loteIds", filtro.loteIds())
                 .addValue("productoId", filtro.productoId())
                 .addValue("bodegaId", filtro.bodegaId())
+                .addValue("bodegas", bodegas)
                 .addValue("numeroLote", filtro.numeroLote());
     }
 }

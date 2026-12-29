@@ -33,6 +33,7 @@ import java.util.List;
 @Slf4j
 public class OperacionServiceImpl implements OperacionService {
 
+    private final com.exodia.inventario.aplicacion.acceso.AlcanceBodegas alcanceBodegas;
     private final OperacionRepository operacionRepository;
     private final TipoOperacionRepository tipoOperacionRepository;
     private final CalculadorStock calculadorStock;
@@ -66,6 +67,8 @@ public class OperacionServiceImpl implements OperacionService {
                                      DatosValoracion datos) {
 
         validarParametros(contenedor, tipoCodigo, cantidad);
+        // Red de seguridad: ningún caso de uso mueve stock fuera del alcance.
+        alcanceBodegas.exigirBodega(contenedor.getEmpresa().getId(), contenedor.getBodega().getId());
 
         TipoOperacion tipoOperacion = tipoOperacionRepository.findByCodigo(tipoCodigo.getCodigo())
                 .orElseThrow(() -> new OperacionInvalidaException(

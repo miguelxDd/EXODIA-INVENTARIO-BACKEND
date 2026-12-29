@@ -52,6 +52,7 @@ public class AjusteInventarioServiceImpl implements AjusteInventarioService {
     private static final FiltrosDocumento.Campos CAMPOS = new FiltrosDocumento.Campos(
             "numeroAjuste", "creadoEn", r -> r.get("estado"), List.of("bodega"));
 
+    private final com.exodia.inventario.aplicacion.acceso.AlcanceBodegas alcanceBodegas;
     private final BloqueoProducto bloqueoProducto;
     private final AjusteRepository ajusteRepository;
     private final EmpresaRepository empresaRepository;
@@ -136,7 +137,7 @@ public class AjusteInventarioServiceImpl implements AjusteInventarioService {
     @Override
     @Transactional(readOnly = true)
     public Page<AjusteResponse> listarPorEmpresa(Long empresaId, FiltroDocumentoRequest filtro, Pageable pageable) {
-        return ajusteRepository.findAll(FiltrosDocumento.de(empresaId, filtro, CAMPOS), FiltrosDocumento.recientes(pageable))
+        return ajusteRepository.findAll(FiltrosDocumento.de(empresaId, filtro, CAMPOS, alcanceBodegas.visibles(empresaId)), FiltrosDocumento.recientes(pageable))
                 .map(ajusteMapper::toResponse);
     }
 

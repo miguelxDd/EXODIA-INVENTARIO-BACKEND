@@ -1,5 +1,6 @@
 package com.exodia.inventario.repository.costeo;
 
+import java.util.Set;
 import com.exodia.inventario.repository.projection.ExistenciaCorte;
 import com.exodia.inventario.repository.projection.TramoConsulta;
 import lombok.RequiredArgsConstructor;
@@ -24,7 +25,7 @@ public class CierreRepository {
             WITH filas AS (
                 SELECT producto_id, unidad_id, SUM(cantidad) AS cantidad, MAX(costo_unitario) AS costo
                 FROM inv_cierre_lineas
-                WHERE cierre_id = :c AND (CAST(:b AS BIGINT) IS NULL OR bodega_id = :b)
+                WHERE cierre_id = :c AND (NOT :filtra OR bodega_id IN (:bs))
                 GROUP BY producto_id, unidad_id
                 HAVING SUM(cantidad) > 0.000001
             )
@@ -158,21 +159,22 @@ public class CierreRepository {
                 Map.of("e", empresaId, "f", fechaCorte), Long.class).stream().findFirst();
     }
 
-    public List<ExistenciaCorte> inventario(long cierreId, Long bodegaId, TramoConsulta tramo) {
+    public List<ExistenciaCorte> inventario(long cierreId, Set<Long> bodegas, TramoConsulta tramo) {
         return jdbc.query(INVENTARIO + """
                 SELECT producto_id, unidad_id, trim_scale(cantidad), trim_scale(costo) FROM filas
                 ORDER BY producto_id LIMIT :limite OFFSET :salto
-                """, parametros(cierreId, bodegaId).addValue("limite", tramo.limite()).addValue("salto", tramo.salto()),
-                (rs, i) -> new ExistenciaCorte(rs.getLong(1), bodegaId, rs.getLong(2), rs.getBigDecimal(3),
+                """, parametros(cierreId, bodegas).addValue("limite", tramo.limite()).addValue("salto", tramo.salto()),
+                (rs, i) -> new ExistenciaCorte(rs.getLong(1), bodegas.size() == 1 ? bodegas.iterator().next() : null, rs.getLong(2), rs.getBigDecimal(3),
                         rs.getBigDecimal(4), BigDecimal.ZERO));
     }
 
-    public long contarInventario(long cierreId, Long bodegaId) {
-        return jdbc.queryForObject(INVENTARIO + "SELECT count(*) FROM filas", parametros(cierreId, bodegaId),
+    public long contarInventario(long cierreId, Set<Long> bodegas) {
+        return jdbc.queryForObject(INVENTARIO + "SELECT count(*) FROM filas", parametros(cierreId, bodegas),
                 Long.class);
     }
 
-    private MapSqlParameterSource parametros(long cierreId, Long bodegaId) {
-        return new MapSqlParameterSource("c", cierreId).addValue("b", bodegaId, Types.BIGINT);
+    private MapSqlParameterSource parametros(long cierreId, Set<Long> bodegas) {
+        return new MapSqlParameterSource("c", cierreId).addValue("filtra", !bodegas.isEmpty())
+                .addValue("bs", bodegas.isEmpty() ? Set.of(-1L) : bodegas);
     }
 }

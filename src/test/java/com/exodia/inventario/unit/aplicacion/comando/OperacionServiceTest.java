@@ -47,6 +47,7 @@ class OperacionServiceTest {
 
     @Mock private com.exodia.inventario.aplicacion.comando.VigilanteStockMinimo minimos;
 
+    @Mock private com.exodia.inventario.aplicacion.acceso.AlcanceBodegas alcanceBodegas;
     @InjectMocks
     private OperacionServiceImpl operacionService;
 

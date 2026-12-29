@@ -1,5 +1,7 @@
 package com.exodia.inventario.interfaz.dto.request;
 
+import com.exodia.inventario.aplicacion.acceso.EnAlcance;
+import com.exodia.inventario.domain.enums.RecursoBodega;
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Positive;
@@ -11,7 +13,7 @@ import java.math.BigDecimal;
 public record ConvertirInventarioRequest(
         @NotNull
         @Schema(description = "ID del contenedor origen")
-        Long contenedorId,
+        @EnAlcance(RecursoBodega.CONTENEDOR) Long contenedorId,
 
         @NotNull
         @Schema(description = "ID de la unidad destino")
