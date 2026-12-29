@@ -33,6 +33,10 @@ public record DatosValoracion(BigDecimal costoUnitario, BigDecimal revalorizacio
                 terceroPais, importe);
     }
 
+    public static DatosValoracion revalorizar(BigDecimal importe, OrigenCosto origen) {
+        return new DatosValoracion(null, importe, origen, null, null, null);
+    }
+
     public static DatosValoracion revalorizar(BigDecimal importe) {
         return new DatosValoracion(null, importe, null, null, null, null);
     }

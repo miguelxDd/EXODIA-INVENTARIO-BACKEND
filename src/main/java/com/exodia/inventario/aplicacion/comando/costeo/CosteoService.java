@@ -90,7 +90,7 @@ public class CosteoService {
                 importe = v.importe();
                 saldo = v.saldo();
                 movida = BigDecimal.ZERO;
-                origen = OrigenCosto.AJUSTE;
+                if (origen == null) origen = OrigenCosto.AJUSTE;
             }
             case CAMBIO_UNIDAD -> {
                 movida = tipo.getSigno() < 0 ? base.negate() : base;

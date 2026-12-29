@@ -115,6 +115,51 @@ class CosteoRegistroIntegrationTest extends BaseIntegrationTest {
         kardex.forEach(o -> assertTrue(o.hasNonNull("costoUnitario"), o.toString()));
     }
 
+    @Autowired private com.exodia.inventario.aplicacion.comando.AjusteCostoService ajustesDeCosto;
+
+    @Test
+    void laDiferenciaDeLaFacturaSoloRevalorizaLoQueSigueEnExistencia() throws Exception {
+        recibir(601, "10", "2");
+        vender(7601, 601, "4");
+
+        var subida = ajusteDeCosto("fp-1", null, 601, "10", "3.00");
+        assertEquals(new BigDecimal("1.80"), subida.capitalizado());
+        assertEquals(new BigDecimal("1.20"), subida.variacion());
+        assertCorte(601, null, "6", "2.3");
+        assertEquals(subida, ajusteDeCosto("fp-1", null, 601, "10", "3.00"));
+        assertCorte(601, null, "6", "2.3");
+
+        var deshecho = ajusteDeCosto("fp-1-r", "fp-1", 601, "10", "0");
+        assertEquals(new BigDecimal("-1.80"), deshecho.capitalizado());
+        assertEquals(new BigDecimal("-1.20"), deshecho.variacion());
+        assertCorte(601, null, "6", "2");
+
+        var rebaja = ajusteDeCosto("fp-2", null, 601, "10", "-30.00");
+        assertEquals(new BigDecimal("-12.00"), rebaja.capitalizado());
+        assertEquals(new BigDecimal("-18.00"), rebaja.variacion());
+
+        vender(7602, 601, "6");
+        var sinExistencia = ajusteDeCosto("fp-3", null, 601, "10", "5.00");
+        assertEquals(new BigDecimal("0.00"), sinExistencia.capitalizado());
+        assertEquals(new BigDecimal("5.00"), sinExistencia.variacion());
+
+        var origen = jdbc.queryForList("SELECT c.origen_costo FROM inv_costos_operacion c WHERE c.empresa_id = ? "
+                + "AND c.producto_id = 601 AND c.origen_costo = 'AJUSTE_COSTO_COMPRA'", String.class, empresa);
+        assertEquals(3, origen.size());
+        assertEquals(3, jdbc.queryForObject("SELECT COUNT(*) FROM inv_v_registro WHERE empresa_id = ? "
+                + "AND producto_id = 601 AND numero_documento = 'DTE-03-PRUEBA'", Integer.class, empresa));
+    }
+
+    private com.exodia.inventario.interfaz.dto.response.AjusteCostoResponse.Linea ajusteDeCosto(
+            String clave, String revierte, long producto, String cantidad, String diferencia) {
+        var pedido = new com.exodia.inventario.interfaz.dto.request.CrearAjusteCostoRequest(1L,
+                new com.exodia.inventario.interfaz.dto.request.DocumentoRequest("03", "DTE-03-PRUEBA",
+                        LocalDate.now()), 9L, "Proveedor de prueba", revierte,
+                List.of(new com.exodia.inventario.interfaz.dto.request.CrearAjusteCostoRequest.Linea(producto,
+                        unidad, new BigDecimal(cantidad), new BigDecimal(diferencia))));
+        return ajustesDeCosto.registrar(empresa, clave, pedido).lineas().getFirst();
+    }
+
     @Test
     void devolucionEnOtraUnidadSeConvierteALaUnidadBase() throws Exception {
         Empresa e = empresas.findById(empresa).orElseThrow();

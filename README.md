@@ -232,7 +232,7 @@ Módulos expuestos:
 - `/api/v1/recepciones`: `POST` (exige `Idempotency-Key`), `GET/{id}`, `GET`
 - `/api/v1/ajustes`: `POST` (`Idempotency-Key` opcional), `GET/{id}`, `GET`, `PATCH /{id}/aprobar`, `PATCH /{id}/rechazar` (ver «Ajustes con aprobación»)
 - `/api/v1/ventas-ajustes`: `POST` (solo administradores), `GET /salidas/{ventaId}`
-- `/interno/v1` (token de servicio, acciones en `META-INF/exodia/acciones.json`): `ventas-ajustes`, `ventas-ajustes/salidas/{ventaId}`, `registro-control/documentos`, `bodegas/{id}`, `sucursales/{id}/uso`, `stock/disponible-fefo`, `stock/disponible-por-producto`, `unidades/{id}` y las fuentes de Reportes. Al atenderlas, Catálogo y Ventas se consultan con la identidad de Inventario
+- `/interno/v1` (token de servicio, acciones en `META-INF/exodia/acciones.json`): `ventas-ajustes`, `ventas-ajustes/salidas/{ventaId}`, `registro-control/documentos`, `ajustes-costo` (ver Ajuste de costo de compra), `bodegas/{id}`, `sucursales/{id}/uso`, `stock/disponible-fefo`, `stock/disponible-por-producto`, `unidades/{id}` y las fuentes de Reportes. Al atenderlas, Catálogo y Ventas se consultan con la identidad de Inventario
 - `/api/v1/transferencias`: `POST` (`Idempotency-Key` opcional), `GET/{id}`, `GET`, `PATCH /{id}/confirmar`, `PATCH /{id}/despachar`, `PATCH /{id}/recibir`, `PATCH /{id}/cancelar`
 - `/api/v1/picking`: `POST`, `PATCH /{id}/ejecutar`, `GET/{id}`, `GET`, `PATCH /{id}/cancelar`
 - `/api/v1/conteos`: `POST` (`Idempotency-Key` opcional), `POST /{id}/lineas`, `PATCH /{id}/aplicar`, `GET/{id}`, `GET`, `PATCH /{id}/cancelar`
@@ -517,6 +517,12 @@ Cada bodega tiene un árbol de nodos `ZONA`, `PASILLO`, `ESTANTE` y `NIVEL` (`in
 - **Ruta en texto**: una ubicación que llega con `zona`, `pasillo`, `estante` o `nivel` y sin `nodoId` (Importación) busca o crea los nodos de esa ruta; un nivel que la política no admite bajo el anterior corta la ruta y ese texto queda como llegó. Los textos originales no se reescriben.
 - **Generación masiva** (`POST /bodegas/{id}/generaciones`): `niveles` anidados con `cantidad`, `prefijo`, `desde` y `digitos` (relleno de ceros), `padreId` opcional y `ubicaciones` por hoja. Con `simular: true` devuelve el plan sin crear nada ni exigir clave; si no, `Idempotency-Key` es obligatoria (misma clave y datos devuelven el resultado anterior, otros datos 409). Lo que ya existe se respeta y se cuenta como `existentes`. Tope de 5000 elementos (nodos y ubicaciones) por llamada. El montaje de una bodega se serializa con un bloqueo asesor por bodega.
 - **Migración V418**: crea los nodos a partir de los textos distintos de cada bodega (omite los vacíos y corta la ruta donde la política por defecto no admite el nivel) y enlaza cada ubicación; no toca las columnas de texto.
+
+## Ajuste de costo de compra
+
+`POST /interno/v1/ajustes-costo` (`inventario.ajuste_costo.registrar`, solo Compras, con `Idempotency-Key`) recibe, por producto, la cantidad base de la factura y la diferencia de costo: `{ordenId, documento, proveedorId?, proveedorNombre?, revierte?, lineas: [{productoId, unidadId, cantidad, diferencia}]}`.
+
+Capitaliza `diferencia × min(1, existencia del producto / cantidad)` y devuelve el resto como `variacion`: con costo promedio no se sabe qué unidades salieron. Lo capitalizado es un `AJUSTE_INFORMATIVO` con referencia `AJUSTE_COSTO`, origen `AJUSTE_COSTO_COMPRA` y la factura como documento de respaldo, fechado hoy; el kardex no se reescribe. El valor de un producto nunca queda negativo (el excedente es variación). `revierte` (la clave del ajuste original) deshace exactamente lo capitalizado.
 
 ## Alcance, trazabilidad e integridad del stock
 

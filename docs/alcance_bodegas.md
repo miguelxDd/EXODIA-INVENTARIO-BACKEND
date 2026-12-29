@@ -209,6 +209,7 @@ Un endpoint nuevo declara su alcance con `@EnAlcance` o `@ExigeTodaLaEmpresa` y 
 | POST | `/interno/v1/reservas/ventas` | Exige | Exige: bodega (`bodegaId`); contenedor (`contenedorId`). |
 | POST | `/interno/v1/reservas/ventas/{ventaId}/liberar` | Exige | Exige: bodegas de las reservas de la venta (`ventaId`). |
 | GET | `/interno/v1/reservas/ventas/{ventaId}` | Exige | Exige: bodegas de las reservas de la venta (`ventaId`). |
+| POST | `/interno/v1/ajustes-costo` | No aplica | Token de servicio sin usuario: revaloriza el costo del producto para Compras; no mueve cantidades. |
 | POST | `/interno/v1/recepciones/por-referencia/{referencia}/resolver` | No aplica | Token de servicio sin usuario: Compras concilia sus recepciones; no lee ni mueve stock. |
 | GET | `/interno/v1/sucursales/{id}/uso` | No aplica | Token de servicio sin usuario: Configuración necesita el uso completo. |
 | GET | `/interno/v1/ventas-ajustes/salidas/{ventaId}` | Exige | Exige: bodega de la salida (`ventaId`). |
