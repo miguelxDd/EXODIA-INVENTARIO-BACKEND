@@ -22,19 +22,17 @@ public class SecurityConfig extends SeguridadApi {
         // Ventas y Compras eligen bodega en sus pantallas; escribirlas sigue siendo de Inventario.
         rutas.requestMatchers(HttpMethod.GET, "/api/v1/bodegas", "/api/v1/bodegas/*")
                 .hasAnyAuthority("ROLE_inventario", "ROLE_ventas", "ROLE_compras");
-        rutas.requestMatchers(HttpMethod.PUT, "/api/v1/unidades/*/proyeccion",
-                "/api/v1/conversiones-unidad/*/proyeccion").hasAuthority("ROLE_catalogo");
-        rutas.requestMatchers(HttpMethod.GET, "/api/v1/conversiones-unidad")
-                .hasAnyAuthority("ROLE_inventario", "ROLE_catalogo");
-        rutas.requestMatchers(HttpMethod.GET, "/api/v1/unidades", "/api/v1/unidades/*/uso")
-                .hasAnyAuthority("ROLE_inventario", "ROLE_catalogo");
-        rutas.requestMatchers(HttpMethod.GET, "/api/v1/unidades/*")
-                .hasAnyAuthority("ROLE_inventario", "ROLE_catalogo");
     }
 
     @Override
     protected void autorizarInterno(
             AuthorizeHttpRequestsConfigurer<HttpSecurity>.AuthorizationManagerRequestMatcherRegistry rutas) {
+        rutas.requestMatchers(HttpMethod.GET, "/interno/v1/unidades", "/interno/v1/unidades/*/uso",
+                "/interno/v1/conversiones-unidad").hasAuthority("inventario.unidad.consultar");
+        rutas.requestMatchers(HttpMethod.PUT, "/interno/v1/unidades/*/proyeccion",
+                "/interno/v1/conversiones-unidad/*/proyeccion").hasAuthority("inventario.unidad.proyectar");
+        rutas.requestMatchers("/interno/v1/inventario/cambios-unidad/**")
+                .hasAuthority("inventario.cambio_unidad.participar");
         rutas.requestMatchers(HttpMethod.POST, "/interno/v1/ventas-ajustes")
                 .hasAuthority("inventario.salida_venta.registrar");
         rutas.requestMatchers(HttpMethod.GET, "/interno/v1/ventas-ajustes/salidas/*")

@@ -1,7 +1,7 @@
 {
   "servicio": "inventario",
   "nombre": "Inventario",
-  "version": 5,
+  "version": 6,
   "recursos": [
     {
       "codigo": "salida_venta",
@@ -76,6 +76,42 @@
           "usuarios": false
         }
       ]
+    },
+    {
+      "codigo": "unidad",
+      "nombre": "Unidades para Catálogo",
+      "acciones": [
+        {
+          "codigo": "inventario.unidad.consultar",
+          "nombre": "Consultar unidades, sus usos y conversiones",
+          "tipo": "LECTURA",
+          "riesgo": "BAJO",
+          "alcance": "NINGUNO",
+          "usuarios": false
+        },
+        {
+          "codigo": "inventario.unidad.proyectar",
+          "nombre": "Recibir unidades y equivalencias de Catálogo",
+          "tipo": "OPERACION",
+          "riesgo": "MEDIO",
+          "alcance": "NINGUNO",
+          "usuarios": false
+        }
+      ]
+    },
+    {
+      "codigo": "cambio_unidad",
+      "nombre": "Cambio de unidad base",
+      "acciones": [
+        {
+          "codigo": "inventario.cambio_unidad.participar",
+          "nombre": "Participar en el cambio de unidad base",
+          "tipo": "OPERACION",
+          "riesgo": "ALTO",
+          "alcance": "NINGUNO",
+          "usuarios": false
+        }
+      ]
     }
   ],
   "servicios": [
@@ -115,6 +151,24 @@
       "accion": "inventario.sucursal.consultar_uso",
       "concedidaA": [
         "configuracion"
+      ]
+    },
+    {
+      "accion": "inventario.unidad.consultar",
+      "concedidaA": [
+        "catalogo"
+      ]
+    },
+    {
+      "accion": "inventario.unidad.proyectar",
+      "concedidaA": [
+        "catalogo"
+      ]
+    },
+    {
+      "accion": "inventario.cambio_unidad.participar",
+      "concedidaA": [
+        "catalogo"
       ]
     }
   ],

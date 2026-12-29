@@ -58,7 +58,7 @@ class UnidadCatalogoAdapterRestTest {
         var entorno = new MockEnvironment().withProperty("CATALOGO_BASE_URL",
                 "http://127.0.0.1:" + servidor.getAddress().getPort());
         entorno.setActiveProfiles("test");
-        adapter = new UnidadCatalogoAdapterRest(new ClientesInternos(new PropiedadesDestinos(entorno), MetricasCliente.delEntorno()));
+        adapter = new UnidadCatalogoAdapterRest(new ClientesInternos(new PropiedadesDestinos(entorno), MetricasCliente.delEntorno(), TokensFalsos.crear()));
         var sesion = new Sesion(3L, 1L, List.of("inventario"), Instant.now().plusSeconds(300), "E", "Empresa", false);
         SecurityContextHolder.getContext().setAuthentication(
                 new UsernamePasswordAuthenticationToken(sesion, TOKEN, List.of()));
@@ -74,7 +74,7 @@ class UnidadCatalogoAdapterRestTest {
     void traeLaUnidadConSuMagnitudYFactor() {
         var datos = adapter.buscar(1L, 5L).orElseThrow();
 
-        assertEquals("GET /api/v1/unidades/5 1", peticiones.getFirst());
+        assertEquals("GET /interno/v1/unidades/5 1", peticiones.getFirst());
         assertEquals(Magnitud.MASA, datos.medida().magnitud());
         assertEquals(new BigDecimal("0.45359237"), datos.medida().factorReferencia());
         assertEquals(4, datos.decimales());

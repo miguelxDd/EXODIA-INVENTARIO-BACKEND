@@ -1,7 +1,6 @@
 package com.exodia.inventario.infraestructura.integracion;
 
 import com.exodia.sesion.servicio.Credencial;
-import com.exodia.sesion.Sesion;
 import com.exodia.sesion.cliente.ClienteInterno;
 import com.exodia.sesion.cliente.ClientesInternos;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
@@ -23,10 +22,8 @@ public class TerceroAdapterRest implements TerceroAdapter {
     @Override
     public Optional<Tercero> describir(Long empresaId, Long terceroId) {
         try {
-            var peticion = Sesion.deServicio()
-                    ? catalogo.get("/interno/v1/terceros/{id}", terceroId).credencial(Credencial.SERVICIO)
-                            .acciones("catalogo.tercero.consultar")
-                    : catalogo.get("/api/v1/terceros/{id}", terceroId);
+            var peticion = catalogo.get("/interno/v1/terceros/{id}", terceroId).credencial(Credencial.SERVICIO)
+                    .acciones("catalogo.tercero.consultar");
             var respuesta = peticion.empresa(empresaId)
                     .ejecutar(Response.class);
             return Optional.ofNullable(respuesta.datos())

@@ -3,10 +3,6 @@ package com.exodia.inventario.interfaz.rest.catalogo;
 import com.exodia.sesion.EmpresaActual;
 import org.springframework.security.access.prepost.PreAuthorize;
 import com.exodia.inventario.aplicacion.comando.UnidadService;
-import com.exodia.inventario.aplicacion.comando.unidad.ProyeccionUnidadService;
-import com.exodia.inventario.domain.vo.DatosUnidad;
-import com.exodia.inventario.domain.vo.MedidaUnidad;
-import com.exodia.inventario.interfaz.dto.request.ActualizarProyeccionUnidadRequest;
 import com.exodia.inventario.interfaz.dto.response.UsoUnidadResponse;
 import com.exodia.inventario.interfaz.mapper.UnidadMapper;
 import org.springframework.web.bind.annotation.PutMapping;
@@ -41,7 +37,6 @@ import java.util.List;
 public class UnidadController {
 
     private final UnidadService unidadService;
-    private final ProyeccionUnidadService proyeccionUnidadService;
     private final UnidadMapper unidadMapper;
 
     @PostMapping
@@ -61,7 +56,6 @@ public class UnidadController {
     }
 
     @GetMapping("/{id}")
-    @PreAuthorize("hasAnyAuthority('ROLE_inventario', 'ROLE_catalogo')")
     @Operation(summary = "Obtener unidad por ID")
     @ApiResponses({
             @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Unidad encontrada"),
@@ -75,7 +69,6 @@ public class UnidadController {
     }
 
     @GetMapping
-    @PreAuthorize("hasAnyAuthority('ROLE_inventario', 'ROLE_catalogo')")
     @Operation(summary = "Listar unidades por empresa")
     @ApiResponses({
             @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Lista de unidades")
@@ -87,29 +80,7 @@ public class UnidadController {
         return ResponseEntity.ok(ApiResponse.exitoso(response));
     }
 
-    @PutMapping("/{id}/proyeccion")
-    @PreAuthorize("hasAuthority('ROLE_catalogo')")
-    @Operation(summary = "Recibir una unidad de Catálogo",
-            description = "Crea o actualiza la unidad con el mismo id; idempotente por versión")
-    @ApiResponses({
-            @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Proyección vigente, aunque la versión recibida se ignore"),
-            @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "400", description = "Datos inválidos o magnitud y factor incoherentes"),
-            @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "404", description = "El id pertenece a otra empresa"),
-            @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "409", description = "Código repetido en la empresa")
-    })
-    public ResponseEntity<ApiResponse<UnidadResponse>> proyectar(
-            @EmpresaActual Long empresaId,
-            @PathVariable Long id,
-            @Valid @RequestBody ActualizarProyeccionUnidadRequest r) {
-        var datos = new DatosUnidad(r.codigo(), r.nombre(), r.abreviatura(),
-                new MedidaUnidad(r.magnitud(), r.factorReferencia()), r.decimales(), r.activo(), r.version(),
-                r.codigoMh());
-        return ResponseEntity.ok(ApiResponse.exitoso(
-                unidadMapper.toResponse(proyeccionUnidadService.proyectar(empresaId, id, datos))));
-    }
-
     @GetMapping("/{id}/uso")
-    @PreAuthorize("hasAnyAuthority('ROLE_inventario', 'ROLE_catalogo')")
     @Operation(summary = "Consultar lo que impide desactivar una unidad")
     @ApiResponses({
             @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Usos de la unidad"),

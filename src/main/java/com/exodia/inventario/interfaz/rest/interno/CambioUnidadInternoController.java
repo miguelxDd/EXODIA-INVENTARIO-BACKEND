@@ -1,4 +1,4 @@
-package com.exodia.inventario.interfaz.rest.inventario;
+package com.exodia.inventario.interfaz.rest.interno;
 
 import com.exodia.inventario.aplicacion.acceso.ExigeTodaLaEmpresa;
 import com.exodia.inventario.aplicacion.comando.unidad.CambioUnidadService;
@@ -12,7 +12,6 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
-import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -26,11 +25,11 @@ import java.util.UUID;
 
 @RestController
 @ExigeTodaLaEmpresa
-@PreAuthorize("hasAuthority('ROLE_inventario') and hasAuthority('ADMIN_EMPRESA')")
-@RequestMapping("/api/v1/inventario/cambios-unidad")
+@io.swagger.v3.oas.annotations.Hidden
+@RequestMapping("/interno/v1/inventario/cambios-unidad")
 @RequiredArgsConstructor
 @Tag(name = "Cambio de unidad base", description = "Participación de Inventario en el cambio que orquesta Catálogo")
-public class CambioUnidadController {
+public class CambioUnidadInternoController {
 
     private final CambioUnidadService cambios;
 

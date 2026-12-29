@@ -1,5 +1,7 @@
 package com.exodia.inventario.aplicacion.comando;
 
+import java.time.Instant;
+import java.util.List;
 import com.exodia.inventario.exception.EntidadNoEncontradaException;
 import com.exodia.sesion.Sesion;
 import lombok.RequiredArgsConstructor;
@@ -35,6 +37,16 @@ public class EmpresaInventario {
                     INSERT INTO inv_motivos_ajuste(empresa_id, codigo, nombre) VALUES (?, ?, ?) ON CONFLICT DO NOTHING
                     """, id, m.getKey(), m.getValue()));
         }
+    }
+
+    public boolean proyectada(long id) {
+        return Boolean.TRUE.equals(jdbc.queryForObject("SELECT EXISTS (SELECT 1 FROM inv_empresas WHERE id = ?)",
+                Boolean.class, id));
+    }
+
+    @Transactional
+    public void proyectar(long id, String codigo, String nombre) {
+        verificar(new Sesion(0, id, List.of(), Instant.MAX, codigo, nombre, false));
     }
 
     public void exigirActiva(long id) {

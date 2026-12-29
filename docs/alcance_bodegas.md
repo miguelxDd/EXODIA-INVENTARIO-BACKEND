@@ -38,7 +38,6 @@ Un endpoint nuevo declara su alcance con `@EnAlcance` o `@ExigeTodaLaEmpresa` y 
 | GET | `/api/v1/inventario/bodegas/opciones` | Filtra | Bodegas del alcance. `destinoTraslado=true` lista todas las activas y exige el módulo Inventario. `paraAlcance=true` lista todas sin la sucursal activa, para el editor de alcance, y exige alcance total. |
 | POST | `/api/v1/conversiones-unidad` | No aplica | Catálogo de la empresa. |
 | GET | `/api/v1/conversiones-unidad/{id}` | No aplica | Catálogo de la empresa. |
-| PUT | `/api/v1/conversiones-unidad/{id}/proyeccion` | No aplica | Catálogo de la empresa. |
 | GET | `/api/v1/conversiones-unidad` | No aplica | Catálogo de la empresa. |
 | PATCH | `/api/v1/conversiones-unidad/{id}` | No aplica | Catálogo de la empresa. |
 | DELETE | `/api/v1/conversiones-unidad/{id}/desactivar` | No aplica | Catálogo de la empresa. |
@@ -59,7 +58,6 @@ Un endpoint nuevo declara su alcance con `@EnAlcance` o `@ExigeTodaLaEmpresa` y 
 | POST | `/api/v1/unidades` | No aplica | Catálogo de la empresa. |
 | GET | `/api/v1/unidades/{id}` | No aplica | Catálogo de la empresa. |
 | GET | `/api/v1/unidades` | No aplica | Catálogo de la empresa. |
-| PUT | `/api/v1/unidades/{id}/proyeccion` | No aplica | Catálogo de la empresa. |
 | GET | `/api/v1/unidades/{id}/uso` | No aplica | Catálogo de la empresa. |
 | PATCH | `/api/v1/unidades/{id}` | No aplica | Catálogo de la empresa. |
 | DELETE | `/api/v1/unidades/{id}/desactivar` | No aplica | Catálogo de la empresa. |
@@ -102,12 +100,6 @@ Un endpoint nuevo declara su alcance con `@EnAlcance` o `@ExigeTodaLaEmpresa` y 
 | GET | `/api/v1/mermas` | Filtra | Filtra por la bodega del movimiento. |
 | POST | `/api/v1/valorizacion/foto-costo` | Exige toda la empresa | Cruza o altera todas las bodegas; la sucursal activa no cuenta. |
 | GET | `/api/v1/valorizacion/fotos-costo` | Exige toda la empresa | Cruza o altera todas las bodegas; la sucursal activa no cuenta. |
-| POST | `/api/v1/inventario/cambios-unidad/simulacion` | Exige toda la empresa | Cruza o altera todas las bodegas; la sucursal activa no cuenta. |
-| PUT | `/api/v1/inventario/cambios-unidad/{cambioId}` | Exige toda la empresa | Cruza o altera todas las bodegas; la sucursal activa no cuenta. |
-| POST | `/api/v1/inventario/cambios-unidad/{cambioId}/aplicar` | Exige toda la empresa | Cruza o altera todas las bodegas; la sucursal activa no cuenta. |
-| POST | `/api/v1/inventario/cambios-unidad/{cambioId}/finalizar` | Exige toda la empresa | Cruza o altera todas las bodegas; la sucursal activa no cuenta. |
-| DELETE | `/api/v1/inventario/cambios-unidad/{cambioId}` | Exige toda la empresa | Cruza o altera todas las bodegas; la sucursal activa no cuenta. |
-| GET | `/api/v1/inventario/cambios-unidad/{cambioId}` | Exige toda la empresa | Cruza o altera todas las bodegas; la sucursal activa no cuenta. |
 | GET | `/api/v1/conciliacion` | Exige toda la empresa | Cruza o altera todas las bodegas; la sucursal activa no cuenta. |
 | POST | `/api/v1/conciliacion/ejecuciones` | Exige toda la empresa | Cruza o altera todas las bodegas; la sucursal activa no cuenta. |
 | POST | `/api/v1/inventario/conversiones` | Exige | Exige: contenedor (`contenedorId`). |
@@ -203,3 +195,14 @@ Un endpoint nuevo declara su alcance con `@EnAlcance` o `@ExigeTodaLaEmpresa` y 
 | GET | `/interno/v1/sucursales/{id}/uso` | No aplica | Token de servicio sin usuario: Configuración necesita el uso completo. |
 | GET | `/interno/v1/ventas-ajustes/salidas/{ventaId}` | Exige | Exige: bodega de la salida (`ventaId`). |
 | POST | `/interno/v1/ventas-ajustes` | Exige | Exige: bodega (`bodegaId`). |
+| PUT | `/interno/v1/conversiones-unidad/{id}/proyeccion` | No aplica | Catálogo de la empresa. |
+| PUT | `/interno/v1/unidades/{id}/proyeccion` | No aplica | Catálogo de la empresa. |
+| POST | `/interno/v1/inventario/cambios-unidad/simulacion` | Exige toda la empresa | Cruza o altera todas las bodegas; la sucursal activa no cuenta. |
+| PUT | `/interno/v1/inventario/cambios-unidad/{cambioId}` | Exige toda la empresa | Cruza o altera todas las bodegas; la sucursal activa no cuenta. |
+| POST | `/interno/v1/inventario/cambios-unidad/{cambioId}/aplicar` | Exige toda la empresa | Cruza o altera todas las bodegas; la sucursal activa no cuenta. |
+| POST | `/interno/v1/inventario/cambios-unidad/{cambioId}/finalizar` | Exige toda la empresa | Cruza o altera todas las bodegas; la sucursal activa no cuenta. |
+| DELETE | `/interno/v1/inventario/cambios-unidad/{cambioId}` | Exige toda la empresa | Cruza o altera todas las bodegas; la sucursal activa no cuenta. |
+| GET | `/interno/v1/inventario/cambios-unidad/{cambioId}` | Exige toda la empresa | Cruza o altera todas las bodegas; la sucursal activa no cuenta. |
+| GET | `/interno/v1/unidades` | No aplica | Catálogo de la empresa. |
+| GET | `/interno/v1/unidades/{id}/uso` | No aplica | Catálogo de la empresa. |
+| GET | `/interno/v1/conversiones-unidad` | No aplica | Catálogo de la empresa. |

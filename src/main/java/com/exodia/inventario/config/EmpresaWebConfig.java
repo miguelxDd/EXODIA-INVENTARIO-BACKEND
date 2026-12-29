@@ -1,5 +1,6 @@
 package com.exodia.inventario.config;
 
+import com.exodia.inventario.infraestructura.integracion.EmpresaGs1Adapter;
 import com.exodia.inventario.aplicacion.comando.EmpresaInventario;
 import com.exodia.inventario.aplicacion.comando.ProyeccionGs1;
 import com.exodia.sesion.Sesion;
@@ -17,6 +18,15 @@ import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
 public class EmpresaWebConfig implements WebMvcConfigurer {
     private final EmpresaInventario empresas;
     private final ProyeccionGs1 gs1;
+    private final EmpresaGs1Adapter configuracion;
+
+    private void exigirProyectada(long empresaId) {
+        if (!empresas.proyectada(empresaId)) {
+            configuracion.identidad(empresaId)
+                    .ifPresent(e -> empresas.proyectar(empresaId, e.codigo(), e.nombre()));
+        }
+        empresas.exigirActiva(empresaId);
+    }
 
     @Override
     public void addInterceptors(InterceptorRegistry registro) {
@@ -30,7 +40,7 @@ public class EmpresaWebConfig implements WebMvcConfigurer {
                 }
                 // Un token de servicio no trae los datos de la empresa: solo vale una ya proyectada y activa.
                 if (sesion.origen().tipo() == Sesion.Origen.Tipo.USUARIO) empresas.verificar(sesion);
-                else empresas.exigirActiva(sesion.empresaId());
+                else exigirProyectada(sesion.empresaId());
                 gs1.sincronizar(sesion.empresaId());
                 return true;
             }

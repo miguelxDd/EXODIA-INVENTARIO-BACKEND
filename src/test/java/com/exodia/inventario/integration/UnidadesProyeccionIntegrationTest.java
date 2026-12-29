@@ -12,6 +12,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 @Tag("integration")
+@org.springframework.context.annotation.Import(CanalDeCatalogo.class)
 class UnidadesProyeccionIntegrationTest extends EscenarioCoberturaBase {
 
     @org.springframework.beans.factory.annotation.Autowired
@@ -37,7 +38,7 @@ class UnidadesProyeccionIntegrationTest extends EscenarioCoberturaBase {
 
     private JsonNode proyectar(long id, String cuerpo, int... esperados) throws Exception {
         conModulos("catalogo", "inventario");
-        return enviar(MockMvcRequestBuilders.put("/api/v1/unidades/" + id + "/proyeccion"), cuerpo, esperados);
+        return enviar(MockMvcRequestBuilders.put("/interno/v1/unidades/" + id + "/proyeccion"), cuerpo, esperados);
     }
 
     private long proyectada(String magnitud, String factor, int decimales) throws Exception {
@@ -88,18 +89,16 @@ class UnidadesProyeccionIntegrationTest extends EscenarioCoberturaBase {
         proyectar(IDS.incrementAndGet(), cuerpo("CONFACTOR", "OTRA", "1", 2, 1), 400);
         proyectar(IDS.incrementAndGet(), cuerpo("P" + propia, "CONTEO", "1", 0, 1), 409);
 
-        conModulos("inventario");
-        var sinPermiso = llamar(MockMvcRequestBuilders.put("/api/v1/unidades/" + propia + "/proyeccion"),
-                cuerpo("X", "CONTEO", "1", 0, 9), null);
-        assertEquals(403, sinPermiso.getResponse().getStatus());
+        var sinPermiso = mockMvc.perform(MockMvcRequestBuilders.put("/interno/v1/unidades/" + propia + "/proyeccion")
+                .header("Authorization", AUTORIZACION)).andReturn();
+        assertEquals(401, sinPermiso.getResponse().getStatus());
 
         long ajena = 7202L;
         jdbc.update("INSERT INTO inv_empresas (id, codigo, nombre) VALUES (?, ?, ?) ON CONFLICT DO NOTHING",
                 ajena, "COB-" + ajena, "Empresa " + ajena);
         empresa = ajena;
         proyectar(propia, cuerpo("ROBO", "CONTEO", "1", 0, 99), 404);
-        conModulos("catalogo");
-        assertEquals(404, llamar(MockMvcRequestBuilders.get("/api/v1/unidades/" + propia + "/uso"), null, null)
+        assertEquals(404, llamar(MockMvcRequestBuilders.get("/interno/v1/unidades/" + propia + "/uso"), null, null)
                 .getResponse().getStatus());
     }
 
@@ -109,12 +108,11 @@ class UnidadesProyeccionIntegrationTest extends EscenarioCoberturaBase {
         long libre = proyectada("CONTEO", "12", 0);
         recibir(nuevoProducto(), usada, ubicacion, 3);
 
-        conModulos("catalogo");
-        JsonNode uso = obtener("/api/v1/unidades/" + usada + "/uso");
+        JsonNode uso = obtener("/interno/v1/unidades/" + usada + "/uso");
         assertTrue(uso.get("enUso").asBoolean());
         assertEquals("1 contenedor con existencias", uso.at("/usos/0").asText());
-        assertFalse(obtener("/api/v1/unidades/" + libre + "/uso").get("enUso").asBoolean());
-        assertTrue(obtener("/api/v1/unidades?incluirInactivas=true").size() >= 3);
+        assertFalse(obtener("/interno/v1/unidades/" + libre + "/uso").get("enUso").asBoolean());
+        assertTrue(obtener("/interno/v1/unidades?incluirInactivas=true").size() >= 3);
     }
 
     @Test

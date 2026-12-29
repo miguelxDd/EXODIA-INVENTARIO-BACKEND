@@ -4,7 +4,6 @@ import com.exodia.inventario.repository.catalogo.UnidadRepository;
 
 import com.exodia.inventario.exception.OperacionInvalidaException;
 import com.exodia.sesion.servicio.Credencial;
-import com.exodia.sesion.Sesion;
 import com.exodia.sesion.cliente.ClienteInterno;
 import com.exodia.sesion.cliente.ClientesInternos;
 import com.exodia.sesion.cliente.FalloRemoto;
@@ -68,11 +67,8 @@ public class ProductoAdapterRest implements ProductoAdapter {
     }
 
     private Response validar(Long empresaId, Consulta consulta) {
-        var peticion = Sesion.deServicio()
-                ? catalogo.post("/interno/v1/validaciones/productos").credencial(Credencial.SERVICIO)
-                        .acciones("catalogo.producto.validar")
-                : catalogo.post("/api/v1/validaciones/productos");
-        return peticion.empresa(empresaId).cuerpo(consulta).ejecutar(Response.class);
+        return catalogo.post("/interno/v1/validaciones/productos").credencial(Credencial.SERVICIO)
+                .acciones("catalogo.producto.validar").empresa(empresaId).cuerpo(consulta).ejecutar(Response.class);
     }
 
     private static FalloRemoto noDisponible() {
@@ -109,19 +105,20 @@ public class ProductoAdapterRest implements ProductoAdapter {
 
     @Override
     public Optional<String> gtin(Long empresaId, Long productoId) {
-        return ficha(empresaId, "/api/v1/productos/{id}", productoId).map(ProductoCatalogo::gtin14);
+        return ficha(empresaId, "/interno/v1/productos/{id}", productoId).map(ProductoCatalogo::gtin14);
     }
 
     @Override
     public Optional<Identificado> porCodigo(Long empresaId, String codigo) {
-        return ficha(empresaId, "/api/v1/productos/por-codigo/{codigo}", codigo)
+        return ficha(empresaId, "/interno/v1/productos/por-codigo/{codigo}", codigo)
                 .map(p -> new Identificado(p.id(), p.sku(), p.nombre(), p.presentacionId() != null ? p.presentacionId()
                         : p.presentacion() == null ? null : p.presentacion().id()));
     }
 
     private Optional<ProductoCatalogo> ficha(Long empresaId, String ruta, Object variable) {
         try {
-            var respuesta = catalogo.get(ruta, variable).empresa(empresaId).ejecutar(RespuestaProducto.class);
+            var respuesta = catalogo.get(ruta, variable).credencial(Credencial.SERVICIO)
+                    .acciones("catalogo.producto.consultar").empresa(empresaId).ejecutar(RespuestaProducto.class);
             if (!respuesta.exito() || respuesta.datos() == null || respuesta.datos().id() == null) throw noDisponible();
             return Optional.of(respuesta.datos());
         } catch (FalloRemoto e) {

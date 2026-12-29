@@ -23,6 +23,14 @@ class VentaRealIntegrationTest extends EscenarioCoberturaBase {
         autenticarAdministrador(empresa);
     }
 
+    @org.springframework.test.context.bean.override.mockito.MockitoBean
+    private com.exodia.sesion.servicio.TokensServicio tokens;
+
+    @org.junit.jupiter.api.BeforeEach
+    void tokenDeServicio() {
+        org.mockito.Mockito.when(tokens.obtener(org.mockito.ArgumentMatchers.any())).thenReturn("de-servicio");
+    }
+
     private record Venta(long empresa, String cuerpo) {}
 
     private static final Map<String, Venta> VENTAS = new ConcurrentHashMap<>();
@@ -31,7 +39,7 @@ class VentaRealIntegrationTest extends EscenarioCoberturaBase {
     private static HttpServer servidor() {
         try {
             var servidor = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
-            servidor.createContext("/api/v1/ventas/", peticion -> {
+            servidor.createContext("/interno/v1/ventas/", peticion -> {
                 String ruta = peticion.getRequestURI().getPath();
                 Venta venta = VENTAS.get(ruta.substring(ruta.lastIndexOf('/') + 1));
                 boolean propia = venta != null

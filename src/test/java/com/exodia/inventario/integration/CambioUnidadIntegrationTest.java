@@ -28,11 +28,13 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.doReturn;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @Tag("integration")
+@org.springframework.context.annotation.Import(CanalDeCatalogo.class)
 class CambioUnidadIntegrationTest extends EscenarioCoberturaBase {
 
-    private static final String RUTA = "/api/v1/inventario/cambios-unidad";
+    private static final String RUTA = "/interno/v1/inventario/cambios-unidad";
     private static final String KG = "1";
     private static final String LB = "0.45359237";
 
@@ -490,10 +492,13 @@ class CambioUnidadIntegrationTest extends EscenarioCoberturaBase {
     }
 
     @Test
-    void soloUnAdministradorCambiaUnidades() throws Exception {
-        autenticarEmpresa(empresa);
-        assertEquals(403, llamar(MockMvcRequestBuilders.get(RUTA + "/" + UUID.randomUUID()), null, null)
-                .getResponse().getStatus());
+    void soloElTokenDeCatalogoParticipaEnElCambio() throws Exception {
+        String ruta = RUTA + "/" + UUID.randomUUID();
+        mockMvc.perform(MockMvcRequestBuilders.get(ruta).header("Authorization", AUTORIZACION))
+                .andExpect(status().isUnauthorized());
+        mockMvc.perform(MockMvcRequestBuilders.get(ruta)
+                        .header("Authorization", "Bearer " + CanalDeCatalogo.sinAcciones(empresa)))
+                .andExpect(status().isForbidden());
     }
 
     @Test

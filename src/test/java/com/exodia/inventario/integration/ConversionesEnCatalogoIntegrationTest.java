@@ -21,12 +21,14 @@ import static org.mockito.Mockito.when;
 
 @Tag("integration")
 @TestPropertySource(properties = "inventario.unidades.administracion=catalogo")
+@org.springframework.context.annotation.Import(CanalDeCatalogo.class)
 class ConversionesEnCatalogoIntegrationTest extends EscenarioCoberturaBase {
 
     private static final AtomicLong UNIDADES = new AtomicLong(90_000);
     private static final AtomicLong REGLAS = new AtomicLong(1_000_000);
     private static final String REGLAS_RUTA = "/api/v1/conversiones-unidad";
-    private static final String CAMBIOS = "/api/v1/inventario/cambios-unidad";
+    private static final String PROYECCION = "/interno/v1/conversiones-unidad";
+    private static final String CAMBIOS = "/interno/v1/inventario/cambios-unidad";
 
     private long caja;
 
@@ -65,7 +67,7 @@ class ConversionesEnCatalogoIntegrationTest extends EscenarioCoberturaBase {
     }
 
     private JsonNode proyectar(long id, String cuerpo, int esperado) throws Exception {
-        return enviar(MockMvcRequestBuilders.put(REGLAS_RUTA + "/" + id + "/proyeccion"), cuerpo, esperado);
+        return enviar(MockMvcRequestBuilders.put(PROYECCION + "/" + id + "/proyeccion"), cuerpo, esperado);
     }
 
     private BigDecimal factor(long producto, long origen, long destino) {
@@ -138,8 +140,12 @@ class ConversionesEnCatalogoIntegrationTest extends EscenarioCoberturaBase {
         long id = REGLAS.incrementAndGet();
         proyectar(id, regla(null, caja, unidad, 10, true, 0), 200);
         conModulos("inventario");
-        assertEquals(403, llamar(MockMvcRequestBuilders.put(REGLAS_RUTA + "/" + id + "/proyeccion"),
-                regla(null, caja, unidad, 11, true, 1), null).getResponse().getStatus());
+        mockMvc.perform(MockMvcRequestBuilders.put(REGLAS_RUTA + "/" + id + "/proyeccion")
+                        .header("Authorization", AUTORIZACION))
+                .andExpect(result -> assertEquals(404, result.getResponse().getStatus()));
+        mockMvc.perform(MockMvcRequestBuilders.put(PROYECCION + "/" + id + "/proyeccion")
+                        .header("Authorization", "Bearer " + CanalDeCatalogo.sinAcciones(empresa)))
+                .andExpect(result -> assertEquals(403, result.getResponse().getStatus()));
 
         long ajena = 7206L;
         jdbc.update("INSERT INTO inv_empresas (id, codigo, nombre) VALUES (?, ?, ?) ON CONFLICT DO NOTHING",

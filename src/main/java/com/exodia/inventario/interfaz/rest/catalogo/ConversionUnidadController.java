@@ -2,9 +2,6 @@ package com.exodia.inventario.interfaz.rest.catalogo;
 
 import com.exodia.sesion.EmpresaActual;
 import org.springframework.security.access.prepost.PreAuthorize;
-import com.exodia.inventario.aplicacion.comando.unidad.ProyeccionConversionService;
-import com.exodia.inventario.interfaz.dto.request.ActualizarProyeccionConversionRequest;
-import com.exodia.inventario.repository.catalogo.ProyeccionConversionRepository;
 import com.exodia.inventario.aplicacion.comando.ConversionUnidadService;
 import com.exodia.inventario.interfaz.dto.request.ActualizarConversionUnidadRequest;
 import com.exodia.inventario.interfaz.dto.request.CrearConversionUnidadRequest;
@@ -38,7 +35,6 @@ import java.util.List;
 public class ConversionUnidadController {
 
     private final ConversionUnidadService conversionUnidadService;
-    private final ProyeccionConversionService proyeccion;
 
     @PostMapping
     @Operation(summary = "Crear conversion de unidad")
@@ -69,26 +65,7 @@ public class ConversionUnidadController {
         return ResponseEntity.ok(ApiResponse.exitoso(response));
     }
 
-    @PutMapping("/{id}/proyeccion")
-    @PreAuthorize("hasAuthority('ROLE_catalogo')")
-    @Operation(summary = "Recibir una equivalencia de Catálogo",
-            description = "Crea o actualiza la conversión con el mismo id; idempotente por versión")
-    @ApiResponses({
-            @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Proyección vigente, aunque la versión recibida se ignore"),
-            @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "404", description = "El id o una unidad no son de la empresa"),
-            @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "409", description = "INV-030: se desactiva una regla en uso")
-    })
-    public ResponseEntity<ApiResponse<Void>> proyectar(
-            @EmpresaActual Long empresaId,
-            @PathVariable Long id,
-            @Valid @RequestBody ActualizarProyeccionConversionRequest r) {
-        proyeccion.proyectar(empresaId, id, new ProyeccionConversionRepository.Datos(r.productoId(),
-                r.unidadOrigenId(), r.unidadDestinoId(), r.factor(), r.operacion(), r.activo(), r.version()));
-        return ResponseEntity.ok(ApiResponse.exitoso((Void) null));
-    }
-
     @GetMapping
-    @PreAuthorize("hasAnyAuthority('ROLE_inventario', 'ROLE_catalogo')")
     @Operation(summary = "Listar conversiones por empresa")
     @ApiResponses({
             @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Lista de conversiones")

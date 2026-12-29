@@ -64,6 +64,13 @@ abstract class EscenarioCoberturaBase extends BaseIntegrationTest {
         peticion.header("Authorization", AUTORIZACION).header("X-Empresa-Id", empresa);
         if (clave != null) peticion.header("Idempotency-Key", clave);
         if (cuerpo != null) peticion.contentType(MediaType.APPLICATION_JSON).content(cuerpo);
+        peticion.with(solicitud -> {
+            if (solicitud.getRequestURI().startsWith("/interno/")) {
+                solicitud.removeHeader("Authorization");
+                solicitud.addHeader("Authorization", "Bearer " + CanalDeCatalogo.token(empresa));
+            }
+            return solicitud;
+        });
         return mockMvc.perform(peticion).andReturn();
     }
 

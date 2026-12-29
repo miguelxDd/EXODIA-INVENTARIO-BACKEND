@@ -224,8 +224,8 @@ Módulos expuestos:
 
 - `/api/v1/bodegas`: `POST`, `GET/{id}`, `GET`, `PATCH/{id}`, `DELETE/{id}/desactivar`
 - `/api/v1/ubicaciones`: `POST`, `GET/{id}`, `GET?bodegaId=...` (ver «Ubicaciones desactivadas»), `GET /buscar`, `POST /vista-previa`, `PATCH/{id}`, `DELETE/{id}/desactivar`
-- `/api/v1/unidades`: `POST`, `GET/{id}`, `GET` (`?incluirInactivas=true`), `PATCH/{id}`, `DELETE/{id}/desactivar`, `PUT/{id}/proyeccion`, `GET/{id}/uso`
-- `/api/v1/conversiones-unidad`: `POST`, `GET/{id}`, `GET` (`?incluirInactivas=true`), `PATCH/{id}`, `DELETE/{id}/desactivar`, `PUT/{id}/proyeccion` (ver «Equivalencias»)
+- `/api/v1/unidades`: `POST`, `GET/{id}`, `GET` (`?incluirInactivas=true`), `PATCH/{id}`, `DELETE/{id}/desactivar`, `GET/{id}/uso`
+- `/api/v1/conversiones-unidad`: `POST`, `GET/{id}`, `GET` (`?incluirInactivas=true`), `PATCH/{id}`, `DELETE/{id}/desactivar` (ver «Equivalencias»)
 - `/api/v1/inventario/conversiones`: `POST`
 - `/api/v1/inventario/stock`: `GET /contenedor/{id}`, `GET /barcode/{codigoBarras}`, `GET /producto-bodega`, `GET /consolidado`, `GET /agrupado`, `GET /proximos-a-vencer`, `GET /disponible-fefo`
 - `/api/v1/inventario/kardex`: `GET`
@@ -275,16 +275,16 @@ EXODIA siempre lee GS1 y solo genera SSCC con un prefijo GS1 registrado.
 ## Unidades
 
 - `inv_unidades` guarda `magnitud`, `factor_referencia` y `decimales`. Dos unidades de la misma magnitud convierten solas (1 lb = 0.45359237 kg); las propias (`OTRA`) y los cruces entre magnitudes necesitan una regla en `inv_conversiones`. `EquivalenciaUnidad` es la única fuente de factores.
-- `INVENTARIO_UNIDADES_ADMINISTRACION=catalogo` (tras migrar): `POST/PATCH/DELETE /api/v1/unidades` responden 409 `INV-034` y una unidad desconocida se trae de `GET /api/v1/unidades/{id}` de Catálogo.
-- `PUT /api/v1/unidades/{id}/proyeccion` (permiso `catalogo`): conserva el id e ignora con 200 una versión que no sea mayor que la guardada.
-- `GET /api/v1/unidades/{id}/uso` devuelve `{unidadId, enUso, usos[]}`.
+- `INVENTARIO_UNIDADES_ADMINISTRACION=catalogo` (tras migrar): `POST/PATCH/DELETE /api/v1/unidades` responden 409 `INV-034` y una unidad desconocida se trae de `GET /interno/v1/unidades/{id}` de Catálogo.
+- `PUT /interno/v1/unidades/{id}/proyeccion` (servicio `catalogo`, `inventario.unidad.proyectar`): conserva el id e ignora con 200 una versión que no sea mayor que la guardada.
+- `GET /api/v1/unidades/{id}/uso` devuelve `{unidadId, enUso, usos[]}`; Catálogo usa `GET /interno/v1/unidades`, `/unidades/{id}/uso` y `/conversiones-unidad` (`inventario.unidad.consultar`).
 
 ### Equivalencias
 
 Las reglas de `inv_conversiones` siguen a las unidades: con `INVENTARIO_UNIDADES_ADMINISTRACION=catalogo` su dueño es [Catálogo](../catalogo/README.md#equivalencias-entre-unidades) e Inventario guarda una copia de solo lectura.
 
 - `POST`, `PATCH` y `DELETE /api/v1/conversiones-unidad` responden 409 `INV-052`. `GET` sale de la copia y lo admite también el permiso `catalogo` y cada regla indica `activo`.
-- `PUT /api/v1/conversiones-unidad/{id}/proyeccion` (permiso `catalogo`): `{productoId, unidadOrigenId, unidadDestinoId, factor, operacion, activo, version}`. Conserva el id, ignora una versión menor que la guardada y reemplaza otra regla del mismo par. 409 `INV-030` al desactivar una regla con existencias convertidas, salvo que un cambio de unidad base ya aplicado la haya dejado sin efecto; 404 si el id o una unidad son de otra empresa.
+- `PUT /interno/v1/conversiones-unidad/{id}/proyeccion` (servicio `catalogo`, `inventario.unidad.proyectar`): `{productoId, unidadOrigenId, unidadDestinoId, factor, operacion, activo, version}`. Conserva el id, ignora una versión menor que la guardada y reemplaza otra regla del mismo par. 409 `INV-030` al desactivar una regla con existencias convertidas, salvo que un cambio de unidad base ya aplicado la haya dejado sin efecto; 404 si el id o una unidad son de otra empresa.
 - Antes de cambiar el dueño, un administrador de cada empresa ejecuta en Catálogo `POST /api/v1/equivalencias-unidad/importacion-inventario`.
 - Las líneas de ajuste, conteo y merma guardan su `unidadId`: convertir un contenedor después no reescribe el histórico.
 
@@ -531,7 +531,7 @@ Los tipos de zona y de ubicación son una lista fija del sistema. Cada empresa l
 
 ## Cambio de unidad base
 
-Catálogo orquesta el cambio e Inventario participa en `/api/v1/inventario/cambios-unidad` (administrador con `inventario`): `POST /simulacion`, `PUT /{cambioId}`, `POST /{cambioId}/aplicar`, `POST /{cambioId}/finalizar`, `DELETE /{cambioId}` y `GET /{cambioId}`.
+Catálogo orquesta el cambio e Inventario participa en `/interno/v1/inventario/cambios-unidad` (solo el servicio `catalogo`, `inventario.cambio_unidad.participar`): `POST /simulacion`, `PUT /{cambioId}`, `POST /{cambioId}/aplicar`, `POST /{cambioId}/finalizar`, `DELETE /{cambioId}` y `GET /{cambioId}`.
 
 - Mientras el cambio está `BLOQUEADO` o `APLICADO` no se crean documentos ni movimientos ni reservas del producto (`INV-036`); el disparador de V452 cubre las carreras.
 - El número `CU-` se asigna al aplicar: antes `numero` es nulo y los cambios cancelados no dejan huecos.

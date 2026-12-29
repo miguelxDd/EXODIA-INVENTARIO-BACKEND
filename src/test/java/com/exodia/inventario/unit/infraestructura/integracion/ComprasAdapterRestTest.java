@@ -25,7 +25,6 @@ import java.math.BigDecimal;
 import java.net.InetSocketAddress;
 import java.nio.charset.StandardCharsets;
 import java.time.Instant;
-import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -57,7 +56,7 @@ class ComprasAdapterRestTest {
         var entorno = new MockEnvironment().withProperty("COMPRAS_BASE_URL",
                 "http://127.0.0.1:" + servidor.getAddress().getPort());
         entorno.setActiveProfiles("test");
-        adapter = new ComprasAdapterRest(new ClientesInternos(new PropiedadesDestinos(entorno), MetricasCliente.delEntorno()));
+        adapter = new ComprasAdapterRest(new ClientesInternos(new PropiedadesDestinos(entorno), MetricasCliente.delEntorno(), TokensFalsos.crear()));
         var sesion = new Sesion(3L, 1L, List.of("inventario"), Instant.now().plusSeconds(300), "E", "Empresa", false);
         SecurityContextHolder.getContext().setAuthentication(
                 new UsernamePasswordAuthenticationToken(sesion, TOKEN, List.of()));
@@ -88,12 +87,12 @@ class ComprasAdapterRestTest {
     }
 
     @Test
-    void consultaLaOrdenConLaSesionDelUsuario() {
+    void consultaLaOrdenConIdentidadDeServicio() {
         var orden = adapter.consultarOrden(1L, 5L);
         assertEquals(9L, orden.proveedorId());
         assertTrue(orden.admiteRecepciones());
         assertEquals(new BigDecimal("10"), orden.lineas().get(0).saldoBase());
-        assertEquals("GET /api/v1/ordenes-compra/5 Bearer " + TOKEN + " 1 null ", peticiones.get(0));
+        assertEquals("GET /interno/v1/ordenes-compra/5 Bearer svc:compras.orden.consultar 1 null ", peticiones.get(0));
     }
 
     @Test
@@ -132,8 +131,8 @@ class ComprasAdapterRestTest {
         recibir("cmd-0001");
         assertEquals(2, peticiones.size());
         assertEquals(peticiones.get(0), peticiones.get(1));
-        assertTrue(peticiones.get(0).startsWith("POST /api/v1/ordenes-compra/5/recepciones Bearer " + TOKEN
-                + " 1 inv-rec:cmd-0001 "));
+        assertTrue(peticiones.get(0).startsWith(
+                "POST /interno/v1/ordenes-compra/5/recepciones Bearer svc:compras.recepcion.registrar 1 inv-rec:cmd-0001 "));
         assertTrue(peticiones.get(0).contains("\"referenciaExterna\":\"inv:cmd-0001\""));
         assertTrue(peticiones.get(0).contains("\"bodegaId\":3"));
         assertTrue(peticiones.get(0).contains("\"proveedorId\":9"));
@@ -180,9 +179,8 @@ class ComprasAdapterRestTest {
     }
 
     @Test
-    void rechazaLaLlamadaSinSesionDelUsuario() {
-        SecurityContextHolder.clearContext();
-        assertEquals(403, assertThrows(FalloRemoto.class, () -> adapter.consultarOrden(1L, 5L)).estado());
-        assertTrue(new ArrayList<>(peticiones).isEmpty());
+    void nuncaEnviaElTokenDelUsuario() {
+        adapter.consultarOrden(1L, 5L);
+        assertTrue(peticiones.stream().noneMatch(p -> p.contains(TOKEN)));
     }
 }

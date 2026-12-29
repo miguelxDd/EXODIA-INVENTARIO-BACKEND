@@ -36,7 +36,7 @@ class ProductoAdapterRestKitTest {
     @BeforeEach
     void levantar() throws IOException {
         catalogo = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
-        catalogo.createContext("/api/v1/validaciones/productos", peticion -> {
+        catalogo.createContext("/interno/v1/validaciones/productos", peticion -> {
             byte[] cuerpo = """
                     {"exito": true, "datos": [{"id": 7, "sku": "COMBO", "nombre": "Combo", "unidadBaseId": 1,
                      "manejaLote": false, "manejaVencimiento": false, "tipo": "KIT"}]}
@@ -50,7 +50,7 @@ class ProductoAdapterRestKitTest {
         var entorno = new MockEnvironment()
                 .withProperty("CATALOGO_BASE_URL", "http://127.0.0.1:" + catalogo.getAddress().getPort());
         entorno.setActiveProfiles("test");
-        adapter = new ProductoAdapterRest(new ClientesInternos(new PropiedadesDestinos(entorno), MetricasCliente.delEntorno()), mock(UnidadRepository.class),
+        adapter = new ProductoAdapterRest(new ClientesInternos(new PropiedadesDestinos(entorno), MetricasCliente.delEntorno(), TokensFalsos.crear()), mock(UnidadRepository.class),
                 mock(com.exodia.inventario.infraestructura.integracion.FichasProducto.class));
         var sesion = new Sesion(1L, 3L, List.of("ventas"), Instant.now().plusSeconds(60), null, null, false);
         SecurityContextHolder.getContext().setAuthentication(

@@ -1,5 +1,6 @@
 package com.exodia.inventario.infraestructura.integracion;
 
+import com.exodia.sesion.servicio.Credencial;
 import com.exodia.inventario.exception.EntidadNoEncontradaException;
 import com.exodia.inventario.exception.OperacionInvalidaException;
 import com.exodia.inventario.exception.RecepcionRechazadaException;
@@ -19,7 +20,7 @@ import java.util.List;
 
 @Component
 public class ComprasAdapterRest implements ComprasAdapter {
-    private static final String RUTA = "/api/v1/ordenes-compra/{id}";
+    private static final String RUTA = "/interno/v1/ordenes-compra/{id}";
     private final ClienteInterno compras;
 
     public ComprasAdapterRest(ClientesInternos clientes) {
@@ -29,8 +30,8 @@ public class ComprasAdapterRest implements ComprasAdapter {
     @Override
     public OrdenCompra consultarOrden(Long empresaId, Long ordenCompraId) {
         try {
-            var respuesta = compras.get(RUTA, ordenCompraId).empresa(empresaId)
-                    .ejecutar(RespuestaOrden.class);
+            var respuesta = compras.get(RUTA, ordenCompraId).credencial(Credencial.SERVICIO)
+                    .acciones("compras.orden.consultar").empresa(empresaId).ejecutar(RespuestaOrden.class);
             var orden = respuesta.datos();
             if (!respuesta.exito() || orden == null || orden.id() == null || orden.proveedorId() == null
                     || orden.estado() == null || orden.lineas() == null) throw noDisponible();
@@ -46,7 +47,8 @@ public class ComprasAdapterRest implements ComprasAdapter {
                                    Long proveedorId, Long bodegaId, List<LineaRecepcionCompra> lineas) {
         var cuerpo = new Recepcion(lineas, proveedorId, derivar("inv:", claveComando), bodegaId);
         try {
-            var respuesta = compras.post(RUTA + "/recepciones", ordenCompraId).empresa(empresaId)
+            var respuesta = compras.post(RUTA + "/recepciones", ordenCompraId).credencial(Credencial.SERVICIO)
+                    .acciones("compras.recepcion.registrar").empresa(empresaId)
                     .idempotencia(derivar("inv-rec:", claveComando)).cuerpo(cuerpo).ejecutar(RespuestaRecepcion.class);
             if (!respuesta.exito() || respuesta.datos() == null || respuesta.datos().id() == null) {
                 throw noDisponible();

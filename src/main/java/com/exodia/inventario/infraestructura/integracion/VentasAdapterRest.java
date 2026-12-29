@@ -5,7 +5,6 @@ import com.exodia.inventario.aplicacion.consulta.Rotulos;
 import com.exodia.inventario.exception.EntidadNoEncontradaException;
 import com.exodia.inventario.exception.VentaNoDespachableException;
 import com.exodia.sesion.servicio.Credencial;
-import com.exodia.sesion.Sesion;
 import com.exodia.sesion.cliente.ClienteInterno;
 import com.exodia.sesion.cliente.ClientesInternos;
 import com.exodia.sesion.cliente.FalloRemoto;
@@ -83,11 +82,8 @@ public class VentasAdapterRest implements VentasAdapter {
 
     private Venta consultar(Long empresaId, Long ventaId) {
         try {
-            var peticion = Sesion.deServicio()
-                    ? ventas.get("/interno/v1/ventas/{id}", ventaId).credencial(Credencial.SERVICIO)
-                            .acciones("ventas.venta.consultar")
-                    : ventas.get("/api/v1/ventas/{id}", ventaId);
-            var respuesta = peticion.empresa(empresaId).ejecutar(Respuesta.class);
+            var respuesta = ventas.get("/interno/v1/ventas/{id}", ventaId).credencial(Credencial.SERVICIO)
+                    .acciones("ventas.venta.consultar").empresa(empresaId).ejecutar(Respuesta.class);
             Venta venta = respuesta.datos();
             if (!respuesta.exito() || venta == null || !ventaId.equals(venta.id()) || venta.estado() == null
                     || venta.bodegaId() == null || venta.lineas() == null || venta.lineas().stream()
