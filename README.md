@@ -267,13 +267,15 @@ La empresa decide en `PATCH /api/v1/configuracion-empresa` (`inventario.parametr
 
 | Campo | Valor |
 |---|---|
-| `ajusteAprobacion` | `NUNCA` (por defecto), `SIEMPRE` o `SOBRE_UMBRAL` |
+| `ajusteAprobacion` | `NUNCA`, `SIEMPRE` (con la que empiezan las empresas nuevas) o `SOBRE_UMBRAL`. Las anteriores a V469 conservan la suya |
 | `ajusteUmbralUnidades` | Suma de las diferencias de todas las líneas, sin signo, en la unidad base de cada producto |
 | `ajusteUmbralValor` | Esas diferencias al costo promedio (al precio del contenedor si no hay), más el cambio de precio por la existencia, sin signo |
 
 Con `SOBRE_UMBRAL` hace falta al menos un umbral (400 `INV-004`) y basta superar uno; igualarlo no lo supera, y un cambio de solo precio no cuenta unidades. Al enviar `ajusteAprobacion`, los dos umbrales se reemplazan por los enviados (omitirlo lo borra); sin él, solo cambia el umbral que venga. Conteos, cierres forzados y salidas por venta no pasan por aprobación.
 
 El `POST` responde 201 como siempre. Si requiere aprobación, `estado` es `PENDIENTE`: no hay movimiento en el kardex ni cambio de precio, el stock no se reserva y cada contenedor va en una sola línea. La lista se filtra con `GET /api/v1/ajustes?estado=PENDIENTE`. La respuesta trae `version`, `solicitadoPor`, `resueltoPor`, `resueltoEn` y `motivoRechazo`.
+
+En el modo por módulos solo aprueban y rechazan los administradores; además, la plantilla `supervisor_bodega` y los roles que incluyan la acción.
 
 | Ruta (`inventario.ajuste.aprobar`) | Cuerpo | Resultado |
 |---|---|---|

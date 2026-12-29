@@ -14,6 +14,7 @@ import com.exodia.inventario.repository.catalogo.EmpresaRepository;
 import com.exodia.inventario.repository.extension.ConfiguracionEmpresaRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -29,6 +30,9 @@ public class ConfiguracionEmpresaServiceImpl implements ConfiguracionEmpresaServ
     private final ConfiguracionEmpresaRepository configuracionEmpresaRepository;
     private final EmpresaRepository empresaRepository;
     private final ConfiguracionEmpresaMapper configuracionEmpresaMapper;
+
+    @Value("${inventario.ajuste.aprobacion-inicial:SIEMPRE}")
+    private ModoAprobacionAjuste aprobacionInicial = ModoAprobacionAjuste.SIEMPRE;
 
     @Override
     @Transactional
@@ -135,6 +139,7 @@ public class ConfiguracionEmpresaServiceImpl implements ConfiguracionEmpresaServ
 
         ConfiguracionEmpresa config = ConfiguracionEmpresa.builder()
                 .empresa(empresa)
+                .ajusteAprobacion(aprobacionInicial)
                 .build();
 
         config = configuracionEmpresaRepository.save(config);

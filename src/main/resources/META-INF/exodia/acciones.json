@@ -1,7 +1,7 @@
 {
   "servicio": "inventario",
   "nombre": "Inventario",
-  "version": 12,
+  "version": 13,
   "recursos": [
     {
       "codigo": "salida_venta",
@@ -624,10 +624,8 @@
             "supervisor_bodega"
           ],
           "legado": {
-            "modulos": [
-              "inventario"
-            ],
-            "administrador": false
+            "modulos": [],
+            "administrador": true
           }
         }
       ]

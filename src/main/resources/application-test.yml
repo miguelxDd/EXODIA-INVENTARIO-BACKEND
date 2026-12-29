@@ -16,5 +16,8 @@ logging:
     com.exodia.inventario: DEBUG
 
 inventario:
+  # Las pruebas de ajustes aplican directo salvo que configuren lo contrario.
+  ajuste:
+    aprobacion-inicial: NUNCA
   ventas:
     adaptador: simulado
