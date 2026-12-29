@@ -1,33 +1,28 @@
 package com.exodia.inventario.infraestructura.integracion;
 
-import org.springframework.web.client.RestClientException;
-import org.springframework.web.client.HttpClientErrorException;
+import com.exodia.sesion.servicio.Credencial;
+import com.exodia.sesion.servicio.TokensServicio;
+import com.exodia.sesion.cliente.ClientesInternos;
+import com.exodia.sesion.cliente.ClienteInterno;
 import com.exodia.sesion.cliente.FalloRemoto;
 import com.exodia.sesion.correlacion.Correlacion;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
-import org.springframework.beans.factory.annotation.Value;
-import org.springframework.http.client.JdkClientHttpRequestFactory;
 import org.springframework.stereotype.Component;
-import org.springframework.web.client.RestClient;
 
-import java.net.URI;
-import java.net.http.HttpClient;
-import java.time.Duration;
 import java.util.Optional;
 
 @Component
 public class EmpresaGs1AdapterRest implements EmpresaGs1Adapter {
 
-    private final RestClient cliente;
-    private final String token;
+    private static final String ACCION = "configuracion.empresa_estado.consultar";
 
-    public EmpresaGs1AdapterRest(@Value("${CONFIGURACION_URL:http://localhost:8082}") URI base,
-                                 @Value("${EMPRESAS_TOKEN:}") String token) {
-        var fabrica = new JdkClientHttpRequestFactory(HttpClient.newBuilder()
-                .connectTimeout(Duration.ofSeconds(1)).followRedirects(HttpClient.Redirect.NEVER).build());
-        fabrica.setReadTimeout(Duration.ofSeconds(2));
-        this.cliente = RestClient.builder().requestFactory(fabrica).baseUrl(base.toString()).build();
-        this.token = token;
+    private final ClienteInterno configuracion;
+
+    private final TokensServicio tokens;
+
+    public EmpresaGs1AdapterRest(ClientesInternos clientes, TokensServicio tokens) {
+        configuracion = clientes.para("configuracion");
+        this.tokens = tokens;
     }
 
     @Override
@@ -49,21 +44,17 @@ public class EmpresaGs1AdapterRest implements EmpresaGs1Adapter {
             return empresa == null || !Boolean.TRUE.equals(empresa.activa()) || empresa.codigo() == null
                     || empresa.nombre() == null ? Optional.empty()
                     : Optional.of(new Identidad(empresa.codigo(), empresa.nombre()));
-        } catch (HttpClientErrorException.NotFound e) {
-            return Optional.empty();
-        } catch (RestClientException e) {
+        } catch (FalloRemoto e) {
+            if (e.estado() == 404) return Optional.empty();
             throw new FalloRemoto(503, null, null, Correlacion.obtener());
         }
     }
 
     private Response leer(long empresaId) {
-        if (token.isBlank()) {
-            return null;
-        }
-        Response empresa = cliente.get().uri("/interno/v1/empresas/{id}", empresaId)
-                .header("X-Empresas-Token", token)
-                .headers(h -> Correlacion.actual().ifPresent(c -> h.set(Correlacion.CABECERA, c)))
-                .retrieve().body(Response.class);
+        if (!tokens.configurado()) return null;
+        Response empresa = configuracion.get("/interno/v1/empresas/{id}", empresaId)
+                .credencial(Credencial.SERVICIO_SIN_USUARIO).acciones(ACCION).empresa(empresaId)
+                .ejecutar(Response.class);
         return empresa == null || empresa.id() == null || empresa.id() != empresaId ? null : empresa;
     }
 

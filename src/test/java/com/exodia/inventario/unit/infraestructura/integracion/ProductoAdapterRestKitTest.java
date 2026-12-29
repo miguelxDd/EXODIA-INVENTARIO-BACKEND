@@ -52,7 +52,7 @@ class ProductoAdapterRestKitTest {
         entorno.setActiveProfiles("test");
         adapter = new ProductoAdapterRest(new ClientesInternos(new PropiedadesDestinos(entorno), MetricasCliente.delEntorno(), TokensFalsos.crear()), mock(UnidadRepository.class),
                 mock(com.exodia.inventario.infraestructura.integracion.FichasProducto.class));
-        var sesion = new Sesion(1L, 3L, List.of("ventas"), Instant.now().plusSeconds(60), null, null, false);
+        var sesion = com.exodia.sesion.prueba.SesionesDePrueba.conModulos(1L, 3L, List.of("ventas"), Instant.now().plusSeconds(60), null, null, false);
         SecurityContextHolder.getContext().setAuthentication(
                 new UsernamePasswordAuthenticationToken(sesion, "t".repeat(43), List.of()));
     }

@@ -46,7 +46,7 @@ public class EmpresaInventario {
 
     @Transactional
     public void proyectar(long id, String codigo, String nombre) {
-        verificar(new Sesion(0, id, List.of(), Instant.MAX, codigo, nombre, false));
+        verificar(new Sesion(0, id, Instant.MAX, codigo, nombre, null, null, null, null, null, null, null, null));
     }
 
     /** Una versión menor que la aplicada no cambia la fila; sin fila no hay nada que actualizar. */

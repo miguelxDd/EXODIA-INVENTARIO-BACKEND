@@ -286,7 +286,7 @@ class AlcanceBodegasIntegrationTest extends EventosNotificacionesBase {
     }
 
     private void sesion(Alcance alcance, Long sucursalActiva) {
-        when(accesos.consultar("s".repeat(43))).thenReturn(java.util.Optional.of(new Sesion(1L, empresa,
+        when(accesos.consultar("s".repeat(43))).thenReturn(java.util.Optional.of(com.exodia.sesion.prueba.SesionesDePrueba.conModulos(1L, empresa,
                 List.of("inventario"), Instant.now().plusSeconds(600), codigoEmpresa, "Eventos", false, null, alcance, sucursalActiva, null, null)));
     }
 

@@ -23,7 +23,7 @@ class CostosOcultosIntegrationTest extends BaseIntegrationTest {
     @Autowired private MockMvc mvc;
 
     private void sesionCon(String... acciones) {
-        when(accesos.consultar(AUTORIZACION.substring(7))).thenReturn(Optional.of(new Sesion(9L, EMPRESA, List.of(),
+        when(accesos.consultar(AUTORIZACION.substring(7))).thenReturn(Optional.of(com.exodia.sesion.prueba.SesionesDePrueba.conModulos(9L, EMPRESA, List.of(),
                 Instant.now().plusSeconds(600), "COSTOS", "Empresa costos", false, Set.of(acciones),
                 null, null, null, null)));
     }

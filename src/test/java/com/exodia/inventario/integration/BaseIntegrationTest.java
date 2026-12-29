@@ -48,18 +48,18 @@ public abstract class BaseIntegrationTest {
 
     protected void autenticarComo(String token, long empresaId, String... modulos) {
         when(accesos.consultar(token)).thenReturn(Optional.of(
-                new Sesion(2L, empresaId, List.of(modulos), Instant.now().plusSeconds(600), null, null, false)));
+                com.exodia.sesion.prueba.SesionesDePrueba.conModulos(2L, empresaId, List.of(modulos), Instant.now().plusSeconds(600), null, null, false)));
     }
 
     protected void autenticarConEmpresa(String token, long empresaId, String codigo, String... modulos) {
-        when(accesos.consultar(token)).thenReturn(Optional.of(new Sesion(4L, empresaId, List.of(modulos),
+        when(accesos.consultar(token)).thenReturn(Optional.of(com.exodia.sesion.prueba.SesionesDePrueba.conModulos(4L, empresaId, List.of(modulos),
                 Instant.now().plusSeconds(600), codigo, "Empresa " + codigo, false)));
     }
 
     /** Otro usuario (id 3) de la misma empresa, con sus datos de empresa para pasar la verificación local. */
     protected void autenticarAprobador(String token) {
         var empresa = empresasReales.findById(empresaDelEscenario()).orElseThrow();
-        when(accesos.consultar(token)).thenReturn(Optional.of(new Sesion(3L, empresa.getId(), List.of("inventario"),
+        when(accesos.consultar(token)).thenReturn(Optional.of(com.exodia.sesion.prueba.SesionesDePrueba.conModulos(3L, empresa.getId(), List.of("inventario"),
                 Instant.now().plusSeconds(600), empresa.getCodigo(), empresa.getNombre(), false)));
     }
 
@@ -69,14 +69,14 @@ public abstract class BaseIntegrationTest {
 
     protected void autenticarAdministrador(long empresaId) {
         var empresa = empresasReales.findById(empresaId).orElseThrow();
-        when(accesos.consultar(TOKEN)).thenReturn(Optional.of(new Sesion(1L, empresaId, List.of("inventario"),
+        when(accesos.consultar(TOKEN)).thenReturn(Optional.of(com.exodia.sesion.prueba.SesionesDePrueba.conModulos(1L, empresaId, List.of("inventario"),
                 Instant.now().plusSeconds(600), empresa.getCodigo(), empresa.getNombre(), true)));
     }
 
     protected void autenticarEmpresa(long empresaId) {
         var empresa = empresasReales.findById(empresaId).orElse(null);
         when(accesos.consultar(TOKEN)).thenReturn(Optional.of(
-                new Sesion(1L, empresaId, List.of("inventario"), Instant.now().plusSeconds(600),
+                com.exodia.sesion.prueba.SesionesDePrueba.conModulos(1L, empresaId, List.of("inventario"), Instant.now().plusSeconds(600),
                         empresa == null ? null : empresa.getCodigo(), empresa == null ? null : empresa.getNombre(), false)));
     }
 

@@ -59,7 +59,7 @@ class UnidadCatalogoAdapterRestTest {
                 "http://127.0.0.1:" + servidor.getAddress().getPort());
         entorno.setActiveProfiles("test");
         adapter = new UnidadCatalogoAdapterRest(new ClientesInternos(new PropiedadesDestinos(entorno), MetricasCliente.delEntorno(), TokensFalsos.crear()));
-        var sesion = new Sesion(3L, 1L, List.of("inventario"), Instant.now().plusSeconds(300), "E", "Empresa", false);
+        var sesion = com.exodia.sesion.prueba.SesionesDePrueba.conModulos(3L, 1L, List.of("inventario"), Instant.now().plusSeconds(300), "E", "Empresa", false);
         SecurityContextHolder.getContext().setAuthentication(
                 new UsernamePasswordAuthenticationToken(sesion, TOKEN, List.of()));
     }

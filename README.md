@@ -297,7 +297,7 @@ Un ajuste pendiente bloquea el cambio de unidad base de sus productos.
 
 ## Permisos por acción
 
-Cada manejador declara su acceso con `@RequiereAccion`; las acciones, su módulo heredado y las concesiones a otros servicios están en `META-INF/exodia/acciones.json`. Con `EXODIA_AUTORIZACION=MIXTO` (por defecto) vale la acción del usuario o la regla anterior por módulo; con `ACCION`, solo la acción. `PermisosHeredadosTest` compara ruta por ruta con `src/test/resources/seguridad/matriz-legada.csv` y `CoberturaAccionesTest` falla si un manejador no declara su acceso.
+Cada manejador declara su acceso con `@RequiereAccion`; las acciones, su módulo heredado y las concesiones a otros servicios están en `META-INF/exodia/acciones.json`. Solo vale la acción del usuario. `PermisosHeredadosTest` compara ruta por ruta con `src/test/resources/seguridad/matriz-legada.csv` y `CoberturaAccionesTest` falla si un manejador no declara su acceso.
 
 Sin `inventario.costo.consultar`, las respuestas de `/api` no incluyen los campos de costo, precio de compra ni valor (`@CampoDeCosto`): existencias, kardex, lotes, corte, recepciones, ajustes, conversiones, auxiliar y cierres. Las fuentes del registro de control y del F-983 de `/interno` no se recortan; ver «Fuentes internas para Reportes».
 
@@ -328,7 +328,7 @@ Desde una ubicación de standby se puede trasladar por contenedor (es como se li
 
 EXODIA siempre lee GS1 y solo genera SSCC con un prefijo GS1 registrado.
 
-- **Prefijo GS1**: se registra en Configuración. Inventario lo copia en `inv_empresas` desde `GET /interno/v1/empresas/{id}` con `CONFIGURACION_URL` y `EMPRESAS_TOKEN`, como mucho una vez por minuto y empresa (`inventario.gs1.vigencia`). Sin token o sin respuesta se conserva la copia anterior.
+- **Prefijo GS1**: se registra en Configuración. Inventario lo copia en `inv_empresas` desde `GET /interno/v1/empresas/{id}` con `CONFIGURACION_URL` y su token de servicio (`configuracion.empresa_estado.consultar`), como mucho una vez por minuto y empresa (`inventario.gs1.vigencia`). Sin identidad de servicio o sin respuesta se conserva la copia anterior.
 - **SSCC**: cada contenedor nuevo de una empresa con prefijo recibe uno (`inv_contenedores.sscc`, serie en `inv_secuencias_sscc`). Los creados antes de registrar el prefijo no tienen. Si la serie ya no cabe en el SSCC, el contenedor se crea sin él y se registra el error.
 - **Simbologías** (contenedores y lotes): `GS1_128`, `ITF_14` y `GS1_DATA_MATRIX` codifican GTIN, vencimiento y lote con el `gtin14` de Catálogo. Sin GTIN responden 422 `INV-038`.
 - **Plantillas** (contenedores y lotes): `?plantilla=lote-gs1` (con `GS1_128` o `GS1_DATA_MATRIX`) y `?plantilla=logistica-gs1` (solo contenedores). Sin SSCC responde 422 `INV-039`; el GTIN del contenido es opcional en la logística.

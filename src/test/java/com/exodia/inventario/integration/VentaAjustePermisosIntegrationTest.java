@@ -52,7 +52,7 @@ class VentaAjustePermisosIntegrationTest extends BaseIntegrationTest {
     }
 
     private void sesion(String token, String modulo, boolean administrador) {
-        org.mockito.Mockito.when(accesos.consultar(token)).thenReturn(java.util.Optional.of(new com.exodia.sesion.Sesion(
+        org.mockito.Mockito.when(accesos.consultar(token)).thenReturn(java.util.Optional.of(com.exodia.sesion.prueba.SesionesDePrueba.conModulos(
                 5L, 7115L, List.of(modulo), java.time.Instant.now().plusSeconds(600), "COB-7115", "Manuales",
                 administrador)));
     }

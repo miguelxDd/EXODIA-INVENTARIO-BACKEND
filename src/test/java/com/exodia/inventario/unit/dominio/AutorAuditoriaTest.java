@@ -24,7 +24,7 @@ class AutorAuditoriaTest {
     }
 
     private static Optional<Long> autorCon(long usuario, Sesion.Origen.Tipo tipo) {
-        var sesion = new Sesion(usuario, 1L, List.of(), Instant.now().plusSeconds(60), null, null, false, Set.of(),
+        var sesion = com.exodia.sesion.prueba.SesionesDePrueba.conModulos(usuario, 1L, List.of(), Instant.now().plusSeconds(60), null, null, false, Set.of(),
                 null, null, new Sesion.Origen(tipo, "ventas"), null);
         SecurityContextHolder.getContext()
                 .setAuthentication(new PreAuthenticatedAuthenticationToken(sesion, "t", List.of()));

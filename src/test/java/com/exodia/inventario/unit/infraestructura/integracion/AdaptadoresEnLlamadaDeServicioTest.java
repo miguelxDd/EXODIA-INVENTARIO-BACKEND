@@ -56,7 +56,7 @@ class AdaptadoresEnLlamadaDeServicioTest {
             var destinos = new PropiedadesDestinos(entorno);
             var clientes = new ClientesInternos(destinos, MetricasCliente.delEntorno(), new TokensServicio(
                     "inventario", "s".repeat(43), new ClienteAccesosServicio(() -> destinos.destino("accesos"))));
-            var delegada = new Sesion(3L, 1L, List.of(), Instant.now().plusSeconds(300), null, null, false, Set.of(),
+            var delegada = com.exodia.sesion.prueba.SesionesDePrueba.conModulos(3L, 1L, List.of(), Instant.now().plusSeconds(300), null, null, false, Set.of(),
                     null, null, new Sesion.Origen(Sesion.Origen.Tipo.DELEGADA, "ventas"), null);
             SecurityContextHolder.getContext().setAuthentication(
                     new PreAuthenticatedAuthenticationToken(delegada, "token-de-ventas", List.of()));

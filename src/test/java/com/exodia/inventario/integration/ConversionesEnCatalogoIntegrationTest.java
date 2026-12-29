@@ -55,7 +55,7 @@ class ConversionesEnCatalogoIntegrationTest extends EscenarioCoberturaBase {
     }
 
     private void conModulos(String... modulos) {
-        when(accesos.consultar(AUTORIZACION.substring(7))).thenReturn(Optional.of(new Sesion(4L, empresa,
+        when(accesos.consultar(AUTORIZACION.substring(7))).thenReturn(Optional.of(com.exodia.sesion.prueba.SesionesDePrueba.conModulos(4L, empresa,
                 List.of(modulos), Instant.now().plusSeconds(600), "COB-" + empresa, "Empresa " + empresa, true)));
     }
 

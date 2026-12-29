@@ -287,7 +287,7 @@ class AprobacionAjusteIntegrationTest extends BaseIntegrationTest {
     }
 
     private void sesion(String token, long usuario, Set<String> acciones, Alcance alcance) {
-        when(accesos.consultar(token)).thenReturn(Optional.of(new Sesion(usuario, empresa.getId(), List.of(),
+        when(accesos.consultar(token)).thenReturn(Optional.of(com.exodia.sesion.prueba.SesionesDePrueba.conModulos(usuario, empresa.getId(), List.of(),
                 Instant.now().plusSeconds(600), empresa.getCodigo(), empresa.getNombre(), false,
                 acciones, alcance, null, null, null)));
     }
