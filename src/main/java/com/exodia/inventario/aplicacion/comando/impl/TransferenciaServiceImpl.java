@@ -591,7 +591,7 @@ public class TransferenciaServiceImpl implements TransferenciaService {
             contenedorRepository.findByIdForUpdate(id);
         }
 
-        // Procesar cada linea con su contenedor especifico
+        // Sin FiltroVendible a propósito: el standby retiene la venta, no el movimiento, y trasladar libera el stock.
         for (TransferenciaLinea linea : transferencia.getLineas()) {
             Contenedor contenedor = contenedorRepository.findById(linea.getContenedorId())
                     .filter(c -> c.getEmpresa().getId().equals(empresaId))

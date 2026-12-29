@@ -81,6 +81,36 @@ class StandbyIntegrationTest extends EscenarioCoberturaBase {
     }
 
     @Test
+    void desdeStandbySeTrasladaPorContenedorPeroNoPorProducto() throws Exception {
+        long producto = nuevoProducto();
+        long contenedor = recibir(producto, unidad, standbyDe(bodega), 6);
+        long destino = crearBodega();
+        long ubicacionDestino = crearUbicacion(destino, "GENERAL", true);
+
+        long porProducto = traslado(destino, "POR_PRODUCTO", producto, null, 2);
+        enviar(patch("/api/v1/transferencias/" + porProducto + "/confirmar"), null, 200);
+        enviar(patch("/api/v1/transferencias/" + porProducto + "/despachar"), null, 400);
+        assertStock(contenedor, 6);
+
+        long porContenedor = traslado(destino, "POR_CONTENEDOR", producto, contenedor, 6);
+        enviar(patch("/api/v1/transferencias/" + porContenedor + "/confirmar"), null, 200);
+        enviar(patch("/api/v1/transferencias/" + porContenedor + "/despachar"), null, 200);
+        enviar(patch("/api/v1/transferencias/" + porContenedor + "/recibir"), """
+                {"ubicacionDestinoId": %d, "contenedores": [{"contenedorId": %d}]}
+                """.formatted(ubicacionDestino, contenedor), 200);
+        assertStock(contenedor, 6);
+        assertEquals(ubicacionDestino, obtener("/api/v1/inventario/stock/consolidado?bodegaId=" + destino)
+                .at("/contenido/0/ubicacionId").asLong());
+    }
+
+    private long traslado(long destino, String tipo, long producto, Long contenedor, int cantidad) throws Exception {
+        return enviar(post("/api/v1/transferencias"), """
+                {"bodegaOrigenId": %d, "bodegaDestinoId": %d, "tipoTransferencia": "%s", "lineas": [{"productoId": %d,
+                 "unidadId": %d, "cantidadSolicitada": %d, "contenedorId": %s}]}
+                """.formatted(bodega, destino, tipo, producto, unidad, cantidad, contenedor), 201).get("id").asLong();
+    }
+
+    @Test
     void laBodegaAceptaOtraUbicacionDeStandbySoloSiEsSuya() throws Exception {
         long propia = crearUbicacion(bodega, "GENERAL", true);
         long otraBodega = crearBodega();
