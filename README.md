@@ -416,7 +416,7 @@ Las bodegas y su sucursal no tienen todavía alcance por usuario (fase F4).
 
 Cada usuario ve y opera solo las bodegas de su alcance, acotado por la sucursal activa. Lo ajeno responde 404 `ACC-105` y las listas filtran en SQL. La tabla de todas las rutas, con lo que aplica cada una, está en [docs/alcance_bodegas.md](docs/alcance_bodegas.md).
 
-`GET /api/v1/inventario/bodegas/opciones` devuelve `[{id, codigo, nombre, sucursalId}]` para los selectores y el editor de alcance; `?destinoTraslado=true` lista todas las activas como destino de un traslado.
+`GET /api/v1/inventario/bodegas/opciones` devuelve `[{id, codigo, nombre, sucursalId}]` para los selectores y el editor de alcance; `?destinoTraslado=true` lista todas las activas como destino de un traslado, y `?paraAlcance=true` todas sin la sucursal activa, para el editor de alcance (exige alcance total).
 
 ## Limitaciones y decisiones actuales
 

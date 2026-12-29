@@ -22,10 +22,14 @@ public class BodegaOpcionesQueryService {
     private final AlcanceBodegas alcance;
     private final EstructuraEmpresa estructura;
 
-    /** Con {@code destinoTraslado}, todas las activas: se puede enviar a una bodega que no se opera. */
+    /**
+     * Con {@code destinoTraslado}, todas las activas: se puede enviar a una bodega que no se opera.
+     * Con {@code paraAlcance}, todas sin mirar la sucursal activa, para quien asigna alcances a otros.
+     */
     @Transactional
-    public List<BodegaOpcionResponse> opciones(long empresaId, boolean destinoTraslado) {
-        Set<Long> visibles = destinoTraslado ? Set.of() : alcance.visibles(empresaId);
+    public List<BodegaOpcionResponse> opciones(long empresaId, boolean destinoTraslado, boolean paraAlcance) {
+        if (paraAlcance) alcance.exigirTodaLaEmpresa();
+        Set<Long> visibles = destinoTraslado || paraAlcance ? Set.of() : alcance.visibles(empresaId);
         var activas = bodegas.findByEmpresaIdAndActivoTrue(empresaId).stream()
                 .filter(b -> visibles.isEmpty() || visibles.contains(b.getId()))
                 .sorted(Comparator.comparing(Bodega::getCodigo))

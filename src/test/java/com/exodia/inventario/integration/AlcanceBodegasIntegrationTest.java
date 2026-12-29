@@ -174,6 +174,17 @@ class AlcanceBodegasIntegrationTest extends EventosNotificacionesBase {
     }
 
     @Test
+    void elEditorDeAlcanceVeTodasLasBodegasAunqueHayaSucursalActiva() throws Exception {
+        sesion(Alcance.TOTAL, 2L);
+        assertEquals(List.of("B2"), textos(datos("/api/v1/inventario/bodegas/opciones"), "codigo"));
+        assertEquals(List.of("B1", "B2"),
+                textos(datos("/api/v1/inventario/bodegas/opciones?paraAlcance=true"), "codigo"));
+
+        limitadoALaSegunda();
+        fuera(get("/api/v1/inventario/bodegas/opciones?paraAlcance=true"));
+    }
+
+    @Test
     void lasFuentesDeReporteDejanSoloLaSucursalPedidaAntesDeSumar() throws Exception {
         sesion(Alcance.TOTAL, null);
         String hoy = LocalDate.now(java.time.ZoneId.of("America/El_Salvador")).toString();
