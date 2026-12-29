@@ -37,6 +37,8 @@ Un endpoint nuevo declara su alcance con `@EnAlcance` o `@ExigeTodaLaEmpresa` y 
 | GET | `/api/v1/bodegas` | Filtra | Solo las bodegas visibles. |
 | PATCH | `/api/v1/bodegas/{id}` | Exige | Exige: bodega (`id`); ubicación (`ubicacionStandbyId`). |
 | DELETE | `/api/v1/bodegas/{id}/desactivar` | Exige | Exige: bodega (`id`). |
+| GET | `/api/v1/bodegas/sucursal-pendiente` | Exige | Alcance sobre toda la empresa; no depende de la sucursal activa. |
+| POST | `/api/v1/bodegas/{id}/sucursal` | Exige | Alcance sobre toda la empresa. |
 | GET | `/api/v1/inventario/bodegas/opciones` | Filtra | Bodegas del alcance. `destinoTraslado=true` lista todas las activas y exige el módulo Inventario. `paraAlcance=true` lista todas sin la sucursal activa, para el editor de alcance, y exige alcance total. |
 | POST | `/api/v1/conversiones-unidad` | No aplica | Catálogo de la empresa. |
 | GET | `/api/v1/conversiones-unidad/{id}` | No aplica | Catálogo de la empresa. |

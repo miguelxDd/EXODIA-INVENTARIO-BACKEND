@@ -8,6 +8,8 @@ spring:
       ddl-auto: validate
   flyway:
     clean-disabled: false
+    # Las pruebas necesitan crear bodegas sin sucursal; la restricción se prueba aparte.
+    locations: classpath:db/migration
 
 logging:
   level:

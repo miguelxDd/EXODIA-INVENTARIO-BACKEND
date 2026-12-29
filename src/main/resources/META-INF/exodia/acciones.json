@@ -1,7 +1,7 @@
 {
   "servicio": "inventario",
   "nombre": "Inventario",
-  "version": 11,
+  "version": 12,
   "recursos": [
     {
       "codigo": "salida_venta",
@@ -379,6 +379,22 @@
               "inventario"
             ],
             "administrador": false
+          }
+        },
+        {
+          "codigo": "inventario.bodega.asignar_sucursal",
+          "nombre": "Asignar sucursal a las bodegas pendientes",
+          "tipo": "ADMINISTRACION",
+          "riesgo": "MEDIO",
+          "alcance": "NINGUNO",
+          "dependeDe": [
+            "inventario.bodega.consultar"
+          ],
+          "legado": {
+            "modulos": [
+              "inventario"
+            ],
+            "administrador": true
           }
         }
       ]

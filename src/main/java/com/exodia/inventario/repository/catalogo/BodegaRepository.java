@@ -20,5 +20,7 @@ public interface BodegaRepository extends JpaRepository<Bodega, Long> {
     @Query("select b from Bodega b where b.id = :id and b.empresa.id = :empresaId")
     Optional<Bodega> findByIdForUpdate(@Param("empresaId") Long empresaId, @Param("id") Long id);
 
+    List<Bodega> findByEmpresaIdAndSucursalIdIsNullOrderByCodigo(Long empresaId);
+
     Optional<Bodega> findByEmpresaIdAndCodigo(Long empresaId, String codigo);
 }

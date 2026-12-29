@@ -462,6 +462,8 @@ Las sucursales son de Configuración; cada bodega pertenece a una (`inv_bodegas.
 | `PATCH /api/v1/bodegas/{id}` | `sucursalId` opcional. La primera asignación es libre; cambiar una ya asignada exige la bodega sin existencias, traslados, pickings, conteos ni reservas abiertos. Queda en `inv_auditoria` |
 | Respuestas de bodega | `sucursal: {id, nombre, asignada}`. Sin asignar: la casa matriz con `asignada:false`. Si aún no hay proyección y Configuración no responde, se omiten `id` y `nombre` |
 | `GET /api/v1/bodegas?sucursalId=` | La casa matriz incluye las bodegas sin asignar |
+| `GET /api/v1/bodegas/sucursal-pendiente` | Bodegas sin sucursal, inactivas incluidas. Acción `inventario.bodega.asignar_sucursal` y alcance sobre toda la empresa |
+| `POST /api/v1/bodegas/{id}/sucursal` | `{sucursalId}`: primera asignación, aun con existencias; repetirla no cambia nada; con otra ya asignada, 409 `INV-SUC-004` |
 | `GET /interno/v1/sucursales/{id}/uso` | `{bodegasActivas:[{codigo,nombre}]}` de la empresa del token; acción `inventario.sucursal.consultar_uso`, concedida a `configuracion` |
 
 | Error | HTTP | Cuándo |
@@ -469,12 +471,15 @@ Las sucursales son de Configuración; cada bodega pertenece a una (`inv_bodegas.
 | `INV-SUC-001` | 422 | La sucursal no existe en la empresa o no está `ACTIVA` |
 | `INV-SUC-002` | 409 | Cambiar la sucursal de una bodega en uso: es un traslado |
 | `INV-SUC-003` | 503 | Configuración no responde y no hay proyección |
+| `INV-SUC-004` | 409 | La bodega ya tiene otra sucursal: no es una asignación pendiente |
 
 `inv_sucursales` es una proyección del canal `GET /interno/v1/sucursales` (acción `configuracion.estructura.consultar`, `CONFIGURACION_URL`). Las lecturas la refrescan cuando supera `exodia.estructura.vigencia` (5 min) y, con el canal caído, usan lo que haya. Asignar una sucursal consulta siempre el canal. Con `MENSAJERIA_ENABLED=true`, la cola `inventario.eventos` recibe `configuracion.sucursal.*` (inbox `inv_inbox`) y solo adelanta el refresco; una versión menor que la aplicada se ignora.
 
 La misma cola recibe `configuracion.empresa.actualizada`, `.desactivada` y `.reactivada`: actualizan el nombre (razón social) y el estado de `inv_empresas` e ignoran versiones menores que la aplicada (`version_configuracion`, V467). Una empresa inactiva no opera ni entra en las tareas programadas. Si la empresa aún no existe en Inventario no se crea: la proyecta su primera petición.
 
 Las bodegas y su sucursal no tienen todavía alcance por usuario (fase F4).
+
+`sucursal_id` pasa a obligatorio cuando no queda ninguna bodega sin sucursal. Lo hace `db/restricciones/R__sucursal_obligatoria_en_bodegas.sql`, una migración repetible que se evalúa en cada arranque: con pendientes solo avisa en el registro y no detiene el servicio. Tras asignar la última, la restricción se aplica en el siguiente arranque. Las bodegas de empresas dadas de baja también cuentan. El perfil `test` no la incluye.
 
 ## Alcance por bodega
 

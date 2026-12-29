@@ -154,6 +154,20 @@ class AlcanceBodegasIntegrationTest extends EventosNotificacionesBase {
     }
 
     @Test
+    void conAlcanceLimitadoNoSeCreaUnaBodegaFueraDeEl() throws Exception {
+        limitadoALaSegunda();
+        // Sin sucursal se tomaría la casa matriz, que está fuera de su alcance.
+        fuera(post("/api/v1/bodegas").content("{\"codigo\":\"N1\",\"nombre\":\"Nueva\"}"));
+        fuera(post("/api/v1/bodegas").content("{\"codigo\":\"N1\",\"nombre\":\"Nueva\",\"sucursalId\":1}"));
+        limitadoALaBodega(segunda.bodega().getId());
+        fuera(post("/api/v1/bodegas").content("{\"codigo\":\"N1\",\"nombre\":\"Nueva\",\"sucursalId\":2}"));
+        sesion(Alcance.TOTAL, 2L);
+        fuera(post("/api/v1/bodegas").content("{\"codigo\":\"N1\",\"nombre\":\"Nueva\"}"));
+        assertEquals(0, jdbc.queryForObject("SELECT COUNT(*) FROM inv_bodegas WHERE empresa_id = ? AND codigo = 'N1'",
+                Integer.class, empresa));
+    }
+
+    @Test
     void laSucursalActivaAcotaYSinEllaSeVeTodo() throws Exception {
         sesion(Alcance.TOTAL, 2L);
         assertEquals(List.of("B2"), textos(datos("/api/v1/bodegas"), "codigo"));

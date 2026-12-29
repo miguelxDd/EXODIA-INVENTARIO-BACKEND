@@ -207,6 +207,51 @@ class SucursalBodegaIntegrationTest extends EventosNotificacionesBase {
                 .andExpect(status().isUnauthorized());
     }
 
+    @Test
+    void laSucursalPendienteSeListaYSeAsignaUnaSolaVez() throws Exception {
+        contenedor(e, 7302, null, "4");
+        autenticarAdministrador(empresa);
+        enviar(get("/api/v1/bodegas/sucursal-pendiente")).andExpect(status().isOk())
+                .andExpect(jsonPath("$.datos.length()").value(1))
+                .andExpect(jsonPath("$.datos[0].codigo").value("B1"))
+                .andExpect(jsonPath("$.datos[0].activa").value(true));
+
+        for (int vez = 0; vez < 2; vez++) {
+            pendiente(e.bodega().getId(), 2).andExpect(status().isOk())
+                    .andExpect(jsonPath("$.datos.sucursal.id").value(2))
+                    .andExpect(jsonPath("$.datos.sucursal.asignada").value(true));
+        }
+        pendiente(e.bodega().getId(), 1).andExpect(status().isConflict())
+                .andExpect(jsonPath("$.codigoError").value("INV-SUC-004"));
+        enviar(get("/api/v1/bodegas/sucursal-pendiente")).andExpect(jsonPath("$.datos.length()").value(0));
+        assertEquals(List.of("SUCURSAL_ASIGNADA"), jdbc.queryForList(
+                "SELECT accion FROM inv_auditoria WHERE empresa_id = ? AND entidad = 'Bodega'", String.class, empresa));
+    }
+
+    @Test
+    void laAsignacionPendienteIncluyeInactivasYNoTocaOtrasEmpresas() throws Exception {
+        var ajeno = escenario();
+        autenticarAdministrador(empresa);
+        jdbc.update("UPDATE inv_bodegas SET activo = false WHERE id = ?", e.bodega().getId());
+
+        enviar(get("/api/v1/bodegas/sucursal-pendiente")).andExpect(jsonPath("$.datos.length()").value(1))
+                .andExpect(jsonPath("$.datos[0].activa").value(false));
+        pendiente(ajeno.bodega().getId(), 2).andExpect(status().isNotFound());
+        pendiente(e.bodega().getId(), 99).andExpect(status().isUnprocessableContent())
+                .andExpect(jsonPath("$.codigoError").value("INV-SUC-001"));
+        pendiente(e.bodega().getId(), 2).andExpect(status().isOk());
+    }
+
+    @Test
+    void sinSerAdministradorNoSeVenNiSeAsignanLasPendientes() throws Exception {
+        enviar(get("/api/v1/bodegas/sucursal-pendiente")).andExpect(status().isForbidden());
+        pendiente(e.bodega().getId(), 2).andExpect(status().isForbidden());
+    }
+
+    private ResultActions pendiente(long bodega, long sucursal) throws Exception {
+        return enviar(post("/api/v1/bodegas/" + bodega + "/sucursal").content("{\"sucursalId\":" + sucursal + "}"));
+    }
+
     private ResultActions uso(long sucursal, String token, long deEmpresa) throws Exception {
         return mvc.perform(get("/interno/v1/sucursales/" + sucursal + "/uso").header("Authorization", "Bearer " + token)
                 .header("X-Empresa-Id", deEmpresa));
