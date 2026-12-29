@@ -17,8 +17,8 @@ public interface BodegaRepository extends JpaRepository<Bodega, Long> {
     List<Bodega> findByEmpresaIdAndActivoTrue(Long empresaId);
 
     @Lock(LockModeType.PESSIMISTIC_WRITE)
-    @Query("select b from Bodega b where b.id = :id")
-    Optional<Bodega> findByIdForUpdate(@Param("id") Long id);
+    @Query("select b from Bodega b where b.id = :id and b.empresa.id = :empresaId")
+    Optional<Bodega> findByIdForUpdate(@Param("empresaId") Long empresaId, @Param("id") Long id);
 
     Optional<Bodega> findByEmpresaIdAndCodigo(Long empresaId, String codigo);
 }

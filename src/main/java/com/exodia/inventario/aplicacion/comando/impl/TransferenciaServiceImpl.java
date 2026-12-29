@@ -236,7 +236,7 @@ public class TransferenciaServiceImpl implements TransferenciaService {
                             linea.getUnidad().getId()))
                     .forEach(d -> ids.add(d.getContenedorId()));
         }
-        ids.forEach(contenedorRepository::findByIdForUpdate);
+        ids.forEach(id -> contenedorRepository.findByIdForUpdate(empresaId, id));
     }
 
     // ── Recibir (EN_TRANSITO -> RECIBIDO_PARCIAL / RECIBIDO_COMPLETO) ────────
@@ -509,7 +509,7 @@ public class TransferenciaServiceImpl implements TransferenciaService {
                 .toList();
 
         for (Long id : idsOrdenados) {
-            contenedorRepository.findByIdForUpdate(id);
+            contenedorRepository.findByIdForUpdate(empresaId, id);
         }
 
         // Crear operaciones de salida y TransferenciaContenedor
@@ -588,7 +588,7 @@ public class TransferenciaServiceImpl implements TransferenciaService {
                 .toList();
 
         for (Long id : idsOrdenados) {
-            contenedorRepository.findByIdForUpdate(id);
+            contenedorRepository.findByIdForUpdate(empresaId, id);
         }
 
         // Sin FiltroVendible a propósito: el standby retiene la venta, no el movimiento, y trasladar libera el stock.

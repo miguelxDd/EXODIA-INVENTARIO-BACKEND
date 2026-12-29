@@ -151,8 +151,7 @@ public class PickingServiceImpl implements PickingService {
     @Override
     @Transactional
     public OrdenPickingResponse ejecutar(Long empresaId, Long ordenId) {
-        OrdenPicking orden = ordenPickingRepository.findByIdForUpdate(ordenId)
-                .filter(o -> o.getEmpresa().getId().equals(empresaId))
+        OrdenPicking orden = ordenPickingRepository.findByIdForUpdate(empresaId, ordenId)
                 .orElseThrow(() -> new EntidadNoEncontradaException("OrdenPicking", ordenId));
 
         if (!"PENDIENTE".equals(orden.getEstado())) {
@@ -215,8 +214,7 @@ public class PickingServiceImpl implements PickingService {
     @Override
     @Transactional
     public OrdenPickingResponse cancelar(Long empresaId, Long ordenId) {
-        OrdenPicking orden = ordenPickingRepository.findByIdForUpdate(ordenId)
-                .filter(o -> o.getEmpresa().getId().equals(empresaId))
+        OrdenPicking orden = ordenPickingRepository.findByIdForUpdate(empresaId, ordenId)
                 .orElseThrow(() -> new EntidadNoEncontradaException("OrdenPicking", ordenId));
 
         if (!"PENDIENTE".equals(orden.getEstado())) {
@@ -250,7 +248,7 @@ public class PickingServiceImpl implements PickingService {
                     .forEach(d -> ids.add(d.getContenedorId()));
             ids.addAll(libro.contenedores(linea.getProductoId(), bodegaId));
         }
-        ids.forEach(contenedorRepository::findByIdForUpdate);
+        ids.forEach(id -> contenedorRepository.findByIdForUpdate(empresaId, id));
     }
 
     private List<ContenedorStockProjection> disponibles(String politica, Long empresaId, PickingLinea linea,
@@ -353,7 +351,7 @@ public class PickingServiceImpl implements PickingService {
         // Adquirir locks pesimistas en orden
         List<Contenedor> contenedoresLocked = new ArrayList<>();
         for (Long id : idsOrdenados) {
-            Contenedor c = contenedorRepository.findByIdForUpdate(id)
+            Contenedor c = contenedorRepository.findByIdForUpdate(orden.getEmpresa().getId(), id)
                     .orElseThrow(() -> new EntidadNoEncontradaException("Contenedor", id));
             contenedoresLocked.add(c);
         }

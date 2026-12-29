@@ -150,7 +150,7 @@ class AjusteInventarioServiceTest {
         when(evaluador.evaluar(eq(1L), any())).thenReturn(
                 new EvaluadorAprobacionAjuste.Medida(BigDecimal.ZERO, BigDecimal.ZERO, false));
         when(stockQueryService.obtenerStockContenedor(1L)).thenReturn(new BigDecimal("10"));
-        when(contenedorRepository.findByIdForUpdate(1L)).thenReturn(Optional.of(contenedor));
+        when(contenedorRepository.findByIdForUpdate(org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.eq(1L))).thenReturn(Optional.of(contenedor));
         when(stockQueryService.obtenerStockDisponible(1L)).thenReturn(new BigDecimal("10"));
         when(politicaDeduccionStock.evaluar(any(), any(), any()))
                 .thenReturn(new PoliticaDeduccionStock.ResultadoValidacion(true, null));
@@ -164,7 +164,7 @@ class AjusteInventarioServiceTest {
         AjusteResponse response = ajusteService.crear(1L, request);
 
         assertNotNull(response);
-        verify(contenedorRepository, org.mockito.Mockito.atLeastOnce()).findByIdForUpdate(1L);
+        verify(contenedorRepository, org.mockito.Mockito.atLeastOnce()).findByIdForUpdate(org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.eq(1L));
     }
 
     @Test
@@ -182,7 +182,7 @@ class AjusteInventarioServiceTest {
             return a;
         });
         when(stockQueryService.obtenerStockContenedor(1L)).thenReturn(new BigDecimal("10"));
-        when(contenedorRepository.findByIdForUpdate(1L)).thenReturn(Optional.of(contenedor));
+        when(contenedorRepository.findByIdForUpdate(org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.eq(1L))).thenReturn(Optional.of(contenedor));
         when(stockQueryService.obtenerStockDisponible(1L)).thenReturn(new BigDecimal("3"));
         when(politicaDeduccionStock.evaluar(any(), any(), any()))
                 .thenReturn(new PoliticaDeduccionStock.ResultadoValidacion(false, "Stock insuficiente"));

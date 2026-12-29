@@ -30,8 +30,7 @@ public class LocalizadorContenedor {
 
     public Contenedor bloqueado(Long empresaId, Long contenedorId, String codigoLeido) {
         Long id = id(empresaId, contenedorId, codigoLeido);
-        return contenedores.findByIdForUpdate(id)
-                .filter(c -> c.getEmpresa().getId().equals(empresaId))
+        return contenedores.findByIdForUpdate(empresaId, id)
                 .orElseThrow(() -> new EntidadNoEncontradaException("Contenedor", id));
     }
 }

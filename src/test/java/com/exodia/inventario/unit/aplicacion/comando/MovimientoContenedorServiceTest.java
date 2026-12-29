@@ -85,7 +85,7 @@ class MovimientoContenedorServiceTest {
     void deberiaPreservarEstadoNoOperativoEnMovimientoNormal() {
         Contenedor contenedor = crearContenedor(100L, estadoCuarentena, ubicacionOrigen);
 
-        when(contenedorRepository.findByIdForUpdate(100L)).thenReturn(Optional.of(contenedor));
+        when(contenedorRepository.findByIdForUpdate(org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.eq(100L))).thenReturn(Optional.of(contenedor));
         when(ubicacionRepository.findById(ubicacionDestino.getId())).thenReturn(Optional.of(ubicacionDestino));
         when(stockQueryService.obtenerStockContenedor(100L)).thenReturn(new BigDecimal("8"));
         when(stockQueryService.obtenerCantidadReservada(100L)).thenReturn(BigDecimal.ZERO);
@@ -105,7 +105,7 @@ class MovimientoContenedorServiceTest {
     void deberiaFallarSiContenedorTieneReservasActivas() {
         Contenedor contenedor = crearContenedor(100L, estadoDisponible, ubicacionOrigen);
 
-        when(contenedorRepository.findByIdForUpdate(100L)).thenReturn(Optional.of(contenedor));
+        when(contenedorRepository.findByIdForUpdate(org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.eq(100L))).thenReturn(Optional.of(contenedor));
         when(ubicacionRepository.findById(ubicacionDestino.getId())).thenReturn(Optional.of(ubicacionDestino));
         when(stockQueryService.obtenerStockContenedor(100L)).thenReturn(new BigDecimal("8"));
         when(stockQueryService.obtenerCantidadReservada(100L)).thenReturn(new BigDecimal("2"));
@@ -122,7 +122,7 @@ class MovimientoContenedorServiceTest {
     void deberiaFallarSiSeIntentaEnviarAStandbyUnContenedorNoDisponible() {
         Contenedor contenedor = crearContenedor(100L, estadoCuarentena, ubicacionOrigen);
 
-        when(contenedorRepository.findByIdForUpdate(100L)).thenReturn(Optional.of(contenedor));
+        when(contenedorRepository.findByIdForUpdate(org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.eq(100L))).thenReturn(Optional.of(contenedor));
 
         OperacionInvalidaException exception = assertThrows(OperacionInvalidaException.class,
                 () -> movimientoContenedorService.enviarAStandby(
@@ -136,7 +136,7 @@ class MovimientoContenedorServiceTest {
     void deberiaMarcarDisponibleAlSalirDeStandby() {
         Contenedor contenedor = crearContenedor(100L, estadoStandby, ubicacionStandby);
 
-        when(contenedorRepository.findByIdForUpdate(100L)).thenReturn(Optional.of(contenedor));
+        when(contenedorRepository.findByIdForUpdate(org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.eq(100L))).thenReturn(Optional.of(contenedor));
         when(ubicacionRepository.findById(ubicacionDestino.getId())).thenReturn(Optional.of(ubicacionDestino));
         when(stockQueryService.obtenerStockContenedor(100L)).thenReturn(new BigDecimal("5"));
         when(stockQueryService.obtenerCantidadReservada(100L)).thenReturn(BigDecimal.ZERO);

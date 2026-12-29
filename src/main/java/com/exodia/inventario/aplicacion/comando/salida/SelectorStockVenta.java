@@ -85,8 +85,7 @@ public class SelectorStockVenta {
         // Todos los bloqueos se toman de una vez y por id para que dos ventas no se crucen.
         var bloqueados = new LinkedHashMap<Long, Contenedor>();
         for (Long id : candidatos) {
-            bloqueados.put(id, contenedorRepository.findByIdForUpdate(id)
-                    .filter(c -> c.getEmpresa().getId().equals(empresaId))
+            bloqueados.put(id, contenedorRepository.findByIdForUpdate(empresaId, id)
                     .orElseThrow(() -> new EntidadNoEncontradaException("Contenedor", id)));
         }
         return new Seleccion(empresaId, politica, lineas, lotes, porProducto, bloqueados, libro);

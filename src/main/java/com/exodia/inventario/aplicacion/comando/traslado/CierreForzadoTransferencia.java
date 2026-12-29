@@ -75,7 +75,7 @@ public class CierreForzadoTransferencia {
             throw new OperacionInvalidaException("La transferencia no tiene nada en transito");
         }
         // Mismo orden de candados que ajustes y picking: contenedores y después productos.
-        pendientes.forEach(c -> contenedores.findByIdForUpdate(c.getContenedor().getId()));
+        pendientes.forEach(c -> contenedores.findByIdForUpdate(empresaId, c.getContenedor().getId()));
         costeo.bloquear(empresaId, pendientes.stream().map(c -> c.getContenedor().getProductoId()).toList());
 
         Ajuste ajuste = ajustes.save(Ajuste.builder()
@@ -112,7 +112,8 @@ public class CierreForzadoTransferencia {
     /** El faltante vuelve del transito al contenedor y sale como ajuste, para que el kardex lo muestre. */
     private AjusteLinea registrarFaltante(Transferencia transferencia, Ajuste ajuste,
                                           TransferenciaContenedor enTransito, String motivo) {
-        Contenedor contenedor = contenedores.findByIdForUpdate(enTransito.getContenedor().getId()).orElseThrow();
+        Contenedor contenedor = contenedores
+                .findByIdForUpdate(transferencia.getEmpresa().getId(), enTransito.getContenedor().getId()).orElseThrow();
         BigDecimal faltante = pendiente(enTransito);
         String comentario = "Cierre forzado " + transferencia.getNumeroTransferencia() + ": " + motivo;
         operaciones.crearOperacion(contenedor, TipoOperacionCodigo.ENTRADA_TRANSFERENCIA, faltante, comentario,

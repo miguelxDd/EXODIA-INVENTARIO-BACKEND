@@ -129,6 +129,38 @@ class AjusteIntegrationTest extends BaseIntegrationTest {
     }
 
     @Test
+    void elAjusteDirectoRechazaUnContenedorDeOtraBodega() throws Exception {
+        String recepcion = mockMvc.perform(post("/api/v1/recepciones")
+                        .header("Idempotency-Key", java.util.UUID.randomUUID().toString())
+                        .header("Authorization", AUTORIZACION)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"bodegaId":%d,"tipoRecepcion":"MANUAL","lineas":[{"productoId":402,"unidadId":%d,
+                                "ubicacionId":%d,"cantidad":10,"precioUnitario":5}]}
+                                """.formatted(bodegaId, unidadId, ubicacionId)))
+                .andExpect(status().isCreated())
+                .andReturn().getResponse().getContentAsString();
+        long contenedorId = objectMapper.readTree(recepcion).at("/datos/lineas").get(0).get("contenedorId").asLong();
+        Empresa empresa = empresaRepository.findById(empresaId).orElseThrow();
+        Long otraId = bodegaRepository.save(Bodega.builder().empresa(empresa)
+                .codigo("OT-" + java.util.UUID.randomUUID().toString().substring(0, 8)).nombre("Otra").build()).getId();
+
+        mockMvc.perform(post("/api/v1/ajustes")
+                        .header("Authorization", AUTORIZACION)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"bodegaId":%d,"tipoAjusteCodigo":"CANTIDAD","motivo":"Test",
+                                "lineas":[{"contenedorId":%d,"cantidadNueva":4}]}
+                                """.formatted(otraId, contenedorId)))
+                .andExpect(status().isUnprocessableEntity())
+                .andExpect(jsonPath("$.codigoError").value("INV-055"));
+
+        mockMvc.perform(get("/api/v1/inventario/stock/contenedor/{contenedorId}", contenedorId)
+                        .header("Authorization", AUTORIZACION))
+                .andExpect(jsonPath("$.datos").value(closeTo(10.0, 0.01)));
+    }
+
+    @Test
     void deberiaFallarAjusteNegativoSinStockSuficiente() throws Exception {
         // 1. Recepcionar 10 unidades
         String recepcionJson = String.format("""

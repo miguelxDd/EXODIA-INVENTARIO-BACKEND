@@ -73,7 +73,7 @@ public class ReservaTraslado {
 
     private void reservarContenedores(Transferencia transferencia) {
         transferencia.getLineas().stream().map(TransferenciaLinea::getContenedorId).distinct().sorted()
-                .forEach(contenedores::findByIdForUpdate);
+                .forEach(id -> contenedores.findByIdForUpdate(transferencia.getEmpresa().getId(), id));
         for (TransferenciaLinea linea : transferencia.getLineas()) {
             Contenedor contenedor = contenedores.findById(linea.getContenedorId()).orElseThrow();
             BigDecimal disponible = stock.obtenerStockDisponible(contenedor.getId());
@@ -92,7 +92,7 @@ public class ReservaTraslado {
         var ids = new TreeSet<Long>();
         transferencia.getLineas().forEach(linea ->
                 candidatos(transferencia, linea, politica).forEach(c -> ids.add(c.getContenedorId())));
-        ids.forEach(contenedores::findByIdForUpdate);
+        ids.forEach(id -> contenedores.findByIdForUpdate(transferencia.getEmpresa().getId(), id));
 
         for (TransferenciaLinea linea : transferencia.getLineas()) {
             var disponibles = filtroVendible

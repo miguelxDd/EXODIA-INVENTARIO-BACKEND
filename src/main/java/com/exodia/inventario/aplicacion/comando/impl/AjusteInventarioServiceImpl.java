@@ -20,6 +20,7 @@ import com.exodia.inventario.domain.modelo.catalogo.Bodega;
 import com.exodia.inventario.domain.modelo.catalogo.Empresa;
 import com.exodia.inventario.domain.modelo.catalogo.TipoAjuste;
 import com.exodia.inventario.domain.modelo.contenedor.Contenedor;
+import com.exodia.inventario.exception.ContenedorFueraDeBodegaException;
 import com.exodia.inventario.exception.EntidadNoEncontradaException;
 import com.exodia.inventario.exception.OperacionInvalidaException;
 import com.exodia.inventario.exception.StockInsuficienteException;
@@ -102,7 +103,7 @@ public class AjusteInventarioServiceImpl implements AjusteInventarioService {
         ajuste = ajusteRepository.save(ajuste);
 
         request.lineas().stream().map(AjusteLineaRequest::contenedorId).distinct().sorted()
-                .forEach(contenedorRepository::findByIdForUpdate);
+                .forEach(id -> contenedorRepository.findByIdForUpdate(empresaId, id));
 
         costeo.bloquear(empresaId, request.lineas().stream()
                 .map(l -> contenedorRepository.findById(l.contenedorId()).orElse(null))
@@ -163,10 +164,13 @@ public class AjusteInventarioServiceImpl implements AjusteInventarioService {
                 && lineaReq.cantidadNueva().compareTo(stockActual) < 0;
 
         Contenedor contenedor = (esDeduccion
-                ? contenedorRepository.findByIdForUpdate(lineaReq.contenedorId())
-                : contenedorRepository.findById(lineaReq.contenedorId()))
-                .filter(c -> c.getEmpresa().getId().equals(empresa.getId()))
+                ? contenedorRepository.findByIdForUpdate(empresa.getId(), lineaReq.contenedorId())
+                : contenedorRepository.findById(lineaReq.contenedorId())
+                        .filter(c -> c.getEmpresa().getId().equals(empresa.getId())))
                 .orElseThrow(() -> new EntidadNoEncontradaException("Contenedor", lineaReq.contenedorId()));
+        if (!contenedor.getBodega().getId().equals(ajuste.getBodega().getId())) {
+            throw new ContenedorFueraDeBodegaException(contenedor.getCodigoBarras(), ajuste.getBodega().getCodigo());
+        }
 
         if (esDeduccion) {
             stockActual = stockQueryService.obtenerStockContenedor(lineaReq.contenedorId());

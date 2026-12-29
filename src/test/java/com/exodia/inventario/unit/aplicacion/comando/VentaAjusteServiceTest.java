@@ -161,7 +161,7 @@ class VentaAjusteServiceTest {
             }
             return ajuste;
         });
-        when(contenedorRepository.findByIdForUpdate(10L)).thenReturn(Optional.of(contenedor));
+        when(contenedorRepository.findByIdForUpdate(org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.eq(10L))).thenReturn(Optional.of(contenedor));
         when(stockQueryService.obtenerStockContenedor(10L)).thenReturn(new BigDecimal("8"));
         when(stockQueryService.obtenerStockDisponible(10L)).thenReturn(new BigDecimal("8"));
         when(politicaDeduccionStock.evaluar(any(), any(), any()))

@@ -161,7 +161,7 @@ public class RecepcionServiceImpl implements RecepcionService {
                 .filter(l -> l.codigoBarras() != null && !Boolean.TRUE.equals(l.codigoNuevo()))
                 .map(RecepcionLineaRequest::codigoBarras).sorted()
                 .forEach(c -> contenedorRepository.findByEmpresaIdAndCodigoBarras(empresaId, c)
-                        .ifPresent(x -> contenedorRepository.findByIdForUpdate(x.getId())));
+                        .ifPresent(x -> contenedorRepository.findByIdForUpdate(empresaId, x.getId())));
         costeo.bloquear(empresaId, request.lineas().stream().map(RecepcionLineaRequest::productoId).toList());
 
         List<Long> contenedorIds = new ArrayList<>();

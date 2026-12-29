@@ -287,7 +287,8 @@ Al aprobar se aplica la **diferencia** pedida, no el saldo: si desde la solicitu
 | `INV-048` | 409 | Quien aprueba o rechaza es quien lo pidió |
 | `INV-053` | 409 | El ajuste ya no está `PENDIENTE` |
 | `INV-008` | 409 | La `version` no es la actual |
-| `INV-054` | 409 | El contenedor ya no admite la salida (sin stock, reservado o en un estado que no deja) o cambió de unidad |
+| `INV-054` | 409 | El contenedor ya no admite la salida (sin stock, reservado o en un estado que no deja), cambió de unidad o se trasladó a otra bodega |
+| `INV-055` | 422 | Al crear: un contenedor no está en la bodega del ajuste |
 | `ACC-105` | 404 | Ajuste de una bodega fuera del alcance |
 
 Un ajuste pendiente bloquea el cambio de unidad base de sus productos.

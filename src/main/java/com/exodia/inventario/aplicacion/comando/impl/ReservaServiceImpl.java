@@ -50,8 +50,7 @@ public class ReservaServiceImpl implements ReservaService {
     @Transactional
     public ReservaResponse crear(Long empresaId, CrearReservaRequest request) {
         // Lock pesimista para validar stock disponible
-        Contenedor contenedor = contenedorRepository.findByIdForUpdate(request.contenedorId())
-                .filter(c -> c.getEmpresa().getId().equals(empresaId))
+        Contenedor contenedor = contenedorRepository.findByIdForUpdate(empresaId, request.contenedorId())
                 .orElseThrow(() -> new EntidadNoEncontradaException("Contenedor", request.contenedorId()));
 
         reservables.impedimento(contenedor.getUbicacion()).ifPresent(motivo -> {

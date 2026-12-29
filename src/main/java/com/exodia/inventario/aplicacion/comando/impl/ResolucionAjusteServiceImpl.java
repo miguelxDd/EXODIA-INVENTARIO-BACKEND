@@ -52,7 +52,7 @@ public class ResolucionAjusteServiceImpl implements ResolucionAjusteService {
         List<Long> contenedorIds = lineas.stream().map(l -> l.getContenedor().getId()).toList();
         bloqueoProducto.exigirLibre(empresaId, contenedorRepository.productosDe(empresaId, contenedorIds));
         List<Contenedor> contenedores = contenedorIds.stream()
-                .map(id -> contenedorRepository.findByIdForUpdate(id)
+                .map(id -> contenedorRepository.findByIdForUpdate(empresaId, id)
                         .orElseThrow(() -> new EntidadNoEncontradaException("Contenedor", id)))
                 .toList();
         costeo.bloquear(empresaId, contenedores.stream().map(Contenedor::getProductoId).toList());
@@ -60,7 +60,7 @@ public class ResolucionAjusteServiceImpl implements ResolucionAjusteService {
         for (int i = 0; i < lineas.size(); i++) {
             AjusteLinea linea = lineas.get(i);
             linea.setContenedor(contenedores.get(i));
-            reubicar(linea);
+            reubicar(ajuste, linea);
             aplicador.aplicar(ajuste, linea);
         }
         return resolver(ajuste, EstadoAjuste.APLICADO, null);
@@ -73,8 +73,12 @@ public class ResolucionAjusteServiceImpl implements ResolucionAjusteService {
     }
 
     /** Aprueba la diferencia pedida, no el saldo: lo movido desde la solicitud se conserva. */
-    private void reubicar(AjusteLinea linea) {
+    private void reubicar(Ajuste ajuste, AjusteLinea linea) {
         Contenedor contenedor = linea.getContenedor();
+        if (!contenedor.getBodega().getId().equals(ajuste.getBodega().getId())) {
+            throw new AjusteNoAplicableException("El contenedor " + contenedor.getCodigoBarras()
+                    + " se trasladó a otra bodega después de la solicitud: recházala y vuelve a pedir el ajuste");
+        }
         if (!Objects.equals(linea.getUnidad().getId(), contenedor.getUnidad().getId())) {
             throw new AjusteNoAplicableException("El contenedor " + contenedor.getCodigoBarras()
                     + " cambió de unidad después de la solicitud: recházala y vuelve a pedir el ajuste");

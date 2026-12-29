@@ -81,7 +81,7 @@ class ReservaServiceTest {
         CrearReservaRequest request = new CrearReservaRequest(
                 1L, new BigDecimal("5"), TipoReferencia.VENTA, 100L, null, null);
 
-        when(contenedorRepository.findByIdForUpdate(1L)).thenReturn(Optional.of(contenedor));
+        when(contenedorRepository.findByIdForUpdate(org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.eq(1L))).thenReturn(Optional.of(contenedor));
         when(stockQueryService.obtenerStockDisponible(1L)).thenReturn(new BigDecimal("10"));
         when(configuracionEmpresaService.obtenerEntidadOCrear(1L)).thenReturn(configuracionEmpresa);
         when(politicaReserva.evaluar(any(), any(), any()))
@@ -100,7 +100,7 @@ class ReservaServiceTest {
 
         assertNotNull(response);
         assertEquals("PENDIENTE", response.estado());
-        verify(contenedorRepository).findByIdForUpdate(1L);
+        verify(contenedorRepository).findByIdForUpdate(org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.eq(1L));
     }
 
     @Test
@@ -108,7 +108,7 @@ class ReservaServiceTest {
         CrearReservaRequest request = new CrearReservaRequest(
                 1L, new BigDecimal("100"), TipoReferencia.VENTA, 100L, null, null);
 
-        when(contenedorRepository.findByIdForUpdate(1L)).thenReturn(Optional.of(contenedor));
+        when(contenedorRepository.findByIdForUpdate(org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.eq(1L))).thenReturn(Optional.of(contenedor));
         when(stockQueryService.obtenerStockDisponible(1L)).thenReturn(new BigDecimal("5"));
         when(configuracionEmpresaService.obtenerEntidadOCrear(1L)).thenReturn(configuracionEmpresa);
         when(politicaReserva.evaluar(any(), any(), any()))
@@ -135,7 +135,7 @@ class ReservaServiceTest {
         CrearReservaRequest request = new CrearReservaRequest(
                 999L, new BigDecimal("5"), TipoReferencia.VENTA, 100L, null, null);
 
-        when(contenedorRepository.findByIdForUpdate(999L)).thenReturn(Optional.empty());
+        when(contenedorRepository.findByIdForUpdate(org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.eq(999L))).thenReturn(Optional.empty());
 
         assertThrows(EntidadNoEncontradaException.class,
                 () -> reservaService.crear(1L, request));

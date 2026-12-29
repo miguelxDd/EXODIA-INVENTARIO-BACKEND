@@ -96,7 +96,7 @@ class MermaServiceTest {
         CrearMermaRequest request = new CrearMermaRequest(
                 1L, new BigDecimal("2"), MotivoMermaCodigo.ROTURA, "Merma test");
 
-        when(contenedorRepository.findByIdForUpdate(1L)).thenReturn(Optional.of(contenedor));
+        when(contenedorRepository.findByIdForUpdate(org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.eq(1L))).thenReturn(Optional.of(contenedor));
         when(stockQueryService.obtenerStockDisponible(1L)).thenReturn(new BigDecimal("10"));
         when(politicaDeduccionStock.evaluar(any(), any(), any()))
                 .thenReturn(new PoliticaDeduccionStock.ResultadoValidacion(true, null));
@@ -115,7 +115,7 @@ class MermaServiceTest {
 
         assertNotNull(response);
         assertEquals("ROTURA", response.motivoCodigo());
-        verify(contenedorRepository).findByIdForUpdate(1L);
+        verify(contenedorRepository).findByIdForUpdate(org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.eq(1L));
         verify(operacionService).crearOperacion(any(), eq(TipoOperacionCodigo.MERMA), any(), contains("(Rotura)"));
     }
 
@@ -124,7 +124,7 @@ class MermaServiceTest {
         CrearMermaRequest request = new CrearMermaRequest(
                 1L, new BigDecimal("100"), MotivoMermaCodigo.OTRO, "Merma grande");
 
-        when(contenedorRepository.findByIdForUpdate(1L)).thenReturn(Optional.of(contenedor));
+        when(contenedorRepository.findByIdForUpdate(org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.eq(1L))).thenReturn(Optional.of(contenedor));
         when(stockQueryService.obtenerStockDisponible(1L)).thenReturn(new BigDecimal("5"));
         when(politicaDeduccionStock.evaluar(any(), any(), any()))
                 .thenReturn(new PoliticaDeduccionStock.ResultadoValidacion(false, "Stock insuficiente"));
@@ -135,7 +135,7 @@ class MermaServiceTest {
 
     @Test
     void deberiaRegistrarMermaAutomaticaEnRecepcion() {
-        when(contenedorRepository.findByIdForUpdate(1L)).thenReturn(Optional.of(contenedor));
+        when(contenedorRepository.findByIdForUpdate(org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.eq(1L))).thenReturn(Optional.of(contenedor));
         when(stockQueryService.obtenerStockDisponible(1L)).thenReturn(new BigDecimal("10"));
         when(politicaDeduccionStock.evaluar(any(), any(), any()))
                 .thenReturn(new PoliticaDeduccionStock.ResultadoValidacion(true, null));

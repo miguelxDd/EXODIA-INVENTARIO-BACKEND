@@ -112,7 +112,7 @@ public class MermaServiceImpl implements MermaService {
                 .toList();
         // Se bloquea por id antes de leer saldos para que dos salidas no se crucen.
         List<Contenedor> candidatos = ids.stream()
-                .map(id -> (simular ? contenedorRepository.findById(id) : contenedorRepository.findByIdForUpdate(id))
+                .map(id -> (simular ? contenedorRepository.findById(id) : contenedorRepository.findByIdForUpdate(empresaId, id))
                         .orElseThrow(() -> new EntidadNoEncontradaException("Contenedor", id)))
                 .filter(c -> deLoPedido(c, request))
                 .sorted(orden.orden())
@@ -207,8 +207,7 @@ public class MermaServiceImpl implements MermaService {
                     "La cantidad de merma debe ser mayor a cero");
         }
 
-        Contenedor contenedor = contenedorRepository.findByIdForUpdate(contenedorId)
-                .filter(c -> c.getEmpresa().getId().equals(empresaId))
+        Contenedor contenedor = contenedorRepository.findByIdForUpdate(empresaId, contenedorId)
                 .orElseThrow(() -> new EntidadNoEncontradaException("Contenedor", contenedorId));
 
         BigDecimal stockDisponible = stockQueryService.obtenerStockDisponible(contenedor.getId());

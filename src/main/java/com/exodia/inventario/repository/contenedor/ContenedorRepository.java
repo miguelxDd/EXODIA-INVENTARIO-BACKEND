@@ -32,9 +32,9 @@ public interface ContenedorRepository extends JpaRepository<Contenedor, Long>,
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     List<Contenedor> bloquearDelProducto(@Param("empresaId") Long empresaId, @Param("productoId") Long productoId);
 
-    @Query("SELECT c FROM Contenedor c WHERE c.id = :id")
+    @Query("SELECT c FROM Contenedor c WHERE c.id = :id AND c.empresa.id = :empresaId")
     @Lock(LockModeType.PESSIMISTIC_WRITE)
-    Optional<Contenedor> findByIdForUpdate(@Param("id") Long id);
+    Optional<Contenedor> findByIdForUpdate(@Param("empresaId") Long empresaId, @Param("id") Long id);
 
     @org.springframework.data.jpa.repository.Query(value = """
             SELECT COUNT(*) FROM inv_contenedores c

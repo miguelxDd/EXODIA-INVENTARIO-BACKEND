@@ -46,7 +46,7 @@ public class MovimientoBloqueService {
         if (ids.size() > MAXIMO) {
             throw new OperacionInvalidaException("El bloque supera " + MAXIMO + " contenedores; dividelo");
         }
-        ids.forEach(contenedores::findByIdForUpdate);
+        ids.forEach(id -> contenedores.findByIdForUpdate(empresaId, id));
         var destino = new MoverContenedorRequest(request.ubicacionDestinoId(), request.comentarios());
         var hechos = ids.stream().map(id -> movimientos.mover(empresaId, id, destino)).toList();
         return new MovimientoBloqueResponse(hechos.size(), hechos);

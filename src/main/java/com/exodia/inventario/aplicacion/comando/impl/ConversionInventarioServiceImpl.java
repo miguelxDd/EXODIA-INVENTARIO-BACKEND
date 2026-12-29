@@ -47,8 +47,7 @@ public class ConversionInventarioServiceImpl implements ConversionInventarioServ
     @Override
     @Transactional
     public ConversionInventarioResponse convertir(Long empresaId, ConvertirInventarioRequest request) {
-        Contenedor contenedorOrigen = contenedorRepository.findByIdForUpdate(request.contenedorId())
-                .filter(c -> c.getEmpresa().getId().equals(empresaId))
+        Contenedor contenedorOrigen = contenedorRepository.findByIdForUpdate(empresaId, request.contenedorId())
                 .filter(c -> Boolean.TRUE.equals(c.getActivo()))
                 .orElseThrow(() -> new EntidadNoEncontradaException("Contenedor", request.contenedorId()));
 

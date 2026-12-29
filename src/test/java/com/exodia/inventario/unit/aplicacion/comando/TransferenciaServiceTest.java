@@ -244,7 +244,7 @@ class TransferenciaServiceTest {
                 .thenReturn(Optional.of(estadoDespachado));
         when(estadoContenedorRepository.findByCodigo("EN_TRANSITO"))
                 .thenReturn(Optional.of(EstadoContenedor.builder().codigo("EN_TRANSITO").nombre("En transito").build()));
-        when(contenedorRepository.findByIdForUpdate(10L)).thenReturn(Optional.of(contenedor));
+        when(contenedorRepository.findByIdForUpdate(org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.eq(10L))).thenReturn(Optional.of(contenedor));
         when(contenedorRepository.findById(10L)).thenReturn(Optional.of(contenedor));
 
         assertThrows(OperacionInvalidaException.class,
@@ -298,7 +298,7 @@ class TransferenciaServiceTest {
                 .thenReturn(Optional.of(estadoDespachado));
         when(estadoContenedorRepository.findByCodigo("EN_TRANSITO"))
                 .thenReturn(Optional.of(EstadoContenedor.builder().codigo("EN_TRANSITO").nombre("En transito").build()));
-        when(contenedorRepository.findByIdForUpdate(10L)).thenReturn(Optional.of(contenedor));
+        when(contenedorRepository.findByIdForUpdate(org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.eq(10L))).thenReturn(Optional.of(contenedor));
         when(contenedorRepository.findById(10L)).thenReturn(Optional.of(contenedor));
 
         assertThrows(OperacionInvalidaException.class,

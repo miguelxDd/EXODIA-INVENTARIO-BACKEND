@@ -65,8 +65,7 @@ public class SurtidoPickingServiceImpl implements SurtidoPickingService {
                 : contenedores.findByEmpresaIdAndCodigoBarras(empresaId, request.codigoBarras().strip())
                 .map(Contenedor::getId)
                 .orElseThrow(() -> new EntidadNoEncontradaException("Contenedor", request.codigoBarras()));
-        Contenedor contenedor = contenedores.findByIdForUpdate(contenedorId)
-                .filter(c -> c.getEmpresa().getId().equals(empresaId))
+        Contenedor contenedor = contenedores.findByIdForUpdate(empresaId, contenedorId)
                 .filter(c -> Boolean.TRUE.equals(c.getActivo()))
                 .orElseThrow(() -> new EntidadNoEncontradaException("Contenedor", contenedorId));
 
@@ -118,8 +117,7 @@ public class SurtidoPickingServiceImpl implements SurtidoPickingService {
     }
 
     private OrdenPicking bloquear(Long empresaId, Long ordenId) {
-        return ordenes.findByIdForUpdate(ordenId)
-                .filter(o -> o.getEmpresa().getId().equals(empresaId))
+        return ordenes.findByIdForUpdate(empresaId, ordenId)
                 .orElseThrow(() -> new EntidadNoEncontradaException("OrdenPicking", ordenId));
     }
 

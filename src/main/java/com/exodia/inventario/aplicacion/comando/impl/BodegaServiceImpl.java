@@ -110,7 +110,7 @@ public class BodegaServiceImpl implements BodegaService {
     @Transactional
     public BodegaResponse actualizar(Long empresaId, Long bodegaId, ActualizarBodegaRequest request) {
         Bodega bodega = request.sucursalId() == null ? buscarBodega(empresaId, bodegaId)
-                : propia(bodegaRepository.findByIdForUpdate(bodegaId), empresaId, bodegaId);
+                : propia(bodegaRepository.findByIdForUpdate(empresaId, bodegaId), empresaId, bodegaId);
         var limpiar = camposAVaciar(request);
         if (request.sucursalId() != null) alcanceBodegas.exigirBodegaNueva(empresaId, request.sucursalId());
         asignacion.cambiar(bodega, request.sucursalId());

@@ -182,8 +182,7 @@ public class MovimientoContenedorServiceImpl implements MovimientoContenedorServ
     }
 
     private Contenedor buscarContenedorConLock(Long empresaId, Long contenedorId) {
-        return contenedorRepository.findByIdForUpdate(contenedorId)
-                .filter(c -> c.getEmpresa().getId().equals(empresaId))
+        return contenedorRepository.findByIdForUpdate(empresaId, contenedorId)
                 .filter(c -> Boolean.TRUE.equals(c.getActivo()))
                 .orElseThrow(() -> new EntidadNoEncontradaException("Contenedor", contenedorId));
     }

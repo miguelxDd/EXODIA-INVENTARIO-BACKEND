@@ -225,6 +225,49 @@ class AprobacionAjusteIntegrationTest extends BaseIntegrationTest {
     }
 
     @Test
+    void unContenedorDeOtraBodegaNoEntraEnElAjuste() throws Exception {
+        configurar("SIEMPRE", null, null);
+        long propio = recepcionar(706, "10", "1.00");
+        long central = bodegaId;
+        otraBodega();
+        long ajeno = recepcionar(707, "10", "1.00");
+
+        for (String linea : List.of("\"cantidadNueva\":5", "\"cantidadNueva\":15", "\"precioNuevo\":3")) {
+            var respuesta = enviar(post("/api/v1/ajustes").contentType(MediaType.APPLICATION_JSON).content("""
+                    {"bodegaId":%d,"tipoAjusteCodigo":"CANTIDAD","motivo":"Conteo",
+                    "lineas":[{"contenedorId":%d,"cantidadNueva":8},{"contenedorId":%d,%s}]}
+                    """.formatted(central, propio, ajeno, linea)), BODEGUERO);
+            assertThat(respuesta.estado()).isEqualTo(422);
+            assertThat(respuesta.error()).isEqualTo("INV-055");
+        }
+
+        assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM inv_ajustes WHERE empresa_id = ?",
+                Integer.class, empresa.getId())).isZero();
+        assertThat(eventos()).isEmpty();
+        assertThat(stock(ajeno)).isEqualByComparingTo("10");
+    }
+
+    @Test
+    void siElContenedorCambiaDeBodegaAntesDeAprobarNoSeAplica() throws Exception {
+        configurar("SIEMPRE", null, null);
+        long contenedor = recepcionar(708, "10", "1.00");
+        var pedido = ajustar(BODEGUERO, contenedor, "5");
+        long id = pedido.datos().get("id").asLong();
+        long version = pedido.datos().get("version").asLong();
+
+        otraBodega();
+        jdbc.update("UPDATE inv_contenedores SET bodega_id = ?, ubicacion_id = ? WHERE id = ?",
+                bodegaId, ubicacionId, contenedor);
+
+        var respuesta = aprobar(SUPERVISOR, id, version);
+        assertThat(respuesta.estado()).isEqualTo(409);
+        assertThat(respuesta.error()).isEqualTo("INV-054");
+        assertThat(stock(contenedor)).isEqualByComparingTo("10");
+        assertThat(movimientos(id)).isZero();
+        assertThat(rechazar(SUPERVISOR, id, version, "Trasladado").estado()).isEqualTo(200);
+    }
+
+    @Test
     void sobreUmbralExigeAlgunUmbral() throws Exception {
         var sin = configurar("SOBRE_UMBRAL", null, null);
         assertThat(sin.estado()).isEqualTo(400);
@@ -233,6 +276,14 @@ class AprobacionAjusteIntegrationTest extends BaseIntegrationTest {
         assertThat(con.datos().get("ajusteUmbralUnidades").decimalValue()).isEqualByComparingTo("3");
         var sinValor = configurar("SOBRE_UMBRAL", "3", null);
         assertThat(sinValor.datos().hasNonNull("ajusteUmbralValor")).isFalse();
+    }
+
+    private void otraBodega() {
+        var bodega = bodegas.save(Bodega.builder().empresa(empresa).codigo("B2").nombre("Bodega secundaria")
+                .build());
+        bodegaId = bodega.getId();
+        ubicacionId = ubicaciones.save(Ubicacion.builder().bodega(bodega).codigo("U2").nombre("Ubicacion 2").build())
+                .getId();
     }
 
     private void sesion(String token, long usuario, Set<String> acciones, Alcance alcance) {

@@ -16,8 +16,8 @@ public interface OrdenPickingRepository extends JpaRepository<OrdenPicking, Long
         org.springframework.data.jpa.repository.JpaSpecificationExecutor<OrdenPicking> {
 
     @Lock(LockModeType.PESSIMISTIC_WRITE)
-    @Query("SELECT o FROM OrdenPicking o WHERE o.id = :id")
-    Optional<OrdenPicking> findByIdForUpdate(@Param("id") Long id);
+    @Query("SELECT o FROM OrdenPicking o WHERE o.id = :id AND o.empresa.id = :empresaId")
+    Optional<OrdenPicking> findByIdForUpdate(@Param("empresaId") Long empresaId, @Param("id") Long id);
 
     Optional<OrdenPicking> findByEmpresaIdAndNumeroOrden(Long empresaId, String numeroOrden);
 }

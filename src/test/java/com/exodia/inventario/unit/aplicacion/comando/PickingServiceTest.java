@@ -134,7 +134,7 @@ class PickingServiceTest {
                 .empresa(empresa).bodega(bodega).estado("COMPLETADO").build();
         orden.setId(1L);
 
-        when(ordenPickingRepository.findByIdForUpdate(1L)).thenReturn(Optional.of(orden));
+        when(ordenPickingRepository.findByIdForUpdate(org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.eq(1L))).thenReturn(Optional.of(orden));
 
         assertThrows(OperacionInvalidaException.class,
                 () -> pickingService.cancelar(1L, 1L));
@@ -146,7 +146,7 @@ class PickingServiceTest {
                 .empresa(empresa).bodega(bodega).estado("COMPLETADO").build();
         orden.setId(1L);
 
-        when(ordenPickingRepository.findByIdForUpdate(1L)).thenReturn(Optional.of(orden));
+        when(ordenPickingRepository.findByIdForUpdate(org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.eq(1L))).thenReturn(Optional.of(orden));
 
         assertThrows(OperacionInvalidaException.class,
                 () -> pickingService.ejecutar(1L, 1L));
@@ -193,9 +193,9 @@ class PickingServiceTest {
 
         ConfiguracionEmpresa config = ConfiguracionEmpresa.builder().politicaSalida("MANUAL").build();
 
-        when(ordenPickingRepository.findByIdForUpdate(1L)).thenReturn(Optional.of(orden));
+        when(ordenPickingRepository.findByIdForUpdate(org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.eq(1L))).thenReturn(Optional.of(orden));
         when(configuracionEmpresaService.obtenerEntidadOCrear(1L)).thenReturn(config);
-        when(contenedorRepository.findByIdForUpdate(10L)).thenReturn(Optional.of(contenedor));
+        when(contenedorRepository.findByIdForUpdate(org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.eq(10L))).thenReturn(Optional.of(contenedor));
         when(stockQueryService.obtenerStockDisponible(10L)).thenReturn(new BigDecimal("20"));
         when(politicaDeduccionStock.evaluar(any(), any(), any()))
                 .thenReturn(new com.exodia.inventario.domain.politica.PoliticaDeduccionStock
@@ -231,7 +231,7 @@ class PickingServiceTest {
 
         ConfiguracionEmpresa config = ConfiguracionEmpresa.builder().politicaSalida("MANUAL").build();
 
-        when(ordenPickingRepository.findByIdForUpdate(1L)).thenReturn(Optional.of(orden));
+        when(ordenPickingRepository.findByIdForUpdate(org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.eq(1L))).thenReturn(Optional.of(orden));
         when(configuracionEmpresaService.obtenerEntidadOCrear(1L)).thenReturn(config);
 
         assertThrows(OperacionInvalidaException.class,
@@ -267,9 +267,9 @@ class PickingServiceTest {
 
         ConfiguracionEmpresa config = ConfiguracionEmpresa.builder().politicaSalida("MANUAL").build();
 
-        when(ordenPickingRepository.findByIdForUpdate(1L)).thenReturn(Optional.of(orden));
+        when(ordenPickingRepository.findByIdForUpdate(org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.eq(1L))).thenReturn(Optional.of(orden));
         when(configuracionEmpresaService.obtenerEntidadOCrear(1L)).thenReturn(config);
-        when(contenedorRepository.findByIdForUpdate(10L)).thenReturn(Optional.of(contenedor));
+        when(contenedorRepository.findByIdForUpdate(org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.eq(10L))).thenReturn(Optional.of(contenedor));
 
         assertThrows(OperacionInvalidaException.class,
                 () -> pickingService.ejecutar(1L, 1L));
@@ -304,9 +304,9 @@ class PickingServiceTest {
 
         ConfiguracionEmpresa config = ConfiguracionEmpresa.builder().politicaSalida("MANUAL").build();
 
-        when(ordenPickingRepository.findByIdForUpdate(1L)).thenReturn(Optional.of(orden));
+        when(ordenPickingRepository.findByIdForUpdate(org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.eq(1L))).thenReturn(Optional.of(orden));
         when(configuracionEmpresaService.obtenerEntidadOCrear(1L)).thenReturn(config);
-        when(contenedorRepository.findByIdForUpdate(10L)).thenReturn(Optional.of(contenedor));
+        when(contenedorRepository.findByIdForUpdate(org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.eq(10L))).thenReturn(Optional.of(contenedor));
 
         assertThrows(OperacionInvalidaException.class,
                 () -> pickingService.ejecutar(1L, 1L));
@@ -338,9 +338,9 @@ class PickingServiceTest {
 
         ConfiguracionEmpresa config = ConfiguracionEmpresa.builder().politicaSalida("MANUAL").build();
 
-        when(ordenPickingRepository.findByIdForUpdate(1L)).thenReturn(Optional.of(orden));
+        when(ordenPickingRepository.findByIdForUpdate(org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.eq(1L))).thenReturn(Optional.of(orden));
         when(configuracionEmpresaService.obtenerEntidadOCrear(1L)).thenReturn(config);
-        when(contenedorRepository.findByIdForUpdate(10L)).thenReturn(Optional.of(contenedor));
+        when(contenedorRepository.findByIdForUpdate(org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.eq(10L))).thenReturn(Optional.of(contenedor));
 
         assertThrows(OperacionInvalidaException.class,
                 () -> pickingService.ejecutar(1L, 1L));
