@@ -574,7 +574,13 @@
           "riesgo": "MEDIO",
           "alcance": "NINGUNO",
           "usuarios": false
-        },
+        }
+      ]
+    },
+    {
+      "codigo": "ajuste_costo",
+      "nombre": "Ajustes de costo de compra",
+      "acciones": [
         {
           "codigo": "inventario.ajuste_costo.registrar",
           "nombre": "Revalorizar el inventario según la factura de compra",
