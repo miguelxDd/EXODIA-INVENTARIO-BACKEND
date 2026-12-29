@@ -7,6 +7,7 @@ import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 
 import java.util.List;
@@ -14,7 +15,8 @@ import java.util.List;
 @Schema(description = "Datos para crear una recepcion de inventario")
 public record CrearRecepcionRequest(
     @NotNull @Schema(description = "ID de la bodega destino") @EnAlcance(RecursoBodega.BODEGA) Long bodegaId,
-    @NotBlank @Size(max = 30) @Schema(description = "Tipo de recepcion: MANUAL, ORDEN_COMPRA, TRANSFERENCIA, PRODUCCION, DEVOLUCION, SALDO_INICIAL") String tipoRecepcion,
+    @NotBlank @Pattern(regexp = "MANUAL|ORDEN_COMPRA|TRANSFERENCIA|PRODUCCION|DEVOLUCION|SALDO_INICIAL",
+        message = "no es un tipo de recepción conocido") @Schema(description = "Tipo de recepcion: MANUAL, ORDEN_COMPRA, TRANSFERENCIA, PRODUCCION, DEVOLUCION, SALDO_INICIAL") String tipoRecepcion,
     @Schema(description = "ID de la referencia de origen (orden de compra, transferencia, etc.)") Long referenciaOrigenId,
     @Schema(description = "ID del proveedor") Long proveedorId,
     @Size(max = 2000) @Schema(description = "Comentarios") String comentarios,

@@ -72,6 +72,18 @@ class RecepcionIntegrationTest extends BaseIntegrationTest {
     }
 
     @Test
+    void unTipoDeRecepcionDesconocidoEsUnErrorDeDatos() throws Exception {
+        mockMvc.perform(post("/api/v1/recepciones")
+                        .header("Idempotency-Key", java.util.UUID.randomUUID().toString())
+                        .header("Authorization", AUTORIZACION).contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"bodegaId":%d,"tipoRecepcion":"POR_AVION","lineas":[{"productoId":101,
+                                "unidadId":%d,"ubicacionId":%d,"cantidad":1,"precioUnitario":1}]}
+                                """.formatted(bodegaId, unidadId, ubicacionId)))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
     void reintentarRecepcionConservaElResultadoYRechazaOtraCantidad() throws Exception {
         String clave = java.util.UUID.randomUUID().toString();
         String datos = """
