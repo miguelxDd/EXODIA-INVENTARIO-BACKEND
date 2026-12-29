@@ -65,7 +65,7 @@ exodia:
     enabled: ${MENSAJERIA_ENABLED:false}
     consumidor:
       nombre: inventario
-      bindings: configuracion.sucursal.*
+      bindings: configuracion.sucursal.*,configuracion.empresa.*
       tabla-inbox: public.inv_inbox
     outbox:
       tabla: public.inv_outbox

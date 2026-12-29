@@ -420,6 +420,8 @@ Las sucursales son de Configuración; cada bodega pertenece a una (`inv_bodegas.
 
 `inv_sucursales` es una proyección del canal `GET /interno/v1/sucursales` (acción `configuracion.estructura.consultar`, `CONFIGURACION_URL`). Las lecturas la refrescan cuando supera `exodia.estructura.vigencia` (5 min) y, con el canal caído, usan lo que haya. Asignar una sucursal consulta siempre el canal. Con `MENSAJERIA_ENABLED=true`, la cola `inventario.eventos` recibe `configuracion.sucursal.*` (inbox `inv_inbox`) y solo adelanta el refresco; una versión menor que la aplicada se ignora.
 
+La misma cola recibe `configuracion.empresa.actualizada`, `.desactivada` y `.reactivada`: actualizan el nombre (razón social) y el estado de `inv_empresas` e ignoran versiones menores que la aplicada (`version_configuracion`, V467). Una empresa inactiva no opera ni entra en las tareas programadas. Si la empresa aún no existe en Inventario no se crea: la proyecta su primera petición.
+
 Las bodegas y su sucursal no tienen todavía alcance por usuario (fase F4).
 
 ## Alcance por bodega

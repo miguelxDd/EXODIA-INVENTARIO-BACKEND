@@ -60,6 +60,6 @@ public interface MaximoMinimoRepository extends JpaRepository<MaximoMinimo, Long
     void guardarVerificacion(@Param("id") Long id, @Param("saldo") BigDecimal saldo,
                              @Param("ahora") OffsetDateTime ahora);
 
-    @Query("SELECT DISTINCT m.empresa.id FROM MaximoMinimo m WHERE m.activo = true ORDER BY m.empresa.id")
+    @Query("SELECT DISTINCT m.empresa.id FROM MaximoMinimo m WHERE m.activo = true AND m.empresa.activo = true ORDER BY m.empresa.id")
     List<Long> empresasConReglas();
 }

@@ -49,6 +49,15 @@ public class EmpresaInventario {
         verificar(new Sesion(0, id, List.of(), Instant.MAX, codigo, nombre, false));
     }
 
+    /** Una versión menor que la aplicada no cambia la fila; sin fila no hay nada que actualizar. */
+    @Transactional
+    public void actualizar(long id, String nombre, boolean activa, long version) {
+        jdbc.update("""
+                UPDATE inv_empresas SET nombre = ?, activo = ?, version_configuracion = ?, modificado_en = now()
+                WHERE id = ? AND COALESCE(version_configuracion, -1) <= ?
+                """, nombre.length() > 200 ? nombre.substring(0, 200) : nombre, activa, version, id, version);
+    }
+
     public void exigirActiva(long id) {
         if (!Boolean.TRUE.equals(jdbc.queryForObject("SELECT EXISTS (SELECT 1 FROM inv_empresas WHERE id = ? AND activo)",
                 Boolean.class, id))) {
