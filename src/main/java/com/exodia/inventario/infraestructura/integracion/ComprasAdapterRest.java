@@ -65,6 +65,17 @@ public class ComprasAdapterRest implements ComprasAdapter {
         }
     }
 
+    @Override
+    public List<String> ordenesAbiertas(Long empresaId, Long bodegaId) {
+        var respuesta = compras.get("/interno/v1/ordenes-compra/uso-bodega/{id}", bodegaId)
+                .credencial(Credencial.SERVICIO).acciones("compras.orden.consultar").empresa(empresaId)
+                .ejecutar(RespuestaUso.class);
+        if (!respuesta.exito() || respuesta.datos() == null || respuesta.datos().ordenes() == null) {
+            throw noDisponible();
+        }
+        return respuesta.datos().ordenes();
+    }
+
     private static FalloRemoto noDisponible() {
         return new FalloRemoto(503, null, null, Correlacion.obtener());
     }
@@ -90,6 +101,12 @@ public class ComprasAdapterRest implements ComprasAdapter {
             default -> fallo;
         };
     }
+
+    @JsonIgnoreProperties(ignoreUnknown = true)
+    record RespuestaUso(boolean exito, Uso datos) {}
+
+    @JsonIgnoreProperties(ignoreUnknown = true)
+    record Uso(List<String> ordenes) {}
 
     record Recepcion(List<LineaRecepcionCompra> lineas, Long proveedorId, String referenciaExterna, Long bodegaId) {}
 

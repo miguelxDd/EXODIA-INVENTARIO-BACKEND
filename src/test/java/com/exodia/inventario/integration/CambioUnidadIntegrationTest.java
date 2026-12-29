@@ -469,6 +469,19 @@ class CambioUnidadIntegrationTest extends EscenarioCoberturaBase {
     }
 
     @Test
+    void elUsuarioLeeElNumeroDelCambioAplicado() throws Exception {
+        long producto = nuevoProducto();
+        recibir(producto, kg, ubicacion, 10);
+        UUID cambio = UUID.randomUUID();
+        preparar(cambio, aLibras(producto));
+        String numero = aplicar(cambio).get("numero").asText();
+        String lectura = "/api/v1/inventario/cambios-unidad/" + cambio;
+        assertEquals(numero, obtener(lectura).get("numero").asText());
+        datos(llamar(MockMvcRequestBuilders.get("/api/v1/inventario/cambios-unidad/" + UUID.randomUUID()),
+                null, null), 404);
+    }
+
+    @Test
     void otraEmpresaNoVeNiTocaElCambio() throws Exception {
         long producto = nuevoProducto();
         recibir(producto, kg, ubicacion, 10);

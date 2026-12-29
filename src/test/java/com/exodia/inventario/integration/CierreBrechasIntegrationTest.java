@@ -61,6 +61,21 @@ class CierreBrechasIntegrationTest extends AlmacenIntegrationBase {
     }
 
     @Test
+    void noSeDesactivaUnaBodegaConOrdenesDeCompraAbiertas() throws Exception {
+        String codigoBodega = codigo("BO");
+        long bodega = datos(enviar("/api/v1/bodegas", "{\"codigo\":\"%s\",\"nombre\":\"%s\"}"
+                .formatted(codigoBodega, codigoBodega)).andExpect(status().isCreated())).path("id").asLong();
+        org.mockito.Mockito.when(comprasAdapter.ordenesAbiertas(org.mockito.ArgumentMatchers.anyLong(),
+                org.mockito.ArgumentMatchers.eq(bodega)))
+                .thenReturn(java.util.List.of("OC-000007"));
+        String error = pedir(delete("/api/v1/bodegas/{id}/desactivar", bodega), null)
+                .andExpect(status().isConflict()).andReturn().getResponse().getContentAsString(
+                        java.nio.charset.StandardCharsets.UTF_8);
+        assertTrue(error.contains("1 orden de compra abierta (OC-000007)"), error);
+        assertTrue(datos(consultar("/api/v1/bodegas/{id}", bodega)).get("activo").asBoolean());
+    }
+
+    @Test
     void lasUbicacionesDeUnaBodegaDesactivadaSeLeenPeroNoSeOfrecen() throws Exception {
         String codigoBodega = codigo("BD");
         long bodega = datos(enviar("/api/v1/bodegas", "{\"codigo\":\"%s\",\"nombre\":\"%s\"}"

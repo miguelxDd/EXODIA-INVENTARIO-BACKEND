@@ -14,6 +14,15 @@ final class Usos {
         return this;
     }
 
+    Usos nombrar(List<String> documentos, String uno, String varios) {
+        if (!documentos.isEmpty()) {
+            String primeros = String.join(", ", documentos.subList(0, Math.min(documentos.size(), 10)));
+            encontrados.add(documentos.size() + " " + (documentos.size() == 1 ? uno : varios)
+                    + " (" + primeros + (documentos.size() > 10 ? ", …" : "") + ")");
+        }
+        return this;
+    }
+
     List<String> lista() {
         return encontrados;
     }

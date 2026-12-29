@@ -30,12 +30,13 @@ public record BodegaResponse(
     @Schema(description = "Regimen de temperatura") String regimenTemperatura,
     @Schema(description = "Tipo de operacion") String tipoOperacion,
     @Schema(description = "Codigo impreso en la etiqueta de la bodega") String codigoBarras,
-    @Schema(description = "Sucursal de la bodega") SucursalBodegaResponse sucursal
+    @Schema(description = "Sucursal de la bodega") SucursalBodegaResponse sucursal,
+    @Schema(description = "false si está desactivada") Boolean activo
 ) {
     public BodegaResponse conSucursal(SucursalBodegaResponse valor) {
         return new BodegaResponse(id, codigo, nombre, direccion, ciudad, pais, esProductoTerminado, esConsignacion,
                 ubicacionStandbyId, latitud, longitud, mapProvider, mapPlaceId, capacidadAreaM2, capacidadVolumenM3,
                 capacidadPesoKg, muellesCarga, telefono, email, contactoResponsable, horarioOperacion,
-                regimenTemperatura, tipoOperacion, codigoBarras, valor);
+                regimenTemperatura, tipoOperacion, codigoBarras, valor, activo);
     }
 }

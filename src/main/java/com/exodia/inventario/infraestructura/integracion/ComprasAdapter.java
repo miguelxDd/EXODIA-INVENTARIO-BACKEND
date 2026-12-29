@@ -19,6 +19,9 @@ public interface ComprasAdapter {
     Map<Long, BigDecimal> registrarRecepcion(Long empresaId, Long ordenCompraId, String claveComando,
                             Long proveedorId, Long bodegaId, List<LineaRecepcionCompra> lineas);
 
+    /** Números de las órdenes en borrador, aprobadas o parciales que reciben en la bodega. */
+    List<String> ordenesAbiertas(Long empresaId, Long bodegaId);
+
     record OrdenCompra(Long id, Long proveedorId, String estado, List<LineaOrden> lineas, String numero) {
         public OrdenCompra(Long id, Long proveedorId, String estado, List<LineaOrden> lineas) {
             this(id, proveedorId, estado, lineas, null);

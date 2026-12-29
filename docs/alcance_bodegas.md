@@ -108,6 +108,7 @@ Un endpoint nuevo declara su alcance con `@EnAlcance` o `@ExigeTodaLaEmpresa` y 
 | POST | `/api/v1/conciliacion/ejecuciones` | Exige toda la empresa | Cruza o altera todas las bodegas; la sucursal activa no cuenta. |
 | POST | `/api/v1/inventario/conversiones` | Exige | Exige: contenedor (`contenedorId`). |
 | GET | `/api/v1/existencias/alcance` | Filtra | Exige la bodega o el lote pedido y suma solo lo visible. |
+| GET | `/api/v1/inventario/cambios-unidad/{cambioId}` | No aplica | Solo el número y el estado del documento de un cambio de toda la empresa. |
 | GET | `/api/v1/inventario/kardex` | Filtra y exige | Solo movimientos de bodegas visibles. Exige: contenedor (`contenedorId`); bodega (`bodegaId`); ubicación (`ubicacionId`); bodega (`bodegaIds`). Admite `sucursalId`. |
 | GET | `/api/v1/lecturas/{codigo:.+}` | Exige | El código de otra bodega responde 404 `ACC-105`. |
 | GET | `/api/v1/lecturas` | Exige | El código de otra bodega responde 404 `ACC-105`. |
