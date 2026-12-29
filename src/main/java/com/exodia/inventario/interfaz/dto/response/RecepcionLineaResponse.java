@@ -14,7 +14,7 @@ public record RecepcionLineaResponse(
     @Schema(description = "ID de la unidad") Long unidadId,
     @Schema(description = "ID de la ubicacion") Long ubicacionId,
     @Schema(description = "Cantidad recibida") BigDecimal cantidad,
-    @Schema(description = "Precio unitario") BigDecimal precioUnitario,
+    @CampoDeCosto @Schema(description = "Precio unitario") BigDecimal precioUnitario,
     @Schema(description = "Numero de lote") String numeroLote,
     @Schema(description = "Fecha de vencimiento") LocalDate fechaVencimiento,
     @Schema(description = "Barcode fue generado") Boolean barcodeGenerado,

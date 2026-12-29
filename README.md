@@ -265,6 +265,8 @@ Detalles de estos contratos:
 
 Cada manejador declara su acceso con `@RequiereAccion`; las acciones, su módulo heredado y las concesiones a otros servicios están en `META-INF/exodia/acciones.json`. Con `EXODIA_AUTORIZACION=MIXTO` (por defecto) vale la acción del usuario o la regla anterior por módulo; con `ACCION`, solo la acción. `PermisosHeredadosTest` compara ruta por ruta con `src/test/resources/seguridad/matriz-legada.csv` y `CoberturaAccionesTest` falla si un manejador no declara su acceso.
 
+Sin `inventario.costo.consultar`, las respuestas de `/api` no incluyen los campos de costo, precio de compra ni valor (`@CampoDeCosto`): existencias, kardex, lotes, corte, recepciones, ajustes, conversiones, auxiliar y cierres. Las fuentes del registro de control y del F-983 y el canal `/interno` no se recortan.
+
 ## Códigos GS1 y enlaces QR
 
 EXODIA siempre lee GS1 y solo genera SSCC con un prefijo GS1 registrado.

@@ -8,9 +8,9 @@ import java.time.LocalDate;
 @Schema(description = "Stock de un contenedor en la consulta consolidada")
 public record ContenedorConsolidadoResponse(
         Long contenedorId, String codigoBarras, Long productoId, Long proveedorId, Long unidadId, Long bodegaId,
-        Long ubicacionId, BigDecimal precioUnitario, String numeroLote, LocalDate fechaVencimiento,
+        Long ubicacionId, @CampoDeCosto BigDecimal precioUnitario, String numeroLote, LocalDate fechaVencimiento,
         String estadoCodigo, BigDecimal stockCantidad, BigDecimal cantidadReservada, BigDecimal cantidadDisponible,
-        @Schema(description = "Saldo por precio unitario") BigDecimal valor,
+        @CampoDeCosto @Schema(description = "Saldo por precio unitario") BigDecimal valor,
         @Schema(description = "SKU; vacio si Catalogo no responde") String productoSku,
         @Schema(description = "Nombre; vacio si Catalogo no responde") String productoNombre,
         @Schema(description = "SSCC; vacio si la empresa no tenia prefijo GS1 al crear el contenedor") String sscc

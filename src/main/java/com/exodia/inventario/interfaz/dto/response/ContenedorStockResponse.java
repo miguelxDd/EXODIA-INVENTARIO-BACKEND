@@ -14,7 +14,7 @@ public record ContenedorStockResponse(
     @Schema(description = "ID de la unidad") Long unidadId,
     @Schema(description = "ID de la bodega") Long bodegaId,
     @Schema(description = "ID de la ubicacion") Long ubicacionId,
-    @Schema(description = "Precio unitario") BigDecimal precioUnitario,
+    @CampoDeCosto @Schema(description = "Precio unitario") BigDecimal precioUnitario,
     @Schema(description = "Numero de lote") String numeroLote,
     @Schema(description = "Fecha de vencimiento") LocalDate fechaVencimiento,
     @Schema(description = "Estado del contenedor") String estadoCodigo,

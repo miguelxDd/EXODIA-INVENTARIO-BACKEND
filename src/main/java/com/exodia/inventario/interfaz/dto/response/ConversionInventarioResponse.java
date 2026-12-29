@@ -14,8 +14,8 @@ public record ConversionInventarioResponse(
         @Schema(description = "Unidad destino") Long unidadDestinoId,
         @Schema(description = "Cantidad convertida en origen") BigDecimal cantidadOrigen,
         @Schema(description = "Cantidad resultante en destino") BigDecimal cantidadDestino,
-        @Schema(description = "Precio unitario origen") BigDecimal precioUnitarioOrigen,
-        @Schema(description = "Precio unitario destino") BigDecimal precioUnitarioDestino,
+        @CampoDeCosto @Schema(description = "Precio unitario origen") BigDecimal precioUnitarioOrigen,
+        @CampoDeCosto @Schema(description = "Precio unitario destino") BigDecimal precioUnitarioDestino,
         @Schema(description = "Indica si la conversion fue total") boolean conversionTotal,
         @Schema(description = "Operacion de salida") Long operacionSalidaId,
         @Schema(description = "Operacion de entrada") Long operacionEntradaId

@@ -12,7 +12,7 @@ public record AjusteLineaResponse(
     @Schema(description = "Cantidad anterior") BigDecimal cantidadAnterior,
     @Schema(description = "Cantidad nueva") BigDecimal cantidadNueva,
     @Schema(description = "Cantidad de ajuste (diferencia)") BigDecimal cantidadAjuste,
-    @Schema(description = "Precio anterior") BigDecimal precioAnterior,
-    @Schema(description = "Precio nuevo") BigDecimal precioNuevo,
+    @CampoDeCosto @Schema(description = "Precio anterior") BigDecimal precioAnterior,
+    @CampoDeCosto @Schema(description = "Precio nuevo") BigDecimal precioNuevo,
     @io.swagger.v3.oas.annotations.media.Schema(description = "Unidad de las cantidades") Long unidadId
 ) {}

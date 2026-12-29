@@ -13,5 +13,5 @@ public record CierreResponse(long id, int ejercicio, LocalDate fechaCorte, Strin
 
     /** bodegaId nulo: mercadería en tránsito entre bodegas. */
     public record Linea(long productoId, Long bodegaId, long unidadId, BigDecimal cantidad, BigDecimal cantidadKardex,
-                        BigDecimal diferencia, BigDecimal costoUnitario, BigDecimal importeDiferencia, String motivo) {}
+                        BigDecimal diferencia, @CampoDeCosto BigDecimal costoUnitario, @CampoDeCosto BigDecimal importeDiferencia, String motivo) {}
 }
