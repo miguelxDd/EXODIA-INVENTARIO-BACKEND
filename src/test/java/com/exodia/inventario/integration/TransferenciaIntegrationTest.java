@@ -300,6 +300,19 @@ class TransferenciaIntegrationTest extends BaseIntegrationTest {
     }
 
     @Test
+    void unTipoDeTransferenciaDesconocidoEsUnErrorDeDatos() throws Exception {
+        mockMvc.perform(post("/api/v1/transferencias")
+                        .header("Authorization", AUTORIZACION)
+                        .header("X-Empresa-Id", empresaId)
+                        .contentType("application/json")
+                        .content("{\"bodegaOrigenId\":" + bodegaOrigenId + ",\"bodegaDestinoId\":" + bodegaDestinoId
+                                + ",\"tipoTransferencia\":\"POR_AVION\",\"lineas\":[{\"productoId\":1,\"unidadId\":"
+                                + unidadId + ",\"cantidadSolicitada\":1}]}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.mensaje", containsString("POR_CONTENEDOR o POR_PRODUCTO")));
+    }
+
+    @Test
     void deberiaFallarTransferenciaPorContenedorConProductoInconsistente() throws Exception {
         Long contenedorId = recepcionarStockEnOrigen(210, unidadId, 25, 8.50);
 
