@@ -301,6 +301,10 @@ Cada manejador declara su acceso con `@RequiereAccion`; las acciones, su módulo
 
 Sin `inventario.costo.consultar`, las respuestas de `/api` no incluyen los campos de costo, precio de compra ni valor (`@CampoDeCosto`): existencias, kardex, lotes, corte, recepciones, ajustes, conversiones, auxiliar y cierres. Las fuentes del registro de control y del F-983 de `/interno` no se recortan; ver «Fuentes internas para Reportes».
 
+## Devoluciones a proveedor
+
+Compras las aprueba y Bodega las despacha: `GET /api/v1/inventario/devoluciones-proveedor`, `GET /{id}` (con los contenedores de los que puede salir, también en cuarentena) y `POST /{id}/despacho` (`Idempotency-Key`, `{lineas:[{contenedorId,cantidad}]}`), con `inventario.devolucion_proveedor.despachar`. Las operaciones `DEVOLUCION_PROVEEDOR` salen al costo promedio vigente y, si Compras no acepta el despacho, no queda nada. Compras confirma con `POST /interno/v1/devoluciones-proveedor/por-referencia/{referencia}/resolver` y, al anular, repone con `POST …/{id}/reintegrar` (`DEVOLUCION_ANULADA`, al mismo importe).
+
 ## Disponible por producto
 
 `GET /api/v1/inventario/stock/disponible-por-producto?bodegaId=1&productoId=10&productoId=11` (`inventario.stock.consultar`) y, para Ventas, `GET /interno/v1/stock/disponible-por-producto` con los mismos parámetros (`inventario.disponibilidad.consultar`). Entrega `[{productoId, unidadId, disponible}]`: lo vendible sin reservas, con las mismas reglas que `disponible-fefo`. Entre 1 y 100 productos (400 `INV-004`); uno sin existencias no aparece; bodega ajena o fuera del alcance, 404.

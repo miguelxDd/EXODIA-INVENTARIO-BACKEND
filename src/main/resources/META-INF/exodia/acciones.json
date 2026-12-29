@@ -1,7 +1,7 @@
 {
   "servicio": "inventario",
   "nombre": "Inventario",
-  "version": 15,
+  "version": 16,
   "recursos": [
     {
       "codigo": "salida_venta",
@@ -584,6 +584,31 @@
         {
           "codigo": "inventario.ajuste_costo.registrar",
           "nombre": "Revalorizar el inventario según la factura de compra",
+          "tipo": "OPERACION",
+          "riesgo": "ALTO",
+          "alcance": "NINGUNO",
+          "usuarios": false
+        }
+      ]
+    },
+    {
+      "codigo": "devolucion_proveedor",
+      "nombre": "Devoluciones a proveedor",
+      "acciones": [
+        {
+          "codigo": "inventario.devolucion_proveedor.despachar",
+          "nombre": "Despachar devoluciones a proveedor",
+          "tipo": "OPERACION",
+          "riesgo": "ALTO",
+          "alcance": "BODEGA",
+          "plantillas": [
+            "bodeguero",
+            "supervisor_bodega"
+          ]
+        },
+        {
+          "codigo": "inventario.devolucion_proveedor.reintegrar",
+          "nombre": "Reintegrar una devolución anulada",
           "tipo": "OPERACION",
           "riesgo": "ALTO",
           "alcance": "NINGUNO",
@@ -1402,6 +1427,12 @@
       "accion": "inventario.cambio_unidad.participar",
       "concedidaA": [
         "catalogo"
+      ]
+    },
+    {
+      "accion": "inventario.devolucion_proveedor.reintegrar",
+      "concedidaA": [
+        "compras"
       ]
     }
   ],

@@ -145,6 +145,9 @@ Un endpoint nuevo declara su alcance con `@EnAlcance` o `@ExigeTodaLaEmpresa` y 
 | GET | `/api/v1/recepciones/merma-sugerida` | Exige | Exige: bodega (`bodegaId`). |
 | GET | `/api/v1/recepciones/{id}` | Exige | Exige: recepción (`id`). |
 | GET | `/api/v1/recepciones` | Filtra y exige | La lista se filtra por las bodegas visibles. Exige: bodega (`bodegaId`). |
+| GET | `/api/v1/inventario/devoluciones-proveedor` | Filtra | La lista se filtra por las bodegas visibles. |
+| GET | `/api/v1/inventario/devoluciones-proveedor/{id}` | Exige | Exige: la bodega de la devolución. |
+| POST | `/api/v1/inventario/devoluciones-proveedor/{id}/despacho` | Exige | Exige: la bodega de la devolución, de la que deben ser los contenedores. |
 | GET | `/api/v1/etiquetas/{recurso:bodegas\|lotes}/{id}` | Exige | La bodega o el lote de la etiqueta. |
 | GET | `/api/v1/etiquetas/{recurso:bodegas\|lotes}/{id}/zpl` | Exige | La bodega o el lote de la etiqueta. |
 | GET | `/api/v1/etiquetas/{recurso:bodegas\|lotes}/{id}/{formato:png\|svg}` | Exige | La bodega o el lote de la etiqueta. |
@@ -210,6 +213,8 @@ Un endpoint nuevo declara su alcance con `@EnAlcance` o `@ExigeTodaLaEmpresa` y 
 | POST | `/interno/v1/reservas/ventas/{ventaId}/liberar` | Exige | Exige: bodegas de las reservas de la venta (`ventaId`). |
 | GET | `/interno/v1/reservas/ventas/{ventaId}` | Exige | Exige: bodegas de las reservas de la venta (`ventaId`). |
 | POST | `/interno/v1/ajustes-costo` | No aplica | Token de servicio sin usuario: revaloriza el costo del producto para Compras; no mueve cantidades. |
+| POST | `/interno/v1/devoluciones-proveedor/por-referencia/{referencia}/resolver` | No aplica | Token de servicio sin usuario: confirma o descarta una salida anotada en Compras. |
+| POST | `/interno/v1/devoluciones-proveedor/{id}/reintegrar` | No aplica | Token de servicio sin usuario: deshace la salida de una devolución anulada en Compras, que ya aplicó el alcance. |
 | POST | `/interno/v1/recepciones/por-referencia/{referencia}/resolver` | No aplica | Token de servicio sin usuario: Compras concilia sus recepciones; no lee ni mueve stock. |
 | GET | `/interno/v1/sucursales/{id}/uso` | No aplica | Token de servicio sin usuario: Configuración necesita el uso completo. |
 | GET | `/interno/v1/ventas-ajustes/salidas/{ventaId}` | Exige | Exige: bodega de la salida (`ventaId`). |

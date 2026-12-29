@@ -160,6 +160,43 @@ class CosteoRegistroIntegrationTest extends BaseIntegrationTest {
         return ajustesDeCosto.registrar(empresa, clave, pedido).lineas().getFirst();
     }
 
+    @Autowired private com.exodia.inventario.aplicacion.comando.DevolucionProveedorService devoluciones;
+
+    @Test
+    void laDevolucionAlProveedorSaleAlPromedioYSeReintegraAlMismoImporte() throws Exception {
+        long contenedor = recibir(701, "10", "3").at("/lineas/0/contenedorId").asLong();
+        var lineas = List.of(new com.exodia.inventario.infraestructura.integracion.ComprasAdapter.LineaDevolucion(
+                701L, unidad, new BigDecimal("4")));
+        var pendiente = new com.exodia.inventario.infraestructura.integracion.ComprasAdapter.Devolucion(
+                41L, "DP-000001", "OC-000001", 9L, bodega, "Dañado", "APROBADA", lineas);
+        Mockito.when(comprasAdapter.devolucion(empresa, 41L)).thenReturn(pendiente);
+
+        var detalle = devoluciones.obtener(empresa, 41L);
+        assertEquals(1, detalle.contenedores().size());
+
+        var incompleto = new com.exodia.inventario.interfaz.dto.request.DespachoDevolucionRequest(List.of(
+                new com.exodia.inventario.interfaz.dto.request.DespachoDevolucionRequest.Linea(
+                        contenedor, new BigDecimal("3"))));
+        org.junit.jupiter.api.Assertions.assertThrows(
+                com.exodia.inventario.exception.OperacionInvalidaException.class,
+                () -> devoluciones.despachar(empresa, 41L, "dev-0", incompleto));
+        assertCorte(701, null, "10", "3");
+
+        var salida = devoluciones.despachar(empresa, 41L, "dev-1",
+                new com.exodia.inventario.interfaz.dto.request.DespachoDevolucionRequest(List.of(
+                        new com.exodia.inventario.interfaz.dto.request.DespachoDevolucionRequest.Linea(
+                                contenedor, new BigDecimal("4")))));
+        assertEquals(new BigDecimal("12.00"), salida.costo());
+        assertCorte(701, null, "6", "3");
+        Mockito.verify(comprasAdapter).despacharDevolucion(empresa, 41L, "dev-1",
+                java.util.Map.of(701L, new BigDecimal("12.00")));
+
+        assertEquals(new BigDecimal("12.00"), devoluciones.reintegrar(empresa, 41L).costo());
+        assertEquals(new BigDecimal("12.00"), devoluciones.reintegrar(empresa, 41L).costo());
+        assertCorte(701, null, "10", "3");
+        assertCuadre(registro(701, null));
+    }
+
     @Test
     void devolucionEnOtraUnidadSeConvierteALaUnidadBase() throws Exception {
         Empresa e = empresas.findById(empresa).orElseThrow();

@@ -23,6 +23,8 @@ import java.util.stream.Collectors;
 @Component
 public class ComprasAdapterRest implements ComprasAdapter {
     private static final String RUTA = "/interno/v1/ordenes-compra/{id}";
+    private static final String DEVOLUCIONES = "/interno/v1/devoluciones-proveedor";
+    private static final String DESPACHAR = "compras.devolucion.despachar";
     private final ClienteInterno compras;
 
     public ComprasAdapterRest(ClientesInternos clientes) {
@@ -74,6 +76,46 @@ public class ComprasAdapterRest implements ComprasAdapter {
             throw noDisponible();
         }
         return respuesta.datos().ordenes();
+    }
+
+    @Override
+    public List<Devolucion> devolucionesPorDespachar(Long empresaId) {
+        var respuesta = compras.get(DEVOLUCIONES).credencial(Credencial.SERVICIO)
+                .acciones(DESPACHAR).empresa(empresaId).ejecutar(RespuestaDevoluciones.class);
+        if (!respuesta.exito() || respuesta.datos() == null) throw noDisponible();
+        return respuesta.datos();
+    }
+
+    @Override
+    public Devolucion devolucion(Long empresaId, Long id) {
+        try {
+            var respuesta = compras.get(DEVOLUCIONES + "/{id}", id).credencial(Credencial.SERVICIO)
+                    .acciones(DESPACHAR).empresa(empresaId).ejecutar(RespuestaDevolucion.class);
+            if (!respuesta.exito() || respuesta.datos() == null || respuesta.datos().lineas() == null) {
+                throw noDisponible();
+            }
+            return respuesta.datos();
+        } catch (FalloRemoto fallo) {
+            if (fallo.estado() == 404) throw new EntidadNoEncontradaException("Devolución a proveedor", id);
+            throw fallo;
+        }
+    }
+
+    @Override
+    public void despacharDevolucion(Long empresaId, Long id, String claveComando, Map<Long, BigDecimal> costos) {
+        var cuerpo = new Despacho(derivar("inv:", claveComando), costos.entrySet().stream()
+                .map(c -> new CostoProducto(c.getKey(), c.getValue())).toList());
+        try {
+            var respuesta = compras.post(DEVOLUCIONES + "/{id}/despacho", id).credencial(Credencial.SERVICIO)
+                    .acciones(DESPACHAR).empresa(empresaId).cuerpo(cuerpo).ejecutar(RespuestaDevolucion.class);
+            if (!respuesta.exito()) throw noDisponible();
+        } catch (FalloRemoto fallo) {
+            if (fallo.estado() == 409) {
+                throw new OperacionInvalidaException("Compras rechazó el despacho: "
+                        + fallo.detalle().orElse("la devolución ya no está pendiente"));
+            }
+            throw fallo;
+        }
     }
 
     private static FalloRemoto noDisponible() {
@@ -133,4 +175,14 @@ public class ComprasAdapterRest implements ComprasAdapter {
 
     @JsonIgnoreProperties(ignoreUnknown = true)
     record LineaRegistrada(Long productoId, BigDecimal costoImporte) {}
+
+    record Despacho(String referencia, List<CostoProducto> lineas) {}
+
+    record CostoProducto(Long productoId, BigDecimal costo) {}
+
+    @JsonIgnoreProperties(ignoreUnknown = true)
+    record RespuestaDevoluciones(boolean exito, List<Devolucion> datos) {}
+
+    @JsonIgnoreProperties(ignoreUnknown = true)
+    record RespuestaDevolucion(boolean exito, Devolucion datos) {}
 }

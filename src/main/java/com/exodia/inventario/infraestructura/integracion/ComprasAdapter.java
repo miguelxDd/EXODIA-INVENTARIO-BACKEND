@@ -22,6 +22,22 @@ public interface ComprasAdapter {
     /** Números de las órdenes en borrador, aprobadas o parciales que reciben en la bodega. */
     List<String> ordenesAbiertas(Long empresaId, Long bodegaId);
 
+    /** Las aprobadas que aún no salen de la bodega. */
+    List<Devolucion> devolucionesPorDespachar(Long empresaId);
+
+    Devolucion devolucion(Long empresaId, Long id);
+
+    /** Va dentro de la transacción que descuenta el stock: si Compras no la acepta, no hay salida. */
+    void despacharDevolucion(Long empresaId, Long id, String claveComando, Map<Long, BigDecimal> costos);
+
+    @com.fasterxml.jackson.annotation.JsonIgnoreProperties(ignoreUnknown = true)
+    record Devolucion(Long id, String numero, String ordenNumero, Long proveedorId, Long bodegaId, String motivo,
+                      String estado, List<LineaDevolucion> lineas) {}
+
+    /** En unidad base. */
+    @com.fasterxml.jackson.annotation.JsonIgnoreProperties(ignoreUnknown = true)
+    record LineaDevolucion(Long productoId, Long unidadBaseId, BigDecimal cantidad) {}
+
     record OrdenCompra(Long id, Long proveedorId, String estado, List<LineaOrden> lineas, String numero) {
         public OrdenCompra(Long id, Long proveedorId, String estado, List<LineaOrden> lineas) {
             this(id, proveedorId, estado, lineas, null);
