@@ -105,7 +105,9 @@ public class ConteoFisicoController {
     @Operation(summary = "Aplicar conteo fisico", description = "Genera ajustes automaticos a partir de las diferencias")
     @ApiResponses({
             @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Conteo aplicado"),
-            @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "400", description = "Estado invalido o sin lineas")
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "400", description = "Estado invalido o sin lineas"),
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "409",
+                    description = "Un contenedor contado se trasladó a otra bodega")
     })
     public ResponseEntity<ApiResponse<ConteoFisicoResponse>> aplicar(
             @EmpresaActual Long empresaId,

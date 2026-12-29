@@ -25,6 +25,7 @@ import com.exodia.inventario.domain.modelo.conteo.ConteoFisico;
 import com.exodia.inventario.domain.modelo.conteo.ConteoLinea;
 import com.exodia.inventario.domain.modelo.contenedor.Contenedor;
 import com.exodia.inventario.domain.modelo.contenedor.Operacion;
+import com.exodia.inventario.exception.AjusteNoAplicableException;
 import com.exodia.inventario.exception.EntidadNoEncontradaException;
 import com.exodia.inventario.exception.OperacionInvalidaException;
 import com.exodia.inventario.interfaz.dto.request.CrearConteoFisicoRequest;
@@ -231,6 +232,8 @@ public class ConteoFisicoServiceImpl implements ConteoFisicoService {
             }
         }
 
+        exigirEnLaBodega(empresaId, conteo);
+
         // Crear ajuste automático con las diferencias
         String numeroAjuste = barcodeService.generarBarcode(empresaId, "AJC");
 
@@ -260,8 +263,6 @@ public class ConteoFisicoServiceImpl implements ConteoFisicoService {
                 .sorted((a, b) -> a.getContenedor().getId().compareTo(b.getContenedor().getId()))
                 .toList();
 
-        lineasConDiferencia.forEach(l ->
-                contenedorRepository.findByIdForUpdate(empresaId, l.getContenedor().getId()));
         costeo.bloquear(empresaId, lineasConDiferencia.stream()
                 .map(l -> l.getContenedor().getProductoId()).toList());
 
@@ -330,6 +331,22 @@ public class ConteoFisicoServiceImpl implements ConteoFisicoService {
                 ajusteIds, ajustesPositivos, ajustesNegativos));
 
         return responder(conteo);
+    }
+
+    private void exigirEnLaBodega(Long empresaId, ConteoFisico conteo) {
+        List<String> trasladados = conteo.getLineas().stream()
+                .map(l -> l.getContenedor().getId())
+                .sorted()
+                .map(id -> contenedorRepository.findByIdForUpdate(empresaId, id)
+                        .orElseThrow(() -> new EntidadNoEncontradaException("Contenedor", id)))
+                .filter(c -> !c.getBodega().getId().equals(conteo.getBodega().getId()))
+                .map(Contenedor::getCodigoBarras)
+                .toList();
+        if (!trasladados.isEmpty()) {
+            throw new AjusteNoAplicableException("Se trasladaron a otra bodega después de contarlos: "
+                    + String.join(", ", trasladados)
+                    + ". Devuélvelos a la bodega del conteo o cancélalo y vuelve a contar");
+        }
     }
 
     @Override

@@ -26,6 +26,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 class ConteoFisicoIntegrationTest extends BaseIntegrationTest {
 
     @Autowired private MockMvc mockMvc;
+    @Autowired private org.springframework.jdbc.core.JdbcTemplate jdbc;
     @Autowired private ObjectMapper objectMapper;
     @Autowired private EmpresaRepository empresaRepository;
     @Autowired private BodegaRepository bodegaRepository;
@@ -67,6 +68,54 @@ class ConteoFisicoIntegrationTest extends BaseIntegrationTest {
                 .orElseGet(() -> unidadRepository.save(
                         Unidad.builder().empresa(empresa).codigo("UND-CN").nombre("Unidad").abreviatura("UC").build()));
         unidadId = unidad.getId();
+    }
+
+    @Test
+    void noAplicaSiUnContenedorContadoSeTrasladoAOtraBodega() throws Exception {
+        long contenedorId = idCreado(post("/api/v1/recepciones")
+                .header("Idempotency-Key", java.util.UUID.randomUUID().toString()), """
+                {"bodegaId":%d,"tipoRecepcion":"MANUAL","lineas":[{"productoId":502,"unidadId":%d,
+                "ubicacionId":%d,"cantidad":10,"precioUnitario":2}]}
+                """.formatted(bodegaId, unidadId, ubicacionId), "/datos/lineas/0/contenedorId");
+        long conteoId = idCreado(post("/api/v1/conteos"), "{\"bodegaId\":%d}".formatted(bodegaId), "/datos/id");
+        mockMvc.perform(post("/api/v1/conteos/{id}/lineas", conteoId)
+                        .header("Authorization", AUTORIZACION)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"contenedorId\":%d,\"cantidadContada\":7}".formatted(contenedorId)))
+                .andExpect(status().isOk());
+
+        Empresa empresa = empresaRepository.findById(empresaId).orElseThrow();
+        Bodega otra = bodegaRepository.save(Bodega.builder().empresa(empresa)
+                .codigo("OT-" + java.util.UUID.randomUUID().toString().substring(0, 8)).nombre("Otra").build());
+        long destino = ubicacionRepository.save(
+                Ubicacion.builder().bodega(otra).codigo("UB-OT").nombre("Otra ubicacion").build()).getId();
+        jdbc.update("UPDATE inv_contenedores SET bodega_id = ?, ubicacion_id = ? WHERE id = ?",
+                otra.getId(), destino, contenedorId);
+
+        mockMvc.perform(patch("/api/v1/conteos/{id}/aplicar", conteoId).header("Authorization", AUTORIZACION))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.codigoError").value("INV-054"));
+
+        mockMvc.perform(get("/api/v1/conteos/{id}", conteoId).header("Authorization", AUTORIZACION))
+                .andExpect(jsonPath("$.datos.estado").value("EN_PROGRESO"));
+        mockMvc.perform(get("/api/v1/inventario/stock/contenedor/{contenedorId}", contenedorId)
+                        .header("Authorization", AUTORIZACION))
+                .andExpect(jsonPath("$.datos").value(closeTo(10.0, 0.01)));
+
+        jdbc.update("UPDATE inv_contenedores SET bodega_id = ?, ubicacion_id = ? WHERE id = ?",
+                bodegaId, ubicacionId, contenedorId);
+        mockMvc.perform(patch("/api/v1/conteos/{id}/aplicar", conteoId).header("Authorization", AUTORIZACION))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.datos.estado").value("APLICADO"));
+    }
+
+    private long idCreado(org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder peticion,
+                          String cuerpo, String ruta) throws Exception {
+        String respuesta = mockMvc.perform(peticion.header("Authorization", AUTORIZACION)
+                        .contentType(MediaType.APPLICATION_JSON).content(cuerpo))
+                .andExpect(status().isCreated())
+                .andReturn().getResponse().getContentAsString();
+        return objectMapper.readTree(respuesta).at(ruta).asLong();
     }
 
     @Test

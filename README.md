@@ -521,7 +521,7 @@ Cada bodega tiene un árbol de nodos `ZONA`, `PASILLO`, `ESTANTE` y `NIVEL` (`in
 - `GET /api/v1/lotes/{id}/contenedores`: contenedores del lote con código de barras, saldo, reservado y la ruta de su ubicación desde la bodega (`bodegaId`, `incluirAgotados`, `pagina`, `tamanio`).
 - `GET /api/v1/etiquetas/{bodegas|lotes}/{id}[/zpl|/png|/svg]?simbologia=CODE_128|QR`. Los códigos son derivados: `BOD-{codigo}` y `LOT-{id de 8 dígitos}`.
 - `GET /api/v1/conciliacion` y `POST /api/v1/conciliacion/ejecuciones` (la segunda deja `inventario.conciliacion.diferencia` en el outbox si algo no cuadra). Tarea nocturna con `INVENTARIO_CONCILIACION_ENABLED=true` y `INVENTARIO_CONCILIACION_CRON`.
-- `POST /api/v1/conteos/por-alcance`: conteo de un nodo o ubicación, opcionalmente ciego; lo aplica una persona distinta de quien contó.
+- `POST /api/v1/conteos/por-alcance`: conteo de un nodo o ubicación, opcionalmente ciego; lo aplica una persona distinta de quien contó. Al aplicar cualquier conteo, si un contenedor contado ya está en otra bodega responde 409 `INV-054` y el conteo sigue `EN_PROGRESO`.
 
 ### Salidas por venta
 
