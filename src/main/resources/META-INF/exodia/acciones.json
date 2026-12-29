@@ -1,7 +1,7 @@
 {
   "servicio": "inventario",
   "nombre": "Inventario",
-  "version": 7,
+  "version": 8,
   "recursos": [
     {
       "codigo": "salida_venta",
@@ -1218,6 +1218,48 @@
   ],
   "servicios": [
     {
+      "accion": "inventario.fuente_reporte.consultar",
+      "concedidaA": [
+        "reportes"
+      ]
+    },
+    {
+      "accion": "inventario.kardex.consultar",
+      "concedidaA": [
+        "reportes"
+      ]
+    },
+    {
+      "accion": "inventario.stock.consultar",
+      "concedidaA": [
+        "reportes"
+      ]
+    },
+    {
+      "accion": "inventario.reporte.consultar",
+      "concedidaA": [
+        "reportes"
+      ]
+    },
+    {
+      "accion": "inventario.costo.consultar",
+      "concedidaA": [
+        "reportes"
+      ]
+    },
+    {
+      "accion": "inventario.bodega.consultar",
+      "concedidaA": [
+        "reportes"
+      ]
+    },
+    {
+      "accion": "inventario.ubicacion.consultar",
+      "concedidaA": [
+        "reportes"
+      ]
+    },
+    {
       "accion": "inventario.reserva_venta.gestionar",
       "concedidaA": [
         "ventas"
@@ -1258,7 +1300,8 @@
     {
       "accion": "inventario.unidad.consultar",
       "concedidaA": [
-        "catalogo"
+        "catalogo",
+        "reportes"
       ]
     },
     {

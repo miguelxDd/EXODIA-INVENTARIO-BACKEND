@@ -29,10 +29,16 @@ public class CostosSoloConPermisoAdvice implements ResponseBodyAdvice<Object> {
             Class<? extends HttpMessageConverter<?>> conversor, ServerHttpRequest peticion,
             ServerHttpResponse respuesta) {
         var actual = RequestContextHolder.getRequestAttributes();
-        // /interno no tiene usuario al que preguntar y su contrato es con otro servicio.
-        if (actual != null && peticion.getURI().getPath().startsWith("/api/") && !autorizacion.tiene(VER_COSTOS)) {
+        if (actual != null && ocultar(retorno, peticion.getURI().getPath())) {
             actual.setAttribute(OmisionDeCostos.ATRIBUTO, true, RequestAttributes.SCOPE_REQUEST);
         }
         return cuerpo;
+    }
+
+    private boolean ocultar(MethodParameter retorno, String ruta) {
+        if (ruta.startsWith("/api/")) return !autorizacion.tiene(VER_COSTOS);
+        var fuente = retorno == null ? null : retorno.getMethodAnnotation(FuenteInterna.class);
+        // El token delegado solo trae las acciones que pidió el consumidor, no las del usuario.
+        return fuente != null && !fuente.valorizada() && !autorizacion.tiene(VER_COSTOS);
     }
 }

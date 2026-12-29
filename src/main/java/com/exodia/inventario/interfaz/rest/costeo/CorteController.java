@@ -1,6 +1,7 @@
 package com.exodia.inventario.interfaz.rest.costeo;
 
 import com.exodia.sesion.autorizacion.RequiereAccion;
+import com.exodia.inventario.interfaz.rest.acceso.FuenteInterna;
 import com.exodia.inventario.aplicacion.acceso.EnAlcance;
 import com.exodia.inventario.domain.enums.RecursoBodega;
 import com.exodia.inventario.aplicacion.consulta.FuentesReporteQueryService;
@@ -21,7 +22,7 @@ import org.springframework.web.bind.annotation.RestController;
 import java.time.LocalDate;
 
 @RestController
-@RequestMapping("/api/v1/existencias")
+@RequestMapping({"/api/v1/existencias", "/interno/v1/existencias"})
 @RequiredArgsConstructor
 @Tag(name = "Existencias a fecha", description = "Existencias valorizadas a una fecha de corte")
 public class CorteController {
@@ -29,6 +30,7 @@ public class CorteController {
     private final FuentesReporteQueryService consultas;
 
     @RequiereAccion("inventario.stock.consultar")
+    @FuenteInterna(valorizada = true)
     @GetMapping("/corte")
     @Operation(summary = "Existencias a una fecha", description = "Cantidad en unidad base y costo promedio a esa fecha")
     @ApiResponses({

@@ -1,6 +1,7 @@
 package com.exodia.inventario.interfaz.rest.inventario;
 
 import com.exodia.sesion.autorizacion.RequiereAccion;
+import com.exodia.inventario.interfaz.rest.acceso.FuenteInterna;
 import com.exodia.inventario.aplicacion.acceso.EnAlcance;
 import com.exodia.inventario.domain.enums.RecursoBodega;
 import com.exodia.sesion.EmpresaActual;
@@ -32,7 +33,7 @@ import static com.exodia.inventario.util.InventarioConstantes.TAMANIO_PAGINA_DEF
 import com.exodia.inventario.aplicacion.consulta.RutasLegibles;
 
 @RestController
-@RequestMapping("/api/v1/inventario/kardex")
+@RequestMapping({"/api/v1/inventario/kardex", "/interno/v1/kardex"})
 @RequiredArgsConstructor
 @Tag(name = "Kardex", description = "Consultas de kardex (historial de operaciones)")
 public class KardexController {
@@ -44,6 +45,7 @@ public class KardexController {
     private final RutasLegibles rutas;
 
     @RequiereAccion("inventario.kardex.consultar")
+    @FuenteInterna
     @GetMapping
     @Operation(summary = "Consultar kardex", description = "Consulta el historial de operaciones con filtros opcionales y paginacion")
     @ApiResponses({

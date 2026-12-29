@@ -1,6 +1,7 @@
 package com.exodia.inventario.interfaz.rest.catalogo;
 
 import com.exodia.sesion.autorizacion.RequiereAccion;
+import com.exodia.inventario.interfaz.rest.acceso.FuenteInterna;
 import com.exodia.inventario.aplicacion.acceso.EnAlcance;
 import com.exodia.inventario.domain.enums.RecursoBodega;
 import org.springframework.data.domain.Pageable;
@@ -29,23 +30,23 @@ import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.util.List;
 
 @RestController
-@RequestMapping("/api/v1/ubicaciones")
 @RequiredArgsConstructor
 @Tag(name = "Ubicaciones", description = "CRUD de ubicaciones")
 public class UbicacionController {
+
+    private static final String RUTA = "/api/v1/ubicaciones";
 
     private final UbicacionService ubicacionService;
     private final BusquedaUbicacionService busqueda;
 
     @RequiereAccion("inventario.ubicacion.gestionar")
-    @PostMapping
+    @PostMapping(RUTA)
     @Operation(summary = "Crear ubicacion", description = "Crea una nueva ubicacion en una bodega")
     @ApiResponses({
             @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "201", description = "Ubicacion creada"),
@@ -61,7 +62,7 @@ public class UbicacionController {
     }
 
     @RequiereAccion("inventario.ubicacion.gestionar")
-    @PostMapping("/vista-previa")
+    @PostMapping(RUTA + "/vista-previa")
     @Operation(summary = "Vista previa de una ubicacion",
             description = "Codigo sugerido, codigo de barras y nodos que crearia, sin guardar nada")
     @ApiResponses({
@@ -76,7 +77,7 @@ public class UbicacionController {
     }
 
     @RequiereAccion("inventario.ubicacion.consultar")
-    @GetMapping("/buscar")
+    @GetMapping(RUTA + "/buscar")
     @Operation(summary = "Buscar ubicaciones",
             description = "Paginada, por codigo, nombre, codigo de barras, ruta o nodo, tipo y zona")
     @ApiResponses({
@@ -94,7 +95,7 @@ public class UbicacionController {
     }
 
     @RequiereAccion("inventario.ubicacion.consultar")
-    @GetMapping("/{id}")
+    @GetMapping(RUTA + "/{id}")
     @Operation(summary = "Obtener ubicacion por ID",
             description = "Tambien desactivada o de una bodega desactivada, para nombrar documentos antiguos")
     @ApiResponses({
@@ -109,7 +110,8 @@ public class UbicacionController {
     }
 
     @RequiereAccion("inventario.ubicacion.consultar")
-    @GetMapping
+    @FuenteInterna
+    @GetMapping({RUTA, "/interno/v1/ubicaciones"})
     @Operation(summary = "Listar ubicaciones por bodega",
             description = "Activas, aunque la bodega este desactivada; con incluirInactivas tambien las desactivadas")
     @ApiResponses({
@@ -125,7 +127,7 @@ public class UbicacionController {
     }
 
     @RequiereAccion("inventario.ubicacion.gestionar")
-    @PatchMapping("/{id}")
+    @PatchMapping(RUTA + "/{id}")
     @Operation(summary = "Actualizar ubicacion")
     @ApiResponses({
             @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Ubicacion actualizada"),
@@ -140,7 +142,7 @@ public class UbicacionController {
     }
 
     @RequiereAccion("inventario.ubicacion.gestionar")
-    @DeleteMapping("/{id}/desactivar")
+    @DeleteMapping(RUTA + "/{id}/desactivar")
     @Operation(summary = "Desactivar ubicacion", description = "Soft delete de la ubicacion")
     @ApiResponses({
             @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "204", description = "Ubicacion desactivada"),

@@ -186,6 +186,15 @@ Un endpoint nuevo declara su alcance con `@EnAlcance` o `@ExigeTodaLaEmpresa` y 
 
 | Método | Ruta | Aplica | Detalle |
 |---|---|---|---|
+| GET | `/interno/v1/bodegas` | Filtra | Fuente de Reportes. Solo las bodegas visibles. |
+| GET | `/interno/v1/existencias/corte` | Filtra y exige | Fuente de Reportes; igual que en `/api`. |
+| GET | `/interno/v1/fuentes-reporte/inventario-fisico` | Filtra y exige | Fuente de Reportes; igual que en `/api`. |
+| GET | `/interno/v1/fuentes-reporte/registro-control` | Filtra y exige | Fuente de Reportes; igual que en `/api`. |
+| GET | `/interno/v1/kardex` | Filtra y exige | Fuente de Reportes; igual que en `/api/v1/inventario/kardex`. |
+| GET | `/interno/v1/reportes/auxiliar-inventario` | Filtra y exige | Fuente de Reportes; igual que en `/api`. |
+| GET | `/interno/v1/reportes/valorizacion-actual/paginada` | Filtra y exige | Fuente de Reportes; igual que en `/api`. |
+| GET | `/interno/v1/stock/consolidado` | Filtra y exige | Fuente de Reportes; igual que en `/api/v1/inventario/stock/consolidado`. |
+| GET | `/interno/v1/ubicaciones` | Exige | Fuente de Reportes. Exige: bodega (`bodegaId`). |
 | GET | `/interno/v1/bodegas/{id}` | Exige | Exige: bodega (`id`). |
 | GET | `/interno/v1/unidades/{id}` | No aplica | La unidad es de la empresa. |
 | GET | `/interno/v1/stock/disponible-fefo` | Exige | Exige: bodega (`bodegaId`). |

@@ -1,6 +1,7 @@
 package com.exodia.inventario.interfaz.rest.catalogo;
 
 import com.exodia.sesion.autorizacion.RequiereAccion;
+import com.exodia.inventario.interfaz.rest.acceso.FuenteInterna;
 import com.exodia.inventario.aplicacion.acceso.EnAlcance;
 import com.exodia.inventario.domain.enums.RecursoBodega;
 import com.exodia.sesion.EmpresaActual;
@@ -24,21 +25,21 @@ import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.util.List;
 
 @RestController
-@RequestMapping("/api/v1/bodegas")
 @RequiredArgsConstructor
 @Tag(name = "Bodegas", description = "CRUD de bodegas")
 public class BodegaController {
 
+    private static final String RUTA = "/api/v1/bodegas";
+
     private final BodegaService bodegaService;
 
     @RequiereAccion("inventario.bodega.gestionar")
-    @PostMapping
+    @PostMapping(RUTA)
     @Operation(summary = "Crear bodega", description = "Crea una nueva bodega para la empresa")
     @ApiResponses({
             @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "201", description = "Bodega creada"),
@@ -58,7 +59,7 @@ public class BodegaController {
     }
 
     @RequiereAccion("inventario.bodega.consultar")
-    @GetMapping("/{id}")
+    @GetMapping(RUTA + "/{id}")
     @Operation(summary = "Obtener bodega por ID")
     @ApiResponses({
             @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Bodega encontrada"),
@@ -72,7 +73,8 @@ public class BodegaController {
     }
 
     @RequiereAccion("inventario.bodega.consultar")
-    @GetMapping
+    @FuenteInterna
+    @GetMapping({RUTA, "/interno/v1/bodegas"})
     @Operation(summary = "Listar bodegas por empresa")
     @ApiResponses({
             @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Lista de bodegas"),
@@ -88,7 +90,7 @@ public class BodegaController {
     }
 
     @RequiereAccion("inventario.bodega.gestionar")
-    @PatchMapping("/{id}")
+    @PatchMapping(RUTA + "/{id}")
     @Operation(summary = "Actualizar bodega")
     @ApiResponses({
             @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Bodega actualizada"),
@@ -109,7 +111,7 @@ public class BodegaController {
     }
 
     @RequiereAccion("inventario.bodega.gestionar")
-    @DeleteMapping("/{id}/desactivar")
+    @DeleteMapping(RUTA + "/{id}/desactivar")
     @Operation(summary = "Desactivar bodega", description = "Soft delete de la bodega")
     @ApiResponses({
             @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "204", description = "Bodega desactivada"),

@@ -1,6 +1,7 @@
 package com.exodia.inventario.interfaz.rest.reportes;
 
 import com.exodia.sesion.autorizacion.RequiereAccion;
+import com.exodia.inventario.interfaz.rest.acceso.FuenteInterna;
 import com.exodia.inventario.aplicacion.acceso.EnAlcance;
 import com.exodia.inventario.domain.enums.RecursoBodega;
 import com.exodia.inventario.interfaz.dto.response.PaginaResponse;
@@ -23,7 +24,7 @@ import org.springframework.web.bind.annotation.RestController;
 import java.time.OffsetDateTime;
 
 @RestController
-@RequestMapping("/api/v1/reportes")
+@RequestMapping({"/api/v1/reportes", "/interno/v1/reportes"})
 @RequiredArgsConstructor
 @Tag(name = "Reportes", description = "Reportes livianos de inventario")
 public class ReporteInventarioController {
@@ -31,6 +32,7 @@ public class ReporteInventarioController {
     private final ReporteInventarioService reporteInventarioService;
 
     @RequiereAccion("inventario.reporte.consultar")
+    @FuenteInterna(valorizada = true)
     @GetMapping("/auxiliar-inventario")
     @Operation(summary = "Auxiliar de inventario",
             description = "Kardex de un producto, con el precio de cada movimiento y a costo promedio. Sin productoId "
@@ -53,6 +55,7 @@ public class ReporteInventarioController {
     }
 
     @RequiereAccion("inventario.costo.consultar")
+    @FuenteInterna(valorizada = true)
     @GetMapping("/valorizacion-actual/paginada")
     @Operation(summary = "Valorizacion actual por paginas", description = "Por producto y bodega, sin persistir una foto")
     public ResponseEntity<ApiResponse<PaginaResponse<ValorizacionActualResponse>>> valorizacionPaginada(

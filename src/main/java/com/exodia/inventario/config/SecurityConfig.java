@@ -1,8 +1,10 @@
 package com.exodia.inventario.config;
 
 import com.exodia.sesion.SeguridadApi;
+import com.exodia.sesion.Sesion;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
+import org.springframework.security.authorization.AuthorizationDecision;
 import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configurers.AuthorizeHttpRequestsConfigurer;
@@ -46,5 +48,24 @@ public class SecurityConfig extends SeguridadApi {
         rutas.requestMatchers(HttpMethod.GET, "/interno/v1/bodegas/*", "/interno/v1/stock/disponible-fefo",
                 "/interno/v1/stock/disponible-por-producto", "/interno/v1/unidades/*")
                 .hasAuthority("inventario.disponibilidad.consultar");
+        fuente(rutas, "inventario.fuente_reporte.consultar", "/interno/v1/fuentes-reporte/registro-control",
+                "/interno/v1/fuentes-reporte/inventario-fisico");
+        fuente(rutas, "inventario.kardex.consultar", "/interno/v1/kardex");
+        fuente(rutas, "inventario.stock.consultar", "/interno/v1/stock/consolidado", "/interno/v1/existencias/corte");
+        fuente(rutas, "inventario.reporte.consultar", "/interno/v1/reportes/auxiliar-inventario");
+        fuente(rutas, "inventario.costo.consultar", "/interno/v1/reportes/valorizacion-actual/paginada");
+        fuente(rutas, "inventario.bodega.consultar", "/interno/v1/bodegas");
+        fuente(rutas, "inventario.ubicacion.consultar", "/interno/v1/ubicaciones");
+    }
+
+    /** Las fuentes de reporte filtran por el alcance del usuario: sin usuario en el token no hay qué aplicar. */
+    private static void fuente(
+            AuthorizeHttpRequestsConfigurer<HttpSecurity>.AuthorizationManagerRequestMatcherRegistry rutas,
+            String accion, String... patrones) {
+        rutas.requestMatchers(HttpMethod.GET, patrones).access((autenticacion, contexto) -> {
+            var actual = autenticacion.get();
+            return new AuthorizationDecision(actual.getPrincipal() instanceof Sesion sesion && sesion.usuarioId() > 0
+                    && actual.getAuthorities().stream().anyMatch(a -> accion.equals(a.getAuthority())));
+        });
     }
 }
