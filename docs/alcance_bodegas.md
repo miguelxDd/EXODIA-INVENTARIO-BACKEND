@@ -188,6 +188,7 @@ Un endpoint nuevo declara su alcance con `@EnAlcance` o `@ExigeTodaLaEmpresa` y 
 
 | Método | Ruta | Aplica | Detalle |
 |---|---|---|---|
+| PUT | `/interno/v1/aprovisionamiento/bodega` | Sin alcance | Alta de la empresa: solo la identidad de Configuración, sin usuario. |
 | GET | `/interno/v1/bodegas` | Filtra | Fuente de Reportes. Solo las bodegas visibles. |
 | GET | `/interno/v1/existencias/corte` | Filtra y exige | Fuente de Reportes; igual que en `/api`. |
 | GET | `/interno/v1/fuentes-reporte/inventario-fisico` | Filtra y exige | Fuente de Reportes; igual que en `/api`. |

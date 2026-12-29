@@ -1,7 +1,7 @@
 {
   "servicio": "inventario",
   "nombre": "Inventario",
-  "version": 10,
+  "version": 11,
   "recursos": [
     {
       "codigo": "salida_venta",
@@ -100,6 +100,20 @@
           "nombre": "Consultar las bodegas activas de una sucursal",
           "tipo": "LECTURA",
           "riesgo": "BAJO",
+          "alcance": "NINGUNO",
+          "usuarios": false
+        }
+      ]
+    },
+    {
+      "codigo": "aprovisionamiento",
+      "nombre": "Aprovisionamiento de empresas",
+      "acciones": [
+        {
+          "codigo": "inventario.aprovisionamiento.ejecutar",
+          "nombre": "Crear la bodega inicial de una empresa nueva",
+          "tipo": "ADMINISTRACION",
+          "riesgo": "MEDIO",
           "alcance": "NINGUNO",
           "usuarios": false
         }
@@ -1309,6 +1323,12 @@
       "accion": "inventario.registro_control.adjuntar",
       "concedidaA": [
         "ventas"
+      ]
+    },
+    {
+      "accion": "inventario.aprovisionamiento.ejecutar",
+      "concedidaA": [
+        "configuracion"
       ]
     },
     {

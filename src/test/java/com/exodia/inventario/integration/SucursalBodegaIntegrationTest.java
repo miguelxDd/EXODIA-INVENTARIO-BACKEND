@@ -33,6 +33,7 @@ import static org.mockito.Mockito.doThrow;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -165,6 +166,27 @@ class SucursalBodegaIntegrationTest extends EventosNotificacionesBase {
         canalCon(CASA_MATRIZ, sucursal(2, "Del canal", EstadoSucursal.ACTIVA, 4));
         enviar(get("/api/v1/bodegas/" + e.bodega().getId()))
                 .andExpect(jsonPath("$.datos.sucursal.nombre").value("Del canal"));
+    }
+
+    @Test
+    void laBodegaInicialSeAseguraUnaSolaVezYSoloConSuAccion() throws Exception {
+        String token = TOKENS.deServicio("configuracion", "inventario", "inventario.aprovisionamiento.ejecutar");
+        String cuerpo = "{\"sucursalId\":1,\"codigo\":\"BOD-01\",\"nombre\":\"Bodega principal\"}";
+        for (boolean creada : new boolean[]{true, false}) {
+            mvc.perform(put("/interno/v1/aprovisionamiento/bodega").header("Authorization", "Bearer " + token)
+                            .header("X-Empresa-Id", empresa).contentType(MediaType.APPLICATION_JSON).content(cuerpo))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.datos.codigo").value("BOD-01"))
+                    .andExpect(jsonPath("$.datos.creada").value(creada));
+        }
+        assertEquals(1, jdbc.queryForObject("SELECT COUNT(*) FROM inv_bodegas WHERE empresa_id = ? AND codigo = 'BOD-01'",
+                Integer.class, empresa));
+        assertEquals(1L, jdbc.queryForObject(
+                "SELECT sucursal_id FROM inv_bodegas WHERE empresa_id = ? AND codigo = 'BOD-01'", Long.class, empresa));
+        mvc.perform(put("/interno/v1/aprovisionamiento/bodega")
+                        .header("Authorization", "Bearer " + TOKENS.deServicio("configuracion", "inventario", ACCION))
+                        .header("X-Empresa-Id", empresa).contentType(MediaType.APPLICATION_JSON).content(cuerpo))
+                .andExpect(status().isForbidden());
     }
 
     @Test
