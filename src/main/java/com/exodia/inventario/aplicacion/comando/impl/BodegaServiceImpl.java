@@ -98,6 +98,15 @@ public class BodegaServiceImpl implements BodegaService {
 
     @Override
     @Transactional(readOnly = true)
+    public BodegaResponse obtenerAunDesactivada(Long empresaId, Long bodegaId) {
+        Bodega bodega = bodegaRepository.findById(bodegaId)
+                .filter(b -> b.getEmpresa().getId().equals(empresaId))
+                .orElseThrow(() -> new EntidadNoEncontradaException("Bodega", bodegaId));
+        return sucursales.presentar(empresaId, bodega);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
     public List<BodegaResponse> listarPorEmpresa(Long empresaId, Long sucursalId) {
         var visibles = alcanceBodegas.visibles(empresaId);
         List<Bodega> bodegas = bodegaRepository.findByEmpresaIdAndActivoTrue(empresaId).stream()

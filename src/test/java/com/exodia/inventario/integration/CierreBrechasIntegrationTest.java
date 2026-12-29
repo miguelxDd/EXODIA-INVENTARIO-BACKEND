@@ -75,6 +75,20 @@ class CierreBrechasIntegrationTest extends AlmacenIntegrationBase {
         assertTrue(datos(consultar("/api/v1/bodegas/{id}", bodega)).get("activo").asBoolean());
     }
 
+    @org.springframework.beans.factory.annotation.Autowired
+    private com.exodia.inventario.aplicacion.comando.BodegaService bodegas;
+
+    @Test
+    void unaBodegaDesactivadaSoloSeDevuelveAQuienLaPide() throws Exception {
+        String codigoBodega = codigo("BX");
+        long bodega = datos(enviar("/api/v1/bodegas", "{\"codigo\":\"%s\",\"nombre\":\"%s\"}"
+                .formatted(codigoBodega, codigoBodega)).andExpect(status().isCreated())).path("id").asLong();
+        pedir(delete("/api/v1/bodegas/{id}/desactivar", bodega), null).andExpect(status().isNoContent());
+
+        consultar("/api/v1/bodegas/{id}", bodega).andExpect(status().isNotFound());
+        org.junit.jupiter.api.Assertions.assertFalse(bodegas.obtenerAunDesactivada(empresaId, bodega).activo());
+    }
+
     @Test
     void lasUbicacionesDeUnaBodegaDesactivadaSeLeenPeroNoSeOfrecen() throws Exception {
         String codigoBodega = codigo("BD");

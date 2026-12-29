@@ -34,8 +34,10 @@ public class ExistenciasInternoController {
 
     @RequiereAccion("inventario.disponibilidad.consultar")
     @GetMapping("/bodegas/{id}")
-    public ApiResponse<BodegaResponse> bodega(@EmpresaActual Long empresaId, @EnAlcance(RecursoBodega.BODEGA) @PathVariable Long id) {
-        return ApiResponse.exitoso(bodegas.obtenerPorId(empresaId, id));
+    public ApiResponse<BodegaResponse> bodega(@EmpresaActual Long empresaId, @EnAlcance(RecursoBodega.BODEGA) @PathVariable Long id,
+            @RequestParam(defaultValue = "false") boolean incluirDesactivadas) {
+        return ApiResponse.exitoso(incluirDesactivadas
+                ? bodegas.obtenerAunDesactivada(empresaId, id) : bodegas.obtenerPorId(empresaId, id));
     }
 
     @RequiereAccion("inventario.disponibilidad.consultar")
