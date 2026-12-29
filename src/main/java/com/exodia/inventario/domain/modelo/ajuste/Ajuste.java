@@ -1,9 +1,11 @@
 package com.exodia.inventario.domain.modelo.ajuste;
 
+import java.time.OffsetDateTime;
 import java.util.ArrayList;
 import java.util.List;
 
 import com.exodia.inventario.domain.base.EntidadAuditable;
+import com.exodia.inventario.domain.enums.EstadoAjuste;
 import com.exodia.inventario.domain.enums.TipoReferencia;
 import com.exodia.inventario.domain.modelo.catalogo.Bodega;
 import com.exodia.inventario.domain.modelo.catalogo.Empresa;
@@ -58,9 +60,22 @@ public class Ajuste extends EntidadAuditable {
     @JoinColumn(name = "motivo_ajuste_id")
     private MotivoAjuste motivoAjuste;
 
+    @Enumerated(EnumType.STRING)
     @Column(name = "estado", nullable = false, length = 20)
     @Builder.Default
-    private String estado = "APLICADO";
+    private EstadoAjuste estado = EstadoAjuste.APLICADO;
+
+    @Column(name = "solicitado_por")
+    private Long solicitadoPor;
+
+    @Column(name = "resuelto_por")
+    private Long resueltoPor;
+
+    @Column(name = "resuelto_en")
+    private OffsetDateTime resueltoEn;
+
+    @Column(name = "motivo_rechazo", length = 500)
+    private String motivoRechazo;
 
     @Enumerated(EnumType.STRING)
     @Column(name = "tipo_referencia", length = 50)

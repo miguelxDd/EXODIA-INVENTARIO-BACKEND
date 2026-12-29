@@ -1,7 +1,7 @@
 {
   "servicio": "inventario",
   "nombre": "Inventario",
-  "version": 9,
+  "version": 10,
   "recursos": [
     {
       "codigo": "salida_venta",
@@ -572,6 +572,25 @@
           ],
           "plantillas": [
             "bodeguero",
+            "supervisor_bodega"
+          ],
+          "legado": {
+            "modulos": [
+              "inventario"
+            ],
+            "administrador": false
+          }
+        },
+        {
+          "codigo": "inventario.ajuste.aprobar",
+          "nombre": "Aprobar ajustes de inventario",
+          "tipo": "APROBACION",
+          "riesgo": "ALTO",
+          "alcance": "BODEGA",
+          "dependeDe": [
+            "inventario.ajuste.consultar"
+          ],
+          "plantillas": [
             "supervisor_bodega"
           ],
           "legado": {

@@ -20,6 +20,8 @@ Un endpoint nuevo declara su alcance con `@EnAlcance` o `@ExigeTodaLaEmpresa` y 
 | POST | `/api/v1/ajustes` | Exige | Exige: bodega (`bodegaId`). |
 | GET | `/api/v1/ajustes/{id}` | Exige | Exige: ajuste (`id`). |
 | GET | `/api/v1/ajustes` | Filtra y exige | La lista se filtra por las bodegas visibles. Exige: bodega (`bodegaId`). |
+| PATCH | `/api/v1/ajustes/{id}/aprobar` | Exige | Exige: ajuste (`id`). |
+| PATCH | `/api/v1/ajustes/{id}/rechazar` | Exige | Exige: ajuste (`id`). |
 | POST | `/api/v1/motivos-ajuste` | No aplica | Catálogo de la empresa. |
 | GET | `/api/v1/motivos-ajuste` | No aplica | Catálogo de la empresa. |
 | GET | `/api/v1/motivos-ajuste/{id}` | No aplica | Catálogo de la empresa. |

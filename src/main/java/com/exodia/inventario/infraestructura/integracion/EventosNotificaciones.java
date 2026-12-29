@@ -1,6 +1,7 @@
 package com.exodia.inventario.infraestructura.integracion;
 
 import com.exodia.inventario.domain.enums.NivelVencimiento;
+import com.exodia.inventario.domain.modelo.ajuste.Ajuste;
 import com.exodia.mensajeria.EventoIntegracion;
 import com.exodia.mensajeria.outbox.OutboxEventos;
 import lombok.RequiredArgsConstructor;
@@ -52,6 +53,20 @@ public class EventosNotificaciones {
     public void diferenciaConciliacion(Long empresaId, int totalDiferencias, List<?> diferencias) {
         publicar("inventario.conciliacion.diferencia", empresaId,
                 Map.of("totalDiferencias", totalDiferencias, "diferencias", diferencias));
+    }
+
+    public void ajustePendiente(Ajuste ajuste, BigDecimal unidades) {
+        var datos = new LinkedHashMap<String, Object>();
+        datos.put("ajusteId", ajuste.getId());
+        datos.put("numeroAjuste", ajuste.getNumeroAjuste());
+        datos.put("bodegaId", ajuste.getBodega().getId());
+        datos.put("bodega", ajuste.getBodega().getNombre());
+        datos.put("tipoAjuste", ajuste.getTipoAjuste().getCodigo());
+        if (ajuste.getMotivo() != null) datos.put("motivo", ajuste.getMotivo());
+        datos.put("lineas", ajuste.getLineas().size());
+        datos.put("unidades", numero(unidades));
+        if (ajuste.getSolicitadoPor() != null) datos.put("solicitadoPor", ajuste.getSolicitadoPor());
+        publicar("inventario.ajuste.pendiente-aprobacion", ajuste.getEmpresa().getId(), datos);
     }
 
     private Map<String, Object> producto(Long empresaId, Long productoId) {

@@ -1,10 +1,15 @@
 package com.exodia.inventario.domain.modelo.extension;
 
+import java.math.BigDecimal;
+
 import com.exodia.inventario.domain.base.EntidadAuditable;
+import com.exodia.inventario.domain.enums.ModoAprobacionAjuste;
 import com.exodia.inventario.domain.modelo.catalogo.Empresa;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
 import jakarta.persistence.FetchType;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
@@ -72,4 +77,15 @@ public class ConfiguracionEmpresa extends EntidadAuditable {
     @Column(name = "qr_como_enlace", nullable = false)
     @Builder.Default
     private Boolean qrComoEnlace = true;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "ajuste_aprobacion", nullable = false, length = 20)
+    @Builder.Default
+    private ModoAprobacionAjuste ajusteAprobacion = ModoAprobacionAjuste.NUNCA;
+
+    @Column(name = "ajuste_umbral_unidades", precision = 18, scale = 6)
+    private BigDecimal ajusteUmbralUnidades;
+
+    @Column(name = "ajuste_umbral_valor", precision = 18, scale = 6)
+    private BigDecimal ajusteUmbralValor;
 }

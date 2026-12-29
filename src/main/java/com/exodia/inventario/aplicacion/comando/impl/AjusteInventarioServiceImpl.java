@@ -1,25 +1,25 @@
 package com.exodia.inventario.aplicacion.comando.impl;
 
+import java.util.ArrayList;
 import java.util.List;
 import com.exodia.inventario.repository.FiltrosDocumento;
 import com.exodia.inventario.interfaz.dto.request.FiltroDocumentoRequest;
 import com.exodia.inventario.aplicacion.comando.unidad.BloqueoProducto;
 import com.exodia.inventario.aplicacion.comando.AjusteInventarioService;
 import com.exodia.inventario.aplicacion.comando.BarcodeService;
-import com.exodia.inventario.aplicacion.comando.OperacionService;
-import com.exodia.inventario.aplicacion.comando.costeo.DatosValoracion;
 import com.exodia.inventario.aplicacion.consulta.StockQueryService;
-import com.exodia.inventario.domain.enums.TipoOperacionCodigo;
+import com.exodia.inventario.aplicacion.comando.ajuste.AplicadorAjuste;
+import com.exodia.inventario.aplicacion.comando.ajuste.EvaluadorAprobacionAjuste;
+import com.exodia.inventario.domain.enums.EstadoAjuste;
 import com.exodia.inventario.domain.enums.TipoReferencia;
-import com.exodia.inventario.domain.evento.StockAjustadoEvent;
+import com.exodia.inventario.infraestructura.integracion.EventosNotificaciones;
+import org.springframework.data.domain.AuditorAware;
 import com.exodia.inventario.domain.modelo.ajuste.Ajuste;
 import com.exodia.inventario.domain.modelo.ajuste.AjusteLinea;
 import com.exodia.inventario.domain.modelo.catalogo.Bodega;
 import com.exodia.inventario.domain.modelo.catalogo.Empresa;
 import com.exodia.inventario.domain.modelo.catalogo.TipoAjuste;
 import com.exodia.inventario.domain.modelo.contenedor.Contenedor;
-import com.exodia.inventario.domain.modelo.contenedor.Operacion;
-import com.exodia.inventario.domain.politica.PoliticaDeduccionStock;
 import com.exodia.inventario.exception.EntidadNoEncontradaException;
 import com.exodia.inventario.exception.OperacionInvalidaException;
 import com.exodia.inventario.exception.StockInsuficienteException;
@@ -36,7 +36,6 @@ import com.exodia.inventario.aplicacion.comando.MotivoAjusteService;
 import com.exodia.inventario.domain.modelo.ajuste.MotivoAjuste;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
@@ -59,12 +58,13 @@ public class AjusteInventarioServiceImpl implements AjusteInventarioService {
     private final BodegaRepository bodegaRepository;
     private final TipoAjusteRepository tipoAjusteRepository;
     private final ContenedorRepository contenedorRepository;
-    private final OperacionService operacionService;
     private final StockQueryService stockQueryService;
     private final BarcodeService barcodeService;
     private final AjusteMapper ajusteMapper;
-    private final ApplicationEventPublisher eventPublisher;
-    private final PoliticaDeduccionStock politicaDeduccionStock;
+    private final AplicadorAjuste aplicador;
+    private final EvaluadorAprobacionAjuste evaluador;
+    private final EventosNotificaciones eventos;
+    private final AuditorAware<Long> auditor;
     private final com.exodia.inventario.aplicacion.comando.costeo.CosteoService costeo;
     private final com.exodia.inventario.aplicacion.comando.RespaldoService respaldos;
     private final MotivoAjusteService motivos;
@@ -109,17 +109,32 @@ public class AjusteInventarioServiceImpl implements AjusteInventarioService {
                 .filter(c -> c != null && c.getEmpresa().getId().equals(empresaId))
                 .map(Contenedor::getProductoId).toList());
 
+        List<AjusteLinea> lineas = new ArrayList<>();
         for (AjusteLineaRequest lineaReq : request.lineas()) {
-            AjusteLinea linea = procesarLinea(ajuste, empresa, lineaReq);
+            lineas.add(medir(ajuste, empresa, lineaReq));
+        }
+        var medida = evaluador.evaluar(empresaId, lineas);
+        ajuste.setSolicitadoPor(auditor.getCurrentAuditor().orElse(null));
+        if (medida.requiereAprobacion()) {
+            exigirContenedoresDistintos(lineas);
+            ajuste.setEstado(EstadoAjuste.PENDIENTE);
+        }
+        for (AjusteLinea linea : lineas) {
+            if (ajuste.getEstado() == EstadoAjuste.APLICADO) {
+                aplicador.aplicar(ajuste, linea);
+            }
             ajuste.getLineas().add(linea);
         }
 
-        ajuste = ajusteRepository.save(ajuste);
+        ajuste = ajusteRepository.saveAndFlush(ajuste);
         respaldos.registrar(empresaId, com.exodia.inventario.domain.enums.ReferenciaRespaldo.AJUSTE,
                 ajuste.getId(), request.documento(), request.terceroId());
+        if (ajuste.getEstado() == EstadoAjuste.PENDIENTE) {
+            eventos.ajustePendiente(ajuste, medida.unidades());
+        }
 
-        log.info("Ajuste {} creado con {} lineas en bodega {} para empresa {}",
-                numeroAjuste, request.lineas().size(), bodega.getCodigo(), empresaId);
+        log.info("Ajuste {} {} con {} lineas en bodega {} para empresa {}",
+                numeroAjuste, ajuste.getEstado(), request.lineas().size(), bodega.getCodigo(), empresaId);
 
         return ajusteMapper.toResponse(ajuste);
     }
@@ -141,91 +156,25 @@ public class AjusteInventarioServiceImpl implements AjusteInventarioService {
                 .map(ajusteMapper::toResponse);
     }
 
-    private AjusteLinea procesarLinea(Ajuste ajuste, Empresa empresa, AjusteLineaRequest lineaReq) {
+    /** Valida la línea contra el saldo actual sin tocar el kardex. */
+    private AjusteLinea medir(Ajuste ajuste, Empresa empresa, AjusteLineaRequest lineaReq) {
         BigDecimal stockActual = stockQueryService.obtenerStockContenedor(lineaReq.contenedorId());
-        BigDecimal precioActual;
-        Contenedor contenedor;
-
         boolean esDeduccion = lineaReq.cantidadNueva() != null
                 && lineaReq.cantidadNueva().compareTo(stockActual) < 0;
 
-        if (esDeduccion) {
-            // Lock pesimista para deducciones de stock
-            contenedor = contenedorRepository.findByIdForUpdate(lineaReq.contenedorId())
-                    .filter(c -> c.getEmpresa().getId().equals(empresa.getId()))
-                    .orElseThrow(() -> new EntidadNoEncontradaException("Contenedor", lineaReq.contenedorId()));
+        Contenedor contenedor = (esDeduccion
+                ? contenedorRepository.findByIdForUpdate(lineaReq.contenedorId())
+                : contenedorRepository.findById(lineaReq.contenedorId()))
+                .filter(c -> c.getEmpresa().getId().equals(empresa.getId()))
+                .orElseThrow(() -> new EntidadNoEncontradaException("Contenedor", lineaReq.contenedorId()));
 
-            // Recalcular stock con lock adquirido
+        if (esDeduccion) {
             stockActual = stockQueryService.obtenerStockContenedor(lineaReq.contenedorId());
             BigDecimal cantidadDeducir = stockActual.subtract(lineaReq.cantidadNueva());
-            BigDecimal stockDisponible = stockQueryService.obtenerStockDisponible(lineaReq.contenedorId());
-
-            // Validar con politica de deduccion
-            PoliticaDeduccionStock.ResultadoValidacion resultado = politicaDeduccionStock.evaluar(
-                    contenedor.getEstado().getCodigo(), stockDisponible, cantidadDeducir);
-
+            var resultado = aplicador.evaluarDeduccion(contenedor, cantidadDeducir);
             if (!resultado.valido()) {
-                throw new StockInsuficienteException(
-                        lineaReq.contenedorId(), cantidadDeducir, stockDisponible);
-            }
-        } else {
-            contenedor = contenedorRepository.findById(lineaReq.contenedorId())
-                    .filter(c -> c.getEmpresa().getId().equals(empresa.getId()))
-                    .orElseThrow(() -> new EntidadNoEncontradaException("Contenedor", lineaReq.contenedorId()));
-        }
-
-        precioActual = contenedor.getPrecioUnitario();
-
-        BigDecimal cantidadAjuste = BigDecimal.ZERO;
-        Operacion operacion = null;
-
-        // Ajuste de cantidad
-        if (lineaReq.cantidadNueva() != null) {
-            cantidadAjuste = lineaReq.cantidadNueva().subtract(stockActual);
-
-            if (cantidadAjuste.compareTo(BigDecimal.ZERO) != 0) {
-                TipoOperacionCodigo tipoCodigo = cantidadAjuste.compareTo(BigDecimal.ZERO) > 0
-                        ? TipoOperacionCodigo.AJUSTE_POSITIVO
-                        : TipoOperacionCodigo.AJUSTE_NEGATIVO;
-
-                operacion = operacionService.crearOperacion(
-                        contenedor,
-                        tipoCodigo,
-                        cantidadAjuste.abs(),
-                        "Ajuste " + ajuste.getNumeroAjuste() + ": " + ajuste.getMotivo(),
-                        TipoReferencia.AJUSTE,
-                        ajuste.getId(),
-                        null);
-
-                // Publicar evento
-                eventPublisher.publishEvent(new StockAjustadoEvent(
-                        ajuste.getId(), empresa.getId(), contenedor.getId(),
-                        contenedor.getProductoId(), contenedor.getBodega().getId(),
-                        stockActual, lineaReq.cantidadNueva()));
-            }
-        }
-
-        // Ajuste de precio
-        if (lineaReq.precioNuevo() != null
-                && lineaReq.precioNuevo().compareTo(precioActual) != 0) {
-            contenedor.setPrecioUnitario(lineaReq.precioNuevo());
-            contenedorRepository.save(contenedor);
-
-            BigDecimal existencia = lineaReq.cantidadNueva() != null ? lineaReq.cantidadNueva() : stockActual;
-            Operacion informativa = operacionService.crearOperacion(
-                        contenedor,
-                        TipoOperacionCodigo.AJUSTE_INFORMATIVO,
-                        BigDecimal.ONE,
-                        "Ajuste precio " + ajuste.getNumeroAjuste()
-                                + ": " + precioActual.toPlainString()
-                                + " -> " + lineaReq.precioNuevo().toPlainString(),
-                        TipoReferencia.AJUSTE,
-                        ajuste.getId(),
-                        null,
-                        DatosValoracion.revalorizar(
-                                lineaReq.precioNuevo().subtract(precioActual).multiply(existencia)));
-            if (operacion == null) {
-                operacion = informativa;
+                throw new StockInsuficienteException(lineaReq.contenedorId(), cantidadDeducir,
+                        stockQueryService.obtenerStockDisponible(lineaReq.contenedorId()));
             }
         }
 
@@ -234,10 +183,17 @@ public class AjusteInventarioServiceImpl implements AjusteInventarioService {
                 .contenedor(contenedor)
                 .cantidadAnterior(stockActual)
                 .cantidadNueva(lineaReq.cantidadNueva())
-                .cantidadAjuste(cantidadAjuste)
-                .precioAnterior(precioActual)
+                .cantidadAjuste(lineaReq.cantidadNueva() == null ? BigDecimal.ZERO
+                        : lineaReq.cantidadNueva().subtract(stockActual))
+                .precioAnterior(contenedor.getPrecioUnitario())
                 .precioNuevo(lineaReq.precioNuevo())
-                .operacion(operacion)
                 .build();
+    }
+
+    private void exigirContenedoresDistintos(List<AjusteLinea> lineas) {
+        if (lineas.stream().map(l -> l.getContenedor().getId()).distinct().count() < lineas.size()) {
+            throw new OperacionInvalidaException(
+                    "Un ajuste que requiere aprobación lleva una sola línea por contenedor");
+        }
     }
 }

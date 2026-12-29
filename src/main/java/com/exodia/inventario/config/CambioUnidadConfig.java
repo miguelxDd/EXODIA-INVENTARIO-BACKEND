@@ -95,7 +95,7 @@ public class CambioUnidadConfig {
                 UNION ALL
                 SELECT a.numero_ajuste, 'El ajuste ' || a.numero_ajuste || ' está sin aplicar'
                 FROM inv_ajustes a
-                WHERE a.empresa_id = :e AND a.estado NOT IN ('APLICADO', 'CANCELADO', 'ANULADO')
+                WHERE a.empresa_id = :e AND a.estado NOT IN ('APLICADO', 'RECHAZADO')
                   AND EXISTS (SELECT 1 FROM inv_ajuste_lineas l JOIN inv_contenedores c ON c.id = l.contenedor_id
                               WHERE l.ajuste_id = a.id AND c.producto_id = :p)
                 """);

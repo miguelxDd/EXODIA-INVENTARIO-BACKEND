@@ -230,7 +230,7 @@ Módulos expuestos:
 - `/api/v1/inventario/stock`: `GET /contenedor/{id}`, `GET /barcode/{codigoBarras}`, `GET /producto-bodega`, `GET /consolidado`, `GET /agrupado`, `GET /proximos-a-vencer`, `GET /disponible-fefo`, `GET /disponible-por-producto`
 - `/api/v1/inventario/kardex`: `GET`
 - `/api/v1/recepciones`: `POST` (exige `Idempotency-Key`), `GET/{id}`, `GET`
-- `/api/v1/ajustes`: `POST` (`Idempotency-Key` opcional), `GET/{id}`, `GET`
+- `/api/v1/ajustes`: `POST` (`Idempotency-Key` opcional), `GET/{id}`, `GET`, `PATCH /{id}/aprobar`, `PATCH /{id}/rechazar` (ver «Ajustes con aprobación»)
 - `/api/v1/ventas-ajustes`: `POST` (solo administradores), `GET /salidas/{ventaId}`
 - `/interno/v1` (token de servicio, acciones en `META-INF/exodia/acciones.json`): `ventas-ajustes`, `ventas-ajustes/salidas/{ventaId}`, `registro-control/documentos`, `bodegas/{id}`, `sucursales/{id}/uso`, `stock/disponible-fefo`, `stock/disponible-por-producto`, `unidades/{id}` y las fuentes de Reportes. Al atenderlas, Catálogo y Ventas se consultan con la identidad de Inventario
 - `/api/v1/transferencias`: `POST` (`Idempotency-Key` opcional), `GET/{id}`, `GET`, `PATCH /{id}/confirmar`, `PATCH /{id}/despachar`, `PATCH /{id}/recibir`, `PATCH /{id}/cancelar`
@@ -260,6 +260,37 @@ Detalles de estos contratos:
 - **Etiquetas**: se componen con las plantillas de la biblioteca `codigos`, que dibujan el mismo diseño en ZPL, SVG y PNG (`CompositorEtiquetas` traduce los datos de Inventario e `ImpresorEtiquetas` imprime). El ZPL sale en ASCII, sin acentos. Un Code 128 largo ensancha la etiqueta. Las etiquetas de nodos y ubicaciones llevan la ruta (Bodega, Zona, Pasillo, Estante, Nivel). `POST /lotes/zpl` acepta `nodoIds`, `ubicacionIds` y/o `raizNodoId` (todo lo que cuelga, con `incluirNodos` e `incluirUbicaciones`) y rechaza más de 500 etiquetas. El PNG necesita fuentes en el JRE; sin ellas sale sin textos.
 - **Lecturas**: resuelve el código de un lector láser o de cámara a `{ tipo, id, codigo, descripcion, bodegaId?, productoId? }` con `tipo` en `CONTENEDOR`, `UBICACION`, `ZONA`, `PASILLO`, `ESTANTE`, `NIVEL`, `RECEPCION`, `TRANSFERENCIA`, `PICKING` o `CONTEO`. Cada tipo es una implementación de `ResolutorLectura` (los documentos se reconocen por el prefijo de `BarcodeService`: `REC`, `TRF`, `PKG`, `CNT`) y siempre se filtra por la empresa de la sesión; si ninguna lo reconoce, 404. Una ubicación se busca por código de barras y después por código; si dos bodegas repiten el código, gana la de menor id.
 - **Saldo inicial**: `tipoRecepcion=SALDO_INICIAL` registra saldos de apertura de una migración sin referencia de origen. Genera operaciones `SALDO_INICIAL` (signo +1, migración V417) en lugar de `RECEPCION`, de modo que el kardex distingue la carga inicial.
+
+## Ajustes con aprobación
+
+La empresa decide en `PATCH /api/v1/configuracion-empresa` (`inventario.parametro.gestionar`) qué ajustes manuales (`POST /api/v1/ajustes`) esperan aprobación:
+
+| Campo | Valor |
+|---|---|
+| `ajusteAprobacion` | `NUNCA` (por defecto), `SIEMPRE` o `SOBRE_UMBRAL` |
+| `ajusteUmbralUnidades` | Suma de las diferencias de todas las líneas, sin signo, en la unidad base de cada producto |
+| `ajusteUmbralValor` | Esas diferencias al costo promedio (al precio del contenedor si no hay), más el cambio de precio por la existencia, sin signo |
+
+Con `SOBRE_UMBRAL` hace falta al menos un umbral (400 `INV-004`) y basta superar uno; igualarlo no lo supera, y un cambio de solo precio no cuenta unidades. Al enviar `ajusteAprobacion`, los dos umbrales se reemplazan por los enviados (omitirlo lo borra); sin él, solo cambia el umbral que venga. Conteos, cierres forzados y salidas por venta no pasan por aprobación.
+
+El `POST` responde 201 como siempre. Si requiere aprobación, `estado` es `PENDIENTE`: no hay movimiento en el kardex ni cambio de precio, el stock no se reserva y cada contenedor va en una sola línea. La lista se filtra con `GET /api/v1/ajustes?estado=PENDIENTE`. La respuesta trae `version`, `solicitadoPor`, `resueltoPor`, `resueltoEn` y `motivoRechazo`.
+
+| Ruta (`inventario.ajuste.aprobar`) | Cuerpo | Resultado |
+|---|---|---|
+| `PATCH /api/v1/ajustes/{id}/aprobar` | `{"version":0}` | 200, `APLICADO` |
+| `PATCH /api/v1/ajustes/{id}/rechazar` | `{"version":0,"motivo":"…"}` (hasta 500) | 200, `RECHAZADO` |
+
+Al aprobar se aplica la **diferencia** pedida, no el saldo: si desde la solicitud salieron 3 unidades, el saldo final las descuenta también. El precio pedido se aplica tal cual.
+
+| Error | HTTP | Cuándo |
+|---|---|---|
+| `INV-048` | 409 | Quien aprueba o rechaza es quien lo pidió |
+| `INV-053` | 409 | El ajuste ya no está `PENDIENTE` |
+| `INV-008` | 409 | La `version` no es la actual |
+| `INV-054` | 409 | El contenedor ya no admite la salida (sin stock, reservado o en un estado que no deja) o cambió de unidad |
+| `ACC-105` | 404 | Ajuste de una bodega fuera del alcance |
+
+Un ajuste pendiente bloquea el cambio de unidad base de sus productos.
 
 ## Permisos por acción
 
@@ -413,6 +444,7 @@ Se publican con la biblioteca `mensajeria` en el exchange `exodia.eventos`, con 
 |---|---|---|
 | `inventario.stock.bajo-minimo` | Al confirmar un movimiento (o el recálculo) que deja un producto por debajo de su mínimo en una bodega. Una vez por cruce; se rearma cuando el saldo vuelve a alcanzar el mínimo o se cambia el mínimo | `productoId`, `producto`, `sku`, `bodegaId`, `bodega`, `existencia`, `minimo`, `unidad` |
 | `inventario.lote.por-vencer` | Tarea diaria (06:00 de El Salvador), solo con `MENSAJERIA_ENABLED=true`, para los lotes con saldo. Un aviso al entrar en `diasAlertaVencimiento` (90 por defecto) y otro al pasar a `diasAlertaCritica` (30 por defecto); no se repite aunque el lote reciba más saldo | `productoId`, `producto`, `sku`, `loteId`, `lote`, `bodega`, `fechaVencimiento`, `diasRestantes`, `cantidad`, `unidad`, `nivel` (`PLAZO` o `CRITICO`) |
+| `inventario.ajuste.pendiente-aprobacion` | Un ajuste manual queda `PENDIENTE` | `ajusteId`, `numeroAjuste`, `bodegaId`, `bodega`, `tipoAjuste`, `motivo`, `lineas`, `unidades` (base), `solicitadoPor` |
 | `inventario.conciliacion.diferencia` | Conciliación con diferencias | `totalDiferencias`, `diferencias` (hasta 100: `regla`, `invariante`, `entidad`, `entidadId`, `esperado`, `encontrado`, `detalle`) |
 
 - `producto` y `sku` salen de `inv_fichas_producto`, la última ficha vista en Catálogo, o de Catálogo si hay sesión. Las tareas programadas no tienen sesión: sin nombre, `producto` lleva el SKU y, sin ficha, `Producto sin ficha en Inventario`. `CompletadorFichas` es el punto previsto para completarlas con identidad de servicio; hoy no hace nada.

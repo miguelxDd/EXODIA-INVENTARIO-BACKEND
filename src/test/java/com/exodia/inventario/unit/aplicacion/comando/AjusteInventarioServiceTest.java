@@ -2,6 +2,8 @@ package com.exodia.inventario.unit.aplicacion.comando;
 
 import com.exodia.inventario.aplicacion.comando.BarcodeService;
 import com.exodia.inventario.aplicacion.comando.OperacionService;
+import com.exodia.inventario.aplicacion.comando.ajuste.AplicadorAjuste;
+import com.exodia.inventario.aplicacion.comando.ajuste.EvaluadorAprobacionAjuste;
 import com.exodia.inventario.aplicacion.comando.impl.AjusteInventarioServiceImpl;
 import com.exodia.inventario.aplicacion.consulta.StockQueryService;
 import com.exodia.inventario.domain.enums.TipoOperacionCodigo;
@@ -29,6 +31,7 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.context.ApplicationEventPublisher;
+import org.springframework.test.util.ReflectionTestUtils;
 
 import java.math.BigDecimal;
 import java.util.List;
@@ -56,6 +59,9 @@ class AjusteInventarioServiceTest {
     @Mock private ApplicationEventPublisher eventPublisher;
     @Mock private PoliticaDeduccionStock politicaDeduccionStock;
 
+    @Mock private EvaluadorAprobacionAjuste evaluador;
+    @Mock private com.exodia.inventario.infraestructura.integracion.EventosNotificaciones eventos;
+    @Mock private org.springframework.data.domain.AuditorAware<Long> auditor;
     @Mock private com.exodia.inventario.aplicacion.comando.costeo.CosteoService costeo;
     @Mock private com.exodia.inventario.aplicacion.comando.RespaldoService respaldos;
 
@@ -71,6 +77,8 @@ class AjusteInventarioServiceTest {
 
     @BeforeEach
     void setUp() {
+        ReflectionTestUtils.setField(ajusteService, "aplicador", new AplicadorAjuste(operacionService,
+                stockQueryService, contenedorRepository, politicaDeduccionStock, eventPublisher));
         empresa = Empresa.builder().codigo("EMP1").nombre("Test").build();
         empresa.setId(1L);
 
@@ -105,6 +113,9 @@ class AjusteInventarioServiceTest {
             a.setId(1L);
             return a;
         });
+        when(ajusteRepository.saveAndFlush(any(Ajuste.class))).thenAnswer(inv -> inv.getArgument(0));
+        when(evaluador.evaluar(eq(1L), any())).thenReturn(
+                new EvaluadorAprobacionAjuste.Medida(BigDecimal.ZERO, BigDecimal.ZERO, false));
         when(stockQueryService.obtenerStockContenedor(1L)).thenReturn(new BigDecimal("10"));
         when(contenedorRepository.findById(1L)).thenReturn(Optional.of(contenedor));
         when(operacionService.crearOperacion(any(), eq(TipoOperacionCodigo.AJUSTE_POSITIVO),
@@ -135,6 +146,9 @@ class AjusteInventarioServiceTest {
             a.setId(1L);
             return a;
         });
+        when(ajusteRepository.saveAndFlush(any(Ajuste.class))).thenAnswer(inv -> inv.getArgument(0));
+        when(evaluador.evaluar(eq(1L), any())).thenReturn(
+                new EvaluadorAprobacionAjuste.Medida(BigDecimal.ZERO, BigDecimal.ZERO, false));
         when(stockQueryService.obtenerStockContenedor(1L)).thenReturn(new BigDecimal("10"));
         when(contenedorRepository.findByIdForUpdate(1L)).thenReturn(Optional.of(contenedor));
         when(stockQueryService.obtenerStockDisponible(1L)).thenReturn(new BigDecimal("10"));

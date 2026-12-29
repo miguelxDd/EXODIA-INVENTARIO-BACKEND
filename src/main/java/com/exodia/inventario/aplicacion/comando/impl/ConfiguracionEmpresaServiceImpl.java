@@ -1,6 +1,7 @@
 package com.exodia.inventario.aplicacion.comando.impl;
 
 import com.exodia.inventario.domain.enums.MetodoCosto;
+import com.exodia.inventario.domain.enums.ModoAprobacionAjuste;
 import com.exodia.inventario.aplicacion.comando.ConfiguracionEmpresaService;
 import com.exodia.inventario.domain.modelo.catalogo.Empresa;
 import com.exodia.inventario.domain.modelo.extension.ConfiguracionEmpresa;
@@ -91,6 +92,23 @@ public class ConfiguracionEmpresaServiceImpl implements ConfiguracionEmpresaServ
                                 + ". Valores validos: " + POLITICAS_VALIDAS);
             }
             config.setPoliticaSalida(request.politicaSalida());
+        }
+
+        if (request.ajusteAprobacion() != null) {
+            config.setAjusteAprobacion(request.ajusteAprobacion());
+            config.setAjusteUmbralUnidades(request.ajusteUmbralUnidades());
+            config.setAjusteUmbralValor(request.ajusteUmbralValor());
+        } else {
+            if (request.ajusteUmbralUnidades() != null) {
+                config.setAjusteUmbralUnidades(request.ajusteUmbralUnidades());
+            }
+            if (request.ajusteUmbralValor() != null) {
+                config.setAjusteUmbralValor(request.ajusteUmbralValor());
+            }
+        }
+        if (config.getAjusteAprobacion() == ModoAprobacionAjuste.SOBRE_UMBRAL
+                && config.getAjusteUmbralUnidades() == null && config.getAjusteUmbralValor() == null) {
+            throw new OperacionInvalidaException("Para aprobar sobre umbral fija las unidades, el valor o ambos");
         }
 
         config = configuracionEmpresaRepository.save(config);

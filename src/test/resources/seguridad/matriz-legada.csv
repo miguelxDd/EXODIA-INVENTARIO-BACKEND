@@ -2,6 +2,8 @@ ruta;anonimo;sin_modulos;admin;inventario;inventario+admin;facturacion;facturaci
 GET /api/v1/ajustes;0;0;0;1;1;0;0;0;0;0;0;0;0;0;0;0;0;0;0;0;0;0;0;0;0
 POST /api/v1/ajustes;0;0;0;1;1;0;0;0;0;0;0;0;0;0;0;0;0;0;0;0;0;0;0;0;0
 GET /api/v1/ajustes/{id};0;0;0;1;1;0;0;0;0;0;0;0;0;0;0;0;0;0;0;0;0;0;0;0;0
+PATCH /api/v1/ajustes/{id}/aprobar;0;0;0;1;1;0;0;0;0;0;0;0;0;0;0;0;0;0;0;0;0;0;0;0;0
+PATCH /api/v1/ajustes/{id}/rechazar;0;0;0;1;1;0;0;0;0;0;0;0;0;0;0;0;0;0;0;0;0;0;0;0;0
 GET /api/v1/bodegas;0;0;0;1;1;0;0;0;0;0;0;1;1;1;1;0;0;0;0;0;0;0;0;0;0
 POST /api/v1/bodegas;0;0;0;1;1;0;0;0;0;0;0;0;0;0;0;0;0;0;0;0;0;0;0;0;0
 GET /api/v1/bodegas/{id};0;0;0;1;1;0;0;0;0;0;0;1;1;1;1;0;0;0;0;0;0;0;0;0;0
