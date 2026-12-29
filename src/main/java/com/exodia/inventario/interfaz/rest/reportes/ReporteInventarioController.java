@@ -39,14 +39,15 @@ public class ReporteInventarioController {
             @EmpresaActual Long empresaId,
             @RequestParam(required = false) Long productoId,
             @EnAlcance(RecursoBodega.BODEGA) @RequestParam(required = false) Long bodegaId,
+            @RequestParam(required = false) Long sucursalId,
             @RequestParam(required = false) OffsetDateTime fechaDesde,
             @RequestParam(required = false) OffsetDateTime fechaHasta,
             @RequestParam(defaultValue = "0") int pagina,
             @RequestParam(defaultValue = "50") int tamanio) {
         Object respuesta = productoId != null
                 ? reporteInventarioService.generarAuxiliarInventario(
-                        empresaId, productoId, bodegaId, fechaDesde, fechaHasta)
-                : reporteInventarioService.generarAuxiliares(empresaId, bodegaId, fechaDesde, fechaHasta,
+                        empresaId, productoId, bodegaId, sucursalId, fechaDesde, fechaHasta)
+                : reporteInventarioService.generarAuxiliares(empresaId, bodegaId, sucursalId, fechaDesde, fechaHasta,
                         PageRequest.of(Math.max(pagina, 0), Math.clamp(tamanio, 1, 200)));
         return ResponseEntity.ok(ApiResponse.exitoso(respuesta));
     }
@@ -56,10 +57,11 @@ public class ReporteInventarioController {
     public ResponseEntity<ApiResponse<PaginaResponse<ValorizacionActualResponse>>> valorizacionPaginada(
             @EmpresaActual Long empresaId,
             @EnAlcance(RecursoBodega.BODEGA) @RequestParam(required = false) Long bodegaId,
+            @RequestParam(required = false) Long sucursalId,
             @RequestParam(required = false) Long productoId,
             @RequestParam(defaultValue = "0") int pagina,
             @RequestParam(defaultValue = "100") int tamanio) {
         return ResponseEntity.ok(ApiResponse.exitoso(reporteInventarioService.valorizacionPaginada(empresaId,
-                bodegaId, productoId, PageRequest.of(Math.max(pagina, 0), Math.clamp(tamanio, 1, 1000)))));
+                bodegaId, sucursalId, productoId, PageRequest.of(Math.max(pagina, 0), Math.clamp(tamanio, 1, 1000)))));
     }
 }

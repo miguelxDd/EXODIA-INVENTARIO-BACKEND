@@ -55,6 +55,7 @@ public class KardexController {
             @RequestParam(required = false) String codigoBarras,
             @RequestParam(required = false) Long productoId,
             @EnAlcance(RecursoBodega.BODEGA) @RequestParam(required = false) Long bodegaId,
+            @RequestParam(required = false) Long sucursalId,
             @RequestParam(required = false) OffsetDateTime fechaDesde,
             @RequestParam(required = false) OffsetDateTime fechaHasta,
             @EnAlcance(RecursoBodega.UBICACION) @RequestParam(required = false) Long ubicacionId,
@@ -70,7 +71,7 @@ public class KardexController {
         var filtro = new FiltroKardex(contenedorId, codigoBarras, unir(productoId, productoIds),
                 unir(bodegaId, bodegaIds), ubicacionId, proveedorId, numeroLote, tipoOperacion, fechaDesde, fechaHasta);
         Page<com.exodia.inventario.domain.modelo.contenedor.Operacion> page =
-                kardexQueryService.consultarKardex(empresaId, filtro, pageable);
+                kardexQueryService.consultarKardex(empresaId, filtro, sucursalId, pageable);
         Page<OperacionResponse> responsePage = new org.springframework.data.domain.PageImpl<>(
                 rutas.anotar(documentos.anotar(empresaId,
                         costos.valorizar(empresaId, operacionMapper.toResponseList(page.getContent()))),

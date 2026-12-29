@@ -48,11 +48,12 @@ public class ReporteInventarioServiceImpl implements ReporteInventarioService {
     public AuxiliarInventarioResponse generarAuxiliarInventario(Long empresaId,
                                                                 Long productoId,
                                                                 Long bodegaId,
+                                                                Long sucursalId,
                                                                 OffsetDateTime fechaDesde,
                                                                 OffsetDateTime fechaHasta) {
         validarRangoFechas(fechaDesde, fechaHasta);
 
-        var bodegas = alcanceBodegas.pedida(empresaId, bodegaId);
+        var bodegas = alcanceBodegas.pedida(empresaId, bodegaId, sucursalId);
         boolean todas = bodegas.isEmpty();
         var enBodegas = todas ? java.util.Set.of(-1L) : bodegas;
         BigDecimal saldoInicialCantidad = fechaDesde != null
@@ -166,23 +167,23 @@ public class ReporteInventarioServiceImpl implements ReporteInventarioService {
     }
 
     @Override
-    public PaginaResponse<AuxiliarInventarioResponse> generarAuxiliares(Long empresaId, Long bodegaId,
+    public PaginaResponse<AuxiliarInventarioResponse> generarAuxiliares(Long empresaId, Long bodegaId, Long sucursalId,
             OffsetDateTime fechaDesde, OffsetDateTime fechaHasta, Pageable pagina) {
         validarRangoFechas(fechaDesde, fechaHasta);
-        var bodegas = alcanceBodegas.pedida(empresaId, bodegaId);
+        var bodegas = alcanceBodegas.pedida(empresaId, bodegaId, sucursalId);
         var filas = libro.productos(empresaId, bodegas, fechaDesde, fechaHasta, pagina.getPageSize(),
                         pagina.getOffset()).stream()
-                .map(p -> generarAuxiliarInventario(empresaId, p, bodegaId, fechaDesde, fechaHasta))
+                .map(p -> generarAuxiliarInventario(empresaId, p, bodegaId, sucursalId, fechaDesde, fechaHasta))
                 .toList();
         return PaginaResponse.de(new PageImpl<>(filas, pagina,
                 libro.contarProductos(empresaId, bodegas, fechaDesde, fechaHasta)));
     }
 
     @Override
-    public PaginaResponse<ValorizacionActualResponse> valorizacionPaginada(Long empresaId, Long bodegaId,
+    public PaginaResponse<ValorizacionActualResponse> valorizacionPaginada(Long empresaId, Long bodegaId, Long sucursalId,
             Long productoId, Pageable pagina) {
         LocalDate hoy = reloj.hoy();
-        var bodegas = alcanceBodegas.pedida(empresaId, bodegaId);
+        var bodegas = alcanceBodegas.pedida(empresaId, bodegaId, sucursalId);
         var filas = existencias.porBodega(empresaId, hoy, bodegas, productoId,
                         new TramoConsulta(pagina.getPageSize(), pagina.getOffset())).stream()
                 .map(ReporteInventarioServiceImpl::fila)

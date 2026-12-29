@@ -6,6 +6,7 @@ Cada usuario ve y opera solo las bodegas de su alcance (`PoliticaAlcanceBodegas`
 - La sucursal activa acota además lo que se ve. Una bodega sin sucursal cuenta como casa matriz.
 - Pedir algo de otra bodega responde 404 `ACC-105`; las listas filtran en la consulta SQL.
 - Una llamada de servicio sin usuario no se filtra.
+- `sucursalId` (fuentes de reporte) deja solo las bodegas de esa sucursal antes de sumar; fuera del alcance responde 404 `ACC-105`. Con bodegas filtradas, `enTransito` es 0 y el costo promedio sigue siendo el de la empresa.
 - Un traslado se crea, confirma, despacha, cancela y cierra desde el origen, y se recibe desde el destino.
 - Como red de seguridad, `OperacionService.crearOperacion()` rechaza mover stock fuera del alcance.
 
@@ -72,9 +73,9 @@ Un endpoint nuevo declara su alcance con `@EnAlcance` o `@ExigeTodaLaEmpresa` y 
 | POST | `/api/v1/cierres` | Exige toda la empresa | Cruza o altera todas las bodegas; la sucursal activa no cuenta. |
 | GET | `/api/v1/cierres/{id}` | Exige toda la empresa | Cruza o altera todas las bodegas; la sucursal activa no cuenta. |
 | GET | `/api/v1/cierres` | Exige toda la empresa | Cruza o altera todas las bodegas; la sucursal activa no cuenta. |
-| GET | `/api/v1/existencias/corte` | Filtra y exige | Sin bodega, suma las visibles. Exige: bodega (`bodegaId`). |
-| GET | `/api/v1/fuentes-reporte/registro-control` | Filtra y exige | Sin bodega, incluye las visibles. Exige: bodega (`bodegaId`). |
-| GET | `/api/v1/fuentes-reporte/inventario-fisico` | Filtra y exige | Sin bodega, incluye las visibles. Exige: bodega (`bodegaId`). |
+| GET | `/api/v1/existencias/corte` | Filtra y exige | Sin bodega, suma las visibles. Exige: bodega (`bodegaId`). Admite `sucursalId`. |
+| GET | `/api/v1/fuentes-reporte/registro-control` | Filtra y exige | Sin bodega, incluye las visibles. Exige: bodega (`bodegaId`). Admite `sucursalId`. |
+| GET | `/api/v1/fuentes-reporte/inventario-fisico` | Filtra y exige | Sin bodega, incluye las visibles. Exige: bodega (`bodegaId`). Admite `sucursalId`. |
 | POST | `/api/v1/registro-control/documentos` | Exige | La bodega del movimiento referenciado; un cambio de unidad exige toda la empresa. |
 | POST | `/api/v1/config-merma` | Exige | Exige: bodega (`bodegaId`). |
 | GET | `/api/v1/config-merma/{id}` | Exige | Exige: regla de merma (`id`). |
@@ -111,7 +112,7 @@ Un endpoint nuevo declara su alcance con `@EnAlcance` o `@ExigeTodaLaEmpresa` y 
 | POST | `/api/v1/conciliacion/ejecuciones` | Exige toda la empresa | Cruza o altera todas las bodegas; la sucursal activa no cuenta. |
 | POST | `/api/v1/inventario/conversiones` | Exige | Exige: contenedor (`contenedorId`). |
 | GET | `/api/v1/existencias/alcance` | Filtra | Exige la bodega o el lote pedido y suma solo lo visible. |
-| GET | `/api/v1/inventario/kardex` | Filtra y exige | Solo movimientos de bodegas visibles. Exige: contenedor (`contenedorId`); bodega (`bodegaId`); ubicación (`ubicacionId`); bodega (`bodegaIds`). |
+| GET | `/api/v1/inventario/kardex` | Filtra y exige | Solo movimientos de bodegas visibles. Exige: contenedor (`contenedorId`); bodega (`bodegaId`); ubicación (`ubicacionId`); bodega (`bodegaIds`). Admite `sucursalId`. |
 | GET | `/api/v1/lecturas/{codigo:.+}` | Exige | El código de otra bodega responde 404 `ACC-105`. |
 | GET | `/api/v1/lecturas` | Exige | El código de otra bodega responde 404 `ACC-105`. |
 | GET | `/api/v1/lotes/buscar` | Filtra | Lotes con contenedores en bodegas visibles o sin contenedores. |
@@ -124,8 +125,8 @@ Un endpoint nuevo declara su alcance con `@EnAlcance` o `@ExigeTodaLaEmpresa` y 
 | GET | `/api/v1/inventario/stock/contenedor/{contenedorId}` | Exige | Exige: contenedor (`contenedorId`). |
 | GET | `/api/v1/inventario/stock/barcode/{codigoBarras}` | Exige | Exige: código de contenedor (`codigoBarras`). |
 | GET | `/api/v1/inventario/stock/producto-bodega` | Exige | Exige: bodega (`bodegaId`). |
-| GET | `/api/v1/inventario/stock/consolidado` | Filtra y exige | Solo contenedores de bodegas visibles. Exige: bodega (`bodegaId`); ubicación (`ubicacionId`); bodega (`bodegaIds`). |
-| GET | `/api/v1/inventario/stock/consolidado/total` | Filtra y exige | Suma solo las bodegas visibles. Exige: bodega (`bodegaId`); ubicación (`ubicacionId`); bodega (`bodegaIds`). |
+| GET | `/api/v1/inventario/stock/consolidado` | Filtra y exige | Solo contenedores de bodegas visibles. Exige: bodega (`bodegaId`); ubicación (`ubicacionId`); bodega (`bodegaIds`). Admite `sucursalId`. |
+| GET | `/api/v1/inventario/stock/consolidado/total` | Filtra y exige | Suma solo las bodegas visibles. Exige: bodega (`bodegaId`); ubicación (`ubicacionId`); bodega (`bodegaIds`). Admite `sucursalId`. |
 | GET | `/api/v1/inventario/stock/por-lote` | Filtra y exige | Filas y totales de bodegas visibles. Exige: bodega (`bodegaId`). |
 | GET | `/api/v1/inventario/stock/agrupado` | Filtra y exige | Solo bodegas visibles. Exige: bodega (`bodegaId`); bodega (`bodegaIds`). |
 | GET | `/api/v1/inventario/stock/proximos-a-vencer` | Filtra y exige | Solo contenedores de bodegas visibles. Exige: bodega (`bodegaId`). |
@@ -169,8 +170,8 @@ Un endpoint nuevo declara su alcance con `@EnAlcance` o `@ExigeTodaLaEmpresa` y 
 | POST | `/api/v1/etiquetas/nodos/{id}/reemplazar` | Exige | Exige: nodo (`id`). |
 | GET | `/api/v1/etiquetas/ubicaciones/{id}/historial` | Exige | Exige: ubicación (`id`). |
 | GET | `/api/v1/etiquetas/nodos/{id}/historial` | Exige | Exige: nodo (`id`). |
-| GET | `/api/v1/reportes/auxiliar-inventario` | Filtra y exige | Sin bodega, incluye las visibles. Exige: bodega (`bodegaId`). |
-| GET | `/api/v1/reportes/valorizacion-actual/paginada` | Filtra y exige | Sin bodega, incluye las visibles. Exige: bodega (`bodegaId`). |
+| GET | `/api/v1/reportes/auxiliar-inventario` | Filtra y exige | Sin bodega, incluye las visibles. Exige: bodega (`bodegaId`). Admite `sucursalId`. |
+| GET | `/api/v1/reportes/valorizacion-actual/paginada` | Filtra y exige | Sin bodega, incluye las visibles. Exige: bodega (`bodegaId`). Admite `sucursalId`. |
 | POST | `/api/v1/reservas` | Exige | Exige: contenedor (`contenedorId`). |
 | GET | `/api/v1/reservas` | Filtra y exige | La lista se filtra por las bodegas visibles. Exige: bodega (`bodegaId`). |
 | GET | `/api/v1/reservas/{id}` | Exige | Exige: reserva (`id`). |

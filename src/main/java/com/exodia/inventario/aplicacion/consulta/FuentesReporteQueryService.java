@@ -33,21 +33,22 @@ public class FuentesReporteQueryService {
 
     public PaginaResponse<RegistroControlResponse> registroControl(Long empresaId, LocalDate desde, LocalDate hasta,
                                                                    Long productoId, Long bodegaId,
-                                                                   int page, int size) {
+                                                                   Long sucursalId, int page, int size) {
         if (hasta.isBefore(desde) || !hasta.isBefore(desde.plusYears(1))) {
             throw new OperacionInvalidaException("El rango debe ir de desde a hasta y no pasar de un ejercicio");
         }
         var pagina = pagina(page, size);
-        var bodegas = alcanceBodegas.pedida(empresaId, bodegaId);
+        var bodegas = alcanceBodegas.pedida(empresaId, bodegaId, sucursalId);
         var filas = existencias.registro(empresaId, desde, hasta, productoId, bodegas, tramo(pagina));
         return pagina(filas.stream().map(mapper::toResponse).toList(), pagina,
                 existencias.contarRegistro(empresaId, desde, hasta, productoId, bodegas));
     }
 
     public PaginaResponse<InventarioFisicoResponse> inventarioFisico(Long empresaId, LocalDate fechaCorte,
-                                                                     Long bodegaId, int page, int size) {
+                                                                     Long bodegaId, Long sucursalId,
+                                                                     int page, int size) {
         var pagina = pagina(page, size);
-        var bodegas = alcanceBodegas.pedida(empresaId, bodegaId);
+        var bodegas = alcanceBodegas.pedida(empresaId, bodegaId, sucursalId);
         var cierre = cierres.porFecha(empresaId, fechaCorte);
         if (cierre.isPresent()) {
             long id = cierre.get();
@@ -61,10 +62,10 @@ public class FuentesReporteQueryService {
     }
 
     public PaginaResponse<ExistenciaCorteResponse> corte(Long empresaId, LocalDate fecha, Long bodegaId,
-                                                         Long productoId, int page, int size,
-                                                         boolean porBodega) {
+                                                         Long productoId, Long sucursalId, int page,
+                                                         int size, boolean porBodega) {
         var pagina = pagina(page, size);
-        var bodegas = alcanceBodegas.pedida(empresaId, bodegaId);
+        var bodegas = alcanceBodegas.pedida(empresaId, bodegaId, sucursalId);
         if (porBodega) {
             var filas = existencias.porBodega(empresaId, fecha, bodegas, productoId, tramo(pagina)).stream()
                     .map(mapper::toCorte).toList();

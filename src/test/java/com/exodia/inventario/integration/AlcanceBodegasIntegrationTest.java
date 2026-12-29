@@ -174,6 +174,49 @@ class AlcanceBodegasIntegrationTest extends EventosNotificacionesBase {
     }
 
     @Test
+    void lasFuentesDeReporteDejanSoloLaSucursalPedidaAntesDeSumar() throws Exception {
+        sesion(Alcance.TOTAL, null);
+        String hoy = LocalDate.now(java.time.ZoneId.of("America/El_Salvador")).toString();
+
+        for (long[] caso : new long[][]{{1, 10}, {2, 4}}) {
+            String suc = "sucursalId=" + caso[0];
+            assertEquals(caso[1], suma(datos("/api/v1/existencias/corte?fecha=" + hoy + "&" + suc), "cantidad"), suc);
+            assertEquals(caso[1], suma(datos("/api/v1/fuentes-reporte/inventario-fisico?fechaCorte=" + hoy + "&" + suc),
+                    "cantidad"), suc);
+            assertEquals(caso[1], suma(datos("/api/v1/reportes/valorizacion-actual/paginada?" + suc),
+                    "cantidadStock"), suc);
+            assertEquals(caso[1], suma(datos("/api/v1/fuentes-reporte/registro-control?desde=" + hoy + "&hasta=" + hoy
+                    + "&" + suc), "entradaUnidades"), suc);
+            assertEquals(caso[1], datos("/api/v1/reportes/auxiliar-inventario?productoId=" + PRODUCTO + "&" + suc)
+                    .get("saldoFinalCantidad").asInt(), suc);
+            Long bodega = caso[0] == 1 ? central.bodega().getId() : segunda.bodega().getId();
+            assertEquals(Set.of(bodega), bodegasDe("/api/v1/inventario/kardex?" + suc), suc);
+            assertEquals(Set.of(bodega), bodegasDe("/api/v1/inventario/stock/consolidado?" + suc), suc);
+        }
+        assertEquals(14, suma(datos("/api/v1/existencias/corte?fecha=" + hoy), "cantidad"));
+        // Una bodega de otra sucursal que la pedida no aporta nada.
+        assertEquals(0, suma(datos("/api/v1/existencias/corte?fecha=" + hoy + "&sucursalId=2&bodegaId="
+                + central.bodega().getId()), "cantidad"));
+
+        limitadoALaSegunda();
+        assertEquals(4, suma(datos("/api/v1/existencias/corte?fecha=" + hoy), "cantidad"));
+        for (String ruta : List.of("/api/v1/existencias/corte?fecha=" + hoy + "&",
+                "/api/v1/fuentes-reporte/inventario-fisico?fechaCorte=" + hoy + "&",
+                "/api/v1/fuentes-reporte/registro-control?desde=" + hoy + "&hasta=" + hoy + "&",
+                "/api/v1/reportes/auxiliar-inventario?productoId=" + PRODUCTO + "&",
+                "/api/v1/reportes/valorizacion-actual/paginada?", "/api/v1/inventario/kardex?",
+                "/api/v1/inventario/stock/consolidado?")) {
+            fuera(get(ruta + "sucursalId=1"));
+        }
+    }
+
+    private int suma(JsonNode datos, String campo) {
+        var total = java.math.BigDecimal.ZERO;
+        for (JsonNode fila : datos.get("contenido")) total = total.add(fila.get(campo).decimalValue());
+        return total.intValueExact();
+    }
+
+    @Test
     void cadaEmpresaSoloAlcanzaSusBodegas() throws Exception {
         Escenario otra = escenario();
         Contenedor ajeno = contenedor(otra, PRODUCTO, null, "7");

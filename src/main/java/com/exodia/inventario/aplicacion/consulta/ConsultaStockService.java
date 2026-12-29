@@ -29,8 +29,9 @@ public class ConsultaStockService {
     private final StockQueryService stock;
     private final ProductoAdapter productos;
 
-    public Page<ContenedorConsolidadoResponse> consolidado(Long empresaId, FiltroStock pedido, Pageable pagina) {
-        var filtro = acotado(empresaId, pedido);
+    public Page<ContenedorConsolidadoResponse> consolidado(Long empresaId, FiltroStock pedido, Long sucursalId,
+                                                           Pageable pagina) {
+        var filtro = acotado(empresaId, pedido, sucursalId);
         List<ContenedorConsolidado> filas =
                 consultas.buscar(empresaId, filtro, pagina.getPageSize(), pagina.getOffset());
         var fichas = filas.isEmpty() ? java.util.Map.<Long, ProductoAdapter.Ficha>of() : productos.describir(empresaId,
@@ -39,8 +40,8 @@ public class ConsultaStockService {
         return new PageImpl<>(contenido, pagina, consultas.totalizar(empresaId, filtro).contenedores());
     }
 
-    public TotalStockResponse total(Long empresaId, FiltroStock pedido) {
-        var filtro = acotado(empresaId, pedido);
+    public TotalStockResponse total(Long empresaId, FiltroStock pedido, Long sucursalId) {
+        var filtro = acotado(empresaId, pedido, sucursalId);
         TotalStock total = consultas.totalizar(empresaId, filtro);
         return new TotalStockResponse(total.contenedores(), total.valorTotal());
     }
@@ -53,9 +54,9 @@ public class ConsultaStockService {
                 .toList();
     }
 
-    private FiltroStock acotado(Long empresaId, FiltroStock f) {
+    private FiltroStock acotado(Long empresaId, FiltroStock f, Long sucursalId) {
         var pedidas = f.bodegaIds() == null ? Set.<Long>of() : Set.copyOf(f.bodegaIds());
-        return new FiltroStock(alcanceBodegas.acotar(empresaId, pedidas), f.productoIds(), f.proveedorId(),
+        return new FiltroStock(alcanceBodegas.acotar(empresaId, pedidas, sucursalId), f.productoIds(), f.proveedorId(),
                 f.ubicacionId(), f.codigoBarras(), f.numeroLote());
     }
 

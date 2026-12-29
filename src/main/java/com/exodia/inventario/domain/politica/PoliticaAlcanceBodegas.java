@@ -13,4 +13,6 @@ public interface PoliticaAlcanceBodegas {
     boolean abarcaTodaLaEmpresa();
 
     boolean permiteBodegaNueva(long empresaId, Long sucursalId);
+
+    boolean permiteSucursal(long sucursalId);
 }

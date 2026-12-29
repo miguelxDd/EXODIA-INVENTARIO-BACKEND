@@ -2,7 +2,9 @@ package com.exodia.inventario.aplicacion.acceso;
 
 import com.exodia.inventario.domain.enums.RecursoBodega;
 import com.exodia.inventario.domain.politica.PoliticaAlcanceBodegas;
+import com.exodia.inventario.infraestructura.integracion.EstructuraEmpresa;
 import com.exodia.inventario.repository.acceso.BodegaDeRecursoRepository;
+import com.exodia.inventario.repository.acceso.BodegaDeRecursoRepository.BodegaEmpresa;
 import com.exodia.sesion.autorizacion.FueraDeAlcanceException;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
@@ -23,6 +25,7 @@ public class AlcanceBodegas {
 
     private final PoliticaAlcanceBodegas politica;
     private final BodegaDeRecursoRepository recursos;
+    private final EstructuraEmpresa estructura;
 
     /** Las bodegas por las que hay que filtrar una consulta; vacío significa sin filtro. */
     public Set<Long> acotar(long empresaId, Collection<Long> pedidas) {
@@ -40,6 +43,27 @@ public class AlcanceBodegas {
 
     public Set<Long> pedida(long empresaId, Long bodegaId) {
         return acotar(empresaId, bodegaId == null ? Set.of() : Set.of(bodegaId));
+    }
+
+    /** Como {@link #acotar}, dejando además solo las bodegas de la sucursal pedida. */
+    public Set<Long> acotar(long empresaId, Collection<Long> pedidas, Long sucursalId) {
+        if (sucursalId == null) return acotar(empresaId, pedidas);
+        if (!politica.permiteSucursal(sucursalId)) throw new FueraDeAlcanceException();
+        var permitidas = acotar(empresaId, pedidas);
+        var bodegas = recursos.bodegas(empresaId);
+        // Sin casa matriz conocida un reporte saldría incompleto: mejor 503.
+        Long casaMatriz = bodegas.stream().anyMatch(b -> b.sucursalId() == null)
+                ? estructura.casaMatriz(empresaId).id() : null;
+        var deLaSucursal = bodegas.stream()
+                .filter(b -> sucursalId.equals(b.sucursalId() == null ? casaMatriz : b.sucursalId()))
+                .map(BodegaEmpresa::id)
+                .filter(id -> permitidas.isEmpty() || permitidas.contains(id))
+                .collect(Collectors.toSet());
+        return deLaSucursal.isEmpty() ? Set.of(NINGUNA) : deLaSucursal;
+    }
+
+    public Set<Long> pedida(long empresaId, Long bodegaId, Long sucursalId) {
+        return acotar(empresaId, bodegaId == null ? Set.of() : Set.of(bodegaId), sucursalId);
     }
 
     public void exigirBodega(long empresaId, Long bodegaId) {

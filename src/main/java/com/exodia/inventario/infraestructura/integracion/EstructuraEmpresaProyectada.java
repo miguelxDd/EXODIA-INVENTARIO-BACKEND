@@ -45,8 +45,12 @@ public class EstructuraEmpresaProyectada implements EstructuraEmpresa {
         var filas = proyeccion.listar(empresaId, vigencia);
         if (caducadas(filas, sucursalIds)) {
             try {
-                guardar(empresaId, canal.sucursales(empresaId));
-                filas = proyeccion.listar(empresaId, vigencia);
+                var recibidas = canal.sucursales(empresaId);
+                // Se relee en la misma transacción: una consulta REPEATABLE_READ no vería lo recién guardado.
+                filas = aparte.execute(t -> {
+                    recibidas.forEach(s -> proyeccion.guardar(empresaId, s));
+                    return proyeccion.listar(empresaId, vigencia);
+                });
             } catch (RuntimeException e) {
                 log.warn("Sin canal de estructura para la empresa {}: se usa la proyección ({})",
                         empresaId, e.getMessage());

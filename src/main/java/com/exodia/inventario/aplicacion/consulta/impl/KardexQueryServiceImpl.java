@@ -25,10 +25,10 @@ public class KardexQueryServiceImpl implements KardexQueryService {
     private final OperacionRepository operacionRepository;
 
     @Override
-    public Page<Operacion> consultarKardex(Long empresaId, FiltroKardex filtro, Pageable pageable) {
+    public Page<Operacion> consultarKardex(Long empresaId, FiltroKardex filtro, Long sucursalId, Pageable pageable) {
         var pedidas = filtro.bodegaIds() == null ? java.util.Set.<Long>of() : java.util.Set.copyOf(filtro.bodegaIds());
         var acotado = new FiltroKardex(filtro.contenedorId(), filtro.codigoBarras(), filtro.productoIds(),
-                java.util.List.copyOf(alcanceBodegas.acotar(empresaId, pedidas)), filtro.ubicacionId(),
+                java.util.List.copyOf(alcanceBodegas.acotar(empresaId, pedidas, sucursalId)), filtro.ubicacionId(),
                 filtro.proveedorId(), filtro.numeroLote(), filtro.tipos(), filtro.desde(), filtro.hasta());
         return operacionRepository.findAll(EspecificacionKardex.de(empresaId, acotado), pageable);
     }

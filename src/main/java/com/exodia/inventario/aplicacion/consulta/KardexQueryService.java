@@ -12,5 +12,5 @@ import org.springframework.data.domain.Pageable;
  */
 public interface KardexQueryService {
 
-    Page<Operacion> consultarKardex(Long empresaId, FiltroKardex filtro, Pageable pageable);
+    Page<Operacion> consultarKardex(Long empresaId, FiltroKardex filtro, Long sucursalId, Pageable pageable);
 }

@@ -43,10 +43,11 @@ public class FuentesReporteController {
             @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate hasta,
             @RequestParam(required = false) Long productoId,
             @EnAlcance(RecursoBodega.BODEGA) @RequestParam(required = false) Long bodegaId,
+            @RequestParam(required = false) Long sucursalId,
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "200") int size) {
         return ApiResponse.exitoso(
-                fuentes.registroControl(empresaId, desde, hasta, productoId, bodegaId, page, size));
+                fuentes.registroControl(empresaId, desde, hasta, productoId, bodegaId, sucursalId, page, size));
     }
 
     @GetMapping("/inventario-fisico")
@@ -58,8 +59,9 @@ public class FuentesReporteController {
             @EmpresaActual Long empresaId,
             @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate fechaCorte,
             @EnAlcance(RecursoBodega.BODEGA) @RequestParam(required = false) Long bodegaId,
+            @RequestParam(required = false) Long sucursalId,
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "200") int size) {
-        return ApiResponse.exitoso(fuentes.inventarioFisico(empresaId, fechaCorte, bodegaId, page, size));
+        return ApiResponse.exitoso(fuentes.inventarioFisico(empresaId, fechaCorte, bodegaId, sucursalId, page, size));
     }
 }

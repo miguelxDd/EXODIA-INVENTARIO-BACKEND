@@ -51,6 +51,11 @@ public class PoliticaAlcanceBodegasPorDefecto implements PoliticaAlcanceBodegas 
         return permitida && activa.map(a -> Objects.equals(a, efectiva)).orElse(true);
     }
 
+    @Override
+    public boolean permiteSucursal(long sucursalId) {
+        return alcance.permiteSucursal(sucursalId);
+    }
+
     private boolean permite(BodegaEmpresa bodega, Long sucursal, Optional<Long> activa) {
         return alcance.permiteBodega(bodega.id(), sucursal)
                 && activa.map(a -> Objects.equals(a, sucursal)).orElse(true);

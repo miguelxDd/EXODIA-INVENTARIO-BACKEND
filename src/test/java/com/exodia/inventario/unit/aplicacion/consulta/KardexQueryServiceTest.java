@@ -40,7 +40,7 @@ class KardexQueryServiceTest {
         when(operacionRepository.findAll(any(Specification.class), eq(pageable))).thenReturn(pagina);
 
         Page<Operacion> resultado = kardexQueryService.consultarKardex(1L,
-                new FiltroKardex(5L, null, List.of(), List.of(), null, null, null, List.of(), null, null), pageable);
+                new FiltroKardex(5L, null, List.of(), List.of(), null, null, null, List.of(), null, null), null, pageable);
 
         assertEquals(1, resultado.getTotalElements());
     }

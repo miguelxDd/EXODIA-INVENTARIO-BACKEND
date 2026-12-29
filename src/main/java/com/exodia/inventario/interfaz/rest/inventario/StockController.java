@@ -106,6 +106,7 @@ public class StockController {
     public ResponseEntity<ApiResponse<PaginaResponse<ContenedorConsolidadoResponse>>> stockConsolidado(
             @EmpresaActual Long empresaId,
             @EnAlcance(RecursoBodega.BODEGA) @RequestParam(required = false) Long bodegaId,
+            @RequestParam(required = false) Long sucursalId,
             @RequestParam(required = false) Long productoId,
             @RequestParam(required = false) Long proveedorId,
             @RequestParam(required = false) String codigoBarras,
@@ -119,7 +120,7 @@ public class StockController {
         var filtro = new FiltroStock(unir(bodegaId, bodegaIds), unir(productoId, productoIds), proveedorId,
                 ubicacionId, codigoBarras, numeroLote);
         return ResponseEntity.ok(ApiResponse.exitoso(
-                PaginaResponse.de(consultaStockService.consolidado(empresaId, filtro, pageable))));
+                PaginaResponse.de(consultaStockService.consolidado(empresaId, filtro, sucursalId, pageable))));
     }
 
     @GetMapping("/consolidado/total")
@@ -128,6 +129,7 @@ public class StockController {
     public ResponseEntity<ApiResponse<TotalStockResponse>> totalConsolidado(
             @EmpresaActual Long empresaId,
             @EnAlcance(RecursoBodega.BODEGA) @RequestParam(required = false) Long bodegaId,
+            @RequestParam(required = false) Long sucursalId,
             @RequestParam(required = false) Long productoId,
             @RequestParam(required = false) Long proveedorId,
             @RequestParam(required = false) String codigoBarras,
@@ -137,7 +139,7 @@ public class StockController {
             @RequestParam(required = false) List<Long> productoIds) {
         var filtro = new FiltroStock(unir(bodegaId, bodegaIds), unir(productoId, productoIds), proveedorId,
                 ubicacionId, codigoBarras, numeroLote);
-        return ResponseEntity.ok(ApiResponse.exitoso(consultaStockService.total(empresaId, filtro)));
+        return ResponseEntity.ok(ApiResponse.exitoso(consultaStockService.total(empresaId, filtro, sucursalId)));
     }
 
     @GetMapping("/por-lote")

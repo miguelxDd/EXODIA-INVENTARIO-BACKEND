@@ -46,7 +46,7 @@ class ReporteInventarioServiceTest {
     void deberiaGenerarAuxiliarInventarioConSaldosAcumulados() {
         OffsetDateTime fechaDesde = OffsetDateTime.parse("2026-03-01T00:00:00Z");
         OffsetDateTime fechaHasta = OffsetDateTime.parse("2026-03-31T23:59:59Z");
-        when(alcanceBodegas.pedida(1L, 10L)).thenReturn(java.util.Set.of(10L));
+        when(alcanceBodegas.pedida(1L, 10L, null)).thenReturn(java.util.Set.of(10L));
 
         when(operacionRepository.obtenerAcumuladoCantidadAntesDe(1L, 100L, false, java.util.Set.of(10L), fechaDesde))
                 .thenReturn(new BigDecimal("5"));
@@ -60,7 +60,7 @@ class ReporteInventarioServiceTest {
                                 "PICKING", OffsetDateTime.parse("2026-03-07T10:00:00Z"))));
 
         AuxiliarInventarioResponse response = reporteInventarioService.generarAuxiliarInventario(
-                1L, 100L, 10L, fechaDesde, fechaHasta);
+                1L, 100L, 10L, null, fechaDesde, fechaHasta);
 
         assertNotNull(response);
         assertEquals(new BigDecimal("5"), response.saldoInicialCantidad());
@@ -76,14 +76,14 @@ class ReporteInventarioServiceTest {
 
     @Test
     void deberiaConstruirValorizacionActual() {
-        when(alcanceBodegas.pedida(1L, 10L)).thenReturn(java.util.Set.of(10L));
+        when(alcanceBodegas.pedida(1L, 10L, null)).thenReturn(java.util.Set.of(10L));
         when(reloj.hoy()).thenReturn(java.time.LocalDate.of(2026, 3, 31));
         when(existencias.porBodega(1L, java.time.LocalDate.of(2026, 3, 31), java.util.Set.of(10L), 100L,
                 new com.exodia.inventario.repository.projection.TramoConsulta(20, 0))).thenReturn(List.of(
                 new com.exodia.inventario.repository.projection.ExistenciaCorte(100L, 10L, 1L,
                         new BigDecimal("12"), new BigDecimal("4.50"), BigDecimal.ZERO)));
 
-        List<ValorizacionActualResponse> response = reporteInventarioService.valorizacionPaginada(1L, 10L, 100L,
+        List<ValorizacionActualResponse> response = reporteInventarioService.valorizacionPaginada(1L, 10L, null, 100L,
                         org.springframework.data.domain.PageRequest.of(0, 20)).contenido();
 
         assertEquals(1, response.size());
