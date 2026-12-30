@@ -68,6 +68,13 @@ public class ComprasAdapterRest implements ComprasAdapter {
     }
 
     @Override
+    public void confirmarRecepcion(Long empresaId, Long ordenCompraId, String claveComando) {
+        compras.post(RUTA + "/recepciones/confirmar", ordenCompraId).credencial(Credencial.SERVICIO)
+                .acciones("compras.recepcion.registrar").empresa(empresaId)
+                .cuerpo(new Confirmacion(derivar("inv:", claveComando))).ejecutar(RespuestaConfirmacion.class);
+    }
+
+    @Override
     public List<String> ordenesAbiertas(Long empresaId, Long bodegaId) {
         var respuesta = compras.get("/interno/v1/ordenes-compra/uso-bodega/{id}", bodegaId)
                 .credencial(Credencial.SERVICIO).acciones("compras.orden.consultar").empresa(empresaId)
@@ -175,6 +182,11 @@ public class ComprasAdapterRest implements ComprasAdapter {
 
     @JsonIgnoreProperties(ignoreUnknown = true)
     record LineaRegistrada(Long productoId, BigDecimal costoImporte) {}
+
+    record Confirmacion(String referenciaExterna) {}
+
+    @JsonIgnoreProperties(ignoreUnknown = true)
+    record RespuestaConfirmacion(boolean exito) {}
 
     record Despacho(String referencia, List<CostoProducto> lineas) {}
 

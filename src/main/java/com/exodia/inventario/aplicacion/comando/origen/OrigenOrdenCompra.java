@@ -7,7 +7,10 @@ import com.exodia.inventario.infraestructura.integracion.ComprasAdapter;
 import com.exodia.inventario.interfaz.dto.request.CrearRecepcionRequest;
 import com.exodia.inventario.interfaz.dto.request.RecepcionLineaRequest;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
@@ -18,6 +21,7 @@ import java.util.Objects;
 import java.util.Set;
 import java.util.stream.Collectors;
 
+@Slf4j
 @Component
 @RequiredArgsConstructor
 public class OrigenOrdenCompra implements OrigenRecepcion {
@@ -90,8 +94,25 @@ public class OrigenOrdenCompra implements OrigenRecepcion {
     @Override
     public Map<Long, BigDecimal> confirmar(Long empresaId, String claveComando, CrearRecepcionRequest request,
                                            Long proveedorId) {
-        return compras.registrarRecepcion(empresaId, request.referenciaOrigenId(), claveComando, proveedorId,
+        var costos = compras.registrarRecepcion(empresaId, request.referenciaOrigenId(), claveComando, proveedorId,
                 request.bodegaId(), sumarPorProducto(request.lineas()));
+        avisarAlGuardar(empresaId, request.referenciaOrigenId(), claveComando);
+        return costos;
+    }
+
+    // Si el aviso falla, Compras lo averigua sola al conciliar.
+    private void avisarAlGuardar(Long empresaId, Long ordenId, String claveComando) {
+        if (!TransactionSynchronizationManager.isSynchronizationActive()) return;
+        TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+            @Override
+            public void afterCommit() {
+                try {
+                    compras.confirmarRecepcion(empresaId, ordenId, claveComando);
+                } catch (RuntimeException fallo) {
+                    log.warn("Compras no recibió la confirmación de la orden {}: {}", ordenId, fallo.toString());
+                }
+            }
+        });
     }
 
     private List<ComprasAdapter.LineaRecepcionCompra> sumarPorProducto(List<RecepcionLineaRequest> lineas) {

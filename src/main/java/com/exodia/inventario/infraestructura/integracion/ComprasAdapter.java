@@ -11,6 +11,9 @@ public interface ComprasAdapter {
 
     OrdenCompra consultarOrden(Long empresaId, Long ordenCompraId);
 
+    /** La recepción ya quedó guardada en Inventario. */
+    void confirmarRecepcion(Long empresaId, Long ordenCompraId, String claveComando);
+
     /**
      * Idempotente: la misma {@code claveComando} produce la misma recepción en Compras.
      * Compras rechaza una bodega de otra sucursal que la del destino de la orden.

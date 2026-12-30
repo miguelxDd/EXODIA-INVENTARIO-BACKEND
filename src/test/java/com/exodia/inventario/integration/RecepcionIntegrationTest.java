@@ -137,6 +137,7 @@ class RecepcionIntegrationTest extends BaseIntegrationTest {
         }
         Mockito.verify(comprasAdapter, Mockito.times(1)).registrarRecepcion(empresaId, 5L, clave, 9L, bodegaId,
                 List.of(new ComprasAdapter.LineaRecepcionCompra(100L, new BigDecimal("25"))));
+        Mockito.verify(comprasAdapter, Mockito.times(1)).confirmarRecepcion(empresaId, 5L, clave);
         mockMvc.perform(post("/api/v1/recepciones")
                         .header("Idempotency-Key", clave).header("Authorization", AUTORIZACION)
                         .contentType(MediaType.APPLICATION_JSON).content(datos.replace("\"cantidad\":20", "\"cantidad\":21")))
