@@ -4,7 +4,9 @@ import com.exodia.inventario.aplicacion.comando.ReservaVentaService;
 import com.exodia.inventario.exception.InventarioException;
 import com.exodia.inventario.exception.ReservaVentaException;
 import com.exodia.inventario.exception.StockInsuficienteException;
+import com.exodia.inventario.interfaz.dto.request.ReservarPedidoRequest;
 import com.exodia.inventario.interfaz.dto.request.ReservarVentaRequest;
+import com.exodia.inventario.interfaz.dto.request.TraspasarReservaRequest;
 import com.fasterxml.jackson.databind.JsonNode;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.junit.jupiter.api.BeforeEach;
@@ -231,6 +233,30 @@ class BrechasBackendIntegrationTest extends AlmacenIntegrationBase {
             assertThrows(InventarioException.class, () -> reservaVentas.reservar(empresaId,
                     new ReservarVentaRequest(9013L, otraBodega, null, List.of(mala))));
         }
+    }
+
+    @Test
+    void loApartadoParaUnPedidoPasaALaVentaSinSoltarse() throws Exception {
+        recibirLote(4131L, "P-4131", 90, 10);
+        var apartado = reservaVentas.reservarPedido(empresaId, new ReservarPedidoRequest(9031L, bodegaId, null,
+                List.of(new ReservarVentaRequest.Linea(5L, 4131L, unidadId, new BigDecimal("8")))));
+        assertEquals(1, apartado.reservas().size());
+        assertTrue(reservaVentas.consultar(empresaId, 9031L).reservas().isEmpty());
+
+        var traspaso = new TraspasarReservaRequest(9032L, List.of(new TraspasarReservaRequest.Linea(5L, 77L)));
+        assertEquals(1, reservaVentas.traspasar(empresaId, 9031L, traspaso).reservas().size());
+        assertEquals(1, reservaVentas.traspasar(empresaId, 9031L, traspaso).reservas().size());
+        assertTrue(reservaVentas.consultarPedido(empresaId, 9031L).reservas().isEmpty());
+        // Sigue apartado y la venta lo reconoce como suyo: repetir la línea no aparta otra vez.
+        assertThrows(StockInsuficienteException.class, () -> reservaVentas.reservar(empresaId,
+                new ReservarVentaRequest(9033L, bodegaId, null,
+                        List.of(new ReservarVentaRequest.Linea(1L, 4131L, unidadId, new BigDecimal("3"))))));
+        assertEquals(1, reservaVentas.reservar(empresaId, new ReservarVentaRequest(9032L, bodegaId, null,
+                List.of(new ReservarVentaRequest.Linea(77L, 4131L, unidadId, new BigDecimal("8"))))).reservas().size());
+
+        reservaVentas.reservarPedido(empresaId, new ReservarPedidoRequest(9034L, bodegaId, null,
+                List.of(new ReservarVentaRequest.Linea(6L, 4131L, unidadId, new BigDecimal("2")))));
+        assertTrue(reservaVentas.liberarPedido(empresaId, 9034L).reservas().isEmpty());
     }
 
     private long recibirLote(long producto, String lote, int dias, int cantidad) throws Exception {

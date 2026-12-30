@@ -83,6 +83,9 @@ public class BodegaDeRecursoRepository {
             case RESERVAS_VENTA -> """
                     SELECT DISTINCT referencia_id, bodega_id FROM inv_reservas
                     WHERE empresa_id = :e AND tipo_referencia = 'VENTA' AND referencia_id IN (:ids)""";
+            case RESERVAS_PEDIDO -> """
+                    SELECT DISTINCT referencia_id, bodega_id FROM inv_reservas
+                    WHERE empresa_id = :e AND tipo_referencia = 'PEDIDO_VENTA' AND referencia_id IN (:ids)""";
         };
     }
 

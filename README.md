@@ -631,6 +631,8 @@ Catálogo orquesta el cambio e Inventario participa en `/interno/v1/inventario/c
 | `POST /interno/v1/reservas/ventas` | `{ventaId, bodegaId, vigenteHasta?, lineas:[{referenciaLineaId, productoId, unidadId, cantidad, contenedorId?, loteId?, numeroLote?}]}`. El contenedor manda; el lote acota; sin ellos aparta según FEFO o FIFO, sin usar ubicaciones que no admiten reserva. Todo o nada; 201 con las reservas de la venta. |
 | `POST /interno/v1/reservas/ventas/{ventaId}/liberar` | Cancela lo pendiente. Repetible. |
 | `GET /interno/v1/reservas/ventas/{ventaId}` | Reservas vigentes y cumplidas. |
+| `POST /interno/v1/reservas/pedidos`, `POST .../{pedidoId}/liberar`, `GET .../{pedidoId}` | Lo mismo para un pedido de venta (referencia `PEDIDO_VENTA`, cuerpo con `pedidoId`). |
+| `POST /interno/v1/reservas/pedidos/{pedidoId}/traspaso` | `{ventaId, lineas:[{referenciaPedido, referenciaVenta}]}`. Pasa lo pendiente del pedido a la venta en una transacción, sin soltarlo. Repetible. |
 
 Repetir una línea con los mismos datos no reserva otra vez; con otro producto, cantidad, lote o contenedor, 409 `INV-051`. Una venta con salida registrada responde 409 `INV-050`. Sin stock, 422 `INV-001`. Sin `vigenteHasta` rigen las horas de expiración de la empresa. El despacho de la venta (`ventas-ajustes` o picking con `tipoReferencia=VENTA`) consume sus reservas.
 

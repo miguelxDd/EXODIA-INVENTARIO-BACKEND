@@ -25,7 +25,8 @@ public enum RecursoBodega {
     /** Cambiar el lote afecta a todas sus bodegas. */
     LOTE_COMPLETO,
     SALIDA_VENTA,
-    RESERVAS_VENTA;
+    RESERVAS_VENTA,
+    RESERVAS_PEDIDO;
 
     private final boolean bastaUna;
 

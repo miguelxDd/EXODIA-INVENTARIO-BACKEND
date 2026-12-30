@@ -212,6 +212,10 @@ Un endpoint nuevo declara su alcance con `@EnAlcance` o `@ExigeTodaLaEmpresa` y 
 | POST | `/interno/v1/reservas/ventas` | Exige | Exige: bodega (`bodegaId`); contenedor (`contenedorId`). |
 | POST | `/interno/v1/reservas/ventas/{ventaId}/liberar` | Exige | Exige: bodegas de las reservas de la venta (`ventaId`). |
 | GET | `/interno/v1/reservas/ventas/{ventaId}` | Exige | Exige: bodegas de las reservas de la venta (`ventaId`). |
+| POST | `/interno/v1/reservas/pedidos` | Exige | Exige: bodega (`bodegaId`); contenedor (`contenedorId`). |
+| POST | `/interno/v1/reservas/pedidos/{pedidoId}/liberar` | Exige | Exige: bodegas de las reservas del pedido (`pedidoId`). |
+| GET | `/interno/v1/reservas/pedidos/{pedidoId}` | Exige | Exige: bodegas de las reservas del pedido (`pedidoId`). |
+| POST | `/interno/v1/reservas/pedidos/{pedidoId}/traspaso` | Exige | Exige: bodegas de las reservas del pedido (`pedidoId`). |
 | POST | `/interno/v1/ajustes-costo` | No aplica | Token de servicio sin usuario: revaloriza el costo del producto para Compras; no mueve cantidades. |
 | POST | `/interno/v1/devoluciones-proveedor/por-referencia/{referencia}/resolver` | No aplica | Token de servicio sin usuario: confirma o descarta una salida anotada en Compras. |
 | POST | `/interno/v1/devoluciones-proveedor/{id}/reintegrar` | No aplica | Token de servicio sin usuario: deshace la salida de una devolución anulada en Compras, que ya aplicó el alcance. |

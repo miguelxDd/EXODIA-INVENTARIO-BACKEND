@@ -15,7 +15,9 @@ import com.exodia.inventario.exception.EntidadNoEncontradaException;
 import com.exodia.inventario.exception.OperacionInvalidaException;
 import com.exodia.inventario.exception.ReservaVentaException;
 import com.exodia.inventario.interfaz.dto.request.AjusteVentaLineaRequest;
+import com.exodia.inventario.interfaz.dto.request.ReservarPedidoRequest;
 import com.exodia.inventario.interfaz.dto.request.ReservarVentaRequest;
+import com.exodia.inventario.interfaz.dto.request.TraspasarReservaRequest;
 import com.exodia.inventario.interfaz.dto.response.ReservasVentaResponse;
 import com.exodia.inventario.interfaz.mapper.ReservaMapper;
 import com.exodia.inventario.repository.catalogo.BodegaRepository;
@@ -51,12 +53,46 @@ public class ReservaVentaServiceImpl implements ReservaVentaService {
 
     @Override
     public ReservasVentaResponse reservar(Long empresaId, ReservarVentaRequest request) {
-        bloquear(empresaId, request.ventaId());
+        bloquear(empresaId, TipoReferencia.VENTA, request.ventaId());
+        exigirSinDespachar(empresaId, request.ventaId());
+        return apartar(empresaId, TipoReferencia.VENTA, request);
+    }
+
+    @Override
+    public ReservasVentaResponse reservarPedido(Long empresaId, ReservarPedidoRequest request) {
+        bloquear(empresaId, TipoReferencia.PEDIDO_VENTA, request.pedidoId());
+        return apartar(empresaId, TipoReferencia.PEDIDO_VENTA, new ReservarVentaRequest(request.pedidoId(),
+                request.bodegaId(), request.vigenteHasta(), request.lineas()));
+    }
+
+    @Override
+    public ReservasVentaResponse traspasar(Long empresaId, Long pedidoId, TraspasarReservaRequest request) {
+        bloquear(empresaId, TipoReferencia.PEDIDO_VENTA, pedidoId);
+        bloquear(empresaId, TipoReferencia.VENTA, request.ventaId());
+        exigirSinDespachar(empresaId, request.ventaId());
+        var destino = request.lineas().stream().collect(Collectors.toMap(
+                TraspasarReservaRequest.Linea::referenciaPedido, TraspasarReservaRequest.Linea::referenciaVenta));
+        for (var reserva : reservas.findByEmpresaIdAndTipoReferenciaAndReferenciaIdAndEstadoIn(
+                empresaId, TipoReferencia.PEDIDO_VENTA, pedidoId, VIGENTES)) {
+            Long linea = destino.get(reserva.getReferenciaLineaId());
+            if (linea == null) continue;
+            reserva.setTipoReferencia(TipoReferencia.VENTA);
+            reserva.setReferenciaId(request.ventaId());
+            reserva.setReferenciaLineaId(linea);
+        }
+        reservas.flush();
+        return consultar(empresaId, request.ventaId());
+    }
+
+    private void exigirSinDespachar(Long empresaId, Long ventaId) {
         if (Boolean.TRUE.equals(jdbc.queryForObject(
                 "SELECT EXISTS (SELECT 1 FROM inv_salidas_venta WHERE empresa_id = ? AND venta_id = ?)",
-                Boolean.class, empresaId, request.ventaId()))) {
+                Boolean.class, empresaId, ventaId))) {
             throw ReservaVentaException.ventaDespachada();
         }
+    }
+
+    private ReservasVentaResponse apartar(Long empresaId, TipoReferencia tipo, ReservarVentaRequest request) {
         bodegas.findById(request.bodegaId())
                 .filter(b -> b.getEmpresa().getId().equals(empresaId) && Boolean.TRUE.equals(b.getActivo()))
                 .orElseThrow(() -> new EntidadNoEncontradaException("Bodega", request.bodegaId()));
@@ -67,7 +103,7 @@ public class ReservaVentaServiceImpl implements ReservaVentaService {
             throw new OperacionInvalidaException("La vigencia de la reserva debe ser futura");
         }
 
-        var pendientes = pendientesDeReservar(empresaId, request);
+        var pendientes = pendientesDeReservar(empresaId, tipo, request);
         if (!pendientes.isEmpty()) {
             String politica = "FIFO".equals(ajustes.getPoliticaSalida()) ? "FIFO" : "FEFO";
             var seleccion = selector.preparar(empresaId, request.bodegaId(), null, politica, pendientes);
@@ -78,40 +114,59 @@ public class ReservaVentaServiceImpl implements ReservaVentaService {
                     if (linea.contenedorId() != null) {
                         exigirApartable(empresaId, request.bodegaId(), linea, contenedor, seleccion);
                     }
-                    apartar(contenedor, parte.cantidad(), request.ventaId(), linea, lotes, hasta);
+                    guardar(tipo, contenedor, parte.cantidad(), request.ventaId(), linea, lotes, hasta);
                 }
             }
         }
-        return consultar(empresaId, request.ventaId());
+        return respuesta(empresaId, tipo, request.ventaId());
     }
 
     @Override
     public ReservasVentaResponse liberar(Long empresaId, Long ventaId) {
-        bloquear(empresaId, ventaId);
-        reservas.findByEmpresaIdAndTipoReferenciaAndReferenciaIdAndEstadoIn(
-                        empresaId, TipoReferencia.VENTA, ventaId, VIGENTES)
-                .forEach(r -> r.setEstado("CANCELADA"));
-        reservas.flush();
-        return consultar(empresaId, ventaId);
+        return soltar(empresaId, TipoReferencia.VENTA, ventaId);
+    }
+
+    @Override
+    public ReservasVentaResponse liberarPedido(Long empresaId, Long pedidoId) {
+        return soltar(empresaId, TipoReferencia.PEDIDO_VENTA, pedidoId);
     }
 
     @Override
     @Transactional(readOnly = true)
     public ReservasVentaResponse consultar(Long empresaId, Long ventaId) {
-        return new ReservasVentaResponse(ventaId, mapper.toResponseList(deLaVenta(empresaId, ventaId)));
+        return respuesta(empresaId, TipoReferencia.VENTA, ventaId);
     }
 
-    private List<Reserva> deLaVenta(Long empresaId, Long ventaId) {
-        return reservas.findByEmpresaIdAndTipoReferenciaAndReferenciaIdAndEstadoIn(empresaId, TipoReferencia.VENTA,
-                ventaId, List.of("PENDIENTE", "PARCIAL", "CUMPLIDA"));
+    @Override
+    @Transactional(readOnly = true)
+    public ReservasVentaResponse consultarPedido(Long empresaId, Long pedidoId) {
+        return respuesta(empresaId, TipoReferencia.PEDIDO_VENTA, pedidoId);
     }
 
-    private List<AjusteVentaLineaRequest> pendientesDeReservar(Long empresaId, ReservarVentaRequest request) {
+    private ReservasVentaResponse soltar(Long empresaId, TipoReferencia tipo, Long referenciaId) {
+        bloquear(empresaId, tipo, referenciaId);
+        reservas.findByEmpresaIdAndTipoReferenciaAndReferenciaIdAndEstadoIn(empresaId, tipo, referenciaId, VIGENTES)
+                .forEach(r -> r.setEstado("CANCELADA"));
+        reservas.flush();
+        return respuesta(empresaId, tipo, referenciaId);
+    }
+
+    private ReservasVentaResponse respuesta(Long empresaId, TipoReferencia tipo, Long referenciaId) {
+        return new ReservasVentaResponse(referenciaId, mapper.toResponseList(deDocumento(empresaId, tipo, referenciaId)));
+    }
+
+    private List<Reserva> deDocumento(Long empresaId, TipoReferencia tipo, Long referenciaId) {
+        return reservas.findByEmpresaIdAndTipoReferenciaAndReferenciaIdAndEstadoIn(empresaId, tipo,
+                referenciaId, List.of("PENDIENTE", "PARCIAL", "CUMPLIDA"));
+    }
+
+    private List<AjusteVentaLineaRequest> pendientesDeReservar(Long empresaId, TipoReferencia tipo,
+                                                                 ReservarVentaRequest request) {
         if (request.lineas().stream().map(ReservarVentaRequest.Linea::referenciaLineaId).distinct().count()
                 != request.lineas().size()) {
             throw new OperacionInvalidaException("Cada línea de la venta se envía una sola vez");
         }
-        var existentes = deLaVenta(empresaId, request.ventaId()).stream()
+        var existentes = deDocumento(empresaId, tipo, request.ventaId()).stream()
                 .filter(r -> r.getReferenciaLineaId() != null)
                 .collect(Collectors.groupingBy(Reserva::getReferenciaLineaId));
         var pendientes = new ArrayList<AjusteVentaLineaRequest>();
@@ -147,7 +202,7 @@ public class ReservaVentaServiceImpl implements ReservaVentaService {
         }
     }
 
-    private void apartar(Contenedor contenedor, BigDecimal cantidad, Long ventaId, AjusteVentaLineaRequest linea,
+    private void guardar(TipoReferencia tipo, Contenedor contenedor, BigDecimal cantidad, Long ventaId, AjusteVentaLineaRequest linea,
                          String lotes, OffsetDateTime hasta) {
         reservas.saveAndFlush(Reserva.builder()
                 .empresa(contenedor.getEmpresa())
@@ -157,7 +212,7 @@ public class ReservaVentaServiceImpl implements ReservaVentaService {
                 .bodega(contenedor.getBodega())
                 .cantidadReservada(cantidad)
                 .estado("PENDIENTE")
-                .tipoReferencia(TipoReferencia.VENTA)
+                .tipoReferencia(tipo)
                 .referenciaId(ventaId)
                 .referenciaLineaId(linea.referenciaLineaId())
                 .contenedorSolicitadoId(linea.contenedorId())
@@ -166,8 +221,9 @@ public class ReservaVentaServiceImpl implements ReservaVentaService {
                 .build());
     }
 
-    private void bloquear(Long empresaId, Long ventaId) {
+    private void bloquear(Long empresaId, TipoReferencia tipo, Long referenciaId) {
+        String clave = tipo == TipoReferencia.VENTA ? "inv-reserva-venta:" : "inv-reserva-pedido:";
         jdbc.query("SELECT pg_advisory_xact_lock(hashtextextended(?, 2))", rs -> null,
-                "inv-reserva-venta:" + empresaId + ":" + ventaId);
+                clave + empresaId + ":" + referenciaId);
     }
 }

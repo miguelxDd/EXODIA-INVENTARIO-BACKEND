@@ -27,6 +27,7 @@ public class CambioUnidadConfig {
         return regla(jdbc, "RESERVA_ACTIVA", """
                 SELECT COALESCE(p.numero_orden, t.numero_transferencia, r.codigo_barras),
                        'Reserva activa de ' || CASE r.tipo_referencia WHEN 'VENTA' THEN 'una venta'
+                           WHEN 'PEDIDO_VENTA' THEN 'un pedido de venta'
                            WHEN 'TRANSFERENCIA' THEN 'un traslado' WHEN 'PICKING' THEN 'una orden de picking'
                            WHEN 'ORDEN_PRODUCCION' THEN 'una orden de producción' ELSE 'un documento' END
                        || ' sobre el contenedor ' || r.codigo_barras

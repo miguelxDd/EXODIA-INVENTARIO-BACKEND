@@ -1,2 +1,0 @@
-- [Costeo y registro de control](costeo-registro-control.md) — país SV, orden de candados, supuestos contables por confirmar
-- [Permisos por acción](permisos-por-accion.md) — matriz por ruta, @CampoDeCosto, 404 en MIXTO, un solo consumidor
