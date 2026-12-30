@@ -13,6 +13,11 @@ import com.exodia.inventario.interfaz.dto.request.RecepcionLineaRequest;
 import com.exodia.inventario.repository.costeo.CostoRepository;
 import com.exodia.inventario.repository.costeo.RespaldoRepository;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import com.exodia.inventario.infraestructura.integracion.ComprasAdapterRest;
+import com.exodia.inventario.infraestructura.integracion.VentasAdapter;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 import org.springframework.stereotype.Component;
 
 import java.math.BigDecimal;
@@ -25,9 +30,11 @@ import java.util.TreeMap;
 import java.util.stream.Collectors;
 
 /** La devolución de una venta (referenciaOrigenId) entra al costo con el que salió. */
+@Slf4j
 @Component
 @RequiredArgsConstructor
 public class OrigenDevolucion implements OrigenRecepcion {
+    private final VentasAdapter ventas;
 
     private final CostoRepository costos;
     private final RespaldoRepository respaldos;
@@ -49,6 +56,36 @@ public class OrigenDevolucion implements OrigenRecepcion {
         var lineas = request.lineas().stream().map(l -> enBaseVigente(empresaId, l)).toList();
         return new CrearRecepcionRequest(request.bodegaId(), request.tipoRecepcion(), request.referenciaOrigenId(),
                 request.proveedorId(), request.comentarios(), lineas, request.documento());
+    }
+
+    @Override
+    public Map<Long, BigDecimal> confirmar(Long empresaId, String claveComando, CrearRecepcionRequest request,
+                                           Long proveedorId) {
+        Long ventaId = request.referenciaOrigenId();
+        if (ventaId == null) {
+            return Map.of();
+        }
+        String referencia = ComprasAdapterRest.derivar("inv:", claveComando);
+        var recibido = request.lineas().stream()
+                .map(l -> new VentasAdapter.LineaVentaSolicitud(l.productoId(), l.unidadId(), l.cantidad())).toList();
+        ventas.recibirDevolucion(empresaId, ventaId, referencia, recibido)
+                .ifPresent(numero -> avisarAlGuardar(empresaId, ventaId, referencia));
+        return Map.of();
+    }
+
+    private void avisarAlGuardar(Long empresaId, Long ventaId, String referencia) {
+        if (!TransactionSynchronizationManager.isSynchronizationActive()) return;
+        TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+            @Override
+            public void afterCommit() {
+                try {
+                    ventas.confirmarDevolucion(empresaId, ventaId, referencia);
+                } catch (RuntimeException fallo) {
+                    log.warn("Ventas no recibió la confirmación de la devolución de la venta {}: {}", ventaId,
+                            fallo.toString());
+                }
+            }
+        });
     }
 
     private RecepcionLineaRequest enBaseVigente(Long empresaId, RecepcionLineaRequest l) {

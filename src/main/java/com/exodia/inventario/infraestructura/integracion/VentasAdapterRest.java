@@ -17,6 +17,8 @@ import java.math.BigDecimal;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
+import com.exodia.inventario.exception.OperacionInvalidaException;
 import java.util.TreeSet;
 
 /** Consulta la venta en Ventas y compara la salida en unidad base. */
@@ -24,6 +26,7 @@ import java.util.TreeSet;
 @ConditionalOnProperty(name = "inventario.ventas.adaptador", havingValue = "rest", matchIfMissing = true)
 public class VentasAdapterRest implements VentasAdapter {
     private static final String ADMITE_DESPACHO = "CONFIRMADA";
+    private static final String RECIBIR = "ventas.devolucion.recibir";
     private final ClienteInterno ventas;
 
     private final Rotulos rotulos;
@@ -76,6 +79,37 @@ public class VentasAdapterRest implements VentasAdapter {
         }
     }
 
+    @Override
+    public Optional<String> recibirDevolucion(Long empresaId, Long ventaId, String referencia,
+                                              List<LineaVentaSolicitud> lineas) {
+        var cuerpo = new Devolucion(referencia, lineas.stream()
+                .map(l -> new Recibido(l.productoId(), l.unidadId(), l.cantidadSolicitada())).toList());
+        try {
+            var respuesta = ventas.post("/interno/v1/ventas/{id}/devoluciones/recepcion", ventaId)
+                    .credencial(Credencial.SERVICIO).acciones(RECIBIR).empresa(empresaId).cuerpo(cuerpo)
+                    .ejecutar(RespuestaDevolucion.class);
+            if (!respuesta.exito() || respuesta.datos() == null) {
+                throw new FalloRemoto(503, null, null, Correlacion.obtener());
+            }
+            return respuesta.datos().aplica() ? Optional.of(respuesta.datos().numero()) : Optional.empty();
+        } catch (FalloRemoto fallo) {
+            // Una referencia que Ventas no conoce no es una venta suya.
+            if (fallo.estado() == 404) return Optional.empty();
+            if (fallo.estado() == 409) {
+                throw new OperacionInvalidaException(fallo.detalle()
+                        .orElse("Ventas no admite la devolución de esta venta"));
+            }
+            throw fallo;
+        }
+    }
+
+    @Override
+    public void confirmarDevolucion(Long empresaId, Long ventaId, String referencia) {
+        ventas.post("/interno/v1/ventas/{id}/devoluciones/recepcion/confirmar", ventaId)
+                .credencial(Credencial.SERVICIO).acciones(RECIBIR).empresa(empresaId)
+                .cuerpo(new Confirmacion(referencia)).ejecutar(RespuestaConfirmacion.class);
+    }
+
     private static BigDecimal cantidad(Map<Clave, BigDecimal> cantidades, Clave clave) {
         return cantidades.getOrDefault(clave, BigDecimal.ZERO);
     }
@@ -107,6 +141,21 @@ public class VentasAdapterRest implements VentasAdapter {
 
     @JsonIgnoreProperties(ignoreUnknown = true)
     record Respuesta(boolean exito, Venta datos) {}
+
+    record Devolucion(String referencia, List<Recibido> lineas) {}
+
+    record Recibido(Long productoId, Long unidadId, BigDecimal cantidad) {}
+
+    record Confirmacion(String referencia) {}
+
+    @JsonIgnoreProperties(ignoreUnknown = true)
+    record RespuestaConfirmacion(boolean exito) {}
+
+    @JsonIgnoreProperties(ignoreUnknown = true)
+    record RespuestaDevolucion(boolean exito, Aplicada datos) {}
+
+    @JsonIgnoreProperties(ignoreUnknown = true)
+    record Aplicada(boolean aplica, String numero) {}
 
     @JsonIgnoreProperties(ignoreUnknown = true)
     record Venta(Long id, String numero, String estado, Long bodegaId, List<Linea> lineas) {

@@ -34,13 +34,33 @@ class VentaRealIntegrationTest extends EscenarioCoberturaBase {
     private record Venta(long empresa, String cuerpo) {}
 
     private static final Map<String, Venta> VENTAS = new ConcurrentHashMap<>();
+    private static final java.util.List<String> DEVOLUCIONES = new java.util.concurrent.CopyOnWriteArrayList<>();
+    private static final java.util.concurrent.atomic.AtomicInteger ESTADO_DEVOLUCION =
+            new java.util.concurrent.atomic.AtomicInteger(200);
     private static final HttpServer SERVIDOR = servidor();
+
+    @org.springframework.beans.factory.annotation.Autowired
+    private com.exodia.inventario.aplicacion.comando.salida.ViaPickingVenta viaVenta;
 
     private static HttpServer servidor() {
         try {
             var servidor = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
             servidor.createContext("/interno/v1/ventas/", peticion -> {
                 String ruta = peticion.getRequestURI().getPath();
+                if (ruta.contains("/devoluciones/recepcion")) {
+                    String recibido = new String(peticion.getRequestBody().readAllBytes(), StandardCharsets.UTF_8);
+                    DEVOLUCIONES.add(ruta + " " + recibido);
+                    int estado = ESTADO_DEVOLUCION.get();
+                    byte[] datos = (estado == 200
+                            ? "{\"exito\":true,\"datos\":{\"aplica\":true,\"numero\":\"DC-000001\"}}"
+                            : "{\"exito\":false,\"mensaje\":\"La venta no tiene una devolución aprobada\"}")
+                            .getBytes(StandardCharsets.UTF_8);
+                    peticion.getResponseHeaders().add("Content-Type", "application/json");
+                    peticion.sendResponseHeaders(estado, datos.length);
+                    peticion.getResponseBody().write(datos);
+                    peticion.close();
+                    return;
+                }
                 Venta venta = VENTAS.get(ruta.substring(ruta.lastIndexOf('/') + 1));
                 boolean propia = venta != null
                         && String.valueOf(venta.empresa()).equals(peticion.getRequestHeaders().getFirst("X-Empresa-Id"));
@@ -162,5 +182,50 @@ class VentaRealIntegrationTest extends EscenarioCoberturaBase {
                 .get("id").asLong();
         VENTAS.remove(String.valueOf(venta));
         enviar(patch("/api/v1/picking/" + id + "/ejecutar"), null, 404);
+    }
+
+    @Test
+    void laDevolucionDeUnaVentaSeRegistraEnVentasYSinAprobacionNoEntra() throws Exception {
+        long producto = nuevoProducto();
+        long contenedor = recibir(producto, unidad, ubicacion, 10);
+        long venta = publicar(empresa, "CONFIRMADA", producto, 4);
+        enviar(post("/api/v1/ventas-ajustes"), salida(venta, producto, 4), 201);
+        String devolucion = """
+                {"bodegaId": %d, "tipoRecepcion": "DEVOLUCION", "referenciaOrigenId": %d,
+                 "lineas": [{"productoId": %d, "unidadId": %d, "ubicacionId": %d, "cantidad": 4, "cantidadMerma": 1}]}
+                """.formatted(bodega, venta, producto, unidad, ubicacion);
+        DEVOLUCIONES.clear();
+        ESTADO_DEVOLUCION.set(409);
+
+        assertTrue(enviar(post("/api/v1/recepciones"), devolucion, 400, 409, 422)
+                .get("mensaje").asText().contains("devolución aprobada"));
+        assertStock(contenedor, 6);
+
+        ESTADO_DEVOLUCION.set(200);
+        DEVOLUCIONES.clear();
+        long nuevo = enviar(post("/api/v1/recepciones"), devolucion, 201).at("/lineas/0/contenedorId").asLong();
+
+        assertStock(nuevo, 3);
+        assertStock(contenedor, 6);
+        org.junit.jupiter.api.Assertions.assertEquals(2, DEVOLUCIONES.size(), DEVOLUCIONES.toString());
+        assertTrue(DEVOLUCIONES.get(0).contains("\"referencia\":\"inv:"));
+        assertTrue(DEVOLUCIONES.get(1).startsWith("/interno/v1/ventas/" + venta + "/devoluciones/recepcion/confirmar"));
+    }
+
+    @Test
+    void sinHabilitarElPickingDeVentaLaSalidaSoloSePideDesdeVentas() throws Exception {
+        long producto = nuevoProducto();
+        recibir(producto, unidad, ubicacion, 10);
+        long venta = publicar(empresa, "CONFIRMADA", producto, 2);
+        org.springframework.test.util.ReflectionTestUtils.setField(viaVenta, "habilitada", false);
+        try {
+            assertTrue(enviar(post("/api/v1/picking"), """
+                    {"bodegaId": %d, "tipoPicking": "ORDEN_VENTA", "tipoReferencia": "VENTA", "referenciaId": %d,
+                     "lineas": [{"productoId": %d, "unidadId": %d, "cantidadSolicitada": 2}]}
+                    """.formatted(bodega, venta, producto, unidad), 400, 409, 422)
+                    .get("mensaje").asText().contains("desde Ventas"));
+        } finally {
+            org.springframework.test.util.ReflectionTestUtils.setField(viaVenta, "habilitada", true);
+        }
     }
 }

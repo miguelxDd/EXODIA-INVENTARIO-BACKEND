@@ -32,4 +32,14 @@ public class VentasAdapterStub implements VentasAdapter {
         log.info("Stub ventas: validar ajuste por venta empresa={}, venta={}, lineas={}",
                 empresaId, ventaId, lineas.size());
     }
+
+    @Override
+    public java.util.Optional<String> recibirDevolucion(Long empresaId, Long ventaId, String referencia,
+                                                        List<LineaVentaSolicitud> lineas) {
+        return java.util.Optional.empty();
+    }
+
+    @Override
+    public void confirmarDevolucion(Long empresaId, Long ventaId, String referencia) {
+    }
 }

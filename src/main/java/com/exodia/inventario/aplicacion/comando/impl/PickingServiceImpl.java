@@ -75,6 +75,7 @@ public class PickingServiceImpl implements PickingService {
     private final Rotulos rotulos;
     private final ValidadorVentaPicking validadorVenta;
     private final VentasAdapter ventasAdapter;
+    private final com.exodia.inventario.aplicacion.comando.salida.ViaPickingVenta viaVenta;
     private final ProduccionAdapter produccionAdapter;
     private final PickingMapper pickingMapper;
     private final ApplicationEventPublisher eventPublisher;
@@ -108,6 +109,9 @@ public class PickingServiceImpl implements PickingService {
         if (request.tipoReferencia() == TipoReferencia.VENTA
                 && (request.referenciaId() == null || request.referenciaId() <= 0)) {
             throw new OperacionInvalidaException("Se requiere el ID de venta");
+        }
+        if (request.tipoReferencia() == TipoReferencia.VENTA) {
+            viaVenta.exigirHabilitada();
         }
         validarReferenciaExternaPicking(empresaId, request);
 

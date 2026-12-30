@@ -130,7 +130,7 @@ public class ComprasAdapterRest implements ComprasAdapter {
     }
 
     /** Mantiene la clave legible cuando cabe en el contrato de Compras y usa un hash cuando no. */
-    static String derivar(String prefijo, String clave) {
+    public static String derivar(String prefijo, String clave) {
         if (clave.matches("[A-Za-z0-9:._-]+") && prefijo.length() + clave.length() <= 128) return prefijo + clave;
         try {
             return prefijo + HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256")

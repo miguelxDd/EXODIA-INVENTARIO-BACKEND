@@ -21,3 +21,5 @@ inventario:
     aprobacion-inicial: NUNCA
   ventas:
     adaptador: simulado
+  picking:
+    venta-habilitado: true
