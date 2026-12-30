@@ -10,6 +10,7 @@ import com.exodia.inventario.domain.vo.Equivalencia;
 import com.exodia.inventario.domain.vo.SaldoCosto;
 import com.exodia.inventario.exception.OperacionInvalidaException;
 import com.exodia.inventario.repository.costeo.CostoRepository;
+import com.exodia.inventario.infraestructura.integracion.EventosValorizacion;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
@@ -31,6 +32,7 @@ public class CosteoService {
     private final CostoRepository costos;
     private final List<MetodoValuacion> metodos;
     private final EquivalenciaUnidad equivalencias;
+    private final EventosValorizacion valorizados;
 
     /**
      * Los casos de uso con varios productos los bloquean de una vez, ordenados y después de sus
@@ -106,6 +108,9 @@ public class CosteoService {
         }
         if (!interno) {
             costos.guardarSaldo(producto.unidadBaseId(), saldo);
+        }
+        if (!interno && clase != ClaseCosto.CAMBIO_UNIDAD) {
+            valorizados.anotar(operacion, tipo, importe, origen);
         }
         BigDecimal unitario = movida.signum() == 0 ? saldo.costoVigente()
                 : importe.divide(movida, ESCALA, RoundingMode.HALF_UP);
