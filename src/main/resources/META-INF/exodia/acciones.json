@@ -1,7 +1,7 @@
 {
   "servicio": "inventario",
   "nombre": "Inventario",
-  "version": 17,
+  "version": 18,
   "recursos": [
     {
       "codigo": "salida_venta",
@@ -1315,7 +1315,8 @@
     {
       "accion": "inventario.ajuste_costo.registrar",
       "concedidaA": [
-        "compras"
+        "compras",
+        "costos"
       ]
     },
     {

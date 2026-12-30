@@ -104,6 +104,7 @@ Un endpoint nuevo declara su alcance con `@EnAlcance` o `@ExigeTodaLaEmpresa` y 
 | GET | `/api/v1/mermas` | Filtra | Filtra por la bodega del movimiento. |
 | POST | `/api/v1/valorizacion/foto-costo` | Exige toda la empresa | Cruza o altera todas las bodegas; la sucursal activa no cuenta. |
 | GET | `/api/v1/valorizacion/fotos-costo` | Exige toda la empresa | Cruza o altera todas las bodegas; la sucursal activa no cuenta. |
+| GET | `/api/v1/valorizacion/costos-venta` | Exige toda la empresa | Costo por venta; la sucursal activa no cuenta. |
 | GET | `/api/v1/valorizacion/saldo` | Exige toda la empresa | Valor del inventario a una fecha; la sucursal activa no cuenta. |
 | GET | `/api/v1/conciliacion` | Exige toda la empresa | Cruza o altera todas las bodegas; la sucursal activa no cuenta. |
 | POST | `/api/v1/conciliacion/ejecuciones` | Exige toda la empresa | Cruza o altera todas las bodegas; la sucursal activa no cuenta. |

@@ -35,8 +35,19 @@ import static com.exodia.inventario.util.InventarioConstantes.TAMANIO_PAGINA_DEF
 @Tag(name = "Valorizacion", description = "Valorizacion de inventario y fotos de costo")
 public class ValorizacionController {
 
+    private final com.exodia.inventario.aplicacion.consulta.CostoDeVentaQueryService costosDeVenta;
     private final ValorizacionService valorizacionService;
     private final SaldoAlCorteQueryService cortes;
+
+    @GetMapping("/costos-venta")
+    @RequiereAccion("inventario.costo.consultar")
+    @Operation(summary = "Costo de salida por venta y producto")
+    public ApiResponse<java.util.List<com.exodia.inventario.interfaz.dto.response.CostoDeVentaResponse>> costosDeVenta(
+            @EmpresaActual Long empresaId,
+            @org.springframework.web.bind.annotation.RequestParam
+            @jakarta.validation.constraints.Size(min = 1, max = 100) java.util.List<Long> ventaIds) {
+        return ApiResponse.exitoso(costosDeVenta.deVentas(empresaId, ventaIds));
+    }
 
     @RequiereAccion("inventario.costo.consultar")
     @GetMapping("/saldo")
