@@ -239,11 +239,12 @@ class BrechasBackendIntegrationTest extends AlmacenIntegrationBase {
     void loApartadoParaUnPedidoPasaALaVentaSinSoltarse() throws Exception {
         recibirLote(4131L, "P-4131", 90, 10);
         var apartado = reservaVentas.reservarPedido(empresaId, new ReservarPedidoRequest(9031L, bodegaId, null,
-                List.of(new ReservarVentaRequest.Linea(5L, 4131L, unidadId, new BigDecimal("8")))));
+                List.of(new ReservarVentaRequest.Linea(5L, 4131L, unidadId, new BigDecimal("8"))), null));
         assertEquals(1, apartado.reservas().size());
         assertTrue(reservaVentas.consultar(empresaId, 9031L).reservas().isEmpty());
 
-        var traspaso = new TraspasarReservaRequest(9032L, List.of(new TraspasarReservaRequest.Linea(5L, 77L)));
+        var traspaso = new TraspasarReservaRequest(9032L, bodegaId, null, List.of(
+                new TraspasarReservaRequest.Linea(5L, 77L, 4131L, unidadId, new BigDecimal("8"), null, null)));
         assertEquals(1, reservaVentas.traspasar(empresaId, 9031L, traspaso).reservas().size());
         assertEquals(1, reservaVentas.traspasar(empresaId, 9031L, traspaso).reservas().size());
         assertTrue(reservaVentas.consultarPedido(empresaId, 9031L).reservas().isEmpty());
@@ -255,7 +256,19 @@ class BrechasBackendIntegrationTest extends AlmacenIntegrationBase {
                 List.of(new ReservarVentaRequest.Linea(77L, 4131L, unidadId, new BigDecimal("8"))))).reservas().size());
 
         reservaVentas.reservarPedido(empresaId, new ReservarPedidoRequest(9034L, bodegaId, null,
-                List.of(new ReservarVentaRequest.Linea(6L, 4131L, unidadId, new BigDecimal("2")))));
+                List.of(new ReservarVentaRequest.Linea(6L, 4131L, unidadId, new BigDecimal("2"))), null));
+        var reemplazo = new ReservarPedidoRequest(9034L, bodegaId, null,
+                List.of(new ReservarVentaRequest.Linea(6L, 4131L, unidadId, BigDecimal.ONE)), true);
+        assertEquals(0, BigDecimal.ONE.compareTo(
+                reservaVentas.reservarPedido(empresaId, reemplazo).reservas().getFirst().cantidadReservada()));
+
+        // Una entrega parcial parte la reserva: lo demás sigue siendo del pedido.
+        var parcial = new TraspasarReservaRequest(9035L, bodegaId, null, List.of(
+                new TraspasarReservaRequest.Linea(6L, 61L, 4131L, unidadId, new BigDecimal("0.4"), null, null)));
+        assertEquals(0, new BigDecimal("0.4").compareTo(
+                reservaVentas.traspasar(empresaId, 9034L, parcial).reservas().getFirst().cantidadReservada()));
+        assertEquals(0, new BigDecimal("0.6").compareTo(
+                reservaVentas.consultarPedido(empresaId, 9034L).reservas().getFirst().cantidadReservada()));
         assertTrue(reservaVentas.liberarPedido(empresaId, 9034L).reservas().isEmpty());
     }
 

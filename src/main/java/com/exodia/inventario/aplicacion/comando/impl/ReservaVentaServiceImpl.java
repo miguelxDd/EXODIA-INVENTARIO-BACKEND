@@ -30,6 +30,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.math.BigDecimal;
 import java.time.OffsetDateTime;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Objects;
 import java.util.stream.Collectors;
@@ -61,27 +62,89 @@ public class ReservaVentaServiceImpl implements ReservaVentaService {
     @Override
     public ReservasVentaResponse reservarPedido(Long empresaId, ReservarPedidoRequest request) {
         bloquear(empresaId, TipoReferencia.PEDIDO_VENTA, request.pedidoId());
+        if (Boolean.TRUE.equals(request.reemplazar())) {
+            soltar(empresaId, TipoReferencia.PEDIDO_VENTA, request.pedidoId());
+        }
         return apartar(empresaId, TipoReferencia.PEDIDO_VENTA, new ReservarVentaRequest(request.pedidoId(),
                 request.bodegaId(), request.vigenteHasta(), request.lineas()));
     }
 
+    // Lo no elegido a mano pasa del pedido a la venta; lo elegido, y lo que falte, se aparta aquí mismo.
     @Override
     public ReservasVentaResponse traspasar(Long empresaId, Long pedidoId, TraspasarReservaRequest request) {
         bloquear(empresaId, TipoReferencia.PEDIDO_VENTA, pedidoId);
         bloquear(empresaId, TipoReferencia.VENTA, request.ventaId());
         exigirSinDespachar(empresaId, request.ventaId());
-        var destino = request.lineas().stream().collect(Collectors.toMap(
-                TraspasarReservaRequest.Linea::referenciaPedido, TraspasarReservaRequest.Linea::referenciaVenta));
-        for (var reserva : reservas.findByEmpresaIdAndTipoReferenciaAndReferenciaIdAndEstadoIn(
-                empresaId, TipoReferencia.PEDIDO_VENTA, pedidoId, VIGENTES)) {
-            Long linea = destino.get(reserva.getReferenciaLineaId());
-            if (linea == null) continue;
-            reserva.setTipoReferencia(TipoReferencia.VENTA);
-            reserva.setReferenciaId(request.ventaId());
-            reserva.setReferenciaLineaId(linea);
+        var hechas = deDocumento(empresaId, TipoReferencia.VENTA, request.ventaId()).stream()
+                .map(Reserva::getReferenciaLineaId).collect(Collectors.toSet());
+        var apartadas = reservas.findByEmpresaIdAndTipoReferenciaAndReferenciaIdAndEstadoIn(
+                        empresaId, TipoReferencia.PEDIDO_VENTA, pedidoId, VIGENTES).stream()
+                .sorted(Comparator.comparing(Reserva::getId))
+                .collect(Collectors.groupingBy(Reserva::getReferenciaLineaId));
+        var faltantes = new ArrayList<AjusteVentaLineaRequest>();
+        for (var linea : request.lineas()) {
+            if (hechas.contains(linea.referenciaVenta())) continue;
+            boolean elegida = linea.contenedorId() != null || linea.numeroLote() != null;
+            BigDecimal resto = repartir(apartadas.getOrDefault(linea.referenciaPedido(), List.of()), linea,
+                    elegida ? null : request.ventaId(), request.vigenteHasta());
+            if (elegida) resto = linea.cantidad();
+            if (resto.signum() > 0) {
+                faltantes.add(new AjusteVentaLineaRequest(linea.productoId(), linea.unidadId(), resto,
+                        linea.contenedorId(), linea.referenciaVenta(), null, linea.numeroLote()));
+            }
         }
         reservas.flush();
+        if (!faltantes.isEmpty()) {
+            asignar(empresaId, TipoReferencia.VENTA, request.ventaId(), request.bodegaId(), request.vigenteHasta(),
+                    faltantes);
+        }
         return consultar(empresaId, request.ventaId());
+    }
+
+    /** Saca del pedido hasta la cantidad de la línea; sin venta de destino, solo la suelta. Devuelve lo que no había. */
+    private BigDecimal repartir(List<Reserva> origen, TraspasarReservaRequest.Linea linea, Long ventaId,
+                                OffsetDateTime hasta) {
+        BigDecimal resto = linea.cantidad();
+        for (var reserva : origen) {
+            if (resto.signum() == 0) break;
+            if (!VIGENTES.contains(reserva.getEstado())
+                    || reserva.getTipoReferencia() != TipoReferencia.PEDIDO_VENTA
+                    || !reserva.getProductoId().equals(linea.productoId())) continue;
+            BigDecimal parte = reserva.getCantidadReservada().min(resto);
+            resto = resto.subtract(parte);
+            if (parte.compareTo(reserva.getCantidadReservada()) < 0) {
+                reserva.setCantidadReservada(reserva.getCantidadReservada().subtract(parte));
+                if (ventaId != null) {
+                    var movida = copia(reserva, parte, ventaId, linea.referenciaVenta());
+                    if (hasta != null) movida.setFechaExpiracion(hasta);
+                    reservas.save(movida);
+                }
+            } else if (ventaId == null) {
+                reserva.setEstado("CANCELADA");
+            } else {
+                reserva.setTipoReferencia(TipoReferencia.VENTA);
+                reserva.setReferenciaId(ventaId);
+                reserva.setReferenciaLineaId(linea.referenciaVenta());
+                if (hasta != null) reserva.setFechaExpiracion(hasta);
+            }
+        }
+        return resto;
+    }
+
+    private static Reserva copia(Reserva origen, BigDecimal cantidad, Long ventaId, Long referenciaLineaId) {
+        return Reserva.builder()
+                .empresa(origen.getEmpresa())
+                .contenedor(origen.getContenedor())
+                .codigoBarras(origen.getCodigoBarras())
+                .productoId(origen.getProductoId())
+                .bodega(origen.getBodega())
+                .cantidadReservada(cantidad)
+                .estado("PENDIENTE")
+                .tipoReferencia(TipoReferencia.VENTA)
+                .referenciaId(ventaId)
+                .referenciaLineaId(referenciaLineaId)
+                .fechaExpiracion(origen.getFechaExpiracion())
+                .build();
     }
 
     private void exigirSinDespachar(Long empresaId, Long ventaId) {
@@ -93,32 +156,36 @@ public class ReservaVentaServiceImpl implements ReservaVentaService {
     }
 
     private ReservasVentaResponse apartar(Long empresaId, TipoReferencia tipo, ReservarVentaRequest request) {
-        bodegas.findById(request.bodegaId())
+        var pendientes = pendientesDeReservar(empresaId, tipo, request);
+        asignar(empresaId, tipo, request.ventaId(), request.bodegaId(), request.vigenteHasta(), pendientes);
+        return respuesta(empresaId, tipo, request.ventaId());
+    }
+
+    private void asignar(Long empresaId, TipoReferencia tipo, Long documentoId, Long bodegaId,
+                         OffsetDateTime vigenteHasta, List<AjusteVentaLineaRequest> pendientes) {
+        bodegas.findById(bodegaId)
                 .filter(b -> b.getEmpresa().getId().equals(empresaId) && Boolean.TRUE.equals(b.getActivo()))
-                .orElseThrow(() -> new EntidadNoEncontradaException("Bodega", request.bodegaId()));
+                .orElseThrow(() -> new EntidadNoEncontradaException("Bodega", bodegaId));
         var ajustes = configuracion.obtenerEntidadOCrear(empresaId);
-        OffsetDateTime hasta = request.vigenteHasta() != null ? request.vigenteHasta()
+        OffsetDateTime hasta = vigenteHasta != null ? vigenteHasta
                 : OffsetDateTime.now().plusHours(ajustes.getExpiracionReservaHoras());
         if (!hasta.isAfter(OffsetDateTime.now())) {
             throw new OperacionInvalidaException("La vigencia de la reserva debe ser futura");
         }
-
-        var pendientes = pendientesDeReservar(empresaId, tipo, request);
         if (!pendientes.isEmpty()) {
             String politica = "FIFO".equals(ajustes.getPoliticaSalida()) ? "FIFO" : "FEFO";
-            var seleccion = selector.preparar(empresaId, request.bodegaId(), null, politica, pendientes);
+            var seleccion = selector.preparar(empresaId, bodegaId, null, politica, pendientes);
             for (var linea : seleccion.lineasEnOrdenDeAsignacion()) {
                 String lotes = selector.lotesPedidos(empresaId, linea);
                 for (var parte : seleccion.asignar(linea, c -> reservables.impedimento(c.getUbicacion()))) {
                     Contenedor contenedor = seleccion.contenedor(parte.contenedorId());
                     if (linea.contenedorId() != null) {
-                        exigirApartable(empresaId, request.bodegaId(), linea, contenedor, seleccion);
+                        exigirApartable(empresaId, bodegaId, linea, contenedor, seleccion);
                     }
-                    guardar(tipo, contenedor, parte.cantidad(), request.ventaId(), linea, lotes, hasta);
+                    guardar(tipo, contenedor, parte.cantidad(), documentoId, linea, lotes, hasta);
                 }
             }
         }
-        return respuesta(empresaId, tipo, request.ventaId());
     }
 
     @Override
