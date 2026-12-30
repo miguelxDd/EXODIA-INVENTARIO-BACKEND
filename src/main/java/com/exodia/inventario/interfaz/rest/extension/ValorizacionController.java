@@ -1,5 +1,9 @@
 package com.exodia.inventario.interfaz.rest.extension;
 
+import org.springframework.format.annotation.DateTimeFormat;
+import java.time.LocalDate;
+import com.exodia.inventario.interfaz.dto.response.SaldoAlCorteResponse;
+import com.exodia.inventario.aplicacion.consulta.SaldoAlCorteQueryService;
 import com.exodia.sesion.autorizacion.RequiereAccion;
 import com.exodia.inventario.aplicacion.acceso.ExigeTodaLaEmpresa;
 import com.exodia.sesion.EmpresaActual;
@@ -32,6 +36,15 @@ import static com.exodia.inventario.util.InventarioConstantes.TAMANIO_PAGINA_DEF
 public class ValorizacionController {
 
     private final ValorizacionService valorizacionService;
+    private final SaldoAlCorteQueryService cortes;
+
+    @RequiereAccion("inventario.costo.consultar")
+    @GetMapping("/saldo")
+    @Operation(summary = "Valor del inventario a una fecha")
+    public ResponseEntity<ApiResponse<SaldoAlCorteResponse>> saldoAlCorte(@EmpresaActual Long empresaId,
+            @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate fecha) {
+        return ResponseEntity.ok(ApiResponse.exitoso(cortes.valor(empresaId, fecha)));
+    }
 
     @RequiereAccion("inventario.valorizacion.generar")
     @PostMapping("/foto-costo")

@@ -81,6 +81,7 @@ class VentaAjusteServiceTest {
 
     @Mock private com.exodia.inventario.aplicacion.comando.costeo.CosteoService costeo;
     @Mock private com.exodia.inventario.aplicacion.comando.RespaldoService respaldos;
+    @Mock private com.exodia.inventario.infraestructura.integracion.EventosValorizacion valorizados;
 
         @Mock private com.exodia.inventario.aplicacion.comando.unidad.LocalizadorUnidad unidades;
     @Mock private com.exodia.inventario.aplicacion.comando.unidad.BloqueoProducto bloqueoProducto;

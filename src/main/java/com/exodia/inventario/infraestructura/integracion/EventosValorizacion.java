@@ -1,5 +1,8 @@
 package com.exodia.inventario.infraestructura.integracion;
 
+import java.util.List;
+import java.util.HashMap;
+import com.exodia.inventario.aplicacion.consulta.DocumentosDeReferencia;
 import com.exodia.inventario.aplicacion.comando.costeo.RelojInventario;
 import com.exodia.inventario.domain.enums.OrigenCosto;
 import com.exodia.inventario.domain.enums.ReferenciaRespaldo;
@@ -32,6 +35,7 @@ public class EventosValorizacion {
     private final OutboxEventos outbox;
     private final RespaldoRepository respaldos;
     private final OrdenPickingRepository ordenesPicking;
+    private final DocumentosDeReferencia documentos;
 
     private record Clave(long empresaId, Long sucursalId, String naturaleza, boolean entrada,
                          TipoReferencia referencia, Long referenciaId) {}
@@ -39,12 +43,25 @@ public class EventosValorizacion {
     private static final class Acumulado {
         private final long operacionId;
         private final LocalDate fecha;
+        private final String contenedor;
         private BigDecimal valor = BigDecimal.ZERO;
 
-        private Acumulado(long operacionId, LocalDate fecha) {
+        private Acumulado(long operacionId, LocalDate fecha, String contenedor) {
             this.operacionId = operacionId;
             this.fecha = fecha;
+            this.contenedor = contenedor;
         }
+    }
+
+    /** Lo que se acumula en la transacción y los números que solo conoce quien ordenó el movimiento. */
+    private static final class Pendiente {
+        private final Map<Clave, Acumulado> hechos = new LinkedHashMap<>();
+        private final Map<String, String> numeros = new HashMap<>();
+    }
+
+    /** El número de la venta es de Ventas: Inventario solo lo recibe con la orden de salida. */
+    public void nombrar(TipoReferencia tipo, Long referenciaId, String numero) {
+        if (numero != null && !numero.isBlank()) pendiente().numeros.put(tipo.name() + ":" + referenciaId, numero.strip());
     }
 
     /** @param importe variación del valor del inventario, con signo */
@@ -53,16 +70,15 @@ public class EventosValorizacion {
         var clave = new Clave(operacion.getEmpresa().getId(), operacion.getBodega().getSucursalId(),
                 naturaleza(operacion, tipo, origen), importe.signum() > 0, operacion.getTipoReferencia(),
                 operacion.getReferenciaId());
-        pendientes().computeIfAbsent(clave, c -> new Acumulado(operacion.getId(),
-                RelojInventario.fecha(operacion.getFechaOperacion()))).valor =
-                pendientes().get(clave).valor.add(importe.abs());
+        var acumulado = pendiente().hechos.computeIfAbsent(clave, c -> new Acumulado(operacion.getId(),
+                RelojInventario.fecha(operacion.getFechaOperacion()), operacion.getCodigoBarras()));
+        acumulado.valor = acumulado.valor.add(importe.abs());
     }
 
-    @SuppressWarnings("unchecked")
-    private Map<Clave, Acumulado> pendientes() {
-        var actuales = (Map<Clave, Acumulado>) TransactionSynchronizationManager.getResource(this);
-        if (actuales != null) return actuales;
-        var nuevos = new LinkedHashMap<Clave, Acumulado>();
+    private Pendiente pendiente() {
+        var actual = (Pendiente) TransactionSynchronizationManager.getResource(this);
+        if (actual != null) return actual;
+        var nuevos = new Pendiente();
         TransactionSynchronizationManager.bindResource(this, nuevos);
         TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
             @Override
@@ -77,7 +93,7 @@ public class EventosValorizacion {
 
             @Override
             public void beforeCommit(boolean readOnly) {
-                nuevos.forEach(EventosValorizacion.this::publicar);
+                nuevos.hechos.forEach((clave, acumulado) -> publicar(clave, acumulado, nuevos.numeros));
             }
 
             @Override
@@ -88,7 +104,7 @@ public class EventosValorizacion {
         return nuevos;
     }
 
-    private void publicar(Clave clave, Acumulado acumulado) {
+    private void publicar(Clave clave, Acumulado acumulado, Map<String, String> numeros) {
         BigDecimal costo = acumulado.valor.setScale(2, RoundingMode.HALF_UP);
         if (costo.signum() == 0) return;
         String tipoReferencia = clave.referencia() == null ? "OPERACION" : clave.referencia().name();
@@ -101,22 +117,28 @@ public class EventosValorizacion {
         datos.put("importes", Map.of("costo", costo.toPlainString()));
         datos.put("atributos", Map.of("naturaleza", clave.naturaleza()));
         datos.put("documento", Map.of("tipo", tipoReferencia, "id", referenciaId,
-                "numero", numero(clave.empresaId(), tipoReferencia, referenciaId)));
+                "numero", numeros.getOrDefault(tipoReferencia + ":" + referenciaId,
+                        numero(clave, referenciaId, acumulado.contenedor))));
         var base = EventoIntegracion.nuevo(clave.entrada() ? "inventario.recepcion.valorizada"
                 : "inventario.salida.valorizada", clave.empresaId(), "inventario", datos);
         outbox.guardar(new EventoIntegracion(base.eventoId(), base.tipo(), base.version(), base.versionEsquema(),
                 base.empresaId(), clave.sucursalId(), base.ocurridoEn(), base.origen(), base.correlacionId(), datos));
     }
 
-    private String numero(long empresaId, String tipo, long id) {
-        String propio = tipo + " " + id;
-        for (var respaldo : ReferenciaRespaldo.values()) {
-            if (respaldo.name().equals(tipo)) {
-                return respaldos.buscar(empresaId, respaldo, id)
-                        .map(RespaldoRepository.Respaldo::numeroDocumento).orElse(propio);
+    private String numero(Clave clave, long referenciaId, String contenedor) {
+        var tipo = clave.referencia();
+        if (tipo != null) {
+            var propio = documentos.numeros(clave.empresaId(), tipo, List.of(referenciaId)).get(referenciaId);
+            if (propio != null) return propio;
+            for (var respaldo : ReferenciaRespaldo.values()) {
+                if (!respaldo.name().equals(tipo.name())) continue;
+                var externo = respaldos.buscar(clave.empresaId(), respaldo, referenciaId)
+                        .map(RespaldoRepository.Respaldo::numeroDocumento).orElse(null);
+                if (externo != null) return externo;
             }
         }
-        return propio;
+        // sin documento numerado se reconoce por el contenedor, nunca por un id
+        return contenedor;
     }
 
     private String naturaleza(Operacion operacion, TipoOperacionCodigo tipo, OrigenCosto origen) {

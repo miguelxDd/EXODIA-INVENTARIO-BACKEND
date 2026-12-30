@@ -166,6 +166,7 @@ DELETE /api/v1/unidades/{id}/desactivar;0;0;0;1;1;0;0;0;0;0;0;0;0;0;0;0;0;0;0;0;
 GET /api/v1/unidades/{id}/uso;0;0;0;1;1;0;0;0;0;0;0;0;0;0;0;0;0;0;0;0;0;0;0;0;0
 POST /api/v1/valorizacion/foto-costo;0;0;0;1;1;0;0;0;0;0;0;0;0;0;0;0;0;0;0;0;0;0;0;0;0
 GET /api/v1/valorizacion/fotos-costo;0;0;0;1;1;0;0;0;0;0;0;0;0;0;0;0;0;0;0;0;0;0;0;0;0
+GET /api/v1/valorizacion/saldo;0;0;0;1;1;0;0;0;0;0;0;0;0;0;0;0;0;0;0;0;0;0;0;0;0
 POST /api/v1/ventas-ajustes;0;0;0;0;1;0;0;0;0;0;0;0;0;0;0;0;0;0;0;0;0;0;0;0;0
 GET /api/v1/ventas-ajustes/salidas/{ventaId};0;0;0;1;1;0;0;0;0;0;0;0;0;0;0;0;0;0;0;0;0;0;0;0;0
 GET /api/v1/inventario/devoluciones-proveedor;0;0;0;0;0;0;0;0;0;0;0;0;0;0;0;0;0;0;0;0;0;0;0;0;0

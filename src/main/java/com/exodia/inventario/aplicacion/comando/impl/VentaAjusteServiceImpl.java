@@ -1,5 +1,6 @@
 package com.exodia.inventario.aplicacion.comando.impl;
 
+import com.exodia.inventario.infraestructura.integracion.EventosValorizacion;
 import com.exodia.inventario.aplicacion.comando.salida.CoherenciaContenedor;
 import com.exodia.inventario.aplicacion.comando.unidad.BloqueoProducto;
 import com.exodia.inventario.aplicacion.consulta.Rotulos;
@@ -56,6 +57,7 @@ public class VentaAjusteServiceImpl implements VentaAjusteService {
 
     private static final String TIPO_AJUSTE_VENTA_FACTURADA = "VENTA_FACTURADA";
 
+    private final EventosValorizacion valorizados;
     private final BloqueoProducto bloqueoProducto;
     private final ProductoAdapter productoAdapter;
     private final AjusteRepository ajusteRepository;
@@ -111,6 +113,7 @@ public class VentaAjusteServiceImpl implements VentaAjusteService {
 
         ConfiguracionEmpresa configuracionEmpresa = configuracionEmpresaService.obtenerEntidadOCrear(empresaId);
         String politicaSalida = resolverPoliticaSalida(configuracionEmpresa);
+        valorizados.nombrar(TipoReferencia.VENTA, request.ventaId(), request.comentarios());
         String numeroAjuste = barcodeService.generarBarcode(empresaId, "VTA");
 
         Ajuste ajuste = Ajuste.builder()
