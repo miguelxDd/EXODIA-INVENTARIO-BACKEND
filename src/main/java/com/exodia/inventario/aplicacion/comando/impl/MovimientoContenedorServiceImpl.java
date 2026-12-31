@@ -15,6 +15,7 @@ import com.exodia.inventario.domain.modelo.catalogo.Ubicacion;
 import com.exodia.inventario.domain.modelo.contenedor.Contenedor;
 import com.exodia.inventario.domain.modelo.contenedor.Operacion;
 import com.exodia.inventario.exception.EntidadNoEncontradaException;
+import com.exodia.inventario.exception.InventarioException;
 import com.exodia.inventario.exception.OperacionInvalidaException;
 import com.exodia.inventario.interfaz.dto.request.MoverContenedorRequest;
 import com.exodia.inventario.interfaz.dto.request.OperacionContenedorRequest;
@@ -51,7 +52,7 @@ public class MovimientoContenedorServiceImpl implements MovimientoContenedorServ
 
         if (!contenedor.getBodega().getId().equals(ubicacionDestino.getBodega().getId())) {
             throw new OperacionInvalidaException(
-                    "Los movimientos internos solo permiten cambio dentro de la misma bodega. Use transferencias.");
+                    "Los movimientos internos solo permiten cambio dentro de la misma bodega. Use transferencias.").enCampo("ubicacionDestinoId");
         }
 
         return moverContenedor(contenedor, ubicacionDestino, request.comentarios(), false);
@@ -85,13 +86,13 @@ public class MovimientoContenedorServiceImpl implements MovimientoContenedorServ
 
         if (!contenedor.getBodega().getId().equals(ubicacionDestino.getBodega().getId())) {
             throw new OperacionInvalidaException(
-                    "Solo se puede sacar de standby a una ubicación de la misma bodega");
+                    "Solo se puede sacar de standby a una ubicación de la misma bodega").enCampo("ubicacionDestinoId");
         }
         if (!esStandby(contenedor.getUbicacion(), contenedor.getBodega().getUbicacionStandby())) {
-            throw new OperacionInvalidaException("El contenedor no está en standby");
+            throw new OperacionInvalidaException("El contenedor no está en standby").enCampo("contenedorId");
         }
         if (esStandby(ubicacionDestino, contenedor.getBodega().getUbicacionStandby())) {
-            throw new OperacionInvalidaException("La ubicación de destino no puede ser de standby");
+            throw new OperacionInvalidaException("La ubicación de destino no puede ser de standby").enCampo("ubicacionDestinoId");
         }
 
         return moverContenedor(contenedor, ubicacionDestino, request.comentarios(), false);
@@ -108,23 +109,27 @@ public class MovimientoContenedorServiceImpl implements MovimientoContenedorServ
         validarMovimientoPermitido(contenedor, destinoEsStandby);
 
         if (ubicacionOrigenId.equals(ubicacionDestino.getId())) {
-            throw new OperacionInvalidaException("La ubicación destino no puede ser la misma ubicación origen");
+            throw new OperacionInvalidaException("La ubicación destino no puede ser la misma ubicación origen").enCampo("ubicacionDestinoId");
         }
 
         BigDecimal stockActual = stockQueryService.obtenerStockContenedor(contenedor.getId());
         if (stockActual.compareTo(BigDecimal.ZERO) <= 0) {
             throw new OperacionInvalidaException(
-                    "No se puede mover un contenedor sin stock disponible en kardex");
+                    "No se puede mover un contenedor sin stock disponible en kardex").enCampo("contenedorId");
         }
 
         BigDecimal cantidadReservada = stockQueryService.obtenerCantidadReservada(contenedor.getId());
         if (cantidadReservada.compareTo(BigDecimal.ZERO) > 0) {
             throw new OperacionInvalidaException(String.format(
                     "No se puede mover el contenedor %s porque tiene %s unidades reservadas activas",
-                    contenedor.getCodigoBarras(), cantidadReservada.toPlainString()));
+                    contenedor.getCodigoBarras(), cantidadReservada.toPlainString())).enCampo("contenedorId");
         }
 
-        guardia.exigir(new Ingreso(contenedor, contenedor.getUbicacion(), ubicacionDestino, comentarios));
+        try {
+            guardia.exigir(new Ingreso(contenedor, contenedor.getUbicacion(), ubicacionDestino, comentarios));
+        } catch (InventarioException e) {
+            throw e.enCampo("INV-044".equals(e.getCodigoError()) ? "comentario" : "ubicacionDestinoId");
+        }
 
         String comentarioBase = comentarios != null && !comentarios.isBlank()
                 ? comentarios
@@ -204,7 +209,7 @@ public class MovimientoContenedorServiceImpl implements MovimientoContenedorServ
         if (!EstadoContenedorCodigo.DISPONIBLE.getCodigo().equals(estadoActual)) {
             throw new OperacionInvalidaException(String.format(
                     "Solo se envían a standby contenedores en estado DISPONIBLE; este está en %s",
-                    estadoActual));
+                    estadoActual)).enCampo("contenedorId");
         }
     }
 

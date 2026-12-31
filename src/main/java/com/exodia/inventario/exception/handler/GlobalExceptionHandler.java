@@ -20,7 +20,11 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(InventarioException.class)
     public ResponseEntity<ProblemaApi> manejarInventarioException(InventarioException ex) {
         log.warn("Excepcion de inventario [{}]: {}", ex.getCodigoError(), ex.getMessage());
-        return error(ex.getHttpStatus(), ex.getCodigoError(), ex.getMessage());
+        var problema = problema(ex.getHttpStatus(), ex.getCodigoError(), ex.getMessage());
+        if (ex.getCampo() != null) {
+            problema = problema.errores(java.util.List.of(new ProblemaApi.ErrorCampo(ex.getCampo(), ex.getMessage())));
+        }
+        return problema.respuesta();
     }
 
     @ExceptionHandler(com.exodia.inventario.exception.NodosFaltantesException.class)

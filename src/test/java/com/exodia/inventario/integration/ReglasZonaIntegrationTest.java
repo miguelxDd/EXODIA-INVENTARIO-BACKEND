@@ -43,8 +43,8 @@ class ReglasZonaIntegrationTest extends AlmacenIntegrationBase {
                 .andExpect(status().is(esperado));
     }
 
-    private void mover(long contenedor, long destino, String motivo, int esperado) throws Exception {
-        enviar("/api/v1/movimientos/contenedores/{id}/mover", "{\"ubicacionDestinoId\":%d%s}"
+    private org.springframework.test.web.servlet.ResultActions mover(long contenedor, long destino, String motivo, int esperado) throws Exception {
+        return enviar("/api/v1/movimientos/contenedores/{id}/mover", "{\"ubicacionDestinoId\":%d%s}"
                 .formatted(destino, motivo == null ? "" : ",\"comentarios\":\"" + motivo + "\""), contenedor)
                 .andExpect(status().is(esperado));
     }
@@ -105,7 +105,7 @@ class ReglasZonaIntegrationTest extends AlmacenIntegrationBase {
         recibirEn(cuarentena, producto, 2, "", null).andExpect(status().isUnprocessableEntity())
                 .andExpect(jsonPath("$.codigoError").value("INV-044"));
         long contenedor = contenedorEn(ubicacionId, producto, 3);
-        mover(contenedor, cuarentena, null, 422);
+        mover(contenedor, cuarentena, null, 422).andExpect(jsonPath("$.errores[0].campo").value("comentario"));
         mover(contenedor, cuarentena, "Revisar empaque", 200);
         mover(contenedor, ubicacionId, null, 422);
         parchar("/api/v1/ubicaciones/{id}", "{\"tipoZona\":\"GENERAL\"}", cuarentena)
@@ -119,7 +119,8 @@ class ReglasZonaIntegrationTest extends AlmacenIntegrationBase {
                 .andExpect(status().isCreated())).at("/lineas/0/contenedorId").asLong();
         jdbc.update("UPDATE inv_lotes SET estado = 'CUARENTENA' WHERE id = (SELECT lote_id FROM inv_contenedores WHERE id = ?)",
                 contenedor);
-        mover(contenedor, ubicacion(""), "Cambio", 422);
+        mover(contenedor, ubicacion(""), "Cambio", 422)
+                .andExpect(jsonPath("$.errores[0].campo").value("ubicacionDestinoId"));
         mover(contenedor, ubicacion("\"permiteCuarentena\":true"), "Cambio", 200);
     }
 
@@ -129,7 +130,13 @@ class ReglasZonaIntegrationTest extends AlmacenIntegrationBase {
         contenedorEn(justa, producto, 1);
         recibirEn(justa, producto, 1, "", null).andExpect(status().isUnprocessableEntity())
                 .andExpect(jsonPath("$.codigoError").value("INV-045"));
-        mover(contenedorEn(ubicacionId, producto, 1), justa, null, 422);
+        long otro = contenedorEn(ubicacionId, producto, 1);
+        mover(otro, justa, null, 422).andExpect(jsonPath("$.errores[0].campo").value("ubicacionDestinoId"));
+        mover(otro, ubicacionId, null, 400).andExpect(jsonPath("$.codigoError").value("INV-004"))
+                .andExpect(jsonPath("$.errores[0].campo").value("ubicacionDestinoId"));
+        enviar("/api/v1/reservas", "{\"contenedorId\":%d,\"cantidadReservada\":1,\"tipoReferencia\":\"VENTA\",\"referenciaId\":1}"
+                .formatted(otro)).andExpect(status().is2xxSuccessful());
+        mover(otro, ubicacion(""), null, 400).andExpect(jsonPath("$.errores[0].campo").value("contenedorId"));
     }
 
     @Test
