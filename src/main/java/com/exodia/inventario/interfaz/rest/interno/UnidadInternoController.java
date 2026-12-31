@@ -2,15 +2,15 @@ package com.exodia.inventario.interfaz.rest.interno;
 
 import com.exodia.sesion.autorizacion.RequiereAccion;
 import com.exodia.inventario.aplicacion.comando.UnidadService;
-import com.exodia.inventario.aplicacion.comando.unidad.ProyeccionUnidadService;
+import com.exodia.inventario.aplicacion.comando.unidad.ReplicaUnidadService;
 import com.exodia.inventario.aplicacion.comando.ConversionUnidadService;
-import com.exodia.inventario.aplicacion.comando.unidad.ProyeccionConversionService;
+import com.exodia.inventario.aplicacion.comando.unidad.ReplicaConversionService;
 import com.exodia.inventario.interfaz.mapper.UnidadMapper;
-import com.exodia.inventario.repository.catalogo.ProyeccionConversionRepository;
+import com.exodia.inventario.repository.catalogo.ReplicaConversionRepository;
 import com.exodia.inventario.domain.vo.DatosUnidad;
 import com.exodia.inventario.domain.vo.MedidaUnidad;
-import com.exodia.inventario.interfaz.dto.request.ActualizarProyeccionUnidadRequest;
-import com.exodia.inventario.interfaz.dto.request.ActualizarProyeccionConversionRequest;
+import com.exodia.inventario.interfaz.dto.request.ActualizarReplicaUnidadRequest;
+import com.exodia.inventario.interfaz.dto.request.ActualizarReplicaConversionRequest;
 import com.exodia.inventario.interfaz.dto.response.ApiResponse;
 import com.exodia.inventario.interfaz.dto.response.UnidadResponse;
 import com.exodia.inventario.interfaz.dto.response.UsoUnidadResponse;
@@ -35,9 +35,9 @@ import java.util.List;
 @RequiredArgsConstructor
 public class UnidadInternoController {
     private final UnidadService unidades;
-    private final ProyeccionUnidadService proyeccionUnidades;
+    private final ReplicaUnidadService proyeccionUnidades;
     private final ConversionUnidadService conversiones;
-    private final ProyeccionConversionService proyeccionConversiones;
+    private final ReplicaConversionService proyeccionConversiones;
     private final UnidadMapper mapper;
 
     @RequiereAccion("inventario.unidad.consultar")
@@ -56,7 +56,7 @@ public class UnidadInternoController {
     @RequiereAccion("inventario.unidad.proyectar")
     @PutMapping("/unidades/{id}/proyeccion")
     public ApiResponse<UnidadResponse> proyectarUnidad(@EmpresaActual Long empresaId, @PathVariable Long id,
-            @Valid @RequestBody ActualizarProyeccionUnidadRequest r) {
+            @Valid @RequestBody ActualizarReplicaUnidadRequest r) {
         var datos = new DatosUnidad(r.codigo(), r.nombre(), r.abreviatura(),
                 new MedidaUnidad(r.magnitud(), r.factorReferencia()), r.decimales(), r.activo(), r.version(),
                 r.codigoMh());
@@ -73,8 +73,8 @@ public class UnidadInternoController {
     @RequiereAccion("inventario.unidad.proyectar")
     @PutMapping("/conversiones-unidad/{id}/proyeccion")
     public ApiResponse<Void> proyectarConversion(@EmpresaActual Long empresaId, @PathVariable Long id,
-            @Valid @RequestBody ActualizarProyeccionConversionRequest r) {
-        proyeccionConversiones.proyectar(empresaId, id, new ProyeccionConversionRepository.Datos(r.productoId(),
+            @Valid @RequestBody ActualizarReplicaConversionRequest r) {
+        proyeccionConversiones.proyectar(empresaId, id, new ReplicaConversionRepository.Datos(r.productoId(),
                 r.unidadOrigenId(), r.unidadDestinoId(), r.factor(), r.operacion(), r.activo(), r.version()));
         return ApiResponse.exitoso((Void) null);
     }

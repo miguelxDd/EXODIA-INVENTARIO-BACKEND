@@ -4,7 +4,7 @@ import com.exodia.inventario.domain.modelo.catalogo.Unidad;
 import com.exodia.inventario.domain.vo.DatosUnidad;
 import com.exodia.inventario.exception.EntidadNoEncontradaException;
 import com.exodia.inventario.exception.OperacionInvalidaException;
-import com.exodia.inventario.repository.catalogo.ProyeccionUnidadRepository;
+import com.exodia.inventario.repository.catalogo.ReplicaUnidadRepository;
 import com.exodia.inventario.repository.catalogo.UnidadRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -13,9 +13,9 @@ import org.springframework.transaction.annotation.Transactional;
 
 @Service
 @RequiredArgsConstructor
-public class ProyeccionUnidadServiceImpl implements ProyeccionUnidadService {
+public class ReplicaUnidadServiceImpl implements ReplicaUnidadService {
 
-    private final ProyeccionUnidadRepository proyecciones;
+    private final ReplicaUnidadRepository proyecciones;
     private final UnidadRepository unidades;
 
     // Transacción propia: también se invoca desde consultas de solo lectura.

@@ -2,7 +2,7 @@ package com.exodia.inventario.integration;
 
 import com.exodia.codigos.gs1.Sscc;
 import com.exodia.inventario.aplicacion.comando.AsignadorSscc;
-import com.exodia.inventario.aplicacion.comando.ProyeccionGs1;
+import com.exodia.inventario.aplicacion.comando.ReplicaGs1;
 import com.exodia.inventario.domain.modelo.catalogo.Empresa;
 import com.exodia.inventario.domain.modelo.contenedor.Contenedor;
 import com.exodia.inventario.infraestructura.integracion.EmpresaGs1Adapter;
@@ -41,7 +41,7 @@ class EtiquetaGs1IntegrationTest extends EscenarioBodegaIntegrationTest {
 
     @MockitoBean private EmpresaGs1Adapter configuracion;
     @Autowired private JdbcTemplate jdbc;
-    @Autowired private ProyeccionGs1 proyeccion;
+    @Autowired private ReplicaGs1 proyeccion;
     @Autowired private AsignadorSscc asignador;
     @Autowired private PlatformTransactionManager transacciones;
 

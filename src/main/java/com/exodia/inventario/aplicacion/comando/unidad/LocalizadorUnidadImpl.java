@@ -15,7 +15,7 @@ public class LocalizadorUnidadImpl implements LocalizadorUnidad {
     private final UnidadRepository unidades;
     private final AdministracionUnidades administracion;
     private final UnidadCatalogoAdapter catalogo;
-    private final ProyeccionUnidadService proyeccion;
+    private final ReplicaUnidadService proyeccion;
 
     @Override
     public Optional<Unidad> buscar(Long empresaId, Long unidadId) {

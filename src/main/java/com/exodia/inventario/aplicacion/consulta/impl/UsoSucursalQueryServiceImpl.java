@@ -3,7 +3,7 @@ package com.exodia.inventario.aplicacion.consulta.impl;
 import com.exodia.inventario.aplicacion.consulta.UsoSucursalQueryService;
 import com.exodia.inventario.interfaz.dto.response.UsoSucursalResponse;
 import com.exodia.inventario.repository.catalogo.BodegaRepository;
-import com.exodia.inventario.repository.integracion.SucursalProyeccionRepository;
+import com.exodia.inventario.repository.integracion.ReplicaSucursalRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -15,7 +15,7 @@ import java.time.Duration;
 public class UsoSucursalQueryServiceImpl implements UsoSucursalQueryService {
 
     private final BodegaRepository bodegas;
-    private final SucursalProyeccionRepository proyeccion;
+    private final ReplicaSucursalRepository proyeccion;
 
     // Solo la proyección: quien pregunta es Configuración y no se le devuelve la llamada.
     @Override

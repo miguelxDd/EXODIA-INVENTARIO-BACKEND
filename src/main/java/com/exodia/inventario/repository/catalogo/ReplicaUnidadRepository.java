@@ -11,7 +11,7 @@ import java.util.Map;
 
 @Repository
 @RequiredArgsConstructor
-public class ProyeccionUnidadRepository {
+public class ReplicaUnidadRepository {
 
     private final NamedParameterJdbcTemplate jdbc;
 

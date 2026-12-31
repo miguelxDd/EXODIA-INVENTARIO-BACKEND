@@ -4,7 +4,7 @@ import com.exodia.inventario.aplicacion.comando.uso.VerificadorUso;
 import com.exodia.inventario.domain.modelo.catalogo.ConversionUnidad;
 import com.exodia.inventario.exception.EntidadNoEncontradaException;
 import com.exodia.inventario.repository.catalogo.ConversionUnidadRepository;
-import com.exodia.inventario.repository.catalogo.ProyeccionConversionRepository;
+import com.exodia.inventario.repository.catalogo.ReplicaConversionRepository;
 import com.exodia.inventario.repository.unidad.CambioUnidadRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -12,9 +12,9 @@ import org.springframework.transaction.annotation.Transactional;
 
 @Service
 @RequiredArgsConstructor
-public class ProyeccionConversionServiceImpl implements ProyeccionConversionService {
+public class ReplicaConversionServiceImpl implements ReplicaConversionService {
 
-    private final ProyeccionConversionRepository proyecciones;
+    private final ReplicaConversionRepository proyecciones;
     private final ConversionUnidadRepository conversiones;
     private final CambioUnidadRepository cambios;
     private final LocalizadorUnidad unidades;
@@ -22,7 +22,7 @@ public class ProyeccionConversionServiceImpl implements ProyeccionConversionServ
 
     @Override
     @Transactional
-    public void proyectar(Long empresaId, Long conversionId, ProyeccionConversionRepository.Datos datos) {
+    public void proyectar(Long empresaId, Long conversionId, ReplicaConversionRepository.Datos datos) {
         exigirUnidad(empresaId, datos.unidadOrigenId());
         exigirUnidad(empresaId, datos.unidadDestinoId());
         var guardada = proyecciones.bloquear(conversionId);

@@ -51,7 +51,7 @@ class AprobacionAjusteIntegrationTest extends BaseIntegrationTest {
     private Long ubicacionId;
     private Long unidadId;
 
-    private record Respuesta(int estado, JsonNode cuerpo) {
+    private record Response(int estado, JsonNode cuerpo) {
         JsonNode datos() {
             return cuerpo.get("datos");
         }
@@ -291,14 +291,14 @@ class AprobacionAjusteIntegrationTest extends BaseIntegrationTest {
                 acciones, alcance, null, null, null)));
     }
 
-    private Respuesta enviar(MockHttpServletRequestBuilder peticion, String token) throws Exception {
+    private Response enviar(MockHttpServletRequestBuilder peticion, String token) throws Exception {
         var respuesta = mockMvc.perform(peticion.header("Authorization", "Bearer " + token))
                 .andReturn().getResponse();
         String cuerpo = respuesta.getContentAsString();
-        return new Respuesta(respuesta.getStatus(), json.readTree(cuerpo.isEmpty() ? "{}" : cuerpo));
+        return new Response(respuesta.getStatus(), json.readTree(cuerpo.isEmpty() ? "{}" : cuerpo));
     }
 
-    private Respuesta configurar(String modo, String unidadesUmbral, String valor) throws Exception {
+    private Response configurar(String modo, String unidadesUmbral, String valor) throws Exception {
         return enviar(patch("/api/v1/configuracion-empresa").contentType(MediaType.APPLICATION_JSON).content("""
                 {"ajusteAprobacion":"%s","ajusteUmbralUnidades":%s,"ajusteUmbralValor":%s}
                 """.formatted(modo, unidadesUmbral, valor)), BODEGUERO);
@@ -314,7 +314,7 @@ class AprobacionAjusteIntegrationTest extends BaseIntegrationTest {
         return respuesta.datos().get("lineas").get(0).get("contenedorId").asLong();
     }
 
-    private Respuesta ajustar(String token, long contenedor, String cantidadNueva) throws Exception {
+    private Response ajustar(String token, long contenedor, String cantidadNueva) throws Exception {
         var respuesta = enviar(post("/api/v1/ajustes").contentType(MediaType.APPLICATION_JSON).content("""
                 {"bodegaId":%d,"tipoAjusteCodigo":"CANTIDAD","motivo":"Conteo",
                 "lineas":[{"contenedorId":%d,"cantidadNueva":%s}]}
@@ -323,12 +323,12 @@ class AprobacionAjusteIntegrationTest extends BaseIntegrationTest {
         return respuesta;
     }
 
-    private Respuesta aprobar(String token, long id, long version) throws Exception {
+    private Response aprobar(String token, long id, long version) throws Exception {
         return enviar(patch("/api/v1/ajustes/" + id + "/aprobar").contentType(MediaType.APPLICATION_JSON)
                 .content("{\"version\":" + version + "}"), token);
     }
 
-    private Respuesta rechazar(String token, long id, long version, String motivo) throws Exception {
+    private Response rechazar(String token, long id, long version, String motivo) throws Exception {
         return enviar(patch("/api/v1/ajustes/" + id + "/rechazar").contentType(MediaType.APPLICATION_JSON)
                 .content("{\"version\":" + version + ",\"motivo\":\"" + motivo + "\"}"), token);
     }

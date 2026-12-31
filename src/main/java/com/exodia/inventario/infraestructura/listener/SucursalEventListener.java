@@ -2,7 +2,7 @@ package com.exodia.inventario.infraestructura.listener;
 
 import com.exodia.inventario.domain.enums.EstadoSucursal;
 import com.exodia.inventario.domain.vo.Sucursal;
-import com.exodia.inventario.repository.integracion.SucursalProyeccionRepository;
+import com.exodia.inventario.repository.integracion.ReplicaSucursalRepository;
 import com.exodia.mensajeria.EventoIntegracion;
 import com.exodia.mensajeria.exception.EventoRechazadoException;
 import lombok.RequiredArgsConstructor;
@@ -14,7 +14,7 @@ public class SucursalEventListener implements ManejadorEventos {
 
     private static final String PREFIJO = "configuracion.sucursal.";
 
-    private final SucursalProyeccionRepository proyeccion;
+    private final ReplicaSucursalRepository proyeccion;
 
     @Override
     public String prefijo() {

@@ -13,7 +13,7 @@ import java.util.Optional;
 
 @Repository
 @RequiredArgsConstructor
-public class ProyeccionConversionRepository {
+public class ReplicaConversionRepository {
 
     private static final String MISMO_PAR = """
              empresa_id = :e AND unidad_origen_id = :o AND unidad_destino_id = :d AND id <> :id

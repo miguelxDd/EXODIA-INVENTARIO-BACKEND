@@ -13,7 +13,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 @Tag("integration")
 @org.springframework.context.annotation.Import(CanalDeCatalogo.class)
-class UnidadesProyeccionIntegrationTest extends EscenarioCoberturaBase {
+class UnidadesReplicaIntegrationTest extends EscenarioCoberturaBase {
 
     @org.springframework.beans.factory.annotation.Autowired
     private com.exodia.inventario.domain.servicio.EquivalenciaUnidad equivalencias;

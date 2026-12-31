@@ -12,7 +12,7 @@ import java.util.List;
 
 @Repository
 @RequiredArgsConstructor
-public class SucursalProyeccionRepository {
+public class ReplicaSucursalRepository {
 
     public record Fila(Sucursal sucursal, boolean vigente) {}
 

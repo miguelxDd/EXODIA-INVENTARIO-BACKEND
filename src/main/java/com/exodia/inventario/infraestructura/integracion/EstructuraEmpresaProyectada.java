@@ -3,8 +3,8 @@ package com.exodia.inventario.infraestructura.integracion;
 import com.exodia.inventario.domain.vo.Sucursal;
 import com.exodia.inventario.exception.EstructuraNoDisponibleException;
 import com.exodia.inventario.exception.SucursalNoActivaException;
-import com.exodia.inventario.repository.integracion.SucursalProyeccionRepository;
-import com.exodia.inventario.repository.integracion.SucursalProyeccionRepository.Fila;
+import com.exodia.inventario.repository.integracion.ReplicaSucursalRepository;
+import com.exodia.inventario.repository.integracion.ReplicaSucursalRepository.Fila;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
@@ -24,12 +24,12 @@ import java.util.stream.Collectors;
 @Component
 public class EstructuraEmpresaProyectada implements EstructuraEmpresa {
 
-    private final SucursalProyeccionRepository proyeccion;
+    private final ReplicaSucursalRepository proyeccion;
     private final CanalEstructura canal;
     private final Duration vigencia;
     private final TransactionTemplate aparte;
 
-    public EstructuraEmpresaProyectada(SucursalProyeccionRepository proyeccion, CanalEstructura canal,
+    public EstructuraEmpresaProyectada(ReplicaSucursalRepository proyeccion, CanalEstructura canal,
                                        @Value("${exodia.estructura.vigencia:5m}") Duration vigencia,
                                        PlatformTransactionManager transacciones) {
         this.proyeccion = proyeccion;

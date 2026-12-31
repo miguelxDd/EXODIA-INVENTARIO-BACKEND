@@ -178,10 +178,10 @@ class FuentesInternasIntegrationTest extends EventosNotificacionesBase {
         return TOKENS.firmar(claims.build());
     }
 
-    private record Respuesta(int estado, String cuerpo) {}
+    private record Response(int estado, String cuerpo) {}
 
-    private Respuesta pedir(String ruta, String token) throws Exception {
+    private Response pedir(String ruta, String token) throws Exception {
         var respuesta = mvc.perform(get(ruta).header("Authorization", "Bearer " + token)).andReturn().getResponse();
-        return new Respuesta(respuesta.getStatus(), respuesta.getContentAsString(StandardCharsets.UTF_8));
+        return new Response(respuesta.getStatus(), respuesta.getContentAsString(StandardCharsets.UTF_8));
     }
 }

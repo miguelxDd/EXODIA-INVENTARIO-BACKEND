@@ -12,14 +12,14 @@ import java.util.concurrent.ConcurrentHashMap;
 
 @Slf4j
 @Component
-public class ProyeccionGs1 {
+public class ReplicaGs1 {
 
     private final EmpresaGs1Adapter configuracion;
     private final JdbcTemplate jdbc;
     private final long vigencia;
     private final Map<Long, Long> consultadas = new ConcurrentHashMap<>();
 
-    public ProyeccionGs1(EmpresaGs1Adapter configuracion, JdbcTemplate jdbc,
+    public ReplicaGs1(EmpresaGs1Adapter configuracion, JdbcTemplate jdbc,
                          @Value("${inventario.gs1.vigencia:60s}") Duration vigencia) {
         this.configuracion = configuracion;
         this.jdbc = jdbc;

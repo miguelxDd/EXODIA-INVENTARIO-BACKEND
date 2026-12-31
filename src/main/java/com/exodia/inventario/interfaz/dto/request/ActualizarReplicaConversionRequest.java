@@ -10,7 +10,7 @@ import jakarta.validation.constraints.PositiveOrZero;
 import java.math.BigDecimal;
 
 @Schema(description = "Equivalencia tal como la guarda Catálogo")
-public record ActualizarProyeccionConversionRequest(
+public record ActualizarReplicaConversionRequest(
     @Positive Long productoId,
     @NotNull @Positive Long unidadOrigenId,
     @NotNull @Positive Long unidadDestinoId,

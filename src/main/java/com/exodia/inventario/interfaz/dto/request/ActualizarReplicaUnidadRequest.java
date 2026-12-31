@@ -13,7 +13,7 @@ import jakarta.validation.constraints.Size;
 import java.math.BigDecimal;
 
 @Schema(description = "Unidad publicada por Catálogo")
-public record ActualizarProyeccionUnidadRequest(
+public record ActualizarReplicaUnidadRequest(
     @NotBlank @Size(max = 20) String codigo,
     @NotBlank @Size(max = 100) String nombre,
     @Size(max = 10) String abreviatura,

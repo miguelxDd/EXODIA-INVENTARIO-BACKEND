@@ -2,7 +2,7 @@ package com.exodia.inventario.config;
 
 import com.exodia.inventario.infraestructura.integracion.EmpresaGs1Adapter;
 import com.exodia.inventario.aplicacion.comando.EmpresaInventario;
-import com.exodia.inventario.aplicacion.comando.ProyeccionGs1;
+import com.exodia.inventario.aplicacion.comando.ReplicaGs1;
 import com.exodia.sesion.Sesion;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
@@ -17,7 +17,7 @@ import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
 @RequiredArgsConstructor
 public class EmpresaWebConfig implements WebMvcConfigurer {
     private final EmpresaInventario empresas;
-    private final ProyeccionGs1 gs1;
+    private final ReplicaGs1 gs1;
     private final EmpresaGs1Adapter configuracion;
 
     private void exigirProyectada(long empresaId) {
