@@ -105,7 +105,7 @@ class ReglasZonaIntegrationTest extends AlmacenIntegrationBase {
         recibirEn(cuarentena, producto, 2, "", null).andExpect(status().isUnprocessableEntity())
                 .andExpect(jsonPath("$.codigoError").value("INV-044"));
         long contenedor = contenedorEn(ubicacionId, producto, 3);
-        mover(contenedor, cuarentena, null, 422).andExpect(jsonPath("$.errores[0].campo").value("comentario"));
+        mover(contenedor, cuarentena, null, 422).andExpect(jsonPath("$.errores[0].campo").value("comentarios"));
         mover(contenedor, cuarentena, "Revisar empaque", 200);
         mover(contenedor, ubicacionId, null, 422);
         parchar("/api/v1/ubicaciones/{id}", "{\"tipoZona\":\"GENERAL\"}", cuarentena)

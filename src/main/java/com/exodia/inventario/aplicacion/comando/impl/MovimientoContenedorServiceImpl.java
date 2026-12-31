@@ -128,7 +128,7 @@ public class MovimientoContenedorServiceImpl implements MovimientoContenedorServ
         try {
             guardia.exigir(new Ingreso(contenedor, contenedor.getUbicacion(), ubicacionDestino, comentarios));
         } catch (InventarioException e) {
-            throw e.enCampo("INV-044".equals(e.getCodigoError()) ? "comentario" : "ubicacionDestinoId");
+            throw e.enCampo("INV-044".equals(e.getCodigoError()) ? "comentarios" : "ubicacionDestinoId");
         }
 
         String comentarioBase = comentarios != null && !comentarios.isBlank()
