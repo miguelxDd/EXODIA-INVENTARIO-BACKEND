@@ -18,15 +18,17 @@ public class Rotulos {
     private final FichasProducto fichas;
 
     public String producto(Long empresaId, Long productoId) {
-        var ficha = productos.describir(empresaId, Set.of(productoId)).get(productoId);
-        if (ficha == null) ficha = fichas.buscar(empresaId, productoId).orElse(null);
-        return ficha == null || ficha.sku() == null ? "producto sin datos de Catálogo"
-                : "producto " + ficha.sku() + " · " + ficha.nombre();
+        return "producto " + ficha(empresaId, productoId).orElse("sin datos de Catálogo");
     }
 
     public java.util.Optional<String> ficha(Long empresaId, Long productoId) {
+        return datos(empresaId, productoId).map(f -> f.sku() + " · " + f.nombre());
+    }
+
+    public java.util.Optional<ProductoAdapter.Ficha> datos(Long empresaId, Long productoId) {
         return java.util.Optional.ofNullable(productos.describir(empresaId, Set.of(productoId)).get(productoId))
-                .map(f -> f.sku() + " · " + f.nombre());
+                .or(() -> fichas.buscar(empresaId, productoId))
+                .filter(f -> f.sku() != null && f.nombre() != null);
     }
 
     public String unidad(Long empresaId, Long unidadId) {

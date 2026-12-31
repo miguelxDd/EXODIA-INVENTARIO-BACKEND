@@ -1,5 +1,6 @@
 package com.exodia.inventario.aplicacion.consulta.lectura;
 
+import com.exodia.inventario.aplicacion.consulta.Rotulos;
 import com.exodia.codigos.exception.CodigoInvalidoException;
 import com.exodia.codigos.exception.LecturaNoGs1Exception;
 import com.exodia.codigos.gs1.Gtin;
@@ -38,6 +39,7 @@ public class LectorEscaneo {
     private final LoteRepository lotes;
     private final StockQueryService stock;
     private final ProductoAdapter productos;
+    private final Rotulos rotulos;
 
     /** El código de un QR con enlace; un enlace de otra empresa no identifica nada en esta. */
     public Optional<String> enlazado(Long empresaId, String lectura) {
@@ -78,9 +80,14 @@ public class LectorEscaneo {
 
     private LecturaResponse respuesta(Long empresaId, Contenedor c, String sscc) {
         return new LecturaResponse(TipoLectura.CONTENEDOR, c.getId(), c.getCodigoBarras(),
-                "Contenedor del producto " + c.getProductoId(), c.getBodega().getId(), c.getProductoId(), sscc, null,
+                descripcion(empresaId, c), c.getBodega().getId(), c.getProductoId(), sscc, null,
                 null, c.getNumeroLote(), c.getFechaVencimiento(),
                 stock.obtenerStockContenedorPorEmpresa(empresaId, c.getId()), null);
+    }
+
+    private String descripcion(Long empresaId, Contenedor c) {
+        return rotulos.ficha(empresaId, c.getProductoId()).map(f -> "Contenedor del producto " + f)
+                .orElse("Contenedor " + c.getCodigoBarras());
     }
 
     private Optional<LecturaResponse> producto(Long empresaId, String gtin14, LecturaGs1 gs1) {
@@ -88,7 +95,7 @@ public class LectorEscaneo {
             Optional<Lote> lote = gs1.lote().flatMap(numero ->
                     lotes.findByEmpresaIdAndNumeroLoteAndProductoId(empresaId, numero, p.productoId()));
             String descripcion = lote.map(l -> "Lote " + l.getNumeroLote())
-                    .orElseGet(() -> p.sku() == null ? "Producto " + p.productoId() : p.sku() + " - " + p.nombre());
+                    .orElseGet(() -> p.sku() == null ? "Producto con GTIN " + gtin14 : p.sku() + " · " + p.nombre());
             BigDecimal cantidad = gs1.valor("37").or(() -> gs1.valor("30")).map(BigDecimal::new).orElse(null);
             return new LecturaResponse(lote.isPresent() ? TipoLectura.LOTE : TipoLectura.PRODUCTO,
                     lote.map(Lote::getId).orElse(p.productoId()), gtin14, descripcion, null, p.productoId(), null,

@@ -79,10 +79,15 @@ class AlcanceExistenciasIntegrationTest extends EscenarioLotesIntegrationTest {
         assertEquals("LOTE", porLote.at("/alcance/tipo").asText());
         assertDecimal(8, porLote.at("/totales/saldo"));
 
+        org.mockito.Mockito.when(productoAdapter.describir(org.mockito.ArgumentMatchers.anyLong(),
+                org.mockito.ArgumentMatchers.anySet())).thenReturn(java.util.Map.of(producto,
+                new com.exodia.inventario.infraestructura.integracion.ProductoAdapter.Ficha("SKU-A", "Aceite")));
         JsonNode pagina = enviar(get("/api/v1/existencias/alcance").param("tipo", "PRODUCTO")
                 .param("id", Long.toString(producto)).param("tamano", "1").param("pagina", "1"), null, 200);
         assertEquals(1, pagina.at("/contenedores/contenido").size());
         assertEquals(2, pagina.at("/contenedores/totalElementos").asInt());
+        assertEquals("SKU-A", pagina.at("/alcance/codigo").asText());
+        assertEquals("Aceite", pagina.at("/alcance/nombre").asText());
     }
 
     @Test

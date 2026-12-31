@@ -1,5 +1,6 @@
 package com.exodia.inventario.aplicacion.consulta.alcance;
 
+import com.exodia.inventario.aplicacion.consulta.Rotulos;
 import com.exodia.inventario.domain.enums.TipoAlcance;
 import com.exodia.inventario.exception.EntidadNoEncontradaException;
 import com.exodia.inventario.repository.existencias.ExistenciasRepository;
@@ -15,6 +16,7 @@ public class AlcanceProducto implements AlcanceExistencias {
 
     private final ExistenciasRepository existencias;
     private final HijosDeAlcance hijos;
+    private final Rotulos rotulos;
 
     @Override
     public TipoAlcance tipo() {
@@ -28,7 +30,9 @@ public class AlcanceProducto implements AlcanceExistencias {
         if (!existencias.hayContenedores(empresaId, filtro)) {
             throw new EntidadNoEncontradaException("Producto en inventario", id);
         }
-        return new Alcance(tipo(), id, String.valueOf(id), null, "Producto " + id, null, id, List.of(), filtro,
+        var ficha = rotulos.datos(empresaId, id);
+        return new Alcance(tipo(), id, ficha.map(f -> f.sku()).orElse("Sin SKU"), null,
+                ficha.map(f -> f.nombre()).orElse("Producto sin datos de Catálogo"), null, id, List.of(), filtro,
                 hijos::ubicacionesConExistencia);
     }
 }

@@ -55,6 +55,7 @@ class LecturaEtiquetaIntegrationTest extends EscenarioBodegaIntegrationTest {
                 .andExpect(jsonPath("$.datos.tipo").value("CONTENEDOR"))
                 .andExpect(jsonPath("$.datos.id").value(contenedorId))
                 .andExpect(jsonPath("$.datos.codigo").value(barcode))
+                .andExpect(jsonPath("$.datos.descripcion").value("Contenedor " + barcode))
                 .andExpect(jsonPath("$.datos.bodegaId").value(bodegaId))
                 .andExpect(jsonPath("$.datos.productoId").value(800));
         mockMvc.perform(get("/api/v1/lecturas").param("codigo", recepcion.path("numeroRecepcion").asText())
