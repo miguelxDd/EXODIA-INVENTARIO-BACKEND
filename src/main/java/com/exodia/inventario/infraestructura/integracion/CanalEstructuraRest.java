@@ -5,7 +5,7 @@ import com.exodia.inventario.domain.vo.Sucursal;
 import com.exodia.sesion.cliente.ClienteInterno;
 import com.exodia.sesion.cliente.ClientesInternos;
 import com.exodia.sesion.cliente.FalloRemoto;
-import com.exodia.sesion.cliente.Peticion;
+import com.exodia.sesion.cliente.InternalRequest;
 import com.exodia.sesion.correlacion.Correlacion;
 import com.exodia.sesion.servicio.Credencial;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
@@ -49,7 +49,7 @@ public class CanalEstructuraRest implements CanalEstructura {
         }
     }
 
-    private static Peticion servicio(Peticion peticion, long empresaId) {
+    private static InternalRequest servicio(InternalRequest peticion, long empresaId) {
         return peticion.credencial(Credencial.SERVICIO).acciones(ACCION).empresa(empresaId);
     }
 
