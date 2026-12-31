@@ -218,6 +218,8 @@ Un endpoint nuevo declara su alcance con `@EnAlcance` o `@ExigeTodaLaEmpresa` y 
 | POST | `/interno/v1/reservas/pedidos/{pedidoId}/liberar` | Exige | Exige: bodegas de las reservas del pedido (`pedidoId`). |
 | GET | `/interno/v1/reservas/pedidos/{pedidoId}` | Exige | Exige: bodegas de las reservas del pedido (`pedidoId`). |
 | POST | `/interno/v1/reservas/pedidos/{pedidoId}/traspaso` | Exige | Exige: bodegas de las reservas del pedido (`pedidoId`), bodega (`bodegaId`) y contenedor elegido (`contenedorId`). |
+| GET | `/interno/v1/valorizacion/costos-venta` | No aplica | Token de servicio sin usuario: costo de salida de una venta para el margen de Ventas. |
+| GET | `/interno/v1/valorizacion/costo-promedio` | No aplica | Token de servicio sin usuario: promedio del producto en toda la empresa, sin cantidades. |
 | POST | `/interno/v1/ajustes-costo` | No aplica | Token de servicio sin usuario: revaloriza el costo del producto para Compras; no mueve cantidades. |
 | POST | `/interno/v1/devoluciones-proveedor/por-referencia/{referencia}/resolver` | No aplica | Token de servicio sin usuario: confirma o descarta una salida anotada en Compras. |
 | POST | `/interno/v1/devoluciones-proveedor/{id}/reintegrar` | No aplica | Token de servicio sin usuario: deshace la salida de una devolución anulada en Compras, que ya aplicó el alcance. |

@@ -51,6 +51,8 @@ public class SecurityConfig extends SeguridadApi {
         rutas.requestMatchers(HttpMethod.GET, "/interno/v1/bodegas/*", "/interno/v1/stock/disponible-fefo",
                 "/interno/v1/stock/disponible-por-producto", "/interno/v1/unidades/*")
                 .hasAuthority("inventario.disponibilidad.consultar");
+        rutas.requestMatchers(HttpMethod.GET, "/interno/v1/valorizacion/**")
+                .hasAuthority("inventario.costo.consultar");
         fuente(rutas, "inventario.fuente_reporte.consultar", "/interno/v1/fuentes-reporte/registro-control",
                 "/interno/v1/fuentes-reporte/inventario-fisico");
         fuente(rutas, "inventario.kardex.consultar", "/interno/v1/kardex");
