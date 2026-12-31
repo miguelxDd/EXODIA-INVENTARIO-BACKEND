@@ -43,7 +43,7 @@ class VentasConsumoIntegrationTest extends EscenarioCoberturaBase {
         assertEquals(1, lista.size(), lista.toString());
         assertEquals(bueno, lista.at("/0/contenedorId").asLong());
         JsonNode error = enviar(post("/api/v1/ventas-ajustes"), venta(producto, unidad, 3), 422);
-        assertTrue(error.get("mensaje").asText().startsWith("Stock insuficiente del producto " + producto),
+        assertTrue(error.get("mensaje").asText().startsWith("Stock insuficiente del producto sin datos de Catálogo en "),
                 error.toString());
     }
 

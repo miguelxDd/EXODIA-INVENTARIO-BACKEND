@@ -47,23 +47,25 @@ public class ProductoAdapterRest implements ProductoAdapter {
         for (Referencia linea : lineas) {
             Producto p = productos.get(linea.productoId());
             if (linea.salidaPorVenta() && "KIT".equals(p.tipo())) {
-                throw new OperacionInvalidaException("El producto " + p.id()
-                        + (p.sku() == null ? "" : " (" + p.sku() + " · " + p.nombre() + ")")
+                throw new OperacionInvalidaException("El " + rotulo(p)
                         + " es un kit y no tiene existencias propias: despacha sus componentes");
             }
             if (linea.unidadId() != null && !p.unidadBaseId().equals(linea.unidadId())) {
                 throw new OperacionInvalidaException("La unidad " + nombreUnidad(empresaId, linea.unidadId())
-                        + " no coincide con la unidad base del producto " + p.id()
-                        + (p.sku() == null ? "" : " (" + p.sku() + " · " + p.nombre() + ")")
+                        + " no coincide con la unidad base del " + rotulo(p)
                         + ": se esperaba " + nombreUnidad(empresaId, p.unidadBaseId()));
             }
             if (linea.recepcion() && p.manejaLote() && !linea.tieneLote()) {
-                throw new OperacionInvalidaException("El producto " + p.id() + " requiere lote");
+                throw new OperacionInvalidaException("El " + rotulo(p) + " requiere lote");
             }
             if (linea.recepcion() && p.manejaVencimiento() && !linea.tieneVencimiento()) {
-                throw new OperacionInvalidaException("El producto " + p.id() + " requiere fecha de vencimiento");
+                throw new OperacionInvalidaException("El " + rotulo(p) + " requiere fecha de vencimiento");
             }
         }
+    }
+
+    private static String rotulo(Producto p) {
+        return p.sku() == null ? "producto" : "producto " + p.sku() + " · " + p.nombre();
     }
 
     private Response validar(Long empresaId, Consulta consulta) {
@@ -79,7 +81,7 @@ public class ProductoAdapterRest implements ProductoAdapter {
         return unidades.findById(unidadId)
                 .filter(u -> u.getEmpresa().getId().equals(empresaId))
                 .map(u -> u.getNombre() + " (" + u.getCodigo() + ")")
-                .orElse("con id " + unidadId);
+                .orElse("desconocida");
     }
 
     @Override

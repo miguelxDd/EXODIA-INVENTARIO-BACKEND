@@ -63,7 +63,7 @@ public class EstructuraServiceImpl implements EstructuraService {
     public NodoResponse actualizarNodo(Long empresaId, Long nodoId, ActualizarNodoRequest request) {
         NodoEstructura nodo = nodoActivo(empresaId, nodoId);
         if (!request.version().equals(nodo.getVersion())) {
-            throw new OptimisticLockException("El nodo " + nodoId + " cambio desde la version " + request.version());
+            throw new OptimisticLockException("El nodo " + nodo.getNombre() + " cambió mientras lo editaba: vuelva a cargarlo");
         }
         if (request.codigoBarras() != null && !request.codigoBarras().isBlank()
                 && !request.codigoBarras().strip().equals(nodo.getCodigoBarras())) {

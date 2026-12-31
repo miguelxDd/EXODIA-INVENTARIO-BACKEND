@@ -1,5 +1,6 @@
 package com.exodia.inventario.aplicacion.comando;
 
+import com.exodia.inventario.aplicacion.consulta.Rotulos;
 import java.util.Set;
 import com.exodia.inventario.aplicacion.comando.costeo.CosteoService;
 import com.exodia.inventario.aplicacion.comando.costeo.RelojInventario;
@@ -41,6 +42,7 @@ public class CierreInventarioService {
     private final RelojInventario reloj;
     private final AuditorAware<Long> auditor;
     private final CierreMapper mapper;
+    private final Rotulos rotulos;
 
     private record Clave(long productoId, long bodegaId) implements Comparable<Clave> {
         @Override
@@ -87,7 +89,9 @@ public class CierreInventarioService {
                 .filter(d -> d.cantidad().abs().compareTo(RESIDUO) > 0 && !motivos.containsKey(d.productoId()))
                 .map(CierreRepository.Diferencia::productoId).distinct().toList();
         if (!sinMotivo.isEmpty()) {
-            throw new OperacionInvalidaException("Justifique las diferencias de los productos " + sinMotivo);
+            throw new OperacionInvalidaException("Justifique las diferencias de: " + sinMotivo.stream().limit(10)
+                    .map(id -> rotulos.producto(empresaId, id)).collect(Collectors.joining(", "))
+                    + (sinMotivo.size() > 10 ? " y " + (sinMotivo.size() - 10) + " más" : ""));
         }
 
         var claves = new java.util.TreeSet<>(kardex.keySet());

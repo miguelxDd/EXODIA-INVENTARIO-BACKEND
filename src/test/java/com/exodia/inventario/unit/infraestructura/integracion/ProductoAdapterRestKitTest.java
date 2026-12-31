@@ -31,15 +31,16 @@ class ProductoAdapterRestKitTest {
 
     private HttpServer catalogo;
     private ProductoAdapterRest adapter;
+    private String respuesta = """
+                    {"exito": true, "datos": [{"id": 7, "sku": "COMBO", "nombre": "Combo", "unidadBaseId": 1,
+                     "manejaLote": false, "manejaVencimiento": false, "tipo": "KIT"}]}
+                    """;
 
     @BeforeEach
     void levantar() throws IOException {
         catalogo = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
         catalogo.createContext("/interno/v1/validaciones/productos", peticion -> {
-            byte[] cuerpo = """
-                    {"exito": true, "datos": [{"id": 7, "sku": "COMBO", "nombre": "Combo", "unidadBaseId": 1,
-                     "manejaLote": false, "manejaVencimiento": false, "tipo": "KIT"}]}
-                    """.getBytes(StandardCharsets.UTF_8);
+            byte[] cuerpo = respuesta.getBytes(StandardCharsets.UTF_8);
             peticion.getResponseHeaders().add("Content-Type", "application/json");
             peticion.sendResponseHeaders(200, cuerpo.length);
             peticion.getResponseBody().write(cuerpo);
@@ -69,5 +70,13 @@ class ProductoAdapterRestKitTest {
         assertTrue(error.getMessage().contains("COMBO") && error.getMessage().contains("componentes"),
                 error.getMessage());
         assertDoesNotThrow(() -> adapter.verificar(3L, List.of(new ProductoAdapter.Referencia(7L, 1L)), Set.of()));
+    }
+
+    @Test
+    void elErrorNombraElProductoPorSuSkuYNuncaPorSuId() {
+        respuesta = respuesta.replace("\"manejaLote\": false", "\"manejaLote\": true").replace("KIT", "SIMPLE");
+        var error = assertThrows(OperacionInvalidaException.class, () -> adapter.verificar(3L,
+                List.of(new ProductoAdapter.Referencia(7L, 1L, true, false, false)), Set.of()));
+        assertEquals("El producto COMBO · Combo requiere lote", error.getMessage());
     }
 }

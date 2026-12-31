@@ -1,5 +1,6 @@
 package com.exodia.inventario.aplicacion.comando.traslado;
 
+import com.exodia.inventario.aplicacion.consulta.Rotulos;
 import com.exodia.inventario.aplicacion.comando.ConfiguracionEmpresaService;
 import com.exodia.inventario.aplicacion.comando.salida.FiltroVendible;
 import com.exodia.inventario.aplicacion.consulta.StockQueryService;
@@ -35,6 +36,7 @@ public class ReservaTraslado {
     private final ConfiguracionEmpresaService configuraciones;
     private final FiltroVendible filtroVendible;
     private final PoliticaFEFO reparto;
+    private final Rotulos rotulos;
 
     public void reservarSiProcede(Transferencia transferencia, Boolean pedida) {
         ConfiguracionEmpresa configuracion =
@@ -104,7 +106,7 @@ public class ReservaTraslado {
                     .reduce(BigDecimal.ZERO, BigDecimal::add);
             if (total.compareTo(linea.getCantidadSolicitada()) < 0) {
                 throw new OperacionInvalidaException("No hay stock disponible para reservar " + linea.getCantidadSolicitada()
-                        .stripTrailingZeros().toPlainString() + " del producto " + linea.getProductoId()
+                        .stripTrailingZeros().toPlainString() + " del " + rotulos.producto(transferencia.getEmpresa().getId(), linea.getProductoId())
                         + " en la bodega " + transferencia.getBodegaOrigen().getCodigo());
             }
             asignaciones.forEach(a -> reservar(transferencia, linea,

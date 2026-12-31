@@ -1,5 +1,6 @@
 package com.exodia.inventario.aplicacion.comando.impl;
 
+import com.exodia.inventario.aplicacion.consulta.Rotulos;
 import com.exodia.inventario.infraestructura.integracion.ProductoAdapter;
 import com.exodia.inventario.aplicacion.comando.ConfigMermaService;
 import com.exodia.inventario.domain.modelo.catalogo.Bodega;
@@ -32,6 +33,7 @@ public class ConfigMermaServiceImpl implements ConfigMermaService {
     private final EmpresaRepository empresaRepository;
     private final BodegaRepository bodegaRepository;
     private final ConfigMermaMapper configMermaMapper;
+    private final Rotulos rotulos;
 
     @Override
     @Transactional
@@ -54,9 +56,9 @@ public class ConfigMermaServiceImpl implements ConfigMermaService {
         configMermaRepository.findByEmpresaIdAndProductoIdAndBodegaIdAndActivoTrue(
                 empresaId, request.productoId(), request.bodegaId())
                 .ifPresent(existing -> {
-                    throw new OperacionInvalidaException(
-                            "Ya existe configuración de merma para producto "
-                                    + request.productoId() + " en bodega " + request.bodegaId());
+                    throw new OperacionInvalidaException("Ya existe configuración de merma para el "
+                            + rotulos.producto(empresaId, request.productoId())
+                            + (existing.getBodega() == null ? "" : " en la bodega " + existing.getBodega().getCodigo()));
                 });
 
         ConfigMerma config = ConfigMerma.builder()

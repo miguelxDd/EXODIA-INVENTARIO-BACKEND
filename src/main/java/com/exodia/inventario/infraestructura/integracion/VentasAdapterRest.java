@@ -1,5 +1,7 @@
 package com.exodia.inventario.infraestructura.integracion;
 
+import com.exodia.inventario.domain.modelo.catalogo.Bodega;
+import com.exodia.inventario.repository.catalogo.BodegaRepository;
 import com.exodia.inventario.aplicacion.consulta.Rotulos;
 
 import com.exodia.inventario.exception.EntidadNoEncontradaException;
@@ -30,7 +32,10 @@ public class VentasAdapterRest implements VentasAdapter {
 
     private final Rotulos rotulos;
 
-    public VentasAdapterRest(ClientesInternos clientes, Rotulos rotulos) {
+    private final BodegaRepository bodegas;
+
+    public VentasAdapterRest(ClientesInternos clientes, Rotulos rotulos, BodegaRepository bodegas) {
+        this.bodegas = bodegas;
         this.rotulos = rotulos;
         ventas = clientes.para("ventas");
     }
@@ -55,7 +60,8 @@ public class VentasAdapterRest implements VentasAdapter {
         }
         if (!venta.bodegaId().equals(bodegaId)) {
             throw new VentaNoDespachableException("La venta " + venta.etiqueta()
-                    + " se despacha desde la bodega " + venta.bodegaId() + ", no desde la " + bodegaId);
+                    + " se despacha desde la bodega " + codigoBodega(empresaId, venta.bodegaId())
+                    + ", no desde la " + codigoBodega(empresaId, bodegaId));
         }
         var vendido = new HashMap<Clave, BigDecimal>();
         venta.lineas().stream().flatMap(l -> l.salidas().stream()).forEach(s -> vendido.merge(
@@ -107,6 +113,13 @@ public class VentasAdapterRest implements VentasAdapter {
         ventas.post("/interno/v1/ventas/{id}/devoluciones/recepcion/confirmar", ventaId)
                 .credencial(Credencial.SERVICIO).acciones(RECIBIR).empresa(empresaId)
                 .cuerpo(new Confirmacion(referencia)).ejecutar(ConfirmacionResponse.class);
+    }
+
+    private String codigoBodega(Long empresaId, Long bodegaId) {
+        return bodegas.findById(bodegaId)
+                .filter(b -> b.getEmpresa().getId().equals(empresaId))
+                .map(Bodega::getCodigo)
+                .orElse("desconocida");
     }
 
     private static BigDecimal cantidad(Map<Clave, BigDecimal> cantidades, Clave clave) {
