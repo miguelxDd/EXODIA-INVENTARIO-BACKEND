@@ -21,6 +21,5 @@ public interface MotivoAjusteService {
 
     void desactivar(Long empresaId, Long id);
 
-    /** El motivo activo de la empresa, o null si no se indica ninguno. */
     MotivoAjuste exigir(Long empresaId, Long id);
 }

@@ -44,7 +44,6 @@ public class ArbolEstructura {
         return porId.get(id);
     }
 
-    /** Identificadores del nodo y de todos sus descendientes. */
     public Set<Long> subarbol(Long id) {
         Set<Long> ids = new LinkedHashSet<>();
         recorrer(id, ids);

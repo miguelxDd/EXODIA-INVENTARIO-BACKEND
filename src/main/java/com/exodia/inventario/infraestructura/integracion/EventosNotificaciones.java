@@ -14,7 +14,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
-/** Eventos que Notificaciones atiende; se anotan en la transacción del cambio que los origina. */
 @Component
 @RequiredArgsConstructor
 public class EventosNotificaciones {

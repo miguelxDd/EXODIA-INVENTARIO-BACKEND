@@ -11,7 +11,6 @@ public final class RutaEstructura {
     private RutaEstructura() {
     }
 
-    /** Nodos desde la raíz hasta el indicado. */
     public static List<NodoEstructura> cadena(NodoEstructura nodo) {
         List<NodoEstructura> cadena = new ArrayList<>();
         for (NodoEstructura actual = nodo; actual != null; actual = actual.getPadre()) {
@@ -25,7 +24,6 @@ public final class RutaEstructura {
         return nodo.getTipo().getEtiqueta() + " " + nodo.getSegmento();
     }
 
-    /** Por ejemplo «Bodega Central · Zona Z01 · Pasillo P03». */
     public static String legible(NodoEstructura nodo) {
         List<String> tramos = new ArrayList<>();
         tramos.add(nodo.getBodega().getNombre());

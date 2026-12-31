@@ -45,7 +45,6 @@ public class AlcanceBodegas {
         return acotar(empresaId, bodegaId == null ? Set.of() : Set.of(bodegaId));
     }
 
-    /** Como {@link #acotar}, dejando además solo las bodegas de la sucursal pedida. */
     public Set<Long> acotar(long empresaId, Collection<Long> pedidas, Long sucursalId) {
         if (sucursalId == null) return acotar(empresaId, pedidas);
         if (!politica.permiteSucursal(sucursalId)) throw new FueraDeAlcanceException();

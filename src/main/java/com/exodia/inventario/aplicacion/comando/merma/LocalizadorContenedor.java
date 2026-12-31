@@ -7,7 +7,6 @@ import com.exodia.inventario.repository.contenedor.ContenedorRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
-/** Contenedor de la empresa por id o por lo que leyó el escáner (código de barras o SSCC). */
 @Component
 @RequiredArgsConstructor
 public class LocalizadorContenedor {

@@ -122,7 +122,6 @@ public class OrigenDevolucion implements OrigenRecepcion {
             }
             costos.bloquear(empresaId, producto);
             Long unidad = unidades.iterator().next();
-            // Lo que salió está en unidad base; la línea puede venir en otra unidad del producto.
             long base = costos.unidadBase(empresaId, producto).orElse(unidad);
             Equivalencia aBase = aBase(empresaId, producto, unidad, base);
             BigDecimal cantidad = aBase.convertir(lineas.stream().map(RecepcionLineaRequest::cantidad)

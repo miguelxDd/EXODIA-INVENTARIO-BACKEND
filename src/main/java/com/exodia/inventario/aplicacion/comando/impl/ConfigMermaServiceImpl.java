@@ -43,7 +43,6 @@ public class ConfigMermaServiceImpl implements ConfigMermaService {
                 .orElseThrow(() -> new EntidadNoEncontradaException("Empresa", empresaId));
 
         Bodega bodega = null;
-        // Sin bodega, la regla rige en toda la empresa.
         if (request.bodegaId() == null) alcanceBodegas.exigirTodaLaEmpresa();
         if (request.bodegaId() != null) {
             bodega = bodegaRepository.findById(request.bodegaId())
@@ -52,7 +51,6 @@ public class ConfigMermaServiceImpl implements ConfigMermaService {
                     .orElseThrow(() -> new EntidadNoEncontradaException("Bodega", request.bodegaId()));
         }
 
-        // Validar unicidad empresa+producto+bodega
         configMermaRepository.findByEmpresaIdAndProductoIdAndBodegaIdAndActivoTrue(
                 empresaId, request.productoId(), request.bodegaId())
                 .ifPresent(existing -> {

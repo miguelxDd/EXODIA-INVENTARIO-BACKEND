@@ -5,15 +5,6 @@ import com.exodia.inventario.domain.enums.EstadoContenedorCodigo;
 import java.math.BigDecimal;
 import java.util.Set;
 
-/**
- * Specification/Politica de dominio pura (sin Spring) que valida si se puede
- * deducir stock de un contenedor.
- *
- * Condiciones:
- * 1. El contenedor debe estar en un estado operable.
- * 2. La cantidad a deducir debe ser positiva.
- * 3. El stock disponible debe ser suficiente.
- */
 public class PoliticaDeduccionStock {
 
     private static final Set<String> ESTADOS_OPERABLES = Set.of(
@@ -21,14 +12,6 @@ public class PoliticaDeduccionStock {
             EstadoContenedorCodigo.RESERVADO.getCodigo()
     );
 
-    /**
-     * Evalua si se puede deducir stock de un contenedor.
-     *
-     * @param estadoContenedor codigo del estado actual del contenedor
-     * @param stockDisponible stock disponible (total - reservado)
-     * @param cantidadSolicitada cantidad a deducir
-     * @return resultado de la evaluacion con razon si falla
-     */
     public ResultadoValidacion evaluar(String estadoContenedor,
                                        BigDecimal stockDisponible,
                                        BigDecimal cantidadSolicitada) {
@@ -51,9 +34,6 @@ public class PoliticaDeduccionStock {
         return ResultadoValidacion.exitoso();
     }
 
-    /**
-     * Resultado de la validacion de deduccion.
-     */
     public record ResultadoValidacion(boolean valido, String razon) {
 
         public static ResultadoValidacion exitoso() {

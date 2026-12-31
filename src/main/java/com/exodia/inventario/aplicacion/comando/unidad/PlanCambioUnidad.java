@@ -8,7 +8,6 @@ import com.exodia.inventario.interfaz.dto.response.ResumenCambioUnidadResponse;
 import java.math.BigDecimal;
 import java.util.List;
 
-/** Lo que hará el cambio, calculado igual para simular, preparar y aplicar. */
 public record PlanCambioUnidad(List<Conversion> contenedores, List<Regla> maximos, BigDecimal ultimoCosto,
                                List<BloqueoCambio> bloqueos, ResumenCambioUnidadResponse resumen) {
 

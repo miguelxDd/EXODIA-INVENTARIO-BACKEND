@@ -3,10 +3,6 @@ package com.exodia.inventario.domain.vo;
 import java.util.Objects;
 import java.util.regex.Pattern;
 
-/**
- * Value Object que representa un codigo de barras de contenedor.
- * Inmutable. No nulo, no vacio, max 100 caracteres, alfanumerico con guiones.
- */
 public record CodigoBarras(String valor) {
 
     private static final int MAX_LONGITUD = 100;

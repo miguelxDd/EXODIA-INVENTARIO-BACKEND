@@ -13,7 +13,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
 
-/** Saldo calculado del kardex en la unidad de cada regla de máximo y mínimo. */
 @Component
 @RequiredArgsConstructor
 @Slf4j

@@ -7,7 +7,6 @@ import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
-/** El token falso nombra las acciones pedidas, para comprobar con qué identidad salió la llamada. */
 final class TokensFalsos {
     static TokensServicio crear() {
         var tokens = mock(TokensServicio.class);

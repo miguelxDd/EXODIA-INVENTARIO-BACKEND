@@ -35,7 +35,7 @@ public class ComprasAdapterRest implements ComprasAdapter {
     public OrdenCompra consultarOrden(Long empresaId, Long ordenCompraId) {
         try {
             var respuesta = compras.get(RUTA, ordenCompraId).credencial(Credencial.SERVICIO)
-                    .acciones("compras.orden.consultar").empresa(empresaId).ejecutar(RespuestaOrden.class);
+                    .acciones("compras.orden.consultar").empresa(empresaId).ejecutar(OrdenResponse.class);
             var orden = respuesta.datos();
             if (!respuesta.exito() || orden == null || orden.id() == null || orden.proveedorId() == null
                     || orden.estado() == null || orden.lineas() == null) throw noDisponible();
@@ -53,7 +53,7 @@ public class ComprasAdapterRest implements ComprasAdapter {
         try {
             var respuesta = compras.post(RUTA + "/recepciones", ordenCompraId).credencial(Credencial.SERVICIO)
                     .acciones("compras.recepcion.registrar").empresa(empresaId)
-                    .idempotencia(derivar("inv-rec:", claveComando)).cuerpo(cuerpo).ejecutar(RespuestaRecepcion.class);
+                    .idempotencia(derivar("inv-rec:", claveComando)).cuerpo(cuerpo).ejecutar(RecepcionResponse.class);
             var datos = respuesta.datos();
             if (!respuesta.exito() || datos == null || datos.id() == null || datos.lineas() == null) {
                 throw noDisponible();
@@ -71,14 +71,14 @@ public class ComprasAdapterRest implements ComprasAdapter {
     public void confirmarRecepcion(Long empresaId, Long ordenCompraId, String claveComando) {
         compras.post(RUTA + "/recepciones/confirmar", ordenCompraId).credencial(Credencial.SERVICIO)
                 .acciones("compras.recepcion.registrar").empresa(empresaId)
-                .cuerpo(new Confirmacion(derivar("inv:", claveComando))).ejecutar(RespuestaConfirmacion.class);
+                .cuerpo(new Confirmacion(derivar("inv:", claveComando))).ejecutar(ConfirmacionResponse.class);
     }
 
     @Override
     public List<String> ordenesAbiertas(Long empresaId, Long bodegaId) {
         var respuesta = compras.get("/interno/v1/ordenes-compra/uso-bodega/{id}", bodegaId)
                 .credencial(Credencial.SERVICIO).acciones("compras.orden.consultar").empresa(empresaId)
-                .ejecutar(RespuestaUso.class);
+                .ejecutar(UsoResponse.class);
         if (!respuesta.exito() || respuesta.datos() == null || respuesta.datos().ordenes() == null) {
             throw noDisponible();
         }
@@ -88,7 +88,7 @@ public class ComprasAdapterRest implements ComprasAdapter {
     @Override
     public List<Devolucion> devolucionesPorDespachar(Long empresaId) {
         var respuesta = compras.get(DEVOLUCIONES).credencial(Credencial.SERVICIO)
-                .acciones(DESPACHAR).empresa(empresaId).ejecutar(RespuestaDevoluciones.class);
+                .acciones(DESPACHAR).empresa(empresaId).ejecutar(DevolucionesResponse.class);
         if (!respuesta.exito() || respuesta.datos() == null) throw noDisponible();
         return respuesta.datos();
     }
@@ -97,7 +97,7 @@ public class ComprasAdapterRest implements ComprasAdapter {
     public Devolucion devolucion(Long empresaId, Long id) {
         try {
             var respuesta = compras.get(DEVOLUCIONES + "/{id}", id).credencial(Credencial.SERVICIO)
-                    .acciones(DESPACHAR).empresa(empresaId).ejecutar(RespuestaDevolucion.class);
+                    .acciones(DESPACHAR).empresa(empresaId).ejecutar(DevolucionResponse.class);
             if (!respuesta.exito() || respuesta.datos() == null || respuesta.datos().lineas() == null) {
                 throw noDisponible();
             }
@@ -114,7 +114,7 @@ public class ComprasAdapterRest implements ComprasAdapter {
                 .map(c -> new CostoProducto(c.getKey(), c.getValue())).toList());
         try {
             var respuesta = compras.post(DEVOLUCIONES + "/{id}/despacho", id).credencial(Credencial.SERVICIO)
-                    .acciones(DESPACHAR).empresa(empresaId).cuerpo(cuerpo).ejecutar(RespuestaDevolucion.class);
+                    .acciones(DESPACHAR).empresa(empresaId).cuerpo(cuerpo).ejecutar(DevolucionResponse.class);
             if (!respuesta.exito()) throw noDisponible();
         } catch (FalloRemoto fallo) {
             if (fallo.estado() == 409) {
@@ -152,7 +152,7 @@ public class ComprasAdapterRest implements ComprasAdapter {
     }
 
     @JsonIgnoreProperties(ignoreUnknown = true)
-    record RespuestaUso(boolean exito, Uso datos) {}
+    record UsoResponse(boolean exito, Uso datos) {}
 
     @JsonIgnoreProperties(ignoreUnknown = true)
     record Uso(List<String> ordenes) {}
@@ -160,7 +160,7 @@ public class ComprasAdapterRest implements ComprasAdapter {
     record Recepcion(List<LineaRecepcionCompra> lineas, Long proveedorId, String referenciaExterna, Long bodegaId) {}
 
     @JsonIgnoreProperties(ignoreUnknown = true)
-    record RespuestaOrden(boolean exito, Orden datos) {}
+    record OrdenResponse(boolean exito, Orden datos) {}
 
     @JsonIgnoreProperties(ignoreUnknown = true)
     record Orden(Long id, Long proveedorId, String estado, List<Linea> lineas, String numero) {}
@@ -175,7 +175,7 @@ public class ComprasAdapterRest implements ComprasAdapter {
     }
 
     @JsonIgnoreProperties(ignoreUnknown = true)
-    record RespuestaRecepcion(boolean exito, IdRecepcion datos) {}
+    record RecepcionResponse(boolean exito, IdRecepcion datos) {}
 
     @JsonIgnoreProperties(ignoreUnknown = true)
     record IdRecepcion(Long id, List<LineaRegistrada> lineas) {}
@@ -186,15 +186,15 @@ public class ComprasAdapterRest implements ComprasAdapter {
     record Confirmacion(String referenciaExterna) {}
 
     @JsonIgnoreProperties(ignoreUnknown = true)
-    record RespuestaConfirmacion(boolean exito) {}
+    record ConfirmacionResponse(boolean exito) {}
 
     record Despacho(String referencia, List<CostoProducto> lineas) {}
 
     record CostoProducto(Long productoId, BigDecimal costo) {}
 
     @JsonIgnoreProperties(ignoreUnknown = true)
-    record RespuestaDevoluciones(boolean exito, List<Devolucion> datos) {}
+    record DevolucionesResponse(boolean exito, List<Devolucion> datos) {}
 
     @JsonIgnoreProperties(ignoreUnknown = true)
-    record RespuestaDevolucion(boolean exito, Devolucion datos) {}
+    record DevolucionResponse(boolean exito, Devolucion datos) {}
 }

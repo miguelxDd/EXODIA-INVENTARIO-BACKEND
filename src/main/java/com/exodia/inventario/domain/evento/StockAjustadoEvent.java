@@ -3,9 +3,6 @@ package com.exodia.inventario.domain.evento;
 import java.math.BigDecimal;
 import java.time.OffsetDateTime;
 
-/**
- * Evento publicado cuando se aplica un ajuste de inventario.
- */
 public record StockAjustadoEvent(
         Long ajusteId,
         Long empresaId,

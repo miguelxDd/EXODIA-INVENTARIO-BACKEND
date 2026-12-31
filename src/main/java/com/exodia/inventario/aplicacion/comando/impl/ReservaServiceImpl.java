@@ -49,7 +49,6 @@ public class ReservaServiceImpl implements ReservaService {
     @Override
     @Transactional
     public ReservaResponse crear(Long empresaId, CrearReservaRequest request) {
-        // Lock pesimista para validar stock disponible
         Contenedor contenedor = contenedorRepository.findByIdForUpdate(empresaId, request.contenedorId())
                 .orElseThrow(() -> new EntidadNoEncontradaException("Contenedor", request.contenedorId()));
 
@@ -65,7 +64,6 @@ public class ReservaServiceImpl implements ReservaService {
                 ? request.fechaExpiracion()
                 : OffsetDateTime.now().plusHours(configEmpresa.getExpiracionReservaHoras());
 
-        // Validar con politica de reserva
         PoliticaReserva.ResultadoValidacion resultado = politicaReserva.evaluar(
                 stockDisponible, request.cantidadReservada(), fechaExpiracion);
 

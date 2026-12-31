@@ -8,7 +8,6 @@ import com.exodia.inventario.repository.catalogo.BodegaRepository;
 import com.exodia.inventario.repository.catalogo.UbicacionRepository;
 import com.exodia.sesion.prueba.TokensDePrueba;
 import com.exodia.sesion.servicio.FuenteClaves;
-import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Tag;

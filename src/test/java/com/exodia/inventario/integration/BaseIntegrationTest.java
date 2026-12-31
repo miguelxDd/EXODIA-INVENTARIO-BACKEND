@@ -1,7 +1,6 @@
 package com.exodia.inventario.integration;
 
 import com.exodia.sesion.ClienteAccesos;
-import com.exodia.sesion.Sesion;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import java.util.List;
 import java.util.Optional;
@@ -56,7 +55,6 @@ public abstract class BaseIntegrationTest {
                 Instant.now().plusSeconds(600), codigo, "Empresa " + codigo, false)));
     }
 
-    /** Otro usuario (id 3) de la misma empresa, con sus datos de empresa para pasar la verificación local. */
     protected void autenticarAprobador(String token) {
         var empresa = empresasReales.findById(empresaDelEscenario()).orElseThrow();
         when(accesos.consultar(token)).thenReturn(Optional.of(com.exodia.sesion.prueba.SesionesDePrueba.conModulos(3L, empresa.getId(), List.of("inventario"),

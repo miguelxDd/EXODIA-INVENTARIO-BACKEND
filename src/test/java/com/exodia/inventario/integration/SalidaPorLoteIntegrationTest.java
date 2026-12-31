@@ -29,7 +29,6 @@ class SalidaPorLoteIntegrationTest extends EscenarioLotesIntegrationTest {
 
     private void politica(String politica) throws Exception {
         enviar(patch("/api/v1/configuracion-empresa"), "{}", 200);
-        // MANUAL ya no se elige por la API: solo la conserva quien la tenía.
         jdbcDePolitica.update("UPDATE inv_configuracion_empresa SET politica_salida = ? WHERE empresa_id = ?",
                 politica, empresaId);
     }

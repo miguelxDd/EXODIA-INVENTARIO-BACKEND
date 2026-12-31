@@ -3,9 +3,6 @@ package com.exodia.inventario.domain.evento;
 import java.math.BigDecimal;
 import java.time.OffsetDateTime;
 
-/**
- * Evento publicado cuando se registra una merma sobre un contenedor.
- */
 public record MermaRegistradaEvent(
         Long mermaId,
         Long empresaId,

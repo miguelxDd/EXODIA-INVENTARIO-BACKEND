@@ -184,7 +184,6 @@ public class CambioUnidadServiceImpl implements CambioUnidadService {
         }
     }
 
-    /** Bloqueos que se pueden revisar con el candado propio ya puesto. */
     private List<BloqueoCambio> revisar(PlanificadorCambioUnidad.Datos datos, PlanCambioUnidad plan) {
         var bloqueos = new ArrayList<BloqueoCambio>();
         reglas.forEach(r -> bloqueos.addAll(r.revisar(datos.empresaId(), datos.productoId())));

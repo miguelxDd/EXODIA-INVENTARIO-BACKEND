@@ -23,7 +23,6 @@ class HijosDeAlcance {
     private final NodoEstructuraRepository nodos;
     private final UbicacionRepository ubicaciones;
 
-    /** Nodos y ubicaciones que cuelgan directamente de un nodo, o de la bodega si {@code nodoId} es nulo. */
     List<Alcance.Hijo> deEstructura(Long empresaId, Long bodegaId, Long nodoId, List<SaldoUbicacion> saldos) {
         List<NodoEstructura> arbolBodega = nodos.findByEmpresaIdAndBodegaIdAndActivoTrue(empresaId, bodegaId);
         ArbolEstructura arbol = new ArbolEstructura(arbolBodega);

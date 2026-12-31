@@ -7,9 +7,6 @@ import org.springframework.stereotype.Component;
 
 import java.util.List;
 
-/**
- * Ventas simulado para pruebas: acepta cualquier venta.
- */
 @Component
 @ConditionalOnProperty(name = "inventario.ventas.adaptador", havingValue = "simulado")
 @Slf4j

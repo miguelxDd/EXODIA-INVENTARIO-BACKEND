@@ -10,10 +10,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
-/**
- * El auxiliar a costo promedio: cantidades en unidad base y saldo valorizado al promedio vigente en la empresa,
- * igual que la valorización. Se alimenta en el orden del kardex.
- */
+/** Cantidades en unidad base al promedio de la empresa; se alimenta en el orden del kardex. */
 public class ValorizacionAuxiliar {
 
     public record Paso(BigDecimal cantidadBase, BigDecimal costoPromedio, BigDecimal valorPromedio,

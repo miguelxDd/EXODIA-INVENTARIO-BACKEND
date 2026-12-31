@@ -6,9 +6,6 @@ import com.exodia.inventario.interfaz.dto.response.ConversionUnidadResponse;
 
 import java.util.List;
 
-/**
- * Servicio CRUD para conversiones de unidad.
- */
 public interface ConversionUnidadService {
 
     ConversionUnidadResponse crear(Long empresaId, CrearConversionUnidadRequest request);

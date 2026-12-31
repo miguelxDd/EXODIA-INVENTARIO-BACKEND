@@ -63,7 +63,6 @@ public class ValorizacionServiceImpl implements ValorizacionService {
                     ? unidadRepository.findById(stock.getUnidadId()).orElse(null)
                     : null;
 
-            // Costo promedio ponderado desde contenedores con stock > 0
             BigDecimal costoUnitario = stockQueryService.obtenerCostoPromedioPonderado(
                     empresaId, stock.getProductoId(), stock.getBodegaId());
             BigDecimal costoTotal = calculadorCosto.calcularValorTotal(

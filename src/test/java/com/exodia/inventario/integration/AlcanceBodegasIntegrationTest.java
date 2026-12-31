@@ -7,7 +7,6 @@ import com.exodia.inventario.domain.modelo.contenedor.Contenedor;
 import com.exodia.inventario.domain.vo.Sucursal;
 import com.exodia.inventario.repository.catalogo.BodegaRepository;
 import com.exodia.inventario.repository.catalogo.UbicacionRepository;
-import com.exodia.sesion.Sesion;
 import com.exodia.sesion.autorizacion.Alcance;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -219,7 +218,6 @@ class AlcanceBodegasIntegrationTest extends EventosNotificacionesBase {
             assertEquals(Set.of(bodega), bodegasDe("/api/v1/inventario/stock/consolidado?" + suc), suc);
         }
         assertEquals(14, suma(datos("/api/v1/existencias/corte?fecha=" + hoy), "cantidad"));
-        // Una bodega de otra sucursal que la pedida no aporta nada.
         assertEquals(0, suma(datos("/api/v1/existencias/corte?fecha=" + hoy + "&sucursalId=2&bodegaId="
                 + central.bodega().getId()), "cantidad"));
 
@@ -249,7 +247,6 @@ class AlcanceBodegasIntegrationTest extends EventosNotificacionesBase {
         limitadoALaBodega(segunda.bodega().getId());
         enviar(get("/api/v1/bodegas/" + otra.bodega().getId())).andExpect(status().isNotFound());
         enviar(get("/api/v1/inventario/stock/contenedor/" + ajeno.getId())).andExpect(status().isNotFound());
-        // Una lista de bodegas de otra empresa no concede nada.
         limitadoALaBodega(otra.bodega().getId());
         assertEquals(0, datos("/api/v1/bodegas").size());
         assertEquals(Set.of(), bodegasDe("/api/v1/inventario/stock/consolidado"));

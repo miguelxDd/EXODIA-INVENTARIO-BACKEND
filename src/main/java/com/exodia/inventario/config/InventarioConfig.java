@@ -16,10 +16,6 @@ import org.springframework.context.annotation.Configuration;
 import org.springframework.scheduling.annotation.EnableAsync;
 import org.springframework.scheduling.annotation.EnableScheduling;
 
-/**
- * Configuracion general del modulo de inventario.
- * Registra los servicios de dominio puros como beans de Spring.
- */
 @Configuration
 @EnableAsync
 @EnableScheduling

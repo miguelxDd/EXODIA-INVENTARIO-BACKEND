@@ -21,11 +21,6 @@ import static org.junit.jupiter.api.Assertions.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
-/**
- * Test de integracion: picking FEFO.
- * Cubre: recepcion de stock con lotes -> picking que selecciona FEFO
- *        -> verificar deduccion -> verificar orden FEFO via kardex.
- */
 @Tag("integration")
 @AutoConfigureMockMvc
 class PickingIntegrationTest extends BaseIntegrationTest {
@@ -81,7 +76,6 @@ class PickingIntegrationTest extends BaseIntegrationTest {
 
     @Test
     void deberiaEjecutarPickingFEFOYDeducirStockEnOrdenCorrecto() throws Exception {
-        // 1. Recepcionar lote A (vence 2031-06-01) - 30 unidades
         String recepcionLoteA = String.format("""
                 {
                     "bodegaId": %d,
@@ -110,7 +104,6 @@ class PickingIntegrationTest extends BaseIntegrationTest {
         String barcodeA = objectMapper.readTree(recA.getResponse().getContentAsString())
                 .at("/datos/lineas").get(0).get("codigoBarras").asText();
 
-        // 2. Recepcionar lote B (vence 2031-12-01) - 50 unidades
         String recepcionLoteB = String.format("""
                 {
                     "bodegaId": %d,
@@ -139,7 +132,6 @@ class PickingIntegrationTest extends BaseIntegrationTest {
         String barcodeB = objectMapper.readTree(recB.getResponse().getContentAsString())
                 .at("/datos/lineas").get(0).get("codigoBarras").asText();
 
-        // 3. Crear picking de 40 unidades (FEFO: deberia tomar 30 de LOTE-A + 10 de LOTE-B)
         String pickingJson = String.format("""
                 {
                     "bodegaId": %d,
@@ -164,7 +156,6 @@ class PickingIntegrationTest extends BaseIntegrationTest {
         Long pickingId = objectMapper.readTree(createResult.getResponse().getContentAsString())
                 .at("/datos/id").asLong();
 
-        // 4. Ejecutar picking
         MvcResult ejecucionResult = mockMvc.perform(patch("/api/v1/picking/{id}/ejecutar", pickingId)
                         .header("Authorization", AUTORIZACION)
                         .header("X-Empresa-Id", empresaId))
@@ -196,7 +187,6 @@ class PickingIntegrationTest extends BaseIntegrationTest {
         assertTrue(asignacionA, "La respuesta debe incluir la asignacion de LOTE-A");
         assertTrue(asignacionB, "La respuesta debe incluir la asignacion de LOTE-B");
 
-        // 5. Verificar stock total restante: 80 - 40 = 40
         mockMvc.perform(get("/api/v1/inventario/stock/producto-bodega")
                         .header("Authorization", AUTORIZACION)
                         .header("X-Empresa-Id", empresaId)
@@ -205,8 +195,6 @@ class PickingIntegrationTest extends BaseIntegrationTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.datos").value(closeTo(40.0, 0.01)));
 
-        // 6. Verificar orden FEFO via kardex: las operaciones PICKING deben haber tomado
-        //    primero del contenedor con LOTE-A (vence antes), despues de LOTE-B
         MvcResult kardexResult = mockMvc.perform(get("/api/v1/inventario/kardex")
                         .header("Authorization", AUTORIZACION)
                         .header("X-Empresa-Id", empresaId)
@@ -220,7 +208,6 @@ class PickingIntegrationTest extends BaseIntegrationTest {
         JsonNode kardex = objectMapper.readTree(kardexResult.getResponse().getContentAsString());
         JsonNode operaciones = kardex.at("/datos/contenido");
 
-        // Recopilar operaciones PICKING en orden
         List<JsonNode> pickingOps = new ArrayList<>();
         for (JsonNode op : operaciones) {
             if ("PICKING".equals(op.get("tipoOperacionCodigo").asText())) {
@@ -231,20 +218,16 @@ class PickingIntegrationTest extends BaseIntegrationTest {
         assertTrue(pickingOps.size() >= 2,
                 "Debe haber al menos 2 operaciones PICKING (una por cada contenedor FEFO)");
 
-        // Verificar que LOTE-A fue agotado completamente (30 unidades)
-        // y LOTE-B solo parcialmente (10 unidades)
         boolean loteAPickeado = false;
         boolean loteBPickeado = false;
         for (JsonNode op : pickingOps) {
             String barcode = op.get("codigoBarras").asText();
             if (barcodeA.equals(barcode)) {
                 loteAPickeado = true;
-                // LOTE-A debe tener picking de -30 (todo el lote)
                 assertEquals(-30.0, op.get("cantidad").asDouble(), 0.01,
                         "LOTE-A (primero en vencer) debe pickearse completamente: 30 unidades");
             } else if (barcodeB.equals(barcode)) {
                 loteBPickeado = true;
-                // LOTE-B debe tener picking de -10 (parcial)
                 assertEquals(-10.0, op.get("cantidad").asDouble(), 0.01,
                         "LOTE-B (segundo en vencer) solo debe pickearse parcialmente: 10 unidades");
             }
@@ -253,7 +236,6 @@ class PickingIntegrationTest extends BaseIntegrationTest {
         assertTrue(loteAPickeado, "LOTE-A (vence primero) debe haber sido pickeado (FEFO)");
         assertTrue(loteBPickeado, "LOTE-B debe haber sido pickeado parcialmente para completar 40");
 
-        // 7. Verificar stock individual: LOTE-A debe quedar en 0, LOTE-B en 40
         mockMvc.perform(get("/api/v1/inventario/stock/barcode/{codigoBarras}", barcodeA)
                         .header("Authorization", AUTORIZACION)
                         .header("X-Empresa-Id", empresaId))
@@ -396,7 +378,6 @@ class PickingIntegrationTest extends BaseIntegrationTest {
                 .andExpect(jsonPath("$.mensaje", containsString("no coincide con producto")));
     }
 
-    /** MANUAL ya no se puede elegir por la API: la conserva quien la tenía. */
     private void actualizarPoliticaSalida(String politicaSalida) throws Exception {
         mockMvc.perform(patch("/api/v1/configuracion-empresa")
                         .header("Authorization", AUTORIZACION)

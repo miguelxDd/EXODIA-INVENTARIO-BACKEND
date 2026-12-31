@@ -3,9 +3,6 @@ package com.exodia.inventario.domain.evento;
 import java.time.OffsetDateTime;
 import java.util.List;
 
-/**
- * Evento publicado cuando se aplican los resultados de un conteo fisico.
- */
 public record ConteoAplicadoEvent(
         Long conteoId,
         Long empresaId,

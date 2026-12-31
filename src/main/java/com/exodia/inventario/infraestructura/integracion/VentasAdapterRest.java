@@ -21,7 +21,6 @@ import java.util.Optional;
 import com.exodia.inventario.exception.OperacionInvalidaException;
 import java.util.TreeSet;
 
-/** Consulta la venta en Ventas y compara la salida en unidad base. */
 @Component
 @ConditionalOnProperty(name = "inventario.ventas.adaptador", havingValue = "rest", matchIfMissing = true)
 public class VentasAdapterRest implements VentasAdapter {
@@ -87,7 +86,7 @@ public class VentasAdapterRest implements VentasAdapter {
         try {
             var respuesta = ventas.post("/interno/v1/ventas/{id}/devoluciones/recepcion", ventaId)
                     .credencial(Credencial.SERVICIO).acciones(RECIBIR).empresa(empresaId).cuerpo(cuerpo)
-                    .ejecutar(RespuestaDevolucion.class);
+                    .ejecutar(DevolucionResponse.class);
             if (!respuesta.exito() || respuesta.datos() == null) {
                 throw new FalloRemoto(503, null, null, Correlacion.obtener());
             }
@@ -107,7 +106,7 @@ public class VentasAdapterRest implements VentasAdapter {
     public void confirmarDevolucion(Long empresaId, Long ventaId, String referencia) {
         ventas.post("/interno/v1/ventas/{id}/devoluciones/recepcion/confirmar", ventaId)
                 .credencial(Credencial.SERVICIO).acciones(RECIBIR).empresa(empresaId)
-                .cuerpo(new Confirmacion(referencia)).ejecutar(RespuestaConfirmacion.class);
+                .cuerpo(new Confirmacion(referencia)).ejecutar(ConfirmacionResponse.class);
     }
 
     private static BigDecimal cantidad(Map<Clave, BigDecimal> cantidades, Clave clave) {
@@ -117,7 +116,7 @@ public class VentasAdapterRest implements VentasAdapter {
     private Venta consultar(Long empresaId, Long ventaId) {
         try {
             var respuesta = ventas.get("/interno/v1/ventas/{id}", ventaId).credencial(Credencial.SERVICIO)
-                    .acciones("ventas.venta.consultar").empresa(empresaId).ejecutar(Respuesta.class);
+                    .acciones("ventas.venta.consultar").empresa(empresaId).ejecutar(Response.class);
             Venta venta = respuesta.datos();
             if (!respuesta.exito() || venta == null || !ventaId.equals(venta.id()) || venta.estado() == null
                     || venta.bodegaId() == null || venta.lineas() == null || venta.lineas().stream()
@@ -140,7 +139,7 @@ public class VentasAdapterRest implements VentasAdapter {
     }
 
     @JsonIgnoreProperties(ignoreUnknown = true)
-    record Respuesta(boolean exito, Venta datos) {}
+    record Response(boolean exito, Venta datos) {}
 
     record Devolucion(String referencia, List<Recibido> lineas) {}
 
@@ -149,10 +148,10 @@ public class VentasAdapterRest implements VentasAdapter {
     record Confirmacion(String referencia) {}
 
     @JsonIgnoreProperties(ignoreUnknown = true)
-    record RespuestaConfirmacion(boolean exito) {}
+    record ConfirmacionResponse(boolean exito) {}
 
     @JsonIgnoreProperties(ignoreUnknown = true)
-    record RespuestaDevolucion(boolean exito, Aplicada datos) {}
+    record DevolucionResponse(boolean exito, Aplicada datos) {}
 
     @JsonIgnoreProperties(ignoreUnknown = true)
     record Aplicada(boolean aplica, String numero) {}

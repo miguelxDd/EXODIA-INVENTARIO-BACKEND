@@ -20,7 +20,6 @@ import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
 
-/** Recorre el cuerpo y exige el alcance de cada componente marcado con {@link EnAlcance}. */
 @ControllerAdvice
 @RequiredArgsConstructor
 public class CuerpoEnAlcanceAdvice extends RequestBodyAdviceAdapter {

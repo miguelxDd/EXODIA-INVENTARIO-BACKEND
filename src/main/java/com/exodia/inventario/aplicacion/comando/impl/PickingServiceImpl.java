@@ -268,7 +268,6 @@ public class PickingServiceImpl implements PickingService {
         Long bodegaId = orden.getBodega().getId();
         Long empresaId = orden.getEmpresa().getId();
 
-        // Consultar politica de salida configurada
         ConfiguracionEmpresa configEmpresa = configuracionEmpresaService.obtenerEntidadOCrear(empresaId);
         String politica = configEmpresa.getPoliticaSalida();
 
@@ -277,7 +276,6 @@ public class PickingServiceImpl implements PickingService {
             return;
         }
 
-        // Obtener contenedores disponibles segun politica
         List<ContenedorStockProjection> disponibles = disponibles(politica, empresaId, linea, bodegaId);
 
         List<PoliticaFEFO.ContenedorConStock> contenedoresConStock = new ArrayList<>(
@@ -292,7 +290,6 @@ public class PickingServiceImpl implements PickingService {
             agregarReservadosPorCompleto(contenedoresConStock, libro, empresaId, linea, bodegaId);
             asignaciones = libro.asignar(contenedoresConStock, linea.getCantidadSolicitada(), politicaFEFO);
         } else {
-            // El orden ya viene de la consulta (FEFO o FIFO) y de la preferencia de zona.
             asignaciones = politicaFEFO.seleccionarContenedoresEnOrden(contenedoresConStock,
                     linea.getCantidadSolicitada());
         }
@@ -325,9 +322,6 @@ public class PickingServiceImpl implements PickingService {
         }
     }
 
-    /**
-     * Procesa una linea con politica MANUAL: el contenedorId debe venir en la linea.
-     */
     private void procesarLineaManual(OrdenPicking orden, PickingLinea linea, ReservasDeReferencia.Libro libro) {
         if (linea.getContenedorId() == null) {
             throw new OperacionInvalidaException("Política MANUAL requiere contenedorId en la línea del "
@@ -340,19 +334,14 @@ public class PickingServiceImpl implements PickingService {
         procesarAsignaciones(orden, linea, asignaciones, libro);
     }
 
-    /**
-     * Procesa asignaciones de contenedores: locks, validacion, operaciones, estado.
-     */
     private void procesarAsignaciones(OrdenPicking orden, PickingLinea linea,
                                        List<PoliticaFEFO.AsignacionContenedor> asignaciones,
                                        ReservasDeReferencia.Libro libro) {
-        // Ordenar IDs para locks secuenciales
         List<Long> idsOrdenados = asignaciones.stream()
                 .map(PoliticaFEFO.AsignacionContenedor::contenedorId)
                 .sorted()
                 .toList();
 
-        // Adquirir locks pesimistas en orden
         List<Contenedor> contenedoresLocked = new ArrayList<>();
         for (Long id : idsOrdenados) {
             Contenedor c = contenedorRepository.findByIdForUpdate(orden.getEmpresa().getId(), id)

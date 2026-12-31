@@ -33,11 +33,7 @@ import java.util.TreeSet;
 import java.util.stream.Collectors;
 
 
-/**
- * Elige de qué contenedores sale cada línea de una venta: un contenedor pedido manda; si no, un lote pedido
- * acota la búsqueda; con política MANUAL hace falta uno de los dos. Las reservas de la propia venta cuentan
- * como disponibles para ella; las demás se respetan.
- */
+/** Manda el contenedor pedido, luego el lote. Las reservas de la propia venta cuentan como disponibles. */
 @Component
 @RequiredArgsConstructor
 public class SelectorStockVenta {
@@ -110,7 +106,6 @@ public class SelectorStockVenta {
         return loteRepository.findByIdAndEmpresaId(loteId, empresaId).map(Lote::getNumeroLote).orElse("pedido");
     }
 
-    /** Los lotes que la línea acota, en forma comparable; nulo si no pide ninguno. */
     public String lotesPedidos(Long empresaId, AjusteVentaLineaRequest linea) {
         if (linea.loteId() == null && linea.numeroLote() == null) {
             return null;

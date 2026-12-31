@@ -4,7 +4,6 @@ import com.exodia.inventario.domain.vo.Equivalencia;
 
 import java.util.Optional;
 
-/** Lleva una cantidad escrita antes de un cambio de unidad base a la base vigente. */
 public class EquivalenciaHistorica {
 
     private final HistorialCambiosUnidad historial;
@@ -20,7 +19,6 @@ public class EquivalenciaHistorica {
                 .or(() -> vigente.resolver(empresaId, productoId, unidadId, baseId));
     }
 
-    /** Vacío si la unidad no fue base del producto antes de un cambio. */
     public Optional<Equivalencia> porCambios(long empresaId, long productoId, long unidadId, long baseId) {
         if (unidadId == baseId) {
             return Optional.empty();

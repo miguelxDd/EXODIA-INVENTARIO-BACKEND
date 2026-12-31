@@ -5,7 +5,6 @@ import com.exodia.inventario.repository.extension.SecuenciaBarcodeRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
-/** Códigos que ya salieron de la secuencia de la empresa (preimpresos) y ningún contenedor usa todavía. */
 @Component
 @RequiredArgsConstructor
 public class CodigosReservados {

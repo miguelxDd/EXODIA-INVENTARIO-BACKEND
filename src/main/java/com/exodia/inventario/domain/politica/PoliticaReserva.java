@@ -3,25 +3,8 @@ package com.exodia.inventario.domain.politica;
 import java.math.BigDecimal;
 import java.time.OffsetDateTime;
 
-/**
- * Specification/Politica de dominio pura (sin Spring) que valida si se puede
- * crear una reserva sobre un contenedor.
- *
- * Condiciones:
- * 1. La cantidad a reservar debe ser positiva.
- * 2. El stock disponible (total - ya reservado) debe ser suficiente.
- * 3. La fecha de expiracion (si se proporciona) debe ser futura.
- */
 public class PoliticaReserva {
 
-    /**
-     * Evalua si se puede crear una reserva.
-     *
-     * @param stockDisponible stock disponible del contenedor
-     * @param cantidadAReservar cantidad que se desea reservar
-     * @param fechaExpiracion fecha de expiracion de la reserva (puede ser null)
-     * @return resultado de la evaluacion
-     */
     public ResultadoValidacion evaluar(BigDecimal stockDisponible,
                                        BigDecimal cantidadAReservar,
                                        OffsetDateTime fechaExpiracion) {
@@ -44,9 +27,6 @@ public class PoliticaReserva {
         return ResultadoValidacion.exitoso();
     }
 
-    /**
-     * Resultado de la validacion de reserva.
-     */
     public record ResultadoValidacion(boolean valido, String razon) {
 
         public static ResultadoValidacion exitoso() {

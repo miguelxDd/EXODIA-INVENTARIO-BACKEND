@@ -226,7 +226,6 @@ class IntegridadStockIntegrationTest extends EscenarioLotesIntegrationTest {
                         confirmacion.get(30, java.util.concurrent.TimeUnit.SECONDS);
                         confirmadas++;
                     } catch (java.util.concurrent.ExecutionException rechazada) {
-                        // saldo insuficiente o interbloqueo: en ambos casos no queda negativo
                     }
                 }
                 assertEquals(1, confirmadas);

@@ -15,10 +15,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
-/**
- * El nombre es {@code pagina} y {@code tamanio}; {@code page}, {@code size} y {@code tamano}, que ya usan
- * Reportes y pantallas anteriores, siguen valiendo en todas las listas.
- */
+/** {@code page}, {@code size} y {@code tamano} siguen valiendo porque Reportes y pantallas anteriores los usan. */
 @Component
 public class PaginacionAliasFilter extends OncePerRequestFilter {
 

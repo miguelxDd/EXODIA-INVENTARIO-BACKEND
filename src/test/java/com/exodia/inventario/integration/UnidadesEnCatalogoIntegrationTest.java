@@ -33,7 +33,6 @@ class UnidadesEnCatalogoIntegrationTest extends EscenarioCoberturaBase {
         return 7204L;
     }
 
-    /** Aquí las unidades solo existen en Catálogo hasta que un movimiento las nombra. */
     @Override
     protected long crearUnidad(String prefijo) {
         long id = IDS.incrementAndGet();

@@ -2,10 +2,6 @@ package com.exodia.inventario.domain.vo;
 
 import java.util.Objects;
 
-/**
- * Value Object que representa el identificador de un producto (externo al microservicio).
- * Inmutable. No nulo, > 0.
- */
 public record ProductoId(Long valor) {
 
     public ProductoId {

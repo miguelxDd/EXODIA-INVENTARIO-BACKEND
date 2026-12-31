@@ -14,7 +14,6 @@ import org.springframework.stereotype.Component;
 import java.util.ArrayList;
 import java.util.Objects;
 
-/** Reglas para asignar o cambiar la sucursal de una bodega. */
 @Component
 @RequiredArgsConstructor
 public class AsignacionSucursal {
@@ -24,7 +23,6 @@ public class AsignacionSucursal {
     private final UsoCatalogoRepository usos;
     private final AuditoriaRepository auditorias;
 
-    /** Sin sucursal indicada, la casa matriz. */
     public Long paraBodegaNueva(Long empresaId, Long solicitada) {
         return solicitada == null ? estructura.casaMatriz(empresaId).id()
                 : estructura.exigirActiva(empresaId, solicitada).id();

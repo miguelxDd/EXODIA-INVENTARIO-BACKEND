@@ -25,7 +25,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
-/** Lleva el contenido de Inventario a las plantillas de la biblioteca de códigos. */
 @Component
 @RequiredArgsConstructor
 public class CompositorEtiquetas {

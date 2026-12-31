@@ -144,7 +144,6 @@ public class RecepcionServiceImpl implements RecepcionService {
         if (preparacion.clienteId() != null) porDescribir.add(preparacion.clienteId());
         porDescribir.forEach(id -> terceros.describir(empresaId, id).ifPresent(t -> fichas.put(id, t)));
 
-        // Generar numero de recepcion
         String numeroRecepcion = generarNumeroRecepcion(empresaId);
 
         Recepcion recepcion = Recepcion.builder()
@@ -192,7 +191,6 @@ public class RecepcionServiceImpl implements RecepcionService {
         valorizar(porValorizar, origen.confirmar(empresaId, claveComando, request, proveedorRecepcion),
                 recepcion.getNumeroRecepcion());
 
-        // Publicar evento
         eventPublisher.publishEvent(new InventarioRecibidoEvent(
                 recepcion.getId(), empresaId, bodega.getId(),
                 contenedorIds, productoIds.stream().distinct().toList(), request.lineas().size()));
@@ -250,14 +248,12 @@ public class RecepcionServiceImpl implements RecepcionService {
                     + lineaReq.cantidad().toPlainString() + " de " + nombreProducto(empresa.getId(), lineaReq.productoId()));
         }
 
-        // Manejar lote si aplica
         Lote lote = null;
         if (lineaReq.numeroLote() != null && !lineaReq.numeroLote().isBlank()) {
             lote = loteService.buscarOCrear(empresa.getId(), lineaReq.productoId(),
                     lineaReq.numeroLote(), lineaReq.fechaVencimiento(), proveedorId);
         }
 
-        // Crear o reutilizar contenedor
         Contenedor contenedor;
         boolean barcodeGenerado;
         boolean barcodeReutilizado;
@@ -273,13 +269,11 @@ public class RecepcionServiceImpl implements RecepcionService {
                 throw new OperacionInvalidaException(
                         "La empresa no permite reutilizar códigos de barras: deje la línea sin código");
             }
-            // Reutilizar contenedor existente
             contenedor = contenedorRepository
                     .findByEmpresaIdAndCodigoBarras(empresa.getId(), lineaReq.codigoBarras())
                     .orElseThrow(() -> new OperacionInvalidaException(
                             "No se encontró el contenedor con el código de barras " + lineaReq.codigoBarras()));
 
-            // Validar que el contenedor coincide con producto, unidad y ubicacion
             if (!contenedor.getProductoId().equals(lineaReq.productoId())) {
                 throw new OperacionInvalidaException("El contenedor " + lineaReq.codigoBarras() + " es de otro producto");
             }
@@ -291,7 +285,6 @@ public class RecepcionServiceImpl implements RecepcionService {
                 throw new OperacionInvalidaException("El contenedor " + lineaReq.codigoBarras() + " está en la ubicación "
                         + contenedor.getUbicacion().getCodigo() + ", no en " + ubicacion.getCodigo());
             }
-            // Validar metadatos adicionales del contenedor (usar proveedorId resuelto, no solo linea)
             if (proveedorId != null && contenedor.getProveedorId() != null
                     && !contenedor.getProveedorId().equals(proveedorId)) {
                 throw new OperacionInvalidaException("El contenedor " + lineaReq.codigoBarras() + " es de otro proveedor");
@@ -322,7 +315,6 @@ public class RecepcionServiceImpl implements RecepcionService {
             barcodeGenerado = false;
             barcodeReutilizado = true;
         } else {
-            // Generar nuevo contenedor con barcode
             String barcode = codigoNuevo ? validarCodigoPropio(empresa.getId(), lineaReq.codigoBarras())
                     : barcodeService.generarBarcode(empresa.getId());
             contenedor = Contenedor.builder()
@@ -357,7 +349,6 @@ public class RecepcionServiceImpl implements RecepcionService {
         TerceroAdapter.Tercero tercero = terceroId == null ? null : fichas.get(terceroId);
         BigDecimal costo = precioUnitario.signum() > 0 ? precioUnitario : contenedor.getPrecioUnitario();
 
-        // Crear operacion RECEPCION en el kardex
         Operacion operacion = operacionService.crearSinValorizar(
                 contenedor,
                 tipoOperacion,
@@ -371,7 +362,6 @@ public class RecepcionServiceImpl implements RecepcionService {
                         terceroId, tercero == null ? null : tercero.nombre(),
                         tercero == null ? null : tercero.codigoPais())));
 
-        // Crear linea de recepcion
         return RecepcionLinea.builder()
                 .recepcion(recepcion)
                 .contenedor(contenedor)
@@ -392,10 +382,7 @@ public class RecepcionServiceImpl implements RecepcionService {
     private record PorValorizar(Operacion operacion, TipoOperacionCodigo tipo, Long productoId, BigDecimal cantidad,
                                 BigDecimal merma, Contenedor contenedor, DatosValoracion datos) {}
 
-    /**
-     * Va después de avisar al origen porque él puede fijar el importe; la merma sale detrás de su entrada,
-     * ya con el costo en el promedio.
-     */
+    /** Tras avisar al origen, que puede fijar el importe; la merma sale después, ya con el costo en el promedio. */
     private void valorizar(List<PorValorizar> lineas, Map<Long, BigDecimal> importes, String numero) {
         var repartidos = Reparto.porCantidad(importes, lineas.stream()
                 .map(l -> new Reparto.Parte(l.productoId(), l.cantidad())).toList());

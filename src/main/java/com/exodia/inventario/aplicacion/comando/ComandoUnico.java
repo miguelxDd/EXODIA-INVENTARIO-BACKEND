@@ -47,10 +47,7 @@ public class ComandoUnico {
         }
     }
 
-    /**
-     * Cierra una clave que no llegó a confirmarse: desde aquí no se puede ejecutar. Si el comando está en
-     * curso, la inserción espera a que termine. Devuelve {@code false} si ya se había ejecutado.
-     */
+    /** Cierra la clave para que ya no se pueda ejecutar; espera si está en curso. {@code false}: ya se ejecutó. */
     @Transactional
     public boolean descartar(long empresa, String operacion, String clave) {
         int nuevos = jdbc.update("""

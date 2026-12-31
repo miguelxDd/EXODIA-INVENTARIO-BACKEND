@@ -44,7 +44,6 @@ class PickingSurtidoIntegrationTest extends EscenarioCoberturaBase {
                 .path("contenido").path(0).path("codigoBarras").asText("");
         String clave = UUID.randomUUID().toString();
 
-        // FEFO/FIFO respetan el contenedor leido aunque no sea el primero en salir
         JsonNode parcial = datos(llamar(post(ruta(orden)), porContenedor(segundo, 2), clave), 200);
         JsonNode repetido = datos(llamar(post(ruta(orden)), porContenedor(segundo, 2), clave), 200);
 

@@ -119,7 +119,6 @@ class VentaAjustePermisosIntegrationTest extends BaseIntegrationTest {
         for (var lectura : lecturas) {
             for (String sesion : new String[]{VENTAS, FACTURACION}) {
                 mockMvc.perform(get("/api/v1" + lectura.publica()).header("Authorization", "Bearer " + sesion))
-                        // La pantalla de la venta lee la bodega con la sesión del vendedor.
                         .andExpect(status().is(sesion.equals(VENTAS)
                                 && lectura.publica().startsWith("/bodegas/") ? 200 : 403));
             }

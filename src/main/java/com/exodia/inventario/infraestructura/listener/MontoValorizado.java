@@ -9,10 +9,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 
-/**
- * Importe valorizado, con signo, de lo que un evento movió en el inventario.
- * Los movimientos internos no cambian el valor y no llevan monto.
- */
+/** Con signo. Los movimientos internos no cambian el valor y no llevan monto. */
 @Component
 @RequiredArgsConstructor
 public class MontoValorizado {

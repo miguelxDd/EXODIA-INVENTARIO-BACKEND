@@ -6,9 +6,6 @@ import com.exodia.inventario.interfaz.dto.response.UbicacionResponse;
 
 import java.util.List;
 
-/**
- * Servicio CRUD para ubicaciones.
- */
 public interface UbicacionService {
 
     UbicacionResponse crear(Long empresaId, CrearUbicacionRequest request);

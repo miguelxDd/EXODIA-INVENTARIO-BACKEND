@@ -16,6 +16,5 @@ public interface MetodoValuacion {
 
     Valuacion revalorizacion(SaldoCosto saldo, BigDecimal importe);
 
-    /** Importe con signo que mueve la operación y saldo que deja. */
     record Valuacion(BigDecimal importe, SaldoCosto saldo) {}
 }

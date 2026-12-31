@@ -25,10 +25,7 @@ import java.time.LocalDate;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
-/**
- * El valor que entra o sale del inventario, al costo con que se asentó: un hecho por documento, naturaleza y
- * sucursal de cada transacción, para que Contabilidad haga una sola partida por movimiento de negocio.
- */
+/** Un hecho por documento, naturaleza y sucursal: Contabilidad hace una partida por movimiento de negocio. */
 @Component
 @RequiredArgsConstructor
 public class EventosValorizacion {
@@ -53,7 +50,6 @@ public class EventosValorizacion {
         }
     }
 
-    /** Lo que se acumula en la transacción y los números que solo conoce quien ordenó el movimiento. */
     private static final class Pendiente {
         private final Map<Clave, Acumulado> hechos = new LinkedHashMap<>();
         private final Map<String, String> numeros = new HashMap<>();
@@ -64,7 +60,6 @@ public class EventosValorizacion {
         if (numero != null && !numero.isBlank()) pendiente().numeros.put(tipo.name() + ":" + referenciaId, numero.strip());
     }
 
-    /** @param importe variación del valor del inventario, con signo */
     public void anotar(Operacion operacion, TipoOperacionCodigo tipo, BigDecimal importe, OrigenCosto origen) {
         if (importe.signum() == 0) return;
         var clave = new Clave(operacion.getEmpresa().getId(), operacion.getBodega().getSucursalId(),

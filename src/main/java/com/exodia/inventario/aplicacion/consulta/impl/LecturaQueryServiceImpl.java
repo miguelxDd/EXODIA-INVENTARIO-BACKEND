@@ -37,7 +37,6 @@ public class LecturaQueryServiceImpl implements LecturaQueryService {
                 .findFirst();
     }
 
-    /** Además de los códigos propios, lo que envía un escáner: el enlace de un QR, un SSCC o una lectura GS1. */
     @Override
     public LecturaResponse resolver(Long empresaId, String codigo) {
         var enlazado = escaneo.enlazado(empresaId, codigo);

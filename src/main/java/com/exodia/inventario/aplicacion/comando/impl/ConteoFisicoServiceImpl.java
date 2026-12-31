@@ -234,7 +234,6 @@ public class ConteoFisicoServiceImpl implements ConteoFisicoService {
 
         exigirEnLaBodega(empresaId, conteo);
 
-        // Crear ajuste automático con las diferencias
         String numeroAjuste = barcodeService.generarBarcode(empresaId, "AJC");
 
         TipoAjuste tipoAjusteDiferenciaConteo = tipoAjusteRepository
@@ -257,7 +256,6 @@ public class ConteoFisicoServiceImpl implements ConteoFisicoService {
         int ajustesPositivos = 0;
         int ajustesNegativos = 0;
 
-        // Ordenar IDs para locks secuenciales y evitar deadlocks
         List<ConteoLinea> lineasConDiferencia = conteo.getLineas().stream()
                 .filter(l -> l.getDiferencia().compareTo(BigDecimal.ZERO) != 0)
                 .sorted((a, b) -> a.getContenedor().getId().compareTo(b.getContenedor().getId()))
@@ -276,7 +274,6 @@ public class ConteoFisicoServiceImpl implements ConteoFisicoService {
                         + " cambió de unidad después de contarlo: cancela el conteo y vuelve a contar");
             }
 
-            // Recalcular diferencia con lock
             BigDecimal stockActual = stockQueryService.obtenerStockContenedor(contenedor.getId());
             BigDecimal cantidadAjuste = linea.getCantidadContada().subtract(stockActual);
 

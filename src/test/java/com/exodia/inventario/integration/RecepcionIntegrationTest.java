@@ -168,7 +168,6 @@ class RecepcionIntegrationTest extends BaseIntegrationTest {
 
     @Test
     void elCostoDeUnaOrdenEsElImporteDeComprasAunqueLaLineaTraigaOtroPrecio() throws Exception {
-        // 3 cajas de 24 a 10: el unitario 0.416667 por 72 daría 30.000024
         Mockito.when(comprasAdapter.consultarOrden(empresaId, 8L)).thenReturn(new ComprasAdapter.OrdenCompra(
                 8L, 9L, "APROBADA", List.of(new ComprasAdapter.LineaOrden(100L, new BigDecimal("72"),
                         new BigDecimal("0.416667"), unidadId))));
@@ -292,7 +291,6 @@ class RecepcionIntegrationTest extends BaseIntegrationTest {
                         .content(recepcionJson))
                 .andExpect(status().isCreated());
 
-        // Consultar stock consolidado
         mockMvc.perform(get("/api/v1/inventario/stock/consolidado")
                         .header("Authorization", AUTORIZACION)
                         .header("X-Empresa-Id", empresaId)
@@ -301,7 +299,6 @@ class RecepcionIntegrationTest extends BaseIntegrationTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.exito").value(true));
 
-        // Consultar stock por producto y bodega
         mockMvc.perform(get("/api/v1/inventario/stock/producto-bodega")
                         .header("Authorization", AUTORIZACION)
                         .header("X-Empresa-Id", empresaId)
@@ -334,7 +331,6 @@ class RecepcionIntegrationTest extends BaseIntegrationTest {
                         .content(recepcionJson))
                 .andExpect(status().isCreated());
 
-        // Consultar kardex
         mockMvc.perform(get("/api/v1/inventario/kardex")
                         .header("Authorization", AUTORIZACION)
                         .header("X-Empresa-Id", empresaId)

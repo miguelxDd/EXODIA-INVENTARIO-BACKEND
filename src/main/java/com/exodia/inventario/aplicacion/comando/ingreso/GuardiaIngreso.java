@@ -5,7 +5,6 @@ import org.springframework.stereotype.Component;
 
 import java.util.List;
 
-/** Punto único por el que pasa todo cambio de ubicación de stock. */
 @Component
 @RequiredArgsConstructor
 public class GuardiaIngreso {

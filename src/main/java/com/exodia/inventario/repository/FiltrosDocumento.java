@@ -17,7 +17,6 @@ import java.util.List;
 import java.util.Locale;
 import java.util.function.Function;
 
-/** Un mismo filtro para todas las listas de documentos; cada una dice dónde están su número y su estado. */
 public final class FiltrosDocumento {
 
     private FiltrosDocumento() {
@@ -77,7 +76,6 @@ public final class FiltrosDocumento {
         }
     }
 
-    /** Lo más reciente primero, como siempre se han listado. */
     public static Pageable recientes(Pageable pagina) {
         return PageRequest.of(pagina.getPageNumber(), pagina.getPageSize(),
                 Sort.by(Sort.Direction.DESC, "creadoEn", "id"));

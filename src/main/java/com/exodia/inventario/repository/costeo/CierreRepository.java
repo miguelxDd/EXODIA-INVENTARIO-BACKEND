@@ -77,7 +77,6 @@ public class CierreRepository {
                 Map.of("e", empresaId, "p", productoId), Long.class);
     }
 
-    /** Contenedores con existencia a la fecha que ningún conteo incluyó. */
     public List<String> sinContar(long empresaId, LocalDate fecha, Collection<Long> conteoIds) {
         return jdbc.queryForList("""
                 SELECT o.codigo_barras FROM inv_operaciones o

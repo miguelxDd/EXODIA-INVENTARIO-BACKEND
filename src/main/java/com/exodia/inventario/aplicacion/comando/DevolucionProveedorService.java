@@ -33,11 +33,9 @@ import java.util.Comparator;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Map;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
-/** La salida física de una devolución que Compras aprobó, al costo promedio vigente. */
 @Service
 @RequiredArgsConstructor
 public class DevolucionProveedorService {
@@ -126,7 +124,6 @@ public class DevolucionProveedorService {
                 costos.values().stream().reduce(BigDecimal.ZERO, BigDecimal::add));
     }
 
-    /** Compras anuló la devolución: vuelve a cada contenedor con el importe al que salió. */
     @Transactional
     public DevolucionDespachadaResponse reintegrar(long empresaId, long id) {
         return comandos.ejecutar(empresaId, REINTEGRO, String.valueOf(id), id, DevolucionDespachadaResponse.class,

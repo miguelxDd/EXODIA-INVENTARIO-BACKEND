@@ -6,7 +6,6 @@ import java.util.List;
 
 public interface VerificadorUso<T> {
 
-    /** Bloquea el registro hasta el final de la transacción y describe lo que impide desactivarlo. */
     List<String> usos(T agregado);
 
     String descripcion(T agregado);

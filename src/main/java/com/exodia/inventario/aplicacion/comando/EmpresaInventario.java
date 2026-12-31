@@ -1,7 +1,6 @@
 package com.exodia.inventario.aplicacion.comando;
 
 import java.time.Instant;
-import java.util.List;
 import com.exodia.inventario.exception.EntidadNoEncontradaException;
 import com.exodia.sesion.Sesion;
 import lombok.RequiredArgsConstructor;

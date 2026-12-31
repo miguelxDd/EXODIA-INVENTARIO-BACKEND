@@ -21,7 +21,6 @@ import java.util.List;
 public interface OperacionRepository extends JpaRepository<Operacion, Long>,
         JpaSpecificationExecutor<Operacion> {
 
-    // ── Stock por contenedor (JPQL) ──────────────────────────────────────────────
     @Query("""
             SELECT COALESCE(SUM(o.cantidad), 0)
             FROM Operacion o
@@ -29,7 +28,6 @@ public interface OperacionRepository extends JpaRepository<Operacion, Long>,
             """)
     BigDecimal obtenerStockPorContenedor(@Param("contenedorId") Long contenedorId);
 
-    // ── Stock por codigo de barras (JPQL) ────────────────────────────────────────
     @Query("""
             SELECT COALESCE(SUM(o.cantidad), 0)
             FROM Operacion o
@@ -38,7 +36,6 @@ public interface OperacionRepository extends JpaRepository<Operacion, Long>,
     BigDecimal obtenerStockPorBarcode(@Param("empresaId") Long empresaId,
                                       @Param("codigoBarras") String codigoBarras);
 
-    // ── Stock agrupado por producto + bodega (native) ────────────────────────────
     @Query(value = """
             SELECT o.producto_id AS productoId, o.bodega_id AS bodegaId,
                    o.unidad_id AS unidadId, SUM(o.cantidad) AS stockCantidad
@@ -114,7 +111,6 @@ public interface OperacionRepository extends JpaRepository<Operacion, Long>,
     BigDecimal obtenerCostoPromedioPonderado(@Param("empresaId") Long empresaId,
                                              @Param("productoId") Long productoId);
 
-    // ── Contenedores disponibles FEFO (native) ───────────────────────────────────
     @Query(value = """
             SELECT
                 c.id AS contenedorId, c.codigo_barras AS codigoBarras, c.sscc AS sscc,
@@ -160,7 +156,6 @@ public interface OperacionRepository extends JpaRepository<Operacion, Long>,
         return findContenedoresDisponiblesFEFOPorProductos(empresaId, List.of(productoId), bodegaId, unidadId);
     }
 
-    // ── Contenedores proximos a vencer (native) ──────────────────────────────────
     @Query(value = """
             SELECT
                 c.id AS contenedorId, c.codigo_barras AS codigoBarras, c.sscc AS sscc,
@@ -193,7 +188,6 @@ public interface OperacionRepository extends JpaRepository<Operacion, Long>,
             @Param("bodegaId") Long bodegaId,
             @Param("diasAlerta") int diasAlerta);
 
-    // ── Contenedores disponibles FIFO (native) ───────────────────────────────────
     @Query(value = """
             SELECT
                 c.id AS contenedorId, c.codigo_barras AS codigoBarras, c.sscc AS sscc,

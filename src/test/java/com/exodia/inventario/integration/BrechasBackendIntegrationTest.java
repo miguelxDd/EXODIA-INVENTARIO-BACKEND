@@ -248,7 +248,6 @@ class BrechasBackendIntegrationTest extends AlmacenIntegrationBase {
         assertEquals(1, reservaVentas.traspasar(empresaId, 9031L, traspaso).reservas().size());
         assertEquals(1, reservaVentas.traspasar(empresaId, 9031L, traspaso).reservas().size());
         assertTrue(reservaVentas.consultarPedido(empresaId, 9031L).reservas().isEmpty());
-        // Sigue apartado y la venta lo reconoce como suyo: repetir la línea no aparta otra vez.
         assertThrows(StockInsuficienteException.class, () -> reservaVentas.reservar(empresaId,
                 new ReservarVentaRequest(9033L, bodegaId, null,
                         List.of(new ReservarVentaRequest.Linea(1L, 4131L, unidadId, new BigDecimal("3"))))));
@@ -262,7 +261,6 @@ class BrechasBackendIntegrationTest extends AlmacenIntegrationBase {
         assertEquals(0, BigDecimal.ONE.compareTo(
                 reservaVentas.reservarPedido(empresaId, reemplazo).reservas().getFirst().cantidadReservada()));
 
-        // Una entrega parcial parte la reserva: lo demás sigue siendo del pedido.
         var parcial = new TraspasarReservaRequest(9035L, bodegaId, null, List.of(
                 new TraspasarReservaRequest.Linea(6L, 61L, 4131L, unidadId, new BigDecimal("0.4"), null, null)));
         assertEquals(0, new BigDecimal("0.4").compareTo(
@@ -308,7 +306,6 @@ class BrechasBackendIntegrationTest extends AlmacenIntegrationBase {
         recibirEn(ubicacionId, 4112, 6, "", null).andExpect(status().isCreated());
         String manana = java.time.OffsetDateTime.now(java.time.ZoneOffset.UTC).plusDays(1).toString();
 
-        // Sin movimientos en el periodo, el producto sigue porque tiene saldo.
         JsonNode pagina = datos(consultar("/api/v1/reportes/auxiliar-inventario?tamanio=200&bodegaId=" + bodegaId
                 + "&fechaDesde={desde}", manana));
 

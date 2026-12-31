@@ -46,7 +46,6 @@ public class EjecutorCambioUnidad {
                         conversion.cantidadAnterior(), conversion, cambio.id(), comentario);
             }
         }
-        // Si Catálogo es el dueño, las rehace en su propio paso y las proyecta.
         if (!administracion.enCatalogo()) {
             recrearReglas(empresaId, cambio);
         }
@@ -80,7 +79,6 @@ public class EjecutorCambioUnidad {
                 null, DatosValoracion.importeFijo(conversion.importe()));
     }
 
-    /** Las reglas contra la base anterior se rehacen contra la nueva, guardando el factor mayor que 1. */
     private void recrearReglas(long empresaId, CambioUnidad cambio) {
         long base = cambio.unidadAnteriorId();
         for (ReglaProducto regla : cambios.reglasDelProducto(empresaId, cambio.productoId())) {

@@ -18,12 +18,6 @@ import static org.junit.jupiter.api.Assertions.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
-/**
- * Test de integracion: flujo completo de transferencia entre bodegas.
- * Cubre: recepcion de stock -> crear transferencia -> confirmar -> despachar
- *        -> recibir parcial (verificar stock destino intermedio)
- *        -> recibir resto (verificar stock destino final y trazabilidad).
- */
 @Tag("integration")
 @AutoConfigureMockMvc
 class TransferenciaIntegrationTest extends BaseIntegrationTest {
@@ -90,7 +84,6 @@ class TransferenciaIntegrationTest extends BaseIntegrationTest {
 
     @Test
     void deberiaCompletarFlujoTransferenciaConRecepcionParcial() throws Exception {
-        // 1. Recepcionar stock en bodega origen (100 unidades)
         String recepcionJson = String.format("""
                 {
                     "bodegaId": %d,
@@ -113,7 +106,6 @@ class TransferenciaIntegrationTest extends BaseIntegrationTest {
                         .content(recepcionJson))
                 .andExpect(status().isCreated());
 
-        // 2. Crear transferencia POR_PRODUCTO de 40 unidades
         String transferenciaJson = String.format("""
                 {
                     "bodegaOrigenId": %d,
@@ -139,14 +131,12 @@ class TransferenciaIntegrationTest extends BaseIntegrationTest {
         Long transferenciaId = objectMapper.readTree(createResult.getResponse().getContentAsString())
                 .at("/datos/id").asLong();
 
-        // 3. Confirmar
         mockMvc.perform(patch("/api/v1/transferencias/{id}/confirmar", transferenciaId)
                         .header("Authorization", AUTORIZACION)
                         .header("X-Empresa-Id", empresaId))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.datos.estadoCodigo").value("CONFIRMADO"));
 
-        // 4. Despachar (resuelve contenedores FEFO, crea operaciones salida)
         MvcResult despachoResult = mockMvc.perform(patch("/api/v1/transferencias/{id}/despachar", transferenciaId)
                         .header("Authorization", AUTORIZACION)
                         .header("X-Empresa-Id", empresaId))
@@ -157,7 +147,6 @@ class TransferenciaIntegrationTest extends BaseIntegrationTest {
         Long contenedorId = objectMapper.readTree(despachoResult.getResponse().getContentAsString())
                 .at("/datos/contenedores").get(0).get("contenedorId").asLong();
 
-        // 5. Recibir parcial (25 de 40)
         String recepcionParcialJson = String.format("""
                 {
                     "ubicacionDestinoId": %d,
@@ -177,13 +166,11 @@ class TransferenciaIntegrationTest extends BaseIntegrationTest {
                 .andExpect(jsonPath("$.datos.estadoCodigo").value("RECIBIDO_PARCIAL"))
                 .andReturn();
 
-        // Verificar que el contenedor NO fue marcado como recibido (parcial: 25 de 40)
         JsonNode parcialNode = objectMapper.readTree(parcialResult.getResponse().getContentAsString());
         JsonNode contenedorParcial = parcialNode.at("/datos/contenedores").get(0);
         assertFalse(contenedorParcial.get("recibido").asBoolean(),
                 "Contenedor no debe estar marcado como recibido tras recepcion parcial");
 
-        // Verificar stock intermedio en bodega destino: debe ser 25
         mockMvc.perform(get("/api/v1/inventario/stock/producto-bodega")
                         .header("Authorization", AUTORIZACION)
                         .header("X-Empresa-Id", empresaId)
@@ -192,7 +179,6 @@ class TransferenciaIntegrationTest extends BaseIntegrationTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.datos").value(closeTo(25.0, 0.01)));
 
-        // 6. Recibir resto (sin cantidadRecibida = usa pendiente por defecto = 15)
         String recepcionRestoJson = String.format("""
                 {
                     "ubicacionDestinoId": %d,
@@ -211,13 +197,11 @@ class TransferenciaIntegrationTest extends BaseIntegrationTest {
                 .andExpect(jsonPath("$.datos.estadoCodigo").value("RECIBIDO_COMPLETO"))
                 .andReturn();
 
-        // Verificar que ahora SÍ fue marcado como recibido (25+15 = 40 = total)
         JsonNode completoNode = objectMapper.readTree(completoResult.getResponse().getContentAsString());
         JsonNode contenedorCompleto = completoNode.at("/datos/contenedores").get(0);
         assertTrue(contenedorCompleto.get("recibido").asBoolean(),
                 "Contenedor debe estar marcado como recibido tras recepcion completa");
 
-        // 7. Verificar stock final en bodega origen (100 - 40 = 60)
         mockMvc.perform(get("/api/v1/inventario/stock/producto-bodega")
                         .header("Authorization", AUTORIZACION)
                         .header("X-Empresa-Id", empresaId)
@@ -226,7 +210,6 @@ class TransferenciaIntegrationTest extends BaseIntegrationTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.datos").value(closeTo(60.0, 0.01)));
 
-        // 8. Verificar stock final en bodega destino (25 + 15 = 40)
         mockMvc.perform(get("/api/v1/inventario/stock/producto-bodega")
                         .header("Authorization", AUTORIZACION)
                         .header("X-Empresa-Id", empresaId)
@@ -235,7 +218,6 @@ class TransferenciaIntegrationTest extends BaseIntegrationTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.datos").value(closeTo(40.0, 0.01)));
 
-        // 9. Verificar trazabilidad: kardex debe tener ENTRADA_TRANSFERENCIA en bodega destino
         MvcResult kardexResult = mockMvc.perform(get("/api/v1/inventario/kardex")
                         .header("Authorization", AUTORIZACION)
                         .header("X-Empresa-Id", empresaId)
@@ -251,7 +233,6 @@ class TransferenciaIntegrationTest extends BaseIntegrationTest {
         assertTrue(operaciones.isArray() && operaciones.size() >= 2,
                 "Debe haber al menos 2 operaciones ENTRADA_TRANSFERENCIA (recepciones parciales)");
 
-        // Verificar que ambas operaciones son ENTRADA_TRANSFERENCIA
         int entradasTransferencia = 0;
         for (JsonNode op : operaciones) {
             if ("ENTRADA_TRANSFERENCIA".equals(op.get("tipoOperacionCodigo").asText())) {

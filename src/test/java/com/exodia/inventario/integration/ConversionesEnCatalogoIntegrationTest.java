@@ -1,6 +1,5 @@
 package com.exodia.inventario.integration;
 
-import com.exodia.sesion.Sesion;
 import com.fasterxml.jackson.databind.JsonNode;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Tag;

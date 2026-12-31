@@ -1,8 +1,6 @@
 package com.exodia.inventario.domain.vo;
 
-import java.math.BigDecimal;
 
-/** La unidad tal como la publica Catálogo. */
 public record DatosUnidad(String codigo, String nombre, String abreviatura, MedidaUnidad medida,
                           int decimales, boolean activo, long version, Integer codigoMh) {
 

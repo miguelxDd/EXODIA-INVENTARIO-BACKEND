@@ -10,7 +10,6 @@ import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
-/** Da un SSCC a cada contenedor nuevo de una empresa con prefijo GS1. */
 @Slf4j
 @Component
 @RequiredArgsConstructor

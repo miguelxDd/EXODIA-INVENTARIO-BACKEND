@@ -102,8 +102,6 @@ public class TransferenciaServiceImpl implements TransferenciaService {
     private final ValidadorTraslado validadorTraslado;
     private final ReservaTraslado reservaTraslado;
 
-    // ── Crear (BORRADOR) ─────────────────────────────────────────────────────
-
     @Override
     @Transactional
     public TransferenciaResponse crear(Long empresaId, CrearTransferenciaRequest request) {
@@ -145,8 +143,6 @@ public class TransferenciaServiceImpl implements TransferenciaService {
         return transferenciaMapper.toResponse(transferencia);
     }
 
-    // ── Confirmar (BORRADOR -> CONFIRMADO) ───────────────────────────────────
-
     @Override
     @Transactional
     public TransferenciaResponse confirmar(Long empresaId, Long transferenciaId, Boolean reservar) {
@@ -166,8 +162,6 @@ public class TransferenciaServiceImpl implements TransferenciaService {
 
         return transferenciaMapper.toResponse(transferencia);
     }
-
-    // ── Despachar (CONFIRMADO -> DESPACHADO -> EN_TRANSITO) ──────────────────
 
     @Override
     @Transactional
@@ -200,12 +194,10 @@ public class TransferenciaServiceImpl implements TransferenciaService {
                 linea.setCantidadDespachada(totalDespachado);
             }
         } else {
-            // POR_CONTENEDOR: los contenedores se indican explicitamente en cada linea
             despacharContenedoresExplicitos(transferencia, empresaId, estadoEnTransito,
                     contenedorIdsAfectados);
         }
 
-        // Transicionar a EN_TRANSITO
         EstadoTransferencia estadoTransito = buscarEstadoTransferencia(
                 EstadoTransferenciaCodigo.EN_TRANSITO);
         transferencia.setEstadoTransferencia(estadoTransito);
@@ -239,8 +231,6 @@ public class TransferenciaServiceImpl implements TransferenciaService {
         ids.forEach(id -> contenedorRepository.findByIdForUpdate(empresaId, id));
     }
 
-    // ── Recibir (EN_TRANSITO -> RECIBIDO_PARCIAL / RECIBIDO_COMPLETO) ────────
-
     @Override
     @Transactional
     public TransferenciaResponse recibir(Long empresaId, Long transferenciaId,
@@ -250,7 +240,6 @@ public class TransferenciaServiceImpl implements TransferenciaService {
         EstadoTransferenciaCodigo estadoActual = EstadoTransferenciaCodigo.valueOf(
                 transferencia.getEstadoTransferencia().getCodigo());
 
-        // Validar que esta en estado que permite recepcion
         if (estadoActual != EstadoTransferenciaCodigo.EN_TRANSITO
                 && estadoActual != EstadoTransferenciaCodigo.RECIBIDO_PARCIAL) {
             throw new EstadoTransferenciaException(
@@ -284,7 +273,6 @@ public class TransferenciaServiceImpl implements TransferenciaService {
             BigDecimal cantidadRecibida = recepcion.cantidadRecibida() != null
                     ? recepcion.cantidadRecibida() : pendientePorRecibir;
 
-            // Validar que cantidadRecibida no exceda lo pendiente por recibir
             if (cantidadRecibida.compareTo(pendientePorRecibir) > 0) {
                 throw new OperacionInvalidaException("La cantidad recibida (" + cantidadRecibida.toPlainString() + ") excede lo pendiente ("
                         + pendientePorRecibir.toPlainString() + ") del contenedor " + contenedorOrigen.getCodigoBarras());
@@ -293,7 +281,6 @@ public class TransferenciaServiceImpl implements TransferenciaService {
                 throw new OperacionInvalidaException("La cantidad recibida del contenedor " + contenedorOrigen.getCodigoBarras() + " debe ser mayor a cero");
             }
 
-            // Determinar si el contenedor fue totalmente tomado (stock remanente = 0 en origen)
             BigDecimal stockRemanente = stockQueryService.obtenerStockContenedor(contenedorOrigen.getId());
             boolean contenedorVacio = stockRemanente.compareTo(BigDecimal.ZERO) <= 0;
 
@@ -302,14 +289,12 @@ public class TransferenciaServiceImpl implements TransferenciaService {
             Contenedor contenedorDestino;
             if (contenedorVacio) {
                 guardia.exigir(new Ingreso(contenedorOrigen, ubicacionOrigen, ubicacionDestino, motivo));
-                // Contenedor completamente tomado: moverlo a destino
                 contenedorOrigen.setBodega(transferencia.getBodegaDestino());
                 contenedorOrigen.setUbicacion(ubicacionDestino);
                 contenedorOrigen.setEstado(estadoDisponible);
                 contenedorRepository.save(contenedorOrigen);
                 contenedorDestino = contenedorOrigen;
             } else {
-                // Contenedor parcialmente tomado: crear nuevo contenedor en destino
                 String nuevoBarcode = barcodeService.generarBarcode(empresaId);
                 contenedorDestino = Contenedor.builder()
                         .empresa(contenedorOrigen.getEmpresa())
@@ -330,7 +315,6 @@ public class TransferenciaServiceImpl implements TransferenciaService {
                 contenedorDestino = contenedorRepository.save(contenedorDestino);
             }
 
-            // Crear operacion ENTRADA_TRANSFERENCIA en el contenedor destino
             Operacion opEntrada = operacionService.crearOperacion(
                     contenedorDestino,
                     TipoOperacionCodigo.ENTRADA_TRANSFERENCIA,
@@ -340,7 +324,6 @@ public class TransferenciaServiceImpl implements TransferenciaService {
                     transferencia.getId(),
                     tc.getId());
 
-            // Registrar entrada en historial de recepciones parciales
             TransferenciaContenedorEntrada entrada = TransferenciaContenedorEntrada.builder()
                     .transferenciaContenedor(tc)
                     .operacionEntrada(opEntrada)
@@ -349,7 +332,6 @@ public class TransferenciaServiceImpl implements TransferenciaService {
                     .build();
             tc.getEntradas().add(entrada);
 
-            // Acumular cantidad recibida; marcar recibido solo si se cubrió todo
             tc.setCantidadRecibida(tc.getCantidadRecibida().add(cantidadRecibida));
             if (tc.getCantidadRecibida().compareTo(tc.getCantidad()) >= 0) {
                 tc.setRecibido(true);
@@ -357,12 +339,10 @@ public class TransferenciaServiceImpl implements TransferenciaService {
             tc.setOperacionEntrada(opEntrada);
             contenedorIdsRecibidos.add(contenedorDestino.getId());
 
-            // Actualizar cantidad recibida en la linea correspondiente
             actualizarCantidadRecibidaEnLinea(transferencia, tc.getTransferenciaLineaId(),
                     contenedorOrigen.getProductoId(), cantidadRecibida);
         }
 
-        // Determinar si recepcion es completa o parcial
         boolean todosRecibidos = transferencia.getContenedores().stream()
                 .allMatch(c -> Boolean.TRUE.equals(c.getRecibido()));
 
@@ -389,8 +369,6 @@ public class TransferenciaServiceImpl implements TransferenciaService {
 
         return transferenciaMapper.toResponse(transferencia);
     }
-
-    // ── Cancelar (BORRADOR/CONFIRMADO -> CANCELADO) ──────────────────────────
 
     @Override
     @Transactional
@@ -428,8 +406,6 @@ public class TransferenciaServiceImpl implements TransferenciaService {
         return transferenciaMapper.toResponse(transferencia);
     }
 
-    // ── Consultas ────────────────────────────────────────────────────────────
-
     @Override
     @Transactional(readOnly = true)
     public TransferenciaResponse obtenerPorId(Long empresaId, Long transferenciaId) {
@@ -444,18 +420,10 @@ public class TransferenciaServiceImpl implements TransferenciaService {
                 .map(transferenciaMapper::toResponse);
     }
 
-    // ── Metodos privados ─────────────────────────────────────────────────────
-
-    /**
-     * Resuelve contenedores segun politica configurada (FEFO/FIFO) para una linea POR_PRODUCTO.
-     * Adquiere locks en orden ascendente por ID para evitar deadlocks.
-     * Politica MANUAL no es compatible con POR_PRODUCTO (requiere POR_CONTENEDOR).
-     */
     private List<TransferenciaContenedor> resolverContenedoresFEFO(
             Transferencia transferencia, TransferenciaLinea linea,
             Long empresaId, EstadoContenedor estadoEnTransito) {
 
-        // Consultar politica de salida configurada
         ConfiguracionEmpresa configEmpresa = configuracionEmpresaService.obtenerEntidadOCrear(empresaId);
         String politica = configEmpresa.getPoliticaSalida();
 
@@ -465,7 +433,6 @@ public class TransferenciaServiceImpl implements TransferenciaService {
                             + "Use tipo POR_CONTENEDOR o cambie la política de salida.");
         }
 
-        // Obtener contenedores disponibles segun politica
         List<ContenedorStockProjection> disponibles = "FIFO".equals(politica)
                 ? stockQueryService.obtenerContenedoresDisponiblesFIFO(
                         empresaId, linea.getProductoId(),
@@ -474,14 +441,12 @@ public class TransferenciaServiceImpl implements TransferenciaService {
                         empresaId, linea.getProductoId(),
                         transferencia.getBodegaOrigen().getId(), linea.getUnidad().getId());
 
-        // Convertir a formato PoliticaFEFO
         List<PoliticaFEFO.ContenedorConStock> contenedoresConStock = filtroVendible.filtrar(empresaId, disponibles).stream()
                 .map(p -> new PoliticaFEFO.ContenedorConStock(
                         p.getContenedorId(), p.getFechaVencimiento(),
                         null, p.getCantidadDisponible()))
                 .toList();
 
-        // FIFO: respetar orden del query (creado_en ASC). FEFO: reordenar por vencimiento.
         List<PoliticaFEFO.AsignacionContenedor> asignaciones = "FIFO".equals(politica)
                 ? politicaFEFO.seleccionarContenedoresEnOrden(contenedoresConStock, linea.getCantidadSolicitada())
                 : politicaFEFO.seleccionarContenedores(contenedoresConStock, linea.getCantidadSolicitada());
@@ -491,7 +456,6 @@ public class TransferenciaServiceImpl implements TransferenciaService {
                     + transferencia.getBodegaOrigen().getCodigo());
         }
 
-        // Verificar que se cubre la cantidad total
         BigDecimal totalAsignado = asignaciones.stream()
                 .map(PoliticaFEFO.AsignacionContenedor::cantidad)
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
@@ -502,7 +466,6 @@ public class TransferenciaServiceImpl implements TransferenciaService {
                     linea.getCantidadSolicitada(), totalAsignado);
         }
 
-        // Lock pesimista en orden ascendente por ID (previene deadlocks)
         List<Long> idsOrdenados = asignaciones.stream()
                 .map(PoliticaFEFO.AsignacionContenedor::contenedorId)
                 .sorted()
@@ -512,7 +475,6 @@ public class TransferenciaServiceImpl implements TransferenciaService {
             contenedorRepository.findByIdForUpdate(empresaId, id);
         }
 
-        // Crear operaciones de salida y TransferenciaContenedor
         List<TransferenciaContenedor> resultado = new ArrayList<>();
 
         for (PoliticaFEFO.AsignacionContenedor asignacion : asignaciones) {
@@ -520,7 +482,6 @@ public class TransferenciaServiceImpl implements TransferenciaService {
                     .orElseThrow(() -> new EntidadNoEncontradaException(
                             "Contenedor", asignacion.contenedorId()));
 
-            // Validar stock disponible con lock adquirido
             guardia.exigir(new Ingreso(contenedor, contenedor.getUbicacion(), null, transferencia.getComentarios()));
 
             BigDecimal stockDisponible = stockQueryService.obtenerStockDisponible(
@@ -535,7 +496,6 @@ public class TransferenciaServiceImpl implements TransferenciaService {
                         contenedor.getId(), asignacion.cantidad(), stockDisponible);
             }
 
-            // Crear operacion SALIDA_TRANSFERENCIA
             Operacion opSalida = operacionService.crearOperacion(
                     contenedor,
                     TipoOperacionCodigo.SALIDA_TRANSFERENCIA,
@@ -545,7 +505,6 @@ public class TransferenciaServiceImpl implements TransferenciaService {
                     transferencia.getId(),
                     linea.getId());
 
-            // Solo cambiar estado a EN_TRANSITO si el contenedor queda sin stock
             BigDecimal stockRestante = stockDisponible.subtract(asignacion.cantidad());
             if (stockRestante.compareTo(BigDecimal.ZERO) <= 0) {
                 contenedor.setEstado(estadoEnTransito);
@@ -565,22 +524,15 @@ public class TransferenciaServiceImpl implements TransferenciaService {
         return resultado;
     }
 
-    /**
-     * Despacha contenedores indicados explicitamente (POR_CONTENEDOR).
-     * Cada linea debe tener un contenedorId asignado.
-     * Locks en orden ascendente por ID para evitar deadlocks.
-     */
     private void despacharContenedoresExplicitos(Transferencia transferencia, Long empresaId,
                                                   EstadoContenedor estadoEnTransito,
                                                   List<Long> contenedorIdsAfectados) {
-        // Validar que todas las lineas tienen contenedorId
         for (TransferenciaLinea linea : transferencia.getLineas()) {
             if (linea.getContenedorId() == null) {
                 throw new OperacionInvalidaException("Hay líneas sin contenedor, y el traslado por contenedor lo exige");
             }
         }
 
-        // Recopilar IDs de contenedor y adquirir locks en orden ascendente
         List<Long> idsOrdenados = transferencia.getLineas().stream()
                 .map(TransferenciaLinea::getContenedorId)
                 .distinct()
@@ -598,13 +550,11 @@ public class TransferenciaServiceImpl implements TransferenciaService {
                     .orElseThrow(() -> new EntidadNoEncontradaException(
                             "Contenedor", linea.getContenedorId()));
 
-            // Validar que el contenedor pertenece a la bodega origen
             if (!contenedor.getBodega().getId().equals(transferencia.getBodegaOrigen().getId())) {
                 throw new OperacionInvalidaException("El contenedor " + contenedor.getCodigoBarras() + " no está en la bodega de origen "
                         + transferencia.getBodegaOrigen().getCodigo());
             }
 
-            // Validar que el contenedor coincide con producto y unidad de la linea
             if (!contenedor.getProductoId().equals(linea.getProductoId())) {
                 throw new OperacionInvalidaException("El contenedor " + contenedor.getCodigoBarras() + " es de otro producto: no coincide con producto de la línea");
             }
@@ -633,7 +583,6 @@ public class TransferenciaServiceImpl implements TransferenciaService {
                     transferencia.getId(),
                     linea.getId());
 
-            // Solo cambiar estado a EN_TRANSITO si el contenedor queda sin stock
             BigDecimal stockRestante = stockDisponible.subtract(linea.getCantidadSolicitada());
             if (stockRestante.compareTo(BigDecimal.ZERO) <= 0) {
                 contenedor.setEstado(estadoEnTransito);
@@ -658,7 +607,6 @@ public class TransferenciaServiceImpl implements TransferenciaService {
                                                     Long transferenciaLineaId,
                                                     Long productoId,
                                                     BigDecimal cantidadRecibida) {
-        // Buscar primero por lineaId exacto, fallback a productoId para datos legacy
         TransferenciaLinea linea = null;
         if (transferenciaLineaId != null) {
             linea = transferencia.getLineas().stream()

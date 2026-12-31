@@ -19,7 +19,6 @@ import java.math.BigDecimal;
 import java.util.HashMap;
 import java.util.Map;
 
-/** Rechaza al armar el traslado lo que de todos modos fallaria al despacharlo. */
 @Component
 @RequiredArgsConstructor
 public class ValidadorTraslado {

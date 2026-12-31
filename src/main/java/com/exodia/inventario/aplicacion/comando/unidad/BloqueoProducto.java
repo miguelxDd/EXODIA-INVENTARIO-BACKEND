@@ -11,10 +11,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.util.Collection;
 import java.util.TreeSet;
 
-/**
- * Impide crear documentos o movimientos de un producto que está cambiando de unidad base. Se llama al empezar
- * el comando, antes de bloquear contenedores, y retiene el candado compartido hasta el final.
- */
+/** Se llama antes de bloquear contenedores y retiene el candado compartido hasta el final. */
 @Component
 @RequiredArgsConstructor
 public class BloqueoProducto {

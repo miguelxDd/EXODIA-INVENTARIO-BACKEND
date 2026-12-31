@@ -9,7 +9,6 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-/** Con qué costo salió cada producto de una venta, para medir su rentabilidad fuera de Inventario. */
 @Service
 @RequiredArgsConstructor
 @Transactional(readOnly = true)

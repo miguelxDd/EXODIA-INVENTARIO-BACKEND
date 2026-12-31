@@ -24,10 +24,6 @@ import java.math.BigDecimal;
 import java.time.OffsetDateTime;
 import java.util.List;
 
-/**
- * Implementacion del servicio central de operaciones del kardex.
- * Punto unico obligatorio para toda creacion de operaciones.
- */
 @Service
 @RequiredArgsConstructor
 @Slf4j

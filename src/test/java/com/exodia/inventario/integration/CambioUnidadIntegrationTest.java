@@ -163,7 +163,6 @@ class CambioUnidadIntegrationTest extends EscenarioCoberturaBase {
         assertTrue(numeroCambio.matches("CU-\\d{6}"), numeroCambio);
         assertEquals(numeroCambio, aplicar(cambio).get("numero").asText());
         assertEquals(numeroCambio, obtener(RUTA + "/" + cambio).get("numero").asText());
-        // Respuesta perdida: GET dice lo mismo y repetir no vuelve a mover nada.
         assertEquals(aplicado.get("resumen"), obtener(RUTA + "/" + cambio).get("resumen"));
         assertEquals(aplicado.get("resumen"), aplicar(cambio).get("resumen"));
         assertEquals(3, jdbc.queryForObject("SELECT COUNT(*) FROM inv_operaciones WHERE contenedor_id = ?",
@@ -243,7 +242,6 @@ class CambioUnidadIntegrationTest extends EscenarioCoberturaBase {
             assertEquals(409, resultado.getResponse().getStatus(), respuesta);
             assertTrue(respuesta.contains("Producto en cambio de unidad (en preparación)"), respuesta);
         }
-        // La ruta del disparador no conoce la ficha; la de la aplicación sí.
         assertTrue(rechazados.get(0).getResponse().getContentAsString()
                 .contains("(en preparación): CLV-1 · Clavos"), rechazados.get(0).getResponse()
                 .getContentAsString());
@@ -327,7 +325,6 @@ class CambioUnidadIntegrationTest extends EscenarioCoberturaBase {
         respuesta.get("bloqueos").forEach(b -> vistos.add(b.get("codigo").asText()));
         assertEquals(List.of(codigo), vistos.stream().distinct().toList(), respuesta.toString());
         assertTrue(respuesta.at("/bloqueos/0/referencia").asText().startsWith(prefijo), respuesta.toString());
-        // Un rechazo no retiene el producto ni deja rastro.
         datos(llamar(MockMvcRequestBuilders.get(RUTA + "/" + cambio), null, null), 404);
     }
 
@@ -425,7 +422,6 @@ class CambioUnidadIntegrationTest extends EscenarioCoberturaBase {
 
         var hoy = java.time.LocalDate.now(RelojInventario.ZONA);
         assertEquals(List.of(kg, kg, kg, lb), unidadesDelRegistro(producto, hoy.minusDays(5), hoy));
-        // La fila de saldo anterior, en cero, toma la unidad del periodo.
         assertEquals(List.of(lb, lb), unidadesDelRegistro(producto, hoy, hoy));
     }
 

@@ -28,9 +28,6 @@ public class TipoOperacion extends EntidadBase {
     @Column(name = "nombre", nullable = false, length = 100)
     private String nombre;
 
-    /**
-     * Signo de la operacion: 1 = entrada, -1 = salida, 0 = informativo.
-     */
     @Column(name = "signo", nullable = false)
     private Short signo;
 

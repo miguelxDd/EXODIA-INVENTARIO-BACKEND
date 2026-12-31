@@ -18,7 +18,6 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.stream.Collectors;
 
-/** Anticipa, sin bloquear nada, lo que responderia cada operacion de salida. */
 @Component
 @RequiredArgsConstructor
 public class EvaluadorSalidas {

@@ -3,9 +3,6 @@ package com.exodia.inventario.domain.evento;
 import java.time.OffsetDateTime;
 import java.util.List;
 
-/**
- * Evento publicado cuando se recibe (total o parcial) una transferencia.
- */
 public record TransferenciaRecibidaEvent(
         Long transferenciaId,
         Long empresaId,

@@ -12,7 +12,6 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Component;
 
-/** Único punto que crea nodos: aplica la política de jerarquía, compone los códigos y evita choques. */
 @Component
 @RequiredArgsConstructor
 public class FabricaNodos {

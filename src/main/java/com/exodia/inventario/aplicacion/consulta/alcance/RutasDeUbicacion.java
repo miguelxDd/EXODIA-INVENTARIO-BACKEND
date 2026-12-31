@@ -10,7 +10,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
 
-/** Rutas completas, ubicacion incluida; requiere una transaccion abierta. */
 @Component
 @RequiredArgsConstructor
 public class RutasDeUbicacion {

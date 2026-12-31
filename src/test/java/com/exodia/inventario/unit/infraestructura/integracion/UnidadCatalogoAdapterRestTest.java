@@ -3,7 +3,6 @@ package com.exodia.inventario.unit.infraestructura.integracion;
 import com.exodia.inventario.domain.enums.Magnitud;
 import com.exodia.inventario.infraestructura.integracion.UnidadCatalogoAdapterRest;
 import com.exodia.sesion.cliente.FalloRemoto;
-import com.exodia.sesion.Sesion;
 import com.exodia.sesion.cliente.ClientesInternos;
 import com.exodia.sesion.cliente.MetricasCliente;
 import com.exodia.sesion.cliente.PropiedadesDestinos;

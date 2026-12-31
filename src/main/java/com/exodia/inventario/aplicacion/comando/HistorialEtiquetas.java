@@ -5,7 +5,6 @@ import com.exodia.inventario.domain.enums.MotivoReemplazo;
 import com.exodia.inventario.domain.enums.TipoEtiquetado;
 import com.exodia.inventario.domain.modelo.catalogo.Ubicacion;
 import com.exodia.inventario.domain.modelo.estructura.EtiquetaReemplazada;
-import com.exodia.inventario.domain.modelo.estructura.NodoEstructura;
 import com.exodia.inventario.exception.EtiquetaReemplazadaException;
 import com.exodia.inventario.repository.catalogo.EtiquetaReemplazadaRepository;
 import com.exodia.inventario.repository.estructura.NodoEstructuraRepository;
@@ -33,7 +32,6 @@ public class HistorialEtiquetas {
                 .build());
     }
 
-    /** Vacío si nunca se reemplazó o si algo activo lo lleva hoy impreso. */
     public Optional<EtiquetaReemplazada> reemplazo(Long empresaId, String codigo) {
         if (codigo == null || codigo.isBlank()) {
             return Optional.empty();

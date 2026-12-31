@@ -27,7 +27,6 @@ public class AvisoLotesPorVencer {
     private final EventosNotificaciones eventos;
     private final RelojInventario reloj;
 
-    /** Un aviso al entrar en el plazo y otro al pasar a crítico; devuelve los anotados en esta pasada. */
     @Transactional
     public int avisar(Long empresaId) {
         LocalDate hoy = RelojInventario.fecha(reloj.ahora());

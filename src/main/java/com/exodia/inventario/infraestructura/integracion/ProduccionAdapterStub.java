@@ -5,9 +5,6 @@ import org.springframework.stereotype.Component;
 
 import java.util.List;
 
-/**
- * Stub de produccion para desarrollo local.
- */
 @Component
 @Slf4j
 public class ProduccionAdapterStub implements ProduccionAdapter {

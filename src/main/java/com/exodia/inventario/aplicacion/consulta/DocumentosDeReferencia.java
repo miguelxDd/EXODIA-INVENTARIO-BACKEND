@@ -12,13 +12,11 @@ import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
 
-/** Número con el que se reconoce el documento que originó un movimiento. */
 @Component
 @RequiredArgsConstructor
 public class DocumentosDeReferencia {
 
     private static final Map<TipoReferencia, String> CONSULTAS = Map.of(
-            // Movimientos y conversiones no tienen documento propio: se reconocen por el contenedor.
             TipoReferencia.MOVIMIENTO, propia("inv_contenedores", "codigo_barras"),
             TipoReferencia.CONVERSION, propia("inv_contenedores", "codigo_barras"),
             TipoReferencia.CAMBIO_UNIDAD, propia("inv_cambios_unidad", "numero"),

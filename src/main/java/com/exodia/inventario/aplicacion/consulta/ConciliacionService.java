@@ -8,7 +8,6 @@ public interface ConciliacionService {
 
     ConciliacionResponse conciliar(Long empresaId);
 
-    /** Concilia y, si algo no cuadra, deja el evento {@code inventario.conciliacion.diferencia} en el outbox. */
     ConciliacionResponse conciliarYRegistrar(Long empresaId);
 
     List<Long> empresasActivas();

@@ -1,6 +1,5 @@
 package com.exodia.inventario.integration;
 
-import com.exodia.sesion.Sesion;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;

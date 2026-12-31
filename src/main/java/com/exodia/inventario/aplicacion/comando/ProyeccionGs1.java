@@ -10,7 +10,6 @@ import java.time.Duration;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
-/** Copia local del prefijo GS1 que Configuración guarda de cada empresa; si no responde, se conserva la anterior. */
 @Slf4j
 @Component
 public class ProyeccionGs1 {

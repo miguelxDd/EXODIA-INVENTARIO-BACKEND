@@ -19,7 +19,6 @@ import java.util.List;
 import java.util.Objects;
 import java.util.stream.Stream;
 
-/** Todo o nada: un contenedor que no se puede mover deshace los demás. */
 @Service
 @RequiredArgsConstructor
 public class MovimientoBloqueService {

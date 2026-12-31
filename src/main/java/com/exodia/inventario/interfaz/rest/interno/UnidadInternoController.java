@@ -29,7 +29,6 @@ import org.springframework.web.bind.annotation.RestController;
 
 import java.util.List;
 
-/** Lo que Catálogo necesita de Inventario; la consulta de una sola unidad está en ExistenciasInternoController. */
 @Hidden
 @RestController
 @RequestMapping("/interno/v1")

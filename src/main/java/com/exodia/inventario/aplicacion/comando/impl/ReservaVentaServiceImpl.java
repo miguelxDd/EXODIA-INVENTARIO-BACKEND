@@ -69,7 +69,6 @@ public class ReservaVentaServiceImpl implements ReservaVentaService {
                 request.bodegaId(), request.vigenteHasta(), request.lineas()));
     }
 
-    // Lo no elegido a mano pasa del pedido a la venta; lo elegido, y lo que falte, se aparta aquí mismo.
     @Override
     public ReservasVentaResponse traspasar(Long empresaId, Long pedidoId, TraspasarReservaRequest request) {
         bloquear(empresaId, TipoReferencia.PEDIDO_VENTA, pedidoId);

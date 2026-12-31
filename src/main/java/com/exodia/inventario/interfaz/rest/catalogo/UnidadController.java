@@ -5,7 +5,6 @@ import com.exodia.sesion.EmpresaActual;
 import com.exodia.inventario.aplicacion.comando.UnidadService;
 import com.exodia.inventario.interfaz.dto.response.UsoUnidadResponse;
 import com.exodia.inventario.interfaz.mapper.UnidadMapper;
-import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import com.exodia.inventario.interfaz.dto.request.ActualizarUnidadRequest;
 import com.exodia.inventario.interfaz.dto.request.CrearUnidadRequest;
@@ -36,7 +35,6 @@ import java.util.List;
 public class UnidadController {
 
     private final UnidadService unidadService;
-    private final UnidadMapper unidadMapper;
 
     @RequiereAccion("inventario.unidad.gestionar")
     @PostMapping

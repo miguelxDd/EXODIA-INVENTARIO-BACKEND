@@ -23,12 +23,10 @@ public interface ProductoAdapter {
                 com.exodia.sesion.correlacion.Correlacion.obtener());
     }
 
-    /** GTIN-14 del producto en Catálogo; vacío si no tiene. */
     default Optional<String> gtin(Long empresaId, Long productoId) {
         return Optional.empty();
     }
 
-    /** Producto, o presentación suya, que Catálogo identifica con ese código. */
     default Optional<Identificado> porCodigo(Long empresaId, String codigo) {
         return Optional.empty();
     }

@@ -10,7 +10,6 @@ public final class SugerenciaUbicacion {
     private SugerenciaUbicacion() {
     }
 
-    /** El código indicado o, sin él, el del nodo seguido de la posición. */
     public static String codigo(String indicado, NodoEstructura nodo, String posicion) {
         String codigo = indicado != null && !indicado.isBlank() ? indicado.strip() : null;
         if (codigo == null) {

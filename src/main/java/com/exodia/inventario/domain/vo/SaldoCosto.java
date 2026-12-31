@@ -3,7 +3,6 @@ package com.exodia.inventario.domain.vo;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 
-/** Saldo valorizado de un producto en su unidad base. */
 public record SaldoCosto(long empresaId, long productoId, BigDecimal cantidad, BigDecimal importe,
                          BigDecimal ultimoCosto) {
 

@@ -7,7 +7,6 @@ import org.springframework.stereotype.Component;
 
 import java.util.Set;
 
-/** Nombres legibles para los mensajes de error; si no se conocen queda el identificador. */
 @Component
 @RequiredArgsConstructor
 public class Rotulos {
@@ -20,7 +19,6 @@ public class Rotulos {
         return ficha == null ? "producto " + productoId : "producto " + ficha.sku() + " · " + ficha.nombre();
     }
 
-    /** {@code SKU · nombre}; vacío si Catálogo no lo describe: en ese caso no se muestra el id. */
     public java.util.Optional<String> ficha(Long empresaId, Long productoId) {
         return java.util.Optional.ofNullable(productos.describir(empresaId, Set.of(productoId)).get(productoId))
                 .map(f -> f.sku() + " · " + f.nombre());

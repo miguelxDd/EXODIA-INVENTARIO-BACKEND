@@ -3,10 +3,6 @@ package com.exodia.inventario.repository.existencias;
 import java.util.Set;
 import java.util.stream.Collectors;
 
-/**
- * Condiciones SQL de un alcance; todas usan el parámetro {@code :alcanceId}. Los alias son
- * {@code c} (contenedor), {@code o} (operación) y {@code t} (transferencia).
- */
 public record FiltroExistencias(Long alcanceId, String contenedores, String movimientos, String transito) {
 
     /** Los ids vienen de la base, nunca del cliente. Lo en tránsito se ve desde el origen o el destino. */

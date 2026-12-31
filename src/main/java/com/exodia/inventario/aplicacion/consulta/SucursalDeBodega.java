@@ -1,7 +1,6 @@
 package com.exodia.inventario.aplicacion.consulta;
 
 import com.exodia.inventario.domain.modelo.catalogo.Bodega;
-import com.exodia.inventario.domain.vo.Sucursal;
 import com.exodia.inventario.exception.EstructuraNoDisponibleException;
 import com.exodia.inventario.infraestructura.integracion.EstructuraEmpresa;
 import com.exodia.inventario.interfaz.dto.response.BodegaResponse;
@@ -15,7 +14,6 @@ import java.util.Objects;
 import java.util.Set;
 import java.util.stream.Collectors;
 
-/** Filtra y presenta bodegas por sucursal; una bodega sin asignar es de la casa matriz. */
 @Component
 @RequiredArgsConstructor
 public class SucursalDeBodega {

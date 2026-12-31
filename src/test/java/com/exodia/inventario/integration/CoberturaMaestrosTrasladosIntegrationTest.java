@@ -73,8 +73,6 @@ class CoberturaMaestrosTrasladosIntegrationTest extends BaseIntegrationTest {
         caja = unidades.save(Unidad.builder().empresa(nueva).codigo("CJ").nombre("Caja").abreviatura("cj").build()).getId();
     }
 
-    // ── #7 borrados seguros ──
-
     @Test
     void noDesactivaLoQueEstaEnUsoYSiLoLibre() throws Exception {
         long contenedor = recibir(1, 10, null, null);
@@ -119,8 +117,6 @@ class CoberturaMaestrosTrasladosIntegrationTest extends BaseIntegrationTest {
         assertEquals(0, new BigDecimal("2.5").compareTo(convertir(caja, unidad, 5)));
     }
 
-    // ── #8 lotes ──
-
     @Test
     void corrigeLoteYVencimientoSinTocarElKardexYCambiaElOrdenFefo() throws Exception {
         long primero = recibir(7, 5, "A-1", "2030-01-01");
@@ -145,8 +141,6 @@ class CoberturaMaestrosTrasladosIntegrationTest extends BaseIntegrationTest {
         entrarComo(empresaAjena());
         llamar(HttpMethod.PATCH, "/api/v1/lotes/" + lote, correccion, 404);
     }
-
-    // ── #10 traslados ──
 
     @Test
     void editaElBorradorYValidaLosContenedores() throws Exception {
@@ -231,8 +225,6 @@ class CoberturaMaestrosTrasladosIntegrationTest extends BaseIntegrationTest {
         assertEquals(0, reservado(contenedor));
     }
 
-    // ── #12 maximos y minimos ──
-
     @Test
     void calculaElEstadoYRecalculaAPeticion() throws Exception {
         recibir(1, 10, null, null);
@@ -255,8 +247,6 @@ class CoberturaMaestrosTrasladosIntegrationTest extends BaseIntegrationTest {
         entrarComo(empresaAjena());
         assertEquals(0, llamar(HttpMethod.GET, "/api/v1/maximos-minimos", null, 200).at("/datos").size());
     }
-
-    // ── #14 movimientos en bloque ──
 
     @Test
     void mueveEnBloqueTodoONada() throws Exception {
@@ -286,8 +276,6 @@ class CoberturaMaestrosTrasladosIntegrationTest extends BaseIntegrationTest {
                 .formatted(ubicacion, recepcion), 200).at("/datos/total").asInt());
     }
 
-    // ── #15 consultas ──
-
     @Test
     void filtraElConsolidadoElKardexYTotalizaElValor() throws Exception {
         recibir(1, 10, null, null);
@@ -313,8 +301,6 @@ class CoberturaMaestrosTrasladosIntegrationTest extends BaseIntegrationTest {
         assertEquals(0, llamar(HttpMethod.GET, base + "?productoIds=1,2", null, 200).at("/datos/contenido").size());
         assertEquals(0, llamar(HttpMethod.GET, kardex, null, 200).at("/datos/contenido").size());
     }
-
-    // ── #16 motivos de ajuste ──
 
     @Test
     void elAjusteUsaUnMotivoDeLaEmpresa() throws Exception {
@@ -342,8 +328,6 @@ class CoberturaMaestrosTrasladosIntegrationTest extends BaseIntegrationTest {
         llamar(HttpMethod.POST, "/api/v1/ajustes", ajuste.replace(": 9}", ": 8}"), 404);
     }
 
-    // ── #17 codigos preimpresos ──
-
     @Test
     void reservaRangosSinRepetirCodigos() throws Exception {
         List<Callable> pedidos = new ArrayList<>();
@@ -363,8 +347,6 @@ class CoberturaMaestrosTrasladosIntegrationTest extends BaseIntegrationTest {
         assertNotEquals(uno, conClave("/api/v1/etiquetas/rangos", "{\"cantidad\": 2}", UUID.randomUUID().toString()));
         llamar(HttpMethod.POST, "/api/v1/etiquetas/rangos", "{\"cantidad\": 501}", 400);
     }
-
-    // ── apoyo ──
 
     private interface Callable extends java.util.concurrent.Callable<String> {
     }

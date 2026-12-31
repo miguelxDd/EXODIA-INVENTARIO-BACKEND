@@ -118,7 +118,7 @@ public class ProductoAdapterRest implements ProductoAdapter {
     private Optional<ProductoCatalogo> ficha(Long empresaId, String ruta, Object variable) {
         try {
             var respuesta = catalogo.get(ruta, variable).credencial(Credencial.SERVICIO)
-                    .acciones("catalogo.producto.consultar").empresa(empresaId).ejecutar(RespuestaProducto.class);
+                    .acciones("catalogo.producto.consultar").empresa(empresaId).ejecutar(ProductoResponse.class);
             if (!respuesta.exito() || respuesta.datos() == null || respuesta.datos().id() == null) throw noDisponible();
             return Optional.of(respuesta.datos());
         } catch (FalloRemoto e) {
@@ -130,7 +130,7 @@ public class ProductoAdapterRest implements ProductoAdapter {
     record Consulta(Set<Long> productos, Set<Long> proveedores) {}
 
     @JsonIgnoreProperties(ignoreUnknown = true)
-    record RespuestaProducto(boolean exito, ProductoCatalogo datos) {}
+    record ProductoResponse(boolean exito, ProductoCatalogo datos) {}
 
     @JsonIgnoreProperties(ignoreUnknown = true)
     record ProductoCatalogo(Long id, String sku, String nombre, String gtin14, Long presentacionId,

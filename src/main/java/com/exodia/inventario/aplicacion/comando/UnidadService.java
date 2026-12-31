@@ -7,9 +7,6 @@ import com.exodia.inventario.interfaz.dto.response.UsoUnidadResponse;
 
 import java.util.List;
 
-/**
- * Servicio CRUD para unidades de medida.
- */
 public interface UnidadService {
 
     UnidadResponse crear(Long empresaId, CrearUnidadRequest request);

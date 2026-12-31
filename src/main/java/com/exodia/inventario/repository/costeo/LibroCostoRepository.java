@@ -13,7 +13,6 @@ import java.sql.Types;
 import java.time.OffsetDateTime;
 import java.util.List;
 
-/** Lectura del libro de costos de un producto, en el orden del kardex. */
 @Repository
 @RequiredArgsConstructor
 public class LibroCostoRepository {
@@ -45,7 +44,6 @@ public class LibroCostoRepository {
                         rs.getBigDecimal(8), rs.getBigDecimal(9), rs.getBoolean(10)));
     }
 
-    /** Productos con movimiento en el período o saldo al empezarlo. */
     public List<Long> productos(long empresaId, Set<Long> bodegas, OffsetDateTime desde, OffsetDateTime hasta,
                                 int limite, long salto) {
         return jdbc.queryForList(PRODUCTOS + " ORDER BY producto_id LIMIT :limite OFFSET :salto",

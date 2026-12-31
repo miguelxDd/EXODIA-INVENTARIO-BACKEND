@@ -64,7 +64,6 @@ class LotePorVencerEventoIntegrationTest extends EventosNotificacionesBase {
         assertEquals(20, datos.get("diasRestantes").asInt());
         assertEquals("48", datos.get("cantidad").asText());
         assertEquals("und", datos.get("unidad").asText());
-        // 20 días está dentro del umbral crítico por defecto (30).
         assertEquals("CRITICO", datos.get("nivel").asText());
 
         contenedor(e, PRODUCTO, proximo, "10");

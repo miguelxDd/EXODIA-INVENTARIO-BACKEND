@@ -9,7 +9,6 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 
-/** Añade el costo fijado en cada movimiento a las consultas de kardex y existencias. */
 @Service
 @RequiredArgsConstructor
 @Transactional(readOnly = true)

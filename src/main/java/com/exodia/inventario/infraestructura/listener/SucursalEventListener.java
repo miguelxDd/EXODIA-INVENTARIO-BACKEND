@@ -8,7 +8,6 @@ import com.exodia.mensajeria.exception.EventoRechazadoException;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
-/** Solo adelanta el refresco de la proyección: sin RabbitMQ la mantiene el canal. */
 @Component
 @RequiredArgsConstructor
 public class SucursalEventListener implements ManejadorEventos {

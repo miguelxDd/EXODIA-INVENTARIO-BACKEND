@@ -10,7 +10,6 @@ import org.springframework.stereotype.Component;
 
 import java.util.Optional;
 
-/** Qué lleva un QR: el código impreso o el enlace al ERP que lo contiene. */
 @Component
 public class EnlaceQr {
 

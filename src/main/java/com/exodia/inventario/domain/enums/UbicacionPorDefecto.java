@@ -2,7 +2,6 @@ package com.exodia.inventario.domain.enums;
 
 import java.util.List;
 
-/** Cada propósito admite las zonas y tipos listados, en orden de preferencia para elegir solo. */
 public enum UbicacionPorDefecto {
     RECIBO(TipoZona.RECIBO, TipoUbicacion.RECEPCION),
     MERMA(TipoZona.MERMA, null),

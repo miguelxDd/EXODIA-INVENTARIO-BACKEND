@@ -3,10 +3,6 @@ package com.exodia.inventario.domain.vo;
 import java.math.BigDecimal;
 import java.util.Objects;
 
-/**
- * Value Object que representa una cantidad de inventario.
- * Inmutable. Siempre >= 0.
- */
 public record Cantidad(BigDecimal valor) {
 
     public Cantidad {

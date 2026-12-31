@@ -11,7 +11,6 @@ import jakarta.validation.constraints.Size;
 import java.math.BigDecimal;
 import java.util.List;
 
-/** De qué contenedores sale, en la unidad de cada uno: la suma por producto es la de la devolución. */
 public record DespachoDevolucionRequest(@NotEmpty @Size(max = 500) List<@NotNull @Valid Linea> lineas) {
 
     public record Linea(@NotNull @Positive Long contenedorId,

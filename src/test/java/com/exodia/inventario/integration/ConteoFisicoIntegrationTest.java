@@ -17,10 +17,6 @@ import static org.hamcrest.Matchers.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
-/**
- * Test de integracion: conteo fisico con aplicacion de diferencias.
- * Cubre: recepcion -> crear conteo -> registrar linea con diferencia -> aplicar -> verificar ajuste.
- */
 @Tag("integration")
 @AutoConfigureMockMvc
 class ConteoFisicoIntegrationTest extends BaseIntegrationTest {
@@ -120,7 +116,6 @@ class ConteoFisicoIntegrationTest extends BaseIntegrationTest {
 
     @Test
     void deberiaAplicarConteoConDiferenciaNegativa() throws Exception {
-        // 1. Recepcionar 100 unidades
         String recepcionJson = String.format("""
                 {
                     "bodegaId": %d,
@@ -147,7 +142,6 @@ class ConteoFisicoIntegrationTest extends BaseIntegrationTest {
         JsonNode recepcionNode = objectMapper.readTree(recepcionResult.getResponse().getContentAsString());
         Long contenedorId = recepcionNode.at("/datos/lineas").get(0).get("contenedorId").asLong();
 
-        // 2. Crear conteo fisico
         String conteoJson = String.format("""
                 {
                     "bodegaId": %d,
@@ -167,7 +161,6 @@ class ConteoFisicoIntegrationTest extends BaseIntegrationTest {
         Long conteoId = objectMapper.readTree(conteoResult.getResponse().getContentAsString())
                 .at("/datos/id").asLong();
 
-        // 3. Registrar linea: contamos 85 (faltaron 15)
         String lineaJson = String.format("""
                 {
                     "contenedorId": %d,
@@ -182,14 +175,12 @@ class ConteoFisicoIntegrationTest extends BaseIntegrationTest {
                         .content(lineaJson))
                 .andExpect(status().isOk());
 
-        // 4. Aplicar conteo (genera ajuste automatico: -15)
         mockMvc.perform(patch("/api/v1/conteos/{id}/aplicar", conteoId)
                         .header("Authorization", AUTORIZACION)
                         .header("X-Empresa-Id", empresaId))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.datos.estado").value("APLICADO"));
 
-        // 5. Verificar stock ajustado = 85
         mockMvc.perform(get("/api/v1/inventario/stock/contenedor/{contenedorId}", contenedorId)
                         .header("Authorization", AUTORIZACION)
                         .header("X-Empresa-Id", empresaId))
@@ -199,7 +190,6 @@ class ConteoFisicoIntegrationTest extends BaseIntegrationTest {
 
     @Test
     void deberiaAplicarConteoConDiferenciaPositiva() throws Exception {
-        // 1. Recepcionar 20 unidades
         String recepcionJson = String.format("""
                 {
                     "bodegaId": %d,
@@ -226,7 +216,6 @@ class ConteoFisicoIntegrationTest extends BaseIntegrationTest {
         Long contenedorId = objectMapper.readTree(recepcionResult.getResponse().getContentAsString())
                 .at("/datos/lineas").get(0).get("contenedorId").asLong();
 
-        // 2. Crear y registrar conteo: contamos 25 (sobraron 5)
         String conteoJson = String.format("""
                 {
                     "bodegaId": %d,
@@ -259,13 +248,11 @@ class ConteoFisicoIntegrationTest extends BaseIntegrationTest {
                         .content(lineaJson))
                 .andExpect(status().isOk());
 
-        // 3. Aplicar
         mockMvc.perform(patch("/api/v1/conteos/{id}/aplicar", conteoId)
                         .header("Authorization", AUTORIZACION)
                         .header("X-Empresa-Id", empresaId))
                 .andExpect(status().isOk());
 
-        // 4. Verificar stock = 25
         mockMvc.perform(get("/api/v1/inventario/stock/contenedor/{contenedorId}", contenedorId)
                         .header("Authorization", AUTORIZACION)
                         .header("X-Empresa-Id", empresaId))

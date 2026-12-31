@@ -105,11 +105,6 @@ public class Reserva extends EntidadBase {
         this.modificadoEn = OffsetDateTime.now();
     }
 
-    /**
-     * Calcula la cantidad pendiente de cumplir en esta reserva.
-     *
-     * @return cantidadReservada - cantidadCumplida
-     */
     public BigDecimal getCantidadPendiente() {
         return cantidadReservada.subtract(cantidadCumplida);
     }

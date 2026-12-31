@@ -11,7 +11,6 @@ import java.sql.Types;
 import java.util.Map;
 import java.util.Optional;
 
-/** Copia de las equivalencias de Catálogo, con su mismo id. */
 @Repository
 @RequiredArgsConstructor
 public class ProyeccionConversionRepository {

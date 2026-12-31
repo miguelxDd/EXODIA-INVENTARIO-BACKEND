@@ -164,8 +164,6 @@ class PickingServiceTest {
                 () -> pickingService.crear(999L, request));
     }
 
-    // ── Tests de guards nuevos (politica MANUAL, empresa, bodega, producto) ──
-
     @Test
     void deberiaEjecutarPickingManual() {
         Unidad unidad = Unidad.builder().empresa(empresa).nombre("UND").abreviatura("UND").build();

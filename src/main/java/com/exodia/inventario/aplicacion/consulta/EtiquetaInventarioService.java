@@ -30,7 +30,6 @@ public interface EtiquetaInventarioService {
     EtiquetaResponse generarEtiqueta(Long empresaId, TipoAlcance tipo, Long id, SimbologiaEtiqueta simbologia,
                                      PlantillaGs1 plantilla);
 
-    /** Etiquetas ZPL concatenadas, una por elemento, para impresoras Zebra. */
     String generarLoteZpl(Long empresaId, EtiquetaLoteRequest request);
 
     default EtiquetaResponse generarEtiquetaContenedor(Long empresaId, Long contenedorId) {

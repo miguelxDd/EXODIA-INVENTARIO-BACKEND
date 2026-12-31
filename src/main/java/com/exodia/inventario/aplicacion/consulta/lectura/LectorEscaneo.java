@@ -27,10 +27,7 @@ import java.math.BigDecimal;
 import java.nio.charset.StandardCharsets;
 import java.util.Optional;
 
-/**
- * Lecturas que no son un código interno. Va fuera de la cadena de {@link ResolutorLectura}, que también decide si un
- * código propio está libre y no debe consultar a Catálogo.
- */
+/** Fuera de la cadena de {@link ResolutorLectura}: esa decide si un código está libre sin llamar a Catálogo. */
 @Component
 @RequiredArgsConstructor
 public class LectorEscaneo {

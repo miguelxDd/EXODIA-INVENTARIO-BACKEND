@@ -4,7 +4,6 @@ import com.exodia.inventario.exception.OperacionInvalidaException;
 import com.exodia.inventario.infraestructura.integracion.ProductoAdapter;
 import com.exodia.inventario.infraestructura.integracion.ProductoAdapterRest;
 import com.exodia.inventario.repository.catalogo.UnidadRepository;
-import com.exodia.sesion.Sesion;
 import com.exodia.sesion.cliente.ClientesInternos;
 import com.exodia.sesion.cliente.MetricasCliente;
 import com.exodia.sesion.cliente.PropiedadesDestinos;

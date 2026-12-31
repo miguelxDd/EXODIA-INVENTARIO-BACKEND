@@ -21,7 +21,6 @@ import org.springframework.stereotype.Component;
 import java.math.BigDecimal;
 import java.util.Set;
 
-/** Saca de un contenedor ya bloqueado lo que se surte a una línea, validando que sirva para ella. */
 @Component
 @RequiredArgsConstructor
 public class SurtidorPicking {

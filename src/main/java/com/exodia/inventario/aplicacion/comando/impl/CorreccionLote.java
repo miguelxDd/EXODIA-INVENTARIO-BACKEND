@@ -17,7 +17,6 @@ import org.springframework.stereotype.Component;
 import java.time.LocalDate;
 import java.util.Objects;
 
-/** Corrige número y vencimiento en el lote y sus contenedores; el kardex conserva lo que se sabía al mover. */
 @Component
 @RequiredArgsConstructor
 class CorreccionLote {

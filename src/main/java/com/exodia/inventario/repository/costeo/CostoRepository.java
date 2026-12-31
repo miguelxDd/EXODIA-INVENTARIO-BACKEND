@@ -13,7 +13,6 @@ import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashMap;
-import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
@@ -130,7 +129,6 @@ public class CostoRepository {
     /** Cantidades agrupadas por la unidad base vigente en cada movimiento: distintas unidades no se suman. */
     public record SalidaVenta(Map<Long, BigDecimal> salida, BigDecimal importe, Map<Long, BigDecimal> devuelta) {}
 
-    /** Lo que salió por una venta (picking o ajuste) y lo que ya volvió de ese producto. */
     public SalidaVenta salidaDeVenta(long empresaId, long ventaId, long productoId) {
         var parametros = Map.of("e", empresaId, "v", ventaId, "p", productoId);
         var salida = new HashMap<Long, BigDecimal>();

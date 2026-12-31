@@ -4,10 +4,6 @@ import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.util.Objects;
 
-/**
- * Value Object que representa un valor monetario.
- * Inmutable. No nulo, >= 0, escala 6.
- */
 public record Dinero(BigDecimal valor) {
 
     private static final int ESCALA = 6;

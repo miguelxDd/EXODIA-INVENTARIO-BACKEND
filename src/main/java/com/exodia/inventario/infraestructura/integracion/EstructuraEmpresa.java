@@ -13,7 +13,6 @@ public interface EstructuraEmpresa {
     /** Para lecturas: nunca falla; con el canal caído devuelve lo que haya proyectado. */
     Vista vista(long empresaId, Set<Long> sucursalIds);
 
-    /** 503 si no se conoce. */
     Sucursal casaMatriz(long empresaId);
 
     /** Para escrituras: consulta el canal y, si está caído, acepta la proyección. */

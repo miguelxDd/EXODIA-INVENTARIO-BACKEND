@@ -15,7 +15,6 @@ public enum SimbologiaEtiqueta {
 
     private final Simbologia biblioteca;
 
-    /** Codifica los datos GS1 del producto en lugar del código interno. */
     public boolean requiereGtin() {
         return this == GS1_128 || this == ITF_14 || this == GS1_DATA_MATRIX;
     }

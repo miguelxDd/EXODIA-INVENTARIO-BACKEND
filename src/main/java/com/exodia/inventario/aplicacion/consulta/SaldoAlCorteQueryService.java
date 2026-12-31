@@ -9,7 +9,6 @@ import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.LocalDate;
 
-/** Valor del inventario al terminar una fecha, según el costo con que se asentó cada movimiento. */
 @Service
 @RequiredArgsConstructor
 public class SaldoAlCorteQueryService {

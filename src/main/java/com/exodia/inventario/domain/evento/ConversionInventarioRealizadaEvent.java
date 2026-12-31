@@ -3,9 +3,6 @@ package com.exodia.inventario.domain.evento;
 import java.math.BigDecimal;
 import java.time.OffsetDateTime;
 
-/**
- * Evento publicado cuando se convierte inventario de una unidad a otra.
- */
 public record ConversionInventarioRealizadaEvent(
         Long empresaId,
         Long contenedorOrigenId,

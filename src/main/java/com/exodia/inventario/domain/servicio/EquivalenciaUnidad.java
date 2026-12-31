@@ -4,7 +4,6 @@ import com.exodia.inventario.domain.vo.Equivalencia;
 
 import java.util.Optional;
 
-/** Única fuente de factores entre unidades: identidad, magnitud común y, para las propias, las reglas de la empresa. */
 public class EquivalenciaUnidad {
 
     private final MedidasUnidad medidas;

@@ -12,10 +12,6 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 
-/**
- * Implementacion del servicio de consultas de kardex.
- * Todas las operaciones son de solo lectura.
- */
 @Service
 @RequiredArgsConstructor
 @Transactional(readOnly = true)

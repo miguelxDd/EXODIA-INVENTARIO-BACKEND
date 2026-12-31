@@ -26,10 +26,7 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.LinkedHashMap;
 
-/**
- * La parte de una diferencia de compra que sigue en existencia revaloriza el inventario; la de lo ya
- * consumido queda como variación.
- */
+/** Lo que sigue en existencia revaloriza el inventario; la parte ya consumida queda como variación. */
 @Service
 @RequiredArgsConstructor
 public class AjusteCostoService {

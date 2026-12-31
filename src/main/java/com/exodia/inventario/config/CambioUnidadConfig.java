@@ -12,7 +12,6 @@ import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
 
 import java.util.Map;
 
-/** Bloqueos del cambio de unidad base que Inventario conoce. */
 @Configuration
 public class CambioUnidadConfig {
 

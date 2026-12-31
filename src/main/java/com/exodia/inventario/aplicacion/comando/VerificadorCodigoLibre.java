@@ -14,7 +14,6 @@ import java.util.Arrays;
 import java.util.EnumSet;
 import java.util.Set;
 
-/** Reutiliza la cadena de lecturas para que un código impreso identifique una sola cosa en la empresa. */
 @Component
 @RequiredArgsConstructor
 public class VerificadorCodigoLibre {
@@ -71,7 +70,6 @@ public class VerificadorCodigoLibre {
         });
     }
 
-    /** Ni lecturas, ni nodos, ni ubicaciones lo usan. */
     public boolean libre(Long empresaId, String codigo) {
         return lecturas.buscar(empresaId, codigo).isEmpty()
                 && nodoRepository.findByEmpresaIdAndCodigoBarras(empresaId, codigo).isEmpty();

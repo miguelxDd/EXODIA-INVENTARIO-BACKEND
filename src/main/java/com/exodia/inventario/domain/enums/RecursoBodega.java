@@ -1,12 +1,10 @@
 package com.exodia.inventario.domain.enums;
 
-/** Lo que pertenece a una o varias bodegas y por eso está sujeto al alcance del usuario. */
 public enum RecursoBodega {
     BODEGA,
     UBICACION,
     NODO,
     CONTENEDOR,
-    /** Por código de barras o SSCC. */
     CONTENEDOR_CODIGO,
     RECEPCION,
     AJUSTE,

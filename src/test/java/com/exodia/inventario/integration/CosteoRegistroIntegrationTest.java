@@ -87,7 +87,6 @@ class CosteoRegistroIntegrationTest extends BaseIntegrationTest {
         recibir(501, "5", "7");
         assertCorte(501, null, "20", "4");
 
-        // La devolución vuelve al costo de aquella salida (3), no al promedio vigente (4).
         devolver(7001, 501, "2").andExpect(201);
         assertCorte(501, null, "22", "3.9090909091");
         devolver(7001, 501, "4").andExpect(400);

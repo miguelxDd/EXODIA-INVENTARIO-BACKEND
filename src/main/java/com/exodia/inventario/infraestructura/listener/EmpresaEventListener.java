@@ -8,7 +8,6 @@ import org.springframework.stereotype.Component;
 
 import java.util.Set;
 
-/** Nombre y estado de la empresa local; la creada se proyecta en su primera petición. */
 @Component
 @RequiredArgsConstructor
 public class EmpresaEventListener implements ManejadorEventos {

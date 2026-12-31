@@ -14,7 +14,6 @@ import java.sql.Types;
 import java.time.LocalDate;
 import java.util.List;
 
-/** Existencias y registro de control a una fecha, leídos del costo fijado en cada movimiento. */
 @Repository
 @RequiredArgsConstructor
 public class ExistenciasFechaRepository {
@@ -121,7 +120,6 @@ public class ExistenciasFechaRepository {
                 parametros(empresaId, fecha, bodegas, productoId), Long.class);
     }
 
-    /** Una fila por producto y bodega, sin lo que está en tránsito. */
     public List<ExistenciaCorte> porBodega(long empresaId, LocalDate fecha, Set<Long> bodegas, Long productoId) {
         return jdbc.query(CORTE + POR_BODEGA + " ORDER BY c.bodega_id, c.producto_id",
                 parametros(empresaId, fecha, bodegas, productoId), EXISTENCIA);

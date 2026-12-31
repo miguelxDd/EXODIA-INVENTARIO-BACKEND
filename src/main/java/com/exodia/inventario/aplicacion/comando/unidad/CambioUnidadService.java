@@ -6,7 +6,6 @@ import com.exodia.inventario.interfaz.dto.response.CambioUnidadResponse;
 import java.util.Optional;
 import java.util.UUID;
 
-/** Participación de Inventario en el cambio de unidad base que orquesta Catálogo. */
 public interface CambioUnidadService {
 
     CambioUnidadResponse simular(Long empresaId, CrearCambioUnidadRequest request);
@@ -17,7 +16,6 @@ public interface CambioUnidadService {
 
     CambioUnidadResponse finalizar(Long empresaId, UUID cambioId);
 
-    /** Vacío si el cambio nunca llegó. */
     Optional<CambioUnidadResponse> liberar(Long empresaId, UUID cambioId);
 
     CambioUnidadResponse consultar(Long empresaId, UUID cambioId);

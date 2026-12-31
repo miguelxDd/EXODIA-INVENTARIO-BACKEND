@@ -5,7 +5,6 @@ import com.exodia.inventario.aplicacion.comando.ConfiguracionEmpresaService;
 import com.exodia.inventario.domain.modelo.catalogo.Empresa;
 import com.exodia.inventario.domain.modelo.extension.ConfiguracionEmpresa;
 import com.exodia.inventario.domain.modelo.extension.SecuenciaBarcode;
-import com.exodia.inventario.exception.BarcodeDuplicadoException;
 import com.exodia.inventario.repository.catalogo.EmpresaRepository;
 import com.exodia.inventario.repository.contenedor.ContenedorRepository;
 import com.exodia.inventario.repository.extension.SecuenciaBarcodeRepository;
@@ -14,11 +13,6 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-/**
- * Implementacion del servicio de generacion de codigos de barras.
- * Usa lock pesimista sobre la secuencia para garantizar unicidad
- * en escenarios concurrentes.
- */
 @Service
 @RequiredArgsConstructor
 @Slf4j
@@ -48,7 +42,6 @@ public class BarcodeServiceImpl implements BarcodeService {
                             .orElseGet(() -> crearSecuencia(empresaId, prefijo));
                 });
 
-        // Sincronizar padding con ConfiguracionEmpresa si cambio
         ConfiguracionEmpresa config = configuracionEmpresaService.obtenerEntidadOCrear(empresaId);
         if (!secuencia.getLongitudPadding().equals(config.getBarcodeLongitudPadding())) {
             log.info("Actualizando longitudPadding de secuencia {}/{}: {} -> {}",

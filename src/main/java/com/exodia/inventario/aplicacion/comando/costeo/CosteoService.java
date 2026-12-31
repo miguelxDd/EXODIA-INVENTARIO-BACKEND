@@ -24,7 +24,6 @@ import java.util.TreeSet;
 
 import static com.exodia.inventario.domain.vo.SaldoCosto.ESCALA;
 
-/** Fija el costo de cada movimiento dentro de la transacción que lo crea. */
 @Service
 @RequiredArgsConstructor
 public class CosteoService {
@@ -34,10 +33,7 @@ public class CosteoService {
     private final EquivalenciaUnidad equivalencias;
     private final EventosValorizacion valorizados;
 
-    /**
-     * Los casos de uso con varios productos los bloquean de una vez, ordenados y después de sus
-     * contenedores, para que dos transacciones no se crucen.
-     */
+    /** Varios productos se bloquean de una vez, ordenados y después de sus contenedores, para no cruzarse. */
     @Transactional(propagation = Propagation.MANDATORY)
     public void bloquear(Long empresaId, Collection<Long> productoIds) {
         new TreeSet<>(productoIds).forEach(p -> costos.bloquear(empresaId, p));

@@ -7,7 +7,6 @@ import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
-/** Convertir un contenedor después no reescribe lo que ya dicen los documentos. */
 @Tag("integration")
 class InstantaneaUnidadIntegrationTest extends EscenarioCoberturaBase {
 

@@ -82,13 +82,6 @@ public class ConversionUnidad extends EntidadBase {
         this.modificadoEn = OffsetDateTime.now();
     }
 
-    /**
-     * Convierte una cantidad de la unidad origen a la unidad destino
-     * usando el factor y tipo de operacion configurados.
-     *
-     * @param cantidadOrigen cantidad en la unidad de origen
-     * @return cantidad convertida en la unidad de destino
-     */
     public BigDecimal convertir(BigDecimal cantidadOrigen) {
         if (tipoOperacion == TipoOperacionConversion.MULTIPLICAR) {
             return cantidadOrigen.multiply(factorConversion);

@@ -19,7 +19,6 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 
-/** Une cada ubicación con su nodo y mantiene derivadas las columnas de texto zona, pasillo, estante y nivel. */
 @Component
 @RequiredArgsConstructor
 public class UbicacionNodoAsignador {
@@ -52,7 +51,6 @@ public class UbicacionNodoAsignador {
         }
     }
 
-    /** Devuelve el nodo más profundo de la ruta en texto; solo crea los que falten si se pide. */
     public Optional<NodoEstructura> resolverRuta(Bodega bodega, Ubicacion ubicacion, boolean crearNodos) {
         List<Paso> pasos = pasos(ubicacion);
         if (!crearNodos) {
@@ -72,7 +70,6 @@ public class UbicacionNodoAsignador {
         return faltantes(bodega, pasos(ubicacion));
     }
 
-    /** El nodo más profundo de la ruta que ya existe. */
     public Optional<NodoEstructura> nodoExistente(Bodega bodega, Ubicacion ubicacion) {
         String codigo = null;
         NodoEstructura ultimo = null;
@@ -88,7 +85,6 @@ public class UbicacionNodoAsignador {
     private record Paso(TipoNodo tipo, String segmento, String valor) {
     }
 
-    /** Un nivel que la política no admite bajo el anterior corta la ruta y su texto queda como llegó. */
     private List<Paso> pasos(Ubicacion ubicacion) {
         List<Paso> pasos = new ArrayList<>();
         for (TipoNodo tipo : TipoNodo.values()) {
@@ -102,7 +98,6 @@ public class UbicacionNodoAsignador {
             try {
                 pasos.add(new Paso(tipo, estrategia.segmento(tipo, valor), valor.strip()));
             } catch (IllegalArgumentException e) {
-                // Un texto sin letras ni números no describe ningún nodo.
             }
         }
         return pasos;

@@ -9,7 +9,6 @@ import com.exodia.inventario.domain.servicio.RutaEstructura;
 import java.util.ArrayList;
 import java.util.List;
 
-/** Camino desde la bodega hasta el elemento, sin incluirlo. */
 final class RutaAlcance {
 
     private RutaAlcance() {

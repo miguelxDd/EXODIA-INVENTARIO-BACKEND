@@ -12,7 +12,6 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.function.Function;
 
-/** Reordena lo que ya viene en orden FEFO o FIFO según la zona y la preferencia de la empresa. */
 @Component
 @RequiredArgsConstructor
 public class OrdenPorZona {

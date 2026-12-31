@@ -57,8 +57,6 @@ public class Ubicacion extends EntidadAuditable {
     @JoinColumn(name = "nodo_id")
     private NodoEstructura nodo;
 
-    // --- Layout físico ---
-
     @Column(name = "zona", length = 30)
     private String zona;
 
@@ -84,8 +82,6 @@ public class Ubicacion extends EntidadAuditable {
     @Column(name = "ambiente", length = 20)
     private String ambiente;
 
-    // --- Dimensiones ---
-
     @Column(name = "ancho_cm", precision = 10, scale = 2)
     private BigDecimal anchoCm;
 
@@ -103,8 +99,6 @@ public class Ubicacion extends EntidadAuditable {
 
     @Column(name = "maximo_contenedores")
     private Integer maximoContenedores;
-
-    // --- Permisos operativos ---
 
     @Column(name = "permite_picking", nullable = false)
     @Builder.Default

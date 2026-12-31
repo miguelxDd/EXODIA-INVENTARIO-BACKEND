@@ -3,9 +3,6 @@ package com.exodia.inventario.domain.evento;
 import java.time.OffsetDateTime;
 import java.util.List;
 
-/**
- * Evento publicado cuando se descuenta inventario contra una venta ya facturada.
- */
 public record VentaFacturadaAjustadaEvent(
         Long ajusteId,
         Long empresaId,

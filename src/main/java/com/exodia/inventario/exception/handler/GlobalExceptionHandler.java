@@ -4,7 +4,6 @@ import com.exodia.inventario.exception.InventarioException;
 import com.exodia.sesion.cliente.FalloRemoto;
 import com.exodia.sesion.error.ProblemaApi;
 import jakarta.persistence.OptimisticLockException;
-import jakarta.validation.ConstraintViolation;
 import jakarta.validation.ConstraintViolationException;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.ResponseEntity;

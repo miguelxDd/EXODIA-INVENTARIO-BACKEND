@@ -6,10 +6,7 @@ import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
 
 import java.util.List;
 
-/**
- * La consulta recibe {@code :empresaId} y devuelve entidad, entidad_id, esperado, encontrado y detalle
- * de cada incumplimiento.
- */
+/** Recibe {@code :empresaId}; devuelve entidad, entidad_id, esperado, encontrado y detalle. */
 public record ReglaCuadreSql(String codigo, int invariante, String descripcion, String sql,
                              NamedParameterJdbcTemplate jdbc) implements ReglaCuadre {
 

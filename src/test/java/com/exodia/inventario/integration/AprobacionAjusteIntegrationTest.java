@@ -2,7 +2,6 @@ package com.exodia.inventario.integration;
 
 import com.exodia.inventario.domain.modelo.catalogo.*;
 import com.exodia.inventario.repository.catalogo.*;
-import com.exodia.sesion.Sesion;
 import com.exodia.sesion.autorizacion.Alcance;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;

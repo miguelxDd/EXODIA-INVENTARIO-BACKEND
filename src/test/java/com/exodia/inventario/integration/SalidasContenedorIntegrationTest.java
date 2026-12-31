@@ -73,7 +73,6 @@ class SalidasContenedorIntegrationTest extends EscenarioCoberturaBase {
         return obtener("/api/v1/bodegas/" + bodega).get("ubicacionStandbyId").asLong();
     }
 
-    /** Deja el contenedor solo en una ubicación propia para cambiarle la zona sin tocar a los demás. */
     private long nuevaUbicacionDe(long contenedor) throws Exception {
         long nueva = crearUbicacion(bodega, "GENERAL", true);
         jdbc.update("UPDATE inv_contenedores SET ubicacion_id = ? WHERE id = ?", nueva, contenedor);

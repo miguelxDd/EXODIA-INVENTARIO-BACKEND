@@ -22,10 +22,7 @@ public class BodegaOpcionesQueryService {
     private final AlcanceBodegas alcance;
     private final EstructuraEmpresa estructura;
 
-    /**
-     * Con {@code destinoTraslado}, todas las activas: se puede enviar a una bodega que no se opera.
-     * Con {@code paraAlcance}, todas sin mirar la sucursal activa, para quien asigna alcances a otros.
-     */
+    /** {@code destinoTraslado}: todas las activas. {@code paraAlcance}: todas, sin mirar la sucursal activa. */
     @Transactional
     public List<BodegaOpcionResponse> opciones(long empresaId, boolean destinoTraslado, boolean paraAlcance) {
         if (paraAlcance) alcance.exigirTodaLaEmpresa();

@@ -12,7 +12,6 @@ import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.OffsetDateTime;
 
-/** Cuánto se puede dar de baja: la regla más concreta de la empresa o, sin ella, la tolerancia del producto. */
 @Component
 @RequiredArgsConstructor
 public class LimitesMerma {
@@ -21,10 +20,7 @@ public class LimitesMerma {
     private final ConfiguracionProductoRepository configuracionProductoRepository;
     private final RegistroMermaRepository registroMermaRepository;
 
-    /**
-     * @param maximo          nulo si no hay tope de cantidad
-     * @param ultimaEnVentana fecha que impide otra merma por frecuencia; nulo si no la hay
-     */
+    /** {@code maximo} nulo: sin tope; {@code ultimaEnVentana} nulo: la frecuencia no impide otra merma. */
     public record Limite(ConfigMerma config, BigDecimal porcentaje, BigDecimal maximo,
                          OffsetDateTime ultimaEnVentana) {
     }

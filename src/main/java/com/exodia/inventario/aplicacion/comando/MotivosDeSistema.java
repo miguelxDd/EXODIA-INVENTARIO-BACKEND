@@ -3,7 +3,6 @@ package com.exodia.inventario.aplicacion.comando;
 import java.util.List;
 import java.util.Map;
 
-/** Motivos con los que nace cada empresa; los puede renombrar o desactivar. Las existentes, por V462. */
 final class MotivosDeSistema {
 
     static final List<Map.Entry<String, String>> TODOS = List.of(

@@ -14,7 +14,6 @@ public interface ReservaVentaService {
 
     ReservasVentaResponse consultar(Long empresaId, Long ventaId);
 
-    /** Las mismas reglas para un pedido, que todavía no tiene venta. */
     ReservasVentaResponse reservarPedido(Long empresaId, ReservarPedidoRequest request);
 
     ReservasVentaResponse liberarPedido(Long empresaId, Long pedidoId);

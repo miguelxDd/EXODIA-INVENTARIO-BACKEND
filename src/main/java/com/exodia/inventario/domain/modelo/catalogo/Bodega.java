@@ -72,8 +72,6 @@ public class Bodega extends EntidadAuditable {
     @Builder.Default
     private Boolean esConsignacion = false;
 
-    // --- Geolocalización ---
-
     @Column(name = "latitud", precision = 10, scale = 7)
     private BigDecimal latitud;
 
@@ -85,8 +83,6 @@ public class Bodega extends EntidadAuditable {
 
     @Column(name = "map_place_id", length = 200)
     private String mapPlaceId;
-
-    // --- Capacidad ---
 
     @Column(name = "capacidad_area_m2", precision = 12, scale = 2)
     private BigDecimal capacidadAreaM2;
@@ -100,8 +96,6 @@ public class Bodega extends EntidadAuditable {
     @Column(name = "muelles_carga")
     private Integer muellesCarga;
 
-    // --- Contacto ---
-
     @Column(name = "telefono", length = 30)
     private String telefono;
 
@@ -113,8 +107,6 @@ public class Bodega extends EntidadAuditable {
 
     @Column(name = "horario_operacion", length = 200)
     private String horarioOperacion;
-
-    // --- Clasificación operativa ---
 
     @Enumerated(EnumType.STRING)
     @Column(name = "regimen_temperatura", length = 20)

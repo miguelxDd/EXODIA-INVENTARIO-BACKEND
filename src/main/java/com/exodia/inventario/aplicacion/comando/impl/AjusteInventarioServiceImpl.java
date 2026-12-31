@@ -157,7 +157,6 @@ public class AjusteInventarioServiceImpl implements AjusteInventarioService {
                 .map(ajusteMapper::toResponse);
     }
 
-    /** Valida la línea contra el saldo actual sin tocar el kardex. */
     private AjusteLinea medir(Ajuste ajuste, Empresa empresa, AjusteLineaRequest lineaReq) {
         BigDecimal stockActual = stockQueryService.obtenerStockContenedor(lineaReq.contenedorId());
         boolean esDeduccion = lineaReq.cantidadNueva() != null

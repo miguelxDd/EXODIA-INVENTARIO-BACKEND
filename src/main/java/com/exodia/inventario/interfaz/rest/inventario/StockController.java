@@ -18,7 +18,6 @@ import com.exodia.inventario.interfaz.dto.response.PaginaResponse;
 import com.exodia.inventario.interfaz.dto.response.ProductoBodegaStockResponse;
 import com.exodia.inventario.interfaz.mapper.StockMapper;
 import com.exodia.inventario.repository.projection.ContenedorStockProjection;
-import com.exodia.inventario.repository.projection.ProductoBodegaStockProjection;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.tags.Tag;

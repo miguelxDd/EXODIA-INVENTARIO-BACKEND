@@ -157,8 +157,6 @@ class TransferenciaServiceTest {
                 () -> transferenciaService.crear(999L, request));
     }
 
-    // ── Tests de guards POR_CONTENEDOR ──────────────────────────────────────
-
     @Test
     void deberiaFallarDespachoSinContenedorId() {
         Unidad unidad = Unidad.builder().empresa(empresa).nombre("UND").abreviatura("UND").build();
@@ -175,7 +173,7 @@ class TransferenciaServiceTest {
         TransferenciaLinea linea = TransferenciaLinea.builder()
                 .productoId(100L).unidad(unidad)
                 .cantidadSolicitada(new BigDecimal("5"))
-                .contenedorId(null)  // sin contenedorId
+                .contenedorId(null)
                 .build();
         linea.setId(1L);
 

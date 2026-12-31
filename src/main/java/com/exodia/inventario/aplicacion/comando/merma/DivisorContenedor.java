@@ -8,7 +8,6 @@ import com.exodia.inventario.repository.contenedor.ContenedorRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
-/** Crea el contenedor que recibe la parte separada de otro, con su misma identidad de producto y lote. */
 @Component
 @RequiredArgsConstructor
 public class DivisorContenedor {

@@ -63,7 +63,6 @@ class ExistenciasPorLoteIntegrationTest extends EscenarioLotesIntegrationTest {
         recepcionarLote(producto, ubicacionId, 4, "G" + producto, hoy().plusDays(31));
         recepcionarLote(producto, ubicacionId, 5, "S" + producto, null);
 
-        // Sin diasAviso manda el de la empresa.
         mockMvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders
                         .patch("/api/v1/configuracion-empresa")
                         .header("Authorization", AUTORIZACION)

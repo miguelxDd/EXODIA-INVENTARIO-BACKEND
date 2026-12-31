@@ -10,10 +10,7 @@ import java.util.Collection;
 import java.util.List;
 import java.util.Map;
 
-/**
- * Lo que puede salir hacia un proveedor: cualquier contenedor con stock sin reservar, también el que está en
- * cuarentena o sin ubicar, que es donde suele esperar lo que se devuelve.
- */
+/** Incluye lo que está en cuarentena o sin ubicar, donde suele esperar lo que se devuelve. */
 @Repository
 @RequiredArgsConstructor
 public class DevolucionStockRepository {
@@ -48,7 +45,6 @@ public class DevolucionStockRepository {
                         rs.getBigDecimal("disponible")));
     }
 
-    /** Lo que salió por una devolución, con el importe al que salió. */
     public record Salida(long contenedorId, BigDecimal cantidad, BigDecimal importe) {}
 
     public List<Salida> salidas(long empresaId, long devolucionId) {

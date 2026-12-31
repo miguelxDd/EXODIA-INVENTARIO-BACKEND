@@ -1,8 +1,6 @@
 package com.exodia.inventario.repository.picking;
 
 import com.exodia.inventario.domain.modelo.picking.OrdenPicking;
-import org.springframework.data.domain.Page;
-import org.springframework.data.domain.Pageable;
 import jakarta.persistence.LockModeType;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Lock;

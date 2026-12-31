@@ -25,7 +25,6 @@ public class ImpresorEtiquetas {
         return new String(imprimir(() -> componedor.generar(etiqueta, FormatoImagen.ZPL)), StandardCharsets.US_ASCII);
     }
 
-    /** Varias etiquetas en un solo envío a la impresora. */
     public String zpl(List<Etiqueta> etiquetas) {
         return imprimir(() -> componedor.generarZpl(etiquetas));
     }

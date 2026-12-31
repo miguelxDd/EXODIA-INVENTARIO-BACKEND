@@ -97,7 +97,6 @@ class CatalogoCrudIntegrationTest extends BaseIntegrationTest {
 
     @Test
     void deberiaCrearUbicacionEnBodega() throws Exception {
-        // Crear bodega
         String bodegaJson = """
                 {"codigo":"BOD-UB","nombre":"Bodega Ubicacion"}
                 """;
@@ -113,7 +112,6 @@ class CatalogoCrudIntegrationTest extends BaseIntegrationTest {
         Integer bodegaId = objectMapper.readTree(bodegaResult.getResponse().getContentAsString())
                 .path("datos").path("id").asInt();
 
-        // Crear ubicacion
         String ubicacionJson = String.format("""
                 {"bodegaId":%d,"codigo":"UB-INT","nombre":"Ubicacion Int","tipoUbicacion":"GENERAL"}
                 """, bodegaId);
@@ -160,13 +158,11 @@ class CatalogoCrudIntegrationTest extends BaseIntegrationTest {
         Integer bodegaId = objectMapper.readTree(createResult.getResponse().getContentAsString())
                 .path("datos").path("id").asInt();
 
-        // Desactivar
         mockMvc.perform(delete("/api/v1/bodegas/" + bodegaId + "/desactivar")
                         .header("Authorization", AUTORIZACION)
                         .header("X-Empresa-Id", empresaId))
                 .andExpect(status().isNoContent());
 
-        // Ya no se puede obtener
         mockMvc.perform(get("/api/v1/bodegas/" + bodegaId)
                         .header("Authorization", AUTORIZACION)
                         .header("X-Empresa-Id", empresaId))

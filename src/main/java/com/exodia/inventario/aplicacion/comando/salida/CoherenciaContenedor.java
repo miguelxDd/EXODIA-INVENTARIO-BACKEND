@@ -4,7 +4,6 @@ import com.exodia.inventario.aplicacion.consulta.Rotulos;
 import com.exodia.inventario.domain.modelo.contenedor.Contenedor;
 import com.exodia.inventario.exception.OperacionInvalidaException;
 
-/** El contenedor que pide una línea de venta tiene que ser de su bodega, su producto y su unidad. */
 public final class CoherenciaContenedor {
 
     private CoherenciaContenedor() {

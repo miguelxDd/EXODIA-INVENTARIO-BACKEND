@@ -3,9 +3,6 @@ package com.exodia.inventario.domain.evento;
 import java.time.OffsetDateTime;
 import java.util.List;
 
-/**
- * Evento publicado cuando se completa una orden de picking.
- */
 public record PickingCompletadoEvent(
         Long ordenPickingId,
         Long empresaId,

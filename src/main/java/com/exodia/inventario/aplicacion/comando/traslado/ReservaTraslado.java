@@ -23,7 +23,6 @@ import java.math.BigDecimal;
 import java.util.List;
 import java.util.TreeSet;
 
-/** Aparta el stock de origen de un traslado confirmado hasta que se despacha o se cancela. */
 @Component
 @RequiredArgsConstructor
 public class ReservaTraslado {

@@ -22,7 +22,6 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 
-/** Comprueba lo que viene en la ruta y en los parámetros; el cuerpo lo revisa {@link CuerpoEnAlcanceAdvice}. */
 @RequiredArgsConstructor
 public class InterceptorAlcanceBodegas implements HandlerInterceptor {
 

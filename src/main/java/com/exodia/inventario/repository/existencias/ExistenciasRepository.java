@@ -110,7 +110,6 @@ public class ExistenciasRepository {
                 rs.getLong("proximos"), rs.getLong("vigentes"), rs.getLong("sin_vencimiento")));
     }
 
-    /** Una fila por producto y unidad; el total de filas es {@code totales().productos()} salvo unidades mixtas. */
     public List<GrupoExistencia> productos(Long empresaId, FiltroExistencias filtro, int limite, long salto) {
         var p = parametros(empresaId, filtro);
         p.addValue("limite", limite).addValue("salto", salto);

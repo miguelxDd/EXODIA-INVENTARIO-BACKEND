@@ -2,10 +2,6 @@ package com.exodia.inventario.domain.vo;
 
 import java.util.Objects;
 
-/**
- * Value Object que representa el identificador de una empresa.
- * Inmutable. No nulo, > 0.
- */
 public record EmpresaId(Long valor) {
 
     public EmpresaId {

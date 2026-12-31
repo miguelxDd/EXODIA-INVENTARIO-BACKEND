@@ -16,7 +16,6 @@ import java.util.List;
 
 import static com.exodia.inventario.domain.vo.SaldoCosto.ESCALA;
 
-/** Mide lo que movería un ajuste: unidades base y valor al costo promedio, más la revalorización. */
 @Component
 @RequiredArgsConstructor
 public class EvaluadorAprobacionAjuste {

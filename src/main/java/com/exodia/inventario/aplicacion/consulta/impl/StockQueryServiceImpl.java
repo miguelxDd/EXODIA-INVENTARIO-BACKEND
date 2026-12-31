@@ -29,10 +29,6 @@ import java.util.Collection;
 import java.util.LinkedHashMap;
 import java.util.List;
 
-/**
- * Implementacion del servicio de consultas de stock.
- * Todas las operaciones son de solo lectura.
- */
 @Service
 @RequiredArgsConstructor
 @Transactional(readOnly = true)

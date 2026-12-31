@@ -65,12 +65,10 @@ public class VentaAjusteServiceImpl implements VentaAjusteService {
     private final BodegaRepository bodegaRepository;
     private final TipoAjusteRepository tipoAjusteRepository;
     private final LocalizadorUnidad unidades;
-    private final ContenedorRepository contenedorRepository;
     private final OperacionService operacionService;
     private final StockQueryService stockQueryService;
     private final BarcodeService barcodeService;
     private final ConfiguracionEmpresaService configuracionEmpresaService;
-    private final PoliticaFEFO politicaFEFO;
     private final PoliticaDeduccionStock politicaDeduccionStock;
     private final VentasAdapter ventasAdapter;
     private final AjusteMapper ajusteMapper;

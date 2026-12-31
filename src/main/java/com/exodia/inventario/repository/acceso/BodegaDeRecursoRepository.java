@@ -11,7 +11,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
 
-/** Bodegas de cada recurso, siempre dentro de la empresa: lo ajeno no devuelve nada y sigue siendo un 404 normal. */
 @Repository
 @RequiredArgsConstructor
 public class BodegaDeRecursoRepository {
@@ -26,7 +25,6 @@ public class BodegaDeRecursoRepository {
                 (rs, i) -> new BodegaEmpresa(rs.getLong("id"), rs.getObject("sucursal_id", Long.class)));
     }
 
-    /** Por cada referencia encontrada, sus bodegas. */
     public Map<String, List<Long>> de(long empresaId, RecursoBodega recurso, Collection<?> referencias) {
         var parametros = new MapSqlParameterSource("e", empresaId).addValue("ids", referencias);
         return jdbc.query(sql(recurso), parametros,

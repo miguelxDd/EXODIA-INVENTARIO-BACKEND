@@ -17,7 +17,6 @@ import com.exodia.inventario.interfaz.mapper.ConversionUnidadMapper;
 import com.exodia.inventario.repository.catalogo.ConversionUnidadRepository;
 import com.exodia.inventario.repository.catalogo.EmpresaRepository;
 import com.exodia.inventario.aplicacion.comando.uso.VerificadorUso;
-import com.exodia.inventario.exception.OperacionInvalidaException;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;

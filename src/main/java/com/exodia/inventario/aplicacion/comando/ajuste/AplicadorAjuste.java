@@ -20,7 +20,6 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 
-/** Lleva al kardex una línea de ajuste, al crearlo o al aprobarlo. El contenedor ya viene bloqueado. */
 @Component
 @RequiredArgsConstructor
 public class AplicadorAjuste {

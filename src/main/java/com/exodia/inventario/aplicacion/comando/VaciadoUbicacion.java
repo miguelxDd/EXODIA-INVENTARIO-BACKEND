@@ -13,7 +13,6 @@ import java.util.Map;
 import java.util.Set;
 import java.util.function.Consumer;
 
-/** Vacía los campos pedidos; vaciar un nivel de la ruta vacía también los que cuelgan de él. */
 @Component
 @RequiredArgsConstructor
 public class VaciadoUbicacion {

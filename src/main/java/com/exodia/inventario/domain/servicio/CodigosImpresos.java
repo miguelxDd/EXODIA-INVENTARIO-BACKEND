@@ -4,10 +4,7 @@ import java.util.List;
 import java.util.Optional;
 import java.util.regex.Pattern;
 
-/**
- * El código de bodega es único por empresa y el id del lote no se repite entre productos,
- * así que ambos códigos se derivan sin guardar nada.
- */
+/** Bodega y lote derivan su código sin guardar nada: el de bodega es único por empresa y el id del lote no se repite. */
 public final class CodigosImpresos {
 
     private static final String BODEGA = "BOD-";

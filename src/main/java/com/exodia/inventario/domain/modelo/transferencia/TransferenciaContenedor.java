@@ -61,10 +61,6 @@ public class TransferenciaContenedor extends EntidadBase {
     @JoinColumn(name = "operacion_salida_id")
     private Operacion operacionSalida;
 
-    /**
-     * Ultima operacion de entrada (backward compat con esquema original).
-     * Para trazabilidad completa de recepciones parciales, usar {@link #entradas}.
-     */
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "operacion_entrada_id")
     private Operacion operacionEntrada;

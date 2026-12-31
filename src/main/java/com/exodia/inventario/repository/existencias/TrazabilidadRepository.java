@@ -40,7 +40,6 @@ public class TrazabilidadRepository {
         }, empresaId, loteId);
     }
 
-    /** Las salidas por venta llegan por ajuste de venta o por un picking con referencia VENTA. */
     public List<Venta> ventas(Long empresaId, Long loteId, Set<Long> bodegas) {
         return jdbc.query("""
                 SELECT CASE WHEN t.codigo = 'AJUSTE_VENTA' THEN o.referencia_id ELSE p.referencia_id END AS venta_id,

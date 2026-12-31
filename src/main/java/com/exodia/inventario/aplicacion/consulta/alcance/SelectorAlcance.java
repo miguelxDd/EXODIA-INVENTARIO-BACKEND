@@ -9,7 +9,6 @@ import org.springframework.stereotype.Component;
 
 import java.util.List;
 
-/** Resuelve un alcance por su código leído o por tipo e id. */
 @Component
 public class SelectorAlcance {
 

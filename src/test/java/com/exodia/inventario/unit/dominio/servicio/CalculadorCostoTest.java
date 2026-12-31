@@ -21,7 +21,6 @@ class CalculadorCostoTest {
 
     @Test
     void deberiaCalcularPromedioPonderado() {
-        // Stock: 100 @ $10. Ingreso: 50 @ $20. Nuevo costo = (100*10 + 50*20) / 150 = 2000/150 = 13.333333
         BigDecimal resultado = calculador.calcularPromedioPoInterado(
                 new BigDecimal("100"), new BigDecimal("10"),
                 new BigDecimal("50"), new BigDecimal("20"));

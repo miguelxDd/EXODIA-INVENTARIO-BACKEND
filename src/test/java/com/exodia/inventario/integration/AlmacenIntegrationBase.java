@@ -47,7 +47,6 @@ abstract class AlmacenIntegrationBase extends EscenarioBodegaIntegrationTest {
         return prefijo + "-" + UUID.randomUUID().toString().substring(0, 6).toUpperCase();
     }
 
-    /** Ubicación nueva de la bodega del escenario; extra son campos JSON adicionales, sin llaves. */
     protected long ubicacion(String extra) throws Exception {
         String codigo = codigo("U");
         String cuerpo = "{\"bodegaId\":%d,\"codigo\":\"%s\",\"nombre\":\"%s\"%s}"

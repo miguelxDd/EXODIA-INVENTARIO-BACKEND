@@ -4,7 +4,6 @@ import com.exodia.inventario.interfaz.dto.response.AuxiliarInventarioResponse;
 import com.exodia.inventario.interfaz.dto.response.ValorizacionActualResponse;
 
 import java.time.OffsetDateTime;
-import java.util.List;
 
 public interface ReporteInventarioService {
 
