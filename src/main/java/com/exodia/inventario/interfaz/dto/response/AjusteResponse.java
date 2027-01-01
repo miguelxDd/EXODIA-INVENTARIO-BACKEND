@@ -25,18 +25,20 @@ public record AjusteResponse(
     @Schema(description = "Usuario que pidió el ajuste; no puede resolverlo") Long solicitadoPor,
     @Schema(description = "Usuario que lo aprobó o rechazó") Long resueltoPor,
     @Schema(description = "Fecha de aprobación o rechazo") OffsetDateTime resueltoEn,
-    @Schema(description = "Motivo del rechazo") String motivoRechazo
+    @Schema(description = "Motivo del rechazo") String motivoRechazo,
+    @Schema(description = "Constancia de que lo aprobó sin segunda firma el administrador del sistema") String notaAprobacion
 ) {
     public AjusteResponse(Long id, String numeroAjuste, Long bodegaId, String tipoAjusteCodigo,
                           String tipoAjusteNombre, String motivo, String estado, List<AjusteLineaResponse> lineas,
                           OffsetDateTime creadoEn) {
         this(id, numeroAjuste, bodegaId, tipoAjusteCodigo, tipoAjusteNombre, motivo, estado, lineas, creadoEn,
-                null, null, null, null, null, null, null, null, null);
+                null, null, null, null, null, null, null, null, null, null);
     }
 
     public AjusteResponse conAsignaciones(List<AsignacionSalidaResponse> detalle) {
         return new AjusteResponse(id, numeroAjuste, bodegaId, tipoAjusteCodigo, tipoAjusteNombre, motivo, estado,
                 lineas, creadoEn, detalle, motivoAjusteId, motivoAjusteNombre, creadoPor,
-                version, solicitadoPor, resueltoPor, resueltoEn, motivoRechazo);
+                version, solicitadoPor, resueltoPor, resueltoEn, motivoRechazo,
+                notaAprobacion);
     }
 }

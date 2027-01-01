@@ -87,4 +87,6 @@ public class Ajuste extends EntidadAuditable {
     @OneToMany(mappedBy = "ajuste", cascade = CascadeType.ALL, orphanRemoval = true)
     @Builder.Default
     private List<AjusteLinea> lineas = new ArrayList<>();
+    @Column(name = "nota_aprobacion", length = 100)
+    private String notaAprobacion;
 }

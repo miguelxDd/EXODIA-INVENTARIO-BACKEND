@@ -73,4 +73,6 @@ public class ConteoFisico extends EntidadAuditable {
     @OneToMany(mappedBy = "conteoFisico", cascade = CascadeType.ALL, orphanRemoval = true)
     @Builder.Default
     private List<ConteoLinea> lineas = new ArrayList<>();
+    @Column(name = "nota_aprobacion", length = 100)
+    private String notaAprobacion;
 }

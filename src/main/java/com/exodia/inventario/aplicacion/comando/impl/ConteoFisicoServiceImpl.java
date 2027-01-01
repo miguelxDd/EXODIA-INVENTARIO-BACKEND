@@ -1,5 +1,6 @@
 package com.exodia.inventario.aplicacion.comando.impl;
 
+import com.exodia.sesion.SegundaFirma;
 import com.exodia.inventario.repository.FiltrosDocumento;
 import com.exodia.inventario.interfaz.dto.request.FiltroDocumentoRequest;
 import com.exodia.inventario.aplicacion.comando.unidad.BloqueoProducto;
@@ -228,7 +229,10 @@ public class ConteoFisicoServiceImpl implements ConteoFisicoService {
         if (conteo.getAlcanceTipo() != null) {
             Long aprobador = auditor.getCurrentAuditor().orElse(null);
             if (conteo.getLineas().stream().anyMatch(l -> java.util.Objects.equals(l.getContadoPor(), aprobador))) {
-                throw new com.exodia.inventario.exception.AprobacionPropiaException();
+                if (!SegundaFirma.exento()) {
+                    throw new com.exodia.inventario.exception.AprobacionPropiaException();
+                }
+                conteo.setNotaAprobacion(SegundaFirma.CONSTANCIA);
             }
         }
 
@@ -249,6 +253,7 @@ public class ConteoFisicoServiceImpl implements ConteoFisicoService {
                 .motivo("Ajuste por conteo físico " + conteo.getNumeroConteo())
                 .tipoReferencia(TipoReferencia.CONTEO_FISICO)
                 .build();
+        ajuste.setNotaAprobacion(conteo.getNotaAprobacion());
 
         ajuste = ajusteRepository.save(ajuste);
 

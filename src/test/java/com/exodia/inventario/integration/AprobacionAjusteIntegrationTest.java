@@ -126,6 +126,27 @@ class AprobacionAjusteIntegrationTest extends BaseIntegrationTest {
     }
 
     @Test
+    void elAdministradorDelSistemaExentoApruebaSuPropioAjuste() throws Exception {
+        configurar("SIEMPRE", null, null);
+        long contenedor = recepcionar(709, "10", "1.00");
+        var propio = ajustar(SUPERVISOR, contenedor, "8");
+        long id = propio.datos().get("id").asLong();
+        long version = propio.datos().get("version").asLong();
+        assertThat(aprobar(SUPERVISOR, id, version).error()).isEqualTo("INV-048");
+
+        String exento = "z".repeat(43);
+        sesion(exento, 20, Set.of("inventario.ajuste.consultar", "inventario.ajuste.aprobar"), Alcance.TOTAL);
+        var normal = accesos.consultar(exento).orElseThrow();
+        when(accesos.consultar(exento))
+                .thenReturn(Optional.of(com.exodia.sesion.prueba.SesionesDePrueba.exenta(normal)));
+        var aprobado = aprobar(exento, id, version);
+        assertThat(aprobado.estado()).isEqualTo(200);
+        assertThat(aprobado.datos().get("notaAprobacion").asText())
+                .isEqualTo("Aprobado por el administrador del sistema, sin segunda firma");
+        assertThat(stock(contenedor)).isEqualByComparingTo("8");
+    }
+
+    @Test
     void rechazarConservaElMotivoYNoMueveStock() throws Exception {
         configurar("SIEMPRE", null, null);
         long contenedor = recepcionar(701, "10", "1.00");

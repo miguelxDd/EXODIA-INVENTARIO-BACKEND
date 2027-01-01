@@ -22,7 +22,7 @@ public interface ConteoFisicoMapper {
     @Mapping(source = "contenedor.numeroLote", target = "numeroLote")
     @Mapping(source = "contenedor.ubicacion.id", target = "ubicacionId")
     @Mapping(source = "unidad.id", target = "unidadId")
-    @Mapping(target = "contadoPorMi", expression = "java(linea.getContadoPor() != null && linea.getContadoPor() == com.exodia.sesion.Sesion.auditor())")
+    @Mapping(target = "contadoPorMi", expression = "java(com.exodia.sesion.SegundaFirma.impide(linea.getContadoPor()))")
     ConteoLineaResponse toLineaResponse(ConteoLinea linea);
 
     List<ConteoLineaResponse> toLineaResponseList(List<ConteoLinea> lineas);

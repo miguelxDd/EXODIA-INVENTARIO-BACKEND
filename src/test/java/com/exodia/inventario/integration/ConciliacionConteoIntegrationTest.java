@@ -113,4 +113,38 @@ class ConciliacionConteoIntegrationTest extends EscenarioLotesIntegrationTest {
         assertEquals(200, respuesta.getStatus(), respuesta.getContentAsString());
         assertDecimal(5, consultar("tipo", "CONTENEDOR", contenedor).at("/totales/saldo"));
     }
+
+    @Test
+    void elAdministradorDelSistemaExentoAplicaElConteoQueHizo() throws Exception {
+        long producto = siguienteProducto();
+        long ubicacion = enviar(post("/api/v1/ubicaciones"), """
+                {"bodegaId":%d,"codigo":"CT%d","nombre":"Conteo","tipoUbicacion":"GENERAL"}"""
+                .formatted(bodegaId, producto), 201).path("id").asLong();
+        long contenedor = recepcionarLote(producto, ubicacion, 6, null, null).path("contenedorId").asLong();
+
+        JsonNode conteo = enviar(post("/api/v1/conteos/por-alcance"),
+                "{\"tipo\":\"UBICACION\",\"id\":%d}".formatted(ubicacion), 201);
+        long id = conteo.path("id").asLong();
+        assertEquals(1, conteo.path("lineas").size());
+        assertTrue(conteo.at("/lineas/0/cantidadSistema").isMissingNode() || conteo.at("/lineas/0/cantidadSistema").isNull());
+
+        cuerpoDe(patch("/api/v1/conteos/{id}/aplicar", id), "{}", 400);
+        JsonNode contada = enviar(post("/api/v1/conteos/{id}/lineas", id),
+                "{\"contenedorId\":%d,\"cantidadContada\":5}".formatted(contenedor), 200);
+        assertTrue(contada.at("/lineas/0/diferencia").isMissingNode() || contada.at("/lineas/0/diferencia").isNull());
+        cuerpoDe(patch("/api/v1/conteos/{id}/aplicar", id), "{}", 409);
+
+        String exento = "z".repeat(43);
+        autenticarAprobador(exento);
+        var base = accesos.consultar(exento).orElseThrow();
+        org.mockito.Mockito.when(accesos.consultar(exento)).thenReturn(java.util.Optional.of(
+                com.exodia.sesion.prueba.SesionesDePrueba.exenta(com.exodia.sesion.prueba.SesionesDePrueba.conModulos(1L,
+                        base.empresaId(), java.util.List.of("inventario"), java.time.Instant.now().plusSeconds(600),
+                        base.codigoEmpresa(), base.nombreEmpresa(), true))));
+        var respuesta = mockMvc.perform(patch("/api/v1/conteos/{id}/aplicar", id)
+                .header("Authorization", "Bearer " + exento)).andReturn().getResponse();
+        assertEquals(200, respuesta.getStatus(), respuesta.getContentAsString());
+        assertTrue(respuesta.getContentAsString().contains("sin segunda firma"));
+        assertDecimal(5, consultar("tipo", "CONTENEDOR", contenedor).at("/totales/saldo"));
+    }
 }

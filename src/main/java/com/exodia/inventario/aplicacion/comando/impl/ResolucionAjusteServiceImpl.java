@@ -1,5 +1,6 @@
 package com.exodia.inventario.aplicacion.comando.impl;
 
+import com.exodia.sesion.SegundaFirma;
 import com.exodia.inventario.aplicacion.comando.ResolucionAjusteService;
 import com.exodia.inventario.aplicacion.comando.ajuste.AplicadorAjuste;
 import com.exodia.inventario.aplicacion.comando.costeo.CosteoService;
@@ -106,7 +107,7 @@ public class ResolucionAjusteServiceImpl implements ResolucionAjusteService {
             throw new AjusteResueltoException(ajuste.getEstado());
         }
         Long usuario = auditor.getCurrentAuditor().orElse(null);
-        if (usuario == null || usuario.equals(ajuste.getSolicitadoPor())) {
+        if (usuario == null || usuario.equals(ajuste.getSolicitadoPor()) && !SegundaFirma.exento()) {
             throw new AprobacionPropiaException("Quien pidió el ajuste no puede aprobarlo ni rechazarlo: "
                     + "lo debe resolver otra persona");
         }
@@ -119,6 +120,8 @@ public class ResolucionAjusteServiceImpl implements ResolucionAjusteService {
     private AjusteResponse resolver(Ajuste ajuste, EstadoAjuste estado, String motivoRechazo) {
         ajuste.setEstado(estado);
         ajuste.setResueltoPor(auditor.getCurrentAuditor().orElse(null));
+        ajuste.setNotaAprobacion(estado == EstadoAjuste.APLICADO
+                ? SegundaFirma.constancia(ajuste.getSolicitadoPor()) : null);
         ajuste.setResueltoEn(OffsetDateTime.now());
         ajuste.setMotivoRechazo(motivoRechazo);
         Ajuste guardado = ajusteRepository.saveAndFlush(ajuste);
