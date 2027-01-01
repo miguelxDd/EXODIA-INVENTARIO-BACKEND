@@ -6,6 +6,7 @@ import com.exodia.inventario.interfaz.dto.request.CrearRecepcionRequest;
 
 import java.math.BigDecimal;
 import java.util.Map;
+import java.util.Set;
 
 /** {@code confirmar} va tras validar todas las líneas y antes de valorizarlas. */
 public interface OrigenRecepcion {
@@ -30,7 +31,12 @@ public interface OrigenRecepcion {
     }
 
     /** Con {@code costoObligatorio} el precio escrito en la línea no sustituye al costo del origen. */
-    record Preparacion(Long proveedorId, Long clienteId, Map<Long, BigDecimal> costos, boolean costoObligatorio) {
+    record Preparacion(Long proveedorId, Long clienteId, Map<Long, BigDecimal> costos, boolean costoObligatorio,
+                       Set<Long> enCuarentena) {
+        public Preparacion(Long proveedorId, Long clienteId, Map<Long, BigDecimal> costos, boolean costoObligatorio) {
+            this(proveedorId, clienteId, costos, costoObligatorio, Set.of());
+        }
+
         public static Preparacion de(Long proveedorId) {
             return new Preparacion(proveedorId, null, Map.of(), false);
         }

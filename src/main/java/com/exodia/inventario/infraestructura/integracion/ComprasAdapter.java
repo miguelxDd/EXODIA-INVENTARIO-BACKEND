@@ -3,10 +3,16 @@ package com.exodia.inventario.infraestructura.integracion;
 import java.math.BigDecimal;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 public interface ComprasAdapter {
 
     OrdenCompra consultarOrden(Long empresaId, Long ordenCompraId);
+
+    /** Los productos de la orden que deben entrar en cuarentena hasta que Compras los acepte. */
+    default Set<Long> productosEnInspeccion(Long empresaId, Long ordenCompraId) {
+        return Set.of();
+    }
 
     /** La recepción ya quedó guardada en Inventario. */
     void confirmarRecepcion(Long empresaId, Long ordenCompraId, String claveComando);

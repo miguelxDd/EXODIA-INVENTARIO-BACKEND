@@ -67,7 +67,8 @@ public class OrigenOrdenCompra implements OrigenRecepcion {
                 throw new OperacionInvalidaException("El proveedor de la línea no coincide con el de la orden de compra");
             }
         }
-        return new Preparacion(orden.proveedorId(), null, precios(orden), true);
+        return new Preparacion(orden.proveedorId(), null, precios(orden), true,
+                compras.productosEnInspeccion(empresaId, request.referenciaOrigenId()));
     }
 
     private static String documento(ComprasAdapter.OrdenCompra orden) {

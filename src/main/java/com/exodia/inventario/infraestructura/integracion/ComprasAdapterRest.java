@@ -18,6 +18,7 @@ import java.security.NoSuchAlgorithmException;
 import java.util.HexFormat;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.stream.Collectors;
 
 @Component
@@ -41,6 +42,20 @@ public class ComprasAdapterRest implements ComprasAdapter {
                     || orden.estado() == null || orden.lineas() == null) throw noDisponible();
             return new OrdenCompra(orden.id(), orden.proveedorId(), orden.estado(), orden.lineas().stream()
                     .map(Linea::enBase).toList(), orden.numero());
+        } catch (FalloRemoto fallo) {
+            throw traducir(fallo, ordenCompraId);
+        }
+    }
+
+    @Override
+    public Set<Long> productosEnInspeccion(Long empresaId, Long ordenCompraId) {
+        try {
+            var respuesta = compras.get(RUTA + "/inspeccion", ordenCompraId).credencial(Credencial.SERVICIO)
+                    .acciones("compras.orden.consultar").empresa(empresaId).ejecutar(InspeccionResponse.class);
+            if (!respuesta.exito() || respuesta.datos() == null || respuesta.datos().productos() == null) {
+                throw noDisponible();
+            }
+            return respuesta.datos().productos();
         } catch (FalloRemoto fallo) {
             throw traducir(fallo, ordenCompraId);
         }
@@ -150,6 +165,12 @@ public class ComprasAdapterRest implements ComprasAdapter {
             default -> fallo;
         };
     }
+
+    @JsonIgnoreProperties(ignoreUnknown = true)
+    record InspeccionResponse(boolean exito, Inspeccion datos) {}
+
+    @JsonIgnoreProperties(ignoreUnknown = true)
+    record Inspeccion(Set<Long> productos) {}
 
     @JsonIgnoreProperties(ignoreUnknown = true)
     record UsoResponse(boolean exito, Uso datos) {}

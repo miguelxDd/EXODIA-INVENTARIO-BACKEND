@@ -31,6 +31,8 @@ public class SecurityConfig extends SeguridadApi {
                 .hasAuthority("inventario.recepcion.resolver");
         rutas.requestMatchers(HttpMethod.POST, "/interno/v1/devoluciones-proveedor/*/reintegrar")
                 .hasAuthority("inventario.devolucion_proveedor.reintegrar");
+        rutas.requestMatchers(HttpMethod.POST, "/interno/v1/inspecciones/liberar")
+                .hasAuthority("inventario.recepcion.liberar_inspeccion");
         rutas.requestMatchers(HttpMethod.POST, "/interno/v1/ajustes-costo")
                 .hasAuthority("inventario.ajuste_costo.registrar");
         rutas.requestMatchers("/interno/v1/inventario/cambios-unidad/**")
@@ -60,6 +62,7 @@ public class SecurityConfig extends SeguridadApi {
         fuente(rutas, "inventario.reporte.consultar", "/interno/v1/reportes/auxiliar-inventario");
         fuente(rutas, "inventario.costo.consultar", "/interno/v1/reportes/valorizacion-actual/paginada");
         fuente(rutas, "inventario.bodega.consultar", "/interno/v1/bodegas");
+        fuente(rutas, "inventario.parametro.consultar", "/interno/v1/maximos-minimos");
         fuente(rutas, "inventario.ubicacion.consultar", "/interno/v1/ubicaciones");
     }
 

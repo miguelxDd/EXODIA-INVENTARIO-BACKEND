@@ -5,6 +5,7 @@ import com.exodia.inventario.interfaz.dto.request.FiltroDocumentoRequest;
 import com.exodia.inventario.aplicacion.comando.ingreso.GuardiaIngreso;
 import com.exodia.inventario.aplicacion.comando.ingreso.Ingreso;
 import com.exodia.inventario.aplicacion.comando.almacen.UbicacionesDeBodega;
+import com.exodia.inventario.domain.enums.TipoZona;
 import com.exodia.inventario.domain.enums.UbicacionPorDefecto;
 import com.exodia.inventario.aplicacion.comando.unidad.BloqueoProducto;
 import com.exodia.inventario.aplicacion.comando.BarcodeService;
@@ -227,7 +228,11 @@ public class RecepcionServiceImpl implements RecepcionService {
                 .filter(u -> Boolean.TRUE.equals(u.getActivo()))
                 .orElseThrow(() -> new EntidadNoEncontradaException("Unidad", lineaReq.unidadId()));
 
-        Ubicacion ubicacion = destinoDe(bodega, lineaReq.ubicacionId());
+        boolean enCuarentena = preparacion.enCuarentena().contains(lineaReq.productoId());
+        Ubicacion ubicacion = enCuarentena ? cuarentenaDe(bodega, lineaReq.ubicacionId())
+                : destinoDe(bodega, lineaReq.ubicacionId());
+        String motivoIngreso = enCuarentena && (recepcion.getComentarios() == null || recepcion.getComentarios().isBlank())
+                ? "Inspección de recepción" : recepcion.getComentarios();
 
         Long proveedorId = lineaReq.proveedorId() != null ? lineaReq.proveedorId() : preparacion.proveedorId();
         BigDecimal precioUnitario = lineaReq.precioUnitario() != null
@@ -238,7 +243,10 @@ public class RecepcionServiceImpl implements RecepcionService {
         }
         BigDecimal cantidadMerma = lineaReq.cantidadMerma() != null
                 ? lineaReq.cantidadMerma() : BigDecimal.ZERO;
-        if (lineaReq.cantidadMerma() == null && Boolean.TRUE.equals(lineaReq.aplicarMermaSugerida())) {
+        if (enCuarentena && cantidadMerma.signum() > 0) {
+            throw new OperacionInvalidaException("Lo que va a inspección no lleva merma al recibir: se rechaza en el acta");
+        }
+        if (lineaReq.cantidadMerma() == null && Boolean.TRUE.equals(lineaReq.aplicarMermaSugerida()) && !enCuarentena) {
             cantidadMerma = mermaService.sugerir(empresa.getId(), lineaReq.productoId(), bodega.getId(),
                     lineaReq.cantidad());
         }
@@ -265,6 +273,9 @@ public class RecepcionServiceImpl implements RecepcionService {
             throw new OperacionInvalidaException("codigoNuevo requiere codigoBarras");
         }
         if (conCodigo && !codigoNuevo) {
+            if (enCuarentena) {
+                throw new OperacionInvalidaException("Lo que va a inspección entra en un contenedor nuevo");
+            }
             if (Boolean.FALSE.equals(configuracionEmpresa.obtenerEntidadOCrear(empresa.getId()).getReusarCodigo())) {
                 throw new OperacionInvalidaException(
                         "La empresa no permite reutilizar códigos de barras: deje la línea sin código");
@@ -335,9 +346,9 @@ public class RecepcionServiceImpl implements RecepcionService {
                     .origenId(lineaReq.origenId())
                     .paisOrigenCodigo(lineaReq.paisOrigenCodigo())
                     .infoGarantia(lineaReq.infoGarantia())
-                    .estado(estadoDisponible)
+                    .estado(enCuarentena ? estado(EstadoContenedorCodigo.CUARENTENA) : estadoDisponible)
                     .build();
-            guardia.exigir(new Ingreso(contenedor, null, ubicacion, recepcion.getComentarios()));
+            guardia.exigir(new Ingreso(contenedor, null, ubicacion, motivoIngreso));
             asignadorSscc.asignar(contenedor);
             contenedor = contenedorRepository.save(contenedor);
             barcodeGenerado = !codigoNuevo;
@@ -411,6 +422,28 @@ public class RecepcionServiceImpl implements RecepcionService {
         return ubicacionRepository.findById(ubicacionId)
                 .filter(u -> u.getBodega().getId().equals(bodega.getId()))
                 .orElseThrow(() -> new EntidadNoEncontradaException("Ubicación", ubicacionId));
+    }
+
+    private Ubicacion cuarentenaDe(Bodega bodega, Long ubicacionId) {
+        if (ubicacionId == null) {
+            Ubicacion defecto = ubicacionesDeBodega.elegir(bodega.getId(), UbicacionPorDefecto.CUARENTENA).efectiva();
+            if (defecto == null) {
+                throw new OperacionInvalidaException("La bodega " + bodega.getCodigo()
+                        + " no tiene zona de cuarentena y lo recibido requiere inspección: créala o recibe en otra bodega");
+            }
+            return defecto;
+        }
+        Ubicacion pedida = destinoDe(bodega, ubicacionId);
+        if (pedida.getTipoZona() != TipoZona.CUARENTENA) {
+            throw new OperacionInvalidaException("Lo que va a inspección entra en una ubicación de cuarentena, no en "
+                    + pedida.getCodigo());
+        }
+        return pedida;
+    }
+
+    private EstadoContenedor estado(EstadoContenedorCodigo codigo) {
+        return estadoContenedorRepository.findByCodigo(codigo.getCodigo())
+                .orElseThrow(() -> new OperacionInvalidaException("Estado de contenedor no encontrado: " + codigo));
     }
 
     private String nombreProducto(Long empresaId, Long productoId) {

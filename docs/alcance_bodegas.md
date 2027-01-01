@@ -202,6 +202,7 @@ Un endpoint nuevo declara su alcance con `@EnAlcance` o `@ExigeTodaLaEmpresa` y 
 | GET | `/interno/v1/fuentes-reporte/inventario-fisico` | Filtra y exige | Fuente de Reportes; igual que en `/api`. |
 | GET | `/interno/v1/fuentes-reporte/registro-control` | Filtra y exige | Fuente de Reportes; igual que en `/api`. |
 | GET | `/interno/v1/kardex` | Filtra y exige | Fuente de Reportes; igual que en `/api/v1/inventario/kardex`. |
+| GET | `/interno/v1/maximos-minimos` | Filtra y exige | Fuente de reposición de Compras; `bodegaId` obligatorio. |
 | GET | `/interno/v1/reportes/auxiliar-inventario` | Filtra y exige | Fuente de Reportes; igual que en `/api`. |
 | GET | `/interno/v1/reportes/valorizacion-actual/paginada` | Filtra y exige | Fuente de Reportes; igual que en `/api`. |
 | GET | `/interno/v1/stock/consolidado` | Filtra y exige | Fuente de Reportes; igual que en `/api/v1/inventario/stock/consolidado`. |
@@ -220,6 +221,7 @@ Un endpoint nuevo declara su alcance con `@EnAlcance` o `@ExigeTodaLaEmpresa` y 
 | POST | `/interno/v1/reservas/pedidos/{pedidoId}/traspaso` | Exige | Exige: bodegas de las reservas del pedido (`pedidoId`), bodega (`bodegaId`) y contenedor elegido (`contenedorId`). |
 | GET | `/interno/v1/valorizacion/costos-venta` | No aplica | Token de servicio sin usuario: costo de salida de una venta para el margen de Ventas. |
 | GET | `/interno/v1/valorizacion/costo-promedio` | No aplica | Token de servicio sin usuario: promedio del producto en toda la empresa, sin cantidades. |
+| POST | `/interno/v1/inspecciones/liberar` | No aplica | Token de servicio sin usuario: saca de cuarentena lo que el acta de Compras aceptó, dentro de la bodega donde entró. |
 | POST | `/interno/v1/ajustes-costo` | No aplica | Token de servicio sin usuario: revaloriza el costo del producto para Compras; no mueve cantidades. |
 | POST | `/interno/v1/devoluciones-proveedor/por-referencia/{referencia}/resolver` | No aplica | Token de servicio sin usuario: confirma o descarta una salida anotada en Compras. |
 | POST | `/interno/v1/devoluciones-proveedor/{id}/reintegrar` | No aplica | Token de servicio sin usuario: deshace la salida de una devolución anulada en Compras, que ya aplicó el alcance. |

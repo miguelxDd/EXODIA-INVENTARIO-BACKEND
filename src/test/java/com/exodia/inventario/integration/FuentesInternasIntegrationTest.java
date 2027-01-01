@@ -90,6 +90,8 @@ class FuentesInternasIntegrationTest extends EventosNotificacionesBase {
                 new Fuente("/interno/v1/kardex?page=0&size=50", "inventario.kardex.consultar", null),
                 new Fuente("/interno/v1/stock/consolidado?page=0&size=50", "inventario.stock.consultar", null),
                 new Fuente("/interno/v1/bodegas", "inventario.bodega.consultar", null),
+                new Fuente("/interno/v1/maximos-minimos?bodegaId=" + central.bodega().getId(),
+                        "inventario.parametro.consultar", null),
                 new Fuente("/interno/v1/ubicaciones?bodegaId=" + central.bodega().getId(),
                         "inventario.ubicacion.consultar", null),
                 new Fuente("/interno/v1/unidades", "inventario.unidad.consultar", null));
@@ -124,7 +126,8 @@ class FuentesInternasIntegrationTest extends EventosNotificacionesBase {
     @Test
     void elAlcanceDelUsuarioSeAplicaAntesDeSumar() throws Exception {
         for (Fuente fuente : fuentes()) {
-            if (fuente.accion().equals("inventario.unidad.consultar") || fuente.ruta().contains("/ubicaciones")) {
+            if (fuente.accion().equals("inventario.unidad.consultar") || fuente.ruta().contains("/ubicaciones")
+                    || fuente.ruta().contains("/maximos-minimos")) {
                 continue;
             }
             String token = delegado(List.of(segunda.getId()), fuente.accion());
@@ -146,6 +149,9 @@ class FuentesInternasIntegrationTest extends EventosNotificacionesBase {
                 delegado(List.of(segunda.getId()), "inventario.ubicacion.consultar"));
         assertEquals(404, fuera.estado(), fuera.cuerpo());
         assertTrue(fuera.cuerpo().contains("ACC-105"), fuera.cuerpo());
+
+        assertEquals(404, pedir("/interno/v1/maximos-minimos?bodegaId=" + central.bodega().getId(),
+                delegado(List.of(segunda.getId()), "inventario.parametro.consultar")).estado());
     }
 
     @Test

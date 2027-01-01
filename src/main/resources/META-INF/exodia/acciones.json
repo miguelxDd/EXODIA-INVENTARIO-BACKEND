@@ -1,7 +1,7 @@
 {
   "servicio": "inventario",
   "nombre": "Inventario",
-  "version": 19,
+  "version": 22,
   "recursos": [
     {
       "codigo": "salida_venta",
@@ -194,7 +194,8 @@
             "bodeguero",
             "supervisor_bodega",
             "comprador",
-            "contador"
+            "contador",
+            "supervisor"
           ],
           "legado": {
             "modulos": [
@@ -218,7 +219,8 @@
           "plantillas": [
             "bodeguero",
             "supervisor_bodega",
-            "contador"
+            "contador",
+            "supervisor"
           ],
           "legado": {
             "modulos": [
@@ -260,7 +262,8 @@
           "alcance": "BODEGA",
           "plantillas": [
             "supervisor_bodega",
-            "contador"
+            "contador",
+            "supervisor"
           ],
           "legado": {
             "modulos": [
@@ -354,7 +357,8 @@
             "bodeguero",
             "supervisor_bodega",
             "comprador",
-            "contador"
+            "contador",
+            "supervisor"
           ],
           "legado": {
             "modulos": [
@@ -574,6 +578,14 @@
           "riesgo": "MEDIO",
           "alcance": "NINGUNO",
           "usuarios": false
+        },
+        {
+          "codigo": "inventario.recepcion.liberar_inspeccion",
+          "nombre": "Sacar de cuarentena lo que Compras aceptó",
+          "tipo": "OPERACION",
+          "riesgo": "MEDIO",
+          "alcance": "NINGUNO",
+          "usuarios": false
         }
       ]
     },
@@ -629,7 +641,8 @@
           "plantillas": [
             "bodeguero",
             "supervisor_bodega",
-            "contador"
+            "contador",
+            "supervisor"
           ],
           "legado": {
             "modulos": [
@@ -1313,6 +1326,10 @@
   ],
   "servicios": [
     {
+      "accion": "inventario.recepcion.liberar_inspeccion",
+      "concedidaA": ["compras"]
+    },
+    {
       "accion": "inventario.ajuste_costo.registrar",
       "concedidaA": [
         "compras",
@@ -1335,7 +1352,8 @@
     {
       "accion": "inventario.kardex.consultar",
       "concedidaA": [
-        "reportes"
+        "reportes",
+        "compras"
       ]
     },
     {
@@ -1434,6 +1452,12 @@
     },
     {
       "accion": "inventario.devolucion_proveedor.reintegrar",
+      "concedidaA": [
+        "compras"
+      ]
+    },
+    {
+      "accion": "inventario.parametro.consultar",
       "concedidaA": [
         "compras"
       ]
