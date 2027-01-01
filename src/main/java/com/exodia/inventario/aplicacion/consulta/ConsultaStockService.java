@@ -77,6 +77,7 @@ public class ConsultaStockService {
                 f.estadoCodigo(), f.stockCantidad(), f.cantidadReservada(),
                 f.stockCantidad().subtract(f.cantidadReservada()).max(java.math.BigDecimal.ZERO),
                 f.stockCantidad().multiply(f.precioUnitario()),
-                ficha == null ? null : ficha.sku(), ficha == null ? null : ficha.nombre(), f.sscc(), salidas);
+                ficha == null ? null : ficha.sku(), ficha == null ? null : ficha.nombre(), f.sscc(), salidas,
+                f.consignanteId());
     }
 }

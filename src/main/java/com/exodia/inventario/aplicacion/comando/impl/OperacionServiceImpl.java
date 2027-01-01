@@ -108,6 +108,7 @@ public class OperacionServiceImpl implements OperacionService {
                 .numeroLote(contenedor.getNumeroLote())
                 .fechaVencimiento(contenedor.getFechaVencimiento())
                 .proveedorId(contenedor.getProveedorId())
+                .consignanteId(tipoCodigo.cambiaPropiedad() ? null : contenedor.getConsignanteId())
                 .tipoReferencia(tipoReferencia)
                 .referenciaId(referenciaId)
                 .referenciaLineaId(referenciaLineaId)

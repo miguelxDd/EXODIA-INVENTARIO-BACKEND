@@ -20,11 +20,11 @@ public class ExistenciasLoteMapper {
                 ficha == null ? null : ficha.sku(), ficha == null ? null : ficha.nombre(), f.bodegaId(),
                 f.bodegaNombre(), f.unidadId(), f.unidadNombre(), f.saldo(), f.reservado(), f.disponible(),
                 f.valor(), vence, vence == null ? null : ChronoUnit.DAYS.between(hoy, vence),
-                EstadoVencimientoLote.de(vence, hoy, diasAviso), f.contenedores());
+                EstadoVencimientoLote.de(vence, hoy, diasAviso), f.contenedores(), f.consignado());
     }
 
     public ExistenciasPorLoteResponse.Total total(TotalExistenciaLote t) {
         return new ExistenciasPorLoteResponse.Total(t.unidadId(), t.unidadNombre(), t.filas(), t.saldo(),
-                t.reservado(), t.disponible(), t.valor());
+                t.reservado(), t.disponible(), t.valor(), t.consignado());
     }
 }

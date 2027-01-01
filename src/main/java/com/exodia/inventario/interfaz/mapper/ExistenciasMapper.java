@@ -27,7 +27,7 @@ public class ExistenciasMapper {
         return new ContenedorAlcanceResponse(c.contenedorId(), c.codigoBarras(), c.productoId(), c.unidadId(),
                 c.loteId(), c.numeroLote(), c.fechaVencimiento(), vencimiento.evaluar(c.fechaVencimiento()),
                 c.estado(), c.saldo(), c.reservado(), disponible, c.bodegaId(), c.ubicacionId(), c.ubicacionCodigo(),
-                c.nodoCodigo(), c.sscc());
+                c.nodoCodigo(), c.sscc(), c.consignanteId());
     }
 
     public MovimientoAlcanceResponse movimiento(MovimientoExistencia m) {
@@ -40,12 +40,12 @@ public class ExistenciasMapper {
                                                         EvaluadorVencimiento vencimiento) {
         return new ExistenciasAlcanceResponse.Producto(p.productoId(), p.unidadId(), p.unidad(), p.saldo(),
                 p.reservado(), p.noDisponible(), p.disponible(), p.enTransito(), p.contenedores(), p.vencimiento(),
-                vencimiento.evaluar(p.vencimiento()), lotes.stream().map(l -> lote(l, vencimiento)).toList());
+                vencimiento.evaluar(p.vencimiento()), lotes.stream().map(l -> lote(l, vencimiento)).toList(), p.consignado());
     }
 
     private ExistenciasAlcanceResponse.Lote lote(GrupoExistencia l, EvaluadorVencimiento vencimiento) {
         return new ExistenciasAlcanceResponse.Lote(l.loteId(), l.numeroLote(), CodigosImpresos.lote(l.loteId()),
                 l.vencimiento(), vencimiento.evaluar(l.vencimiento()), l.saldo(), l.reservado(), l.noDisponible(),
-                l.disponible(), l.enTransito(), l.contenedores());
+                l.disponible(), l.enTransito(), l.contenedores(), l.consignado());
     }
 }

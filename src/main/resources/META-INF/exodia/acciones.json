@@ -1,7 +1,7 @@
 {
   "servicio": "inventario",
   "nombre": "Inventario",
-  "version": 22,
+  "version": 23,
   "recursos": [
     {
       "codigo": "salida_venta",
@@ -596,6 +596,28 @@
         {
           "codigo": "inventario.ajuste_costo.registrar",
           "nombre": "Revalorizar el inventario según la factura de compra",
+          "tipo": "OPERACION",
+          "riesgo": "ALTO",
+          "alcance": "NINGUNO",
+          "usuarios": false
+        }
+      ]
+    },
+    {
+      "codigo": "consignacion",
+      "nombre": "Consignación de proveedores",
+      "acciones": [
+        {
+          "codigo": "inventario.consignacion.consultar",
+          "nombre": "Consultar consumos en consignación",
+          "tipo": "LECTURA",
+          "riesgo": "BAJO",
+          "alcance": "NINGUNO",
+          "usuarios": false
+        },
+        {
+          "codigo": "inventario.consignacion.liquidar",
+          "nombre": "Liquidar consumos en consignación",
           "tipo": "OPERACION",
           "riesgo": "ALTO",
           "alcance": "NINGUNO",
@@ -1327,6 +1349,14 @@
   "servicios": [
     {
       "accion": "inventario.recepcion.liberar_inspeccion",
+      "concedidaA": ["compras"]
+    },
+    {
+      "accion": "inventario.consignacion.consultar",
+      "concedidaA": ["compras"]
+    },
+    {
+      "accion": "inventario.consignacion.liquidar",
       "concedidaA": ["compras"]
     },
     {

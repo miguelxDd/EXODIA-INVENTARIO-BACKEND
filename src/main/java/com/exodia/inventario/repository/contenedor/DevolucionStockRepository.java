@@ -34,6 +34,7 @@ public class DevolucionStockRepository {
                     JOIN inv_ubicaciones u ON u.id = c.ubicacion_id
                     JOIN inv_unidades un ON un.id = c.unidad_id
                     WHERE c.empresa_id = :empresa AND c.bodega_id = :bodega AND c.activo = true
+                      AND c.consignante_id IS NULL
                       AND c.producto_id IN (:productos)
                 ) x WHERE x.disponible > 0
                 ORDER BY x.fecha_vencimiento ASC NULLS LAST, x.id

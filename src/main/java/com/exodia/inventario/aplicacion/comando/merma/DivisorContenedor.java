@@ -22,6 +22,7 @@ public class DivisorContenedor {
                 .codigoBarras(barcodeService.generarBarcode(origen.getEmpresa().getId()))
                 .productoId(origen.getProductoId())
                 .proveedorId(origen.getProveedorId())
+                .consignanteId(origen.getConsignanteId())
                 .productoProveedorId(origen.getProductoProveedorId())
                 .unidad(origen.getUnidad())
                 .bodega(destino.getBodega())

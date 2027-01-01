@@ -26,8 +26,15 @@ public enum TipoOperacionCodigo {
     CONTEO_POSITIVO("CONTEO_POSITIVO", 1),
     CONTEO_NEGATIVO("CONTEO_NEGATIVO", -1),
     SALIDA_CAMBIO_UNIDAD("SALIDA_CAMBIO_UNIDAD", -1),
-    ENTRADA_CAMBIO_UNIDAD("ENTRADA_CAMBIO_UNIDAD", 1);
+    ENTRADA_CAMBIO_UNIDAD("ENTRADA_CAMBIO_UNIDAD", 1),
+    CONSIGNACION_COMPRA("CONSIGNACION_COMPRA", 1),
+    CONSIGNACION_CONSUMO("CONSIGNACION_CONSUMO", -1);
 
     private final String codigo;
     private final int signo;
+
+    /** Se anotan como propias aunque el contenedor sea consignado. */
+    public boolean cambiaPropiedad() {
+        return this == CONSIGNACION_COMPRA || this == CONSIGNACION_CONSUMO;
+    }
 }

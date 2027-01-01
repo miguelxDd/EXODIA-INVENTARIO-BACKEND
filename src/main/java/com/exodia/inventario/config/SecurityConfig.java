@@ -35,6 +35,10 @@ public class SecurityConfig extends SeguridadApi {
                 .hasAuthority("inventario.recepcion.liberar_inspeccion");
         rutas.requestMatchers(HttpMethod.POST, "/interno/v1/ajustes-costo")
                 .hasAuthority("inventario.ajuste_costo.registrar");
+        rutas.requestMatchers(HttpMethod.GET, "/interno/v1/consignaciones/consumos")
+                .hasAuthority("inventario.consignacion.consultar");
+        rutas.requestMatchers(HttpMethod.POST, "/interno/v1/consignaciones/liquidaciones")
+                .hasAuthority("inventario.consignacion.liquidar");
         rutas.requestMatchers("/interno/v1/inventario/cambios-unidad/**")
                 .hasAuthority("inventario.cambio_unidad.participar");
         rutas.requestMatchers(HttpMethod.POST, "/interno/v1/ventas-ajustes")

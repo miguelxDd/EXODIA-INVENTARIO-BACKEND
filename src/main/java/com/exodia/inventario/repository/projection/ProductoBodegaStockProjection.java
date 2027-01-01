@@ -11,4 +11,6 @@ public interface ProductoBodegaStockProjection {
     Long getUnidadId();
 
     BigDecimal getStockCantidad();
+
+    BigDecimal getCantidadConsignada();
 }

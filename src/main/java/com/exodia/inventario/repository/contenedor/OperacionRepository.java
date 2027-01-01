@@ -38,7 +38,8 @@ public interface OperacionRepository extends JpaRepository<Operacion, Long>,
 
     @Query(value = """
             SELECT o.producto_id AS productoId, o.bodega_id AS bodegaId,
-                   o.unidad_id AS unidadId, SUM(o.cantidad) AS stockCantidad
+                   o.unidad_id AS unidadId, SUM(o.cantidad) AS stockCantidad,
+                   COALESCE(SUM(o.cantidad) FILTER (WHERE o.consignante_id IS NOT NULL), 0) AS cantidadConsignada
             FROM inv_operaciones o
             WHERE o.empresa_id = :empresaId AND o.activo = true
               AND (:bodegaId IS NULL OR o.bodega_id = :bodegaId)
@@ -57,7 +58,7 @@ public interface OperacionRepository extends JpaRepository<Operacion, Long>,
 
     @Query("""
             SELECT o FROM Operacion o
-            WHERE o.empresa.id = :empresaId AND o.activo = true
+            WHERE o.empresa.id = :empresaId AND o.activo = true AND o.consignanteId IS NULL
               AND o.productoId = :productoId
               AND (:todas = true OR o.bodega.id IN :bodegas)
               AND o.fechaOperacion >= COALESCE(:fechaDesde, o.fechaOperacion)
@@ -75,7 +76,7 @@ public interface OperacionRepository extends JpaRepository<Operacion, Long>,
     @Query("""
             SELECT COALESCE(SUM(o.cantidad), 0)
             FROM Operacion o
-            WHERE o.empresa.id = :empresaId AND o.activo = true
+            WHERE o.empresa.id = :empresaId AND o.activo = true AND o.consignanteId IS NULL
               AND o.productoId = :productoId
               AND (:todas = true OR o.bodega.id IN :bodegas)
               AND o.fechaOperacion < :fechaDesde
@@ -90,7 +91,7 @@ public interface OperacionRepository extends JpaRepository<Operacion, Long>,
     @Query("""
             SELECT COALESCE(SUM(o.cantidad * o.precioUnitario), 0)
             FROM Operacion o
-            WHERE o.empresa.id = :empresaId AND o.activo = true
+            WHERE o.empresa.id = :empresaId AND o.activo = true AND o.consignanteId IS NULL
               AND o.productoId = :productoId
               AND (:todas = true OR o.bodega.id IN :bodegas)
               AND o.fechaOperacion < :fechaDesde

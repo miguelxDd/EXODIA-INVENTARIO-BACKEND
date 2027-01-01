@@ -48,7 +48,7 @@ public class AjusteCostoRepository {
         return jdbc.queryForList("""
                 SELECT c.id FROM inv_contenedores c
                 LEFT JOIN inv_operaciones o ON o.contenedor_id = c.id AND o.activo
-                WHERE c.empresa_id = :e AND c.producto_id = :p
+                WHERE c.empresa_id = :e AND c.producto_id = :p AND c.consignante_id IS NULL
                 GROUP BY c.id
                 ORDER BY (COALESCE(SUM(o.cantidad), 0) > 0) DESC, c.id DESC
                 LIMIT 1

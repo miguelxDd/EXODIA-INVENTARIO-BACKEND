@@ -25,6 +25,6 @@ class OrigenSaldoInicialTest {
 
     @Test
     void losDemasOrigenesSiguenRegistrandoRecepcion() {
-        assertEquals(TipoOperacionCodigo.RECEPCION, new OrigenOrdenCompra(null, null).tipoOperacion());
+        assertEquals(TipoOperacionCodigo.RECEPCION, new OrigenOrdenCompra(null, null, null).tipoOperacion());
     }
 }

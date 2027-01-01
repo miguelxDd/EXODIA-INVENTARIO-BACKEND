@@ -20,10 +20,12 @@ public record ExistenciasPorLoteResponse(
                        @Schema(description = "Cero si esta vencido, bloqueado o en cuarentena") BigDecimal disponible,
                        @CampoDeCosto @Schema(description = "Saldo por precio unitario de cada contenedor") BigDecimal valor,
                        LocalDate fechaVencimiento, Long diasParaVencer, EstadoVencimientoLote estado,
-                       @Schema(description = "Contenedores con saldo") long contenedores) {
+                       @Schema(description = "Contenedores con saldo") long contenedores,
+                       @Schema(description = "Parte del saldo que es de proveedores") BigDecimal consignado) {
     }
 
     public record Total(Long unidadId, String unidadNombre, long filas, BigDecimal saldo, BigDecimal reservado,
-                        BigDecimal disponible, @CampoDeCosto BigDecimal valor) {
+                        BigDecimal disponible, @CampoDeCosto BigDecimal valor,
+                        BigDecimal consignado) {
     }
 }

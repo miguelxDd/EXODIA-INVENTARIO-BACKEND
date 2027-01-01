@@ -38,7 +38,8 @@ public class ExistenciasLoteRepository {
     public List<TotalExistenciaLote> totales(Long empresaId, FiltroPorLote filtro, Set<Long> bodegas, LocalDate hoy) {
         String sql = filas(filtro, bodegas) + """
                 SELECT f.unidad_id, u.nombre AS unidad_nombre, COUNT(*) AS filas, SUM(f.saldo) AS saldo,
-                       SUM(f.reservado) AS reservado, SUM(f.disponible) AS disponible, SUM(f.valor) AS valor
+                       SUM(f.reservado) AS reservado, SUM(f.disponible) AS disponible, SUM(f.valor) AS valor,
+                       SUM(f.consignado) AS consignado
                 FROM filas f
                 JOIN inv_unidades u ON u.id = f.unidad_id
                 GROUP BY f.unidad_id, u.nombre
@@ -74,6 +75,7 @@ public class ExistenciasLoteRepository {
                            SUM(CASE WHEN c.vendible THEN LEAST(c.reservado, c.saldo) ELSE 0 END) AS reservado,
                            SUM(CASE WHEN c.vendible THEN GREATEST(c.saldo - c.reservado, 0) ELSE 0 END) AS disponible,
                            SUM(c.saldo * c.precio_unitario) AS valor,
+                           SUM(CASE WHEN c.consignante_id IS NULL THEN 0 ELSE c.saldo END) AS consignado,
                            COALESCE(l.fecha_vencimiento, MIN(c.fecha_vencimiento)) AS fecha_vencimiento,
                            COUNT(*) FILTER (WHERE c.saldo <> 0) AS contenedores
                     FROM cont c

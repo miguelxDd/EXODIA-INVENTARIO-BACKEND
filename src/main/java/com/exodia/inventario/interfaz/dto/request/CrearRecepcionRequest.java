@@ -15,8 +15,8 @@ import java.util.List;
 @Schema(description = "Datos para crear una recepcion de inventario")
 public record CrearRecepcionRequest(
     @NotNull @Schema(description = "ID de la bodega destino") @EnAlcance(RecursoBodega.BODEGA) Long bodegaId,
-    @NotBlank @Pattern(regexp = "MANUAL|ORDEN_COMPRA|TRANSFERENCIA|PRODUCCION|DEVOLUCION|SALDO_INICIAL",
-        message = "no es un tipo de recepción conocido") @Schema(description = "Tipo de recepcion: MANUAL, ORDEN_COMPRA, TRANSFERENCIA, PRODUCCION, DEVOLUCION, SALDO_INICIAL") String tipoRecepcion,
+    @NotBlank @Pattern(regexp = "MANUAL|ORDEN_COMPRA|TRANSFERENCIA|PRODUCCION|DEVOLUCION|SALDO_INICIAL|CONSIGNACION",
+        message = "no es un tipo de recepción conocido") @Schema(description = "Tipo de recepcion: MANUAL, ORDEN_COMPRA, TRANSFERENCIA, PRODUCCION, DEVOLUCION, SALDO_INICIAL, CONSIGNACION (proveedor obligatorio, sin precio ni merma)") String tipoRecepcion,
     @Schema(description = "ID de la referencia de origen (orden de compra, transferencia, etc.)") Long referenciaOrigenId,
     @Schema(description = "ID del proveedor") Long proveedorId,
     @Size(max = 2000) @Schema(description = "Comentarios") String comentarios,

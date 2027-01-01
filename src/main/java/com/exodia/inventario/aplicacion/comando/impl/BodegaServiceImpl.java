@@ -34,6 +34,7 @@ import java.util.function.Consumer;
 @Slf4j
 public class BodegaServiceImpl implements BodegaService {
 
+    private final com.exodia.inventario.repository.consignacion.ConsignacionRepository consignaciones;
     private final com.exodia.inventario.aplicacion.acceso.AlcanceBodegas alcanceBodegas;
     private final BodegaRepository bodegaRepository;
     private final EmpresaRepository empresaRepository;
@@ -129,7 +130,13 @@ public class BodegaServiceImpl implements BodegaService {
         if (request.ciudad() != null) bodega.setCiudad(request.ciudad());
         if (request.pais() != null) bodega.setPais(request.pais());
         if (request.esProductoTerminado() != null) bodega.setEsProductoTerminado(request.esProductoTerminado());
-        if (request.esConsignacion() != null) bodega.setEsConsignacion(request.esConsignacion());
+        if (request.esConsignacion() != null && !request.esConsignacion().equals(bodega.getEsConsignacion())) {
+            if (consignaciones.bodegaConSaldo(empresaId, bodegaId)) {
+                throw new com.exodia.inventario.exception.OperacionInvalidaException(
+                        "La bodega tiene existencias: vacíela antes de cambiar si es de consignación");
+            }
+            bodega.setEsConsignacion(request.esConsignacion());
+        }
         if (request.latitud() != null) bodega.setLatitud(request.latitud());
         if (request.longitud() != null) bodega.setLongitud(request.longitud());
         if (request.mapProvider() != null) bodega.setMapProvider(request.mapProvider());

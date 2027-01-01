@@ -649,3 +649,13 @@ Recepciones, transferencias, ajustes, picking y conteos aceptan `estado`, `bodeg
 - Si Catálogo es el dueño de las equivalencias, el cambio de unidad base no las escribe aquí: Catálogo las rehace y las proyecta. El producto con reglas contra la base anterior que aún no estén en Catálogo se bloquea con `EQUIVALENCIAS_SIN_MIGRAR`.
 - Cada empresa nace con sus motivos de ajuste y cada bodega con ubicaciones de standby y temporal.
 - Los CSV de `/reportes` se retiraron: los genera Reportes.
+
+## Consignación de proveedores
+
+Lo consignado lleva `consignante_id` (proveedor) en el contenedor y en cada movimiento. No entra al promedio, al corte valorizado, al registro de control ni genera hechos contables, y solo puede estar en bodegas `esConsignacion`, que a su vez no admiten mercadería propia. La bandera de la bodega no se cambia con existencias.
+
+- **Entrada:** `POST /api/v1/recepciones` con `tipoRecepcion=CONSIGNACION`, `proveedorId` y sin precio ni merma.
+- **Consumo:** picking, ajuste negativo, ajuste de venta, merma y conteo negativo. `GET /interno/v1/consignaciones/consumos?bodegaId&desde&hasta[&proveedorId]` (acción `inventario.consignacion.consultar`) devuelve los que faltan por liquidar: `[{movimientoId, productoId, cantidadBase, fecha, proveedorId}]`.
+- **Liquidación:** `POST /interno/v1/consignaciones/liquidaciones` (acción `inventario.consignacion.liquidar`, idempotente por `referencia`), cuerpo `{referencia, proveedorId?, documento?, movimientos:[{movimientoId, precioUnitario}]}`. Anota una compra y un consumo al precio pactado (existencia y promedio quedan igual) y publica `inventario.recepcion.valorizada` (`COMPRA`) e `inventario.salida.valorizada` con la naturaleza del consumo. Cada movimiento se liquida una vez: repetirlo con otra referencia es `409 INV-060`. La orden de compra cuyo destino es una bodega de consignación no se recibe físicamente.
+
+Pendiente: devolver al proveedor lo no vendido y la devolución de cliente de una venta cuyo consumo aún no se liquidó.

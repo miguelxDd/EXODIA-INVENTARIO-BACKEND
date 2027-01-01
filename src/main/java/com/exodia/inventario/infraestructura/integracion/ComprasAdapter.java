@@ -37,9 +37,14 @@ public interface ComprasAdapter {
     @com.fasterxml.jackson.annotation.JsonIgnoreProperties(ignoreUnknown = true)
     record LineaDevolucion(Long productoId, Long unidadBaseId, BigDecimal cantidad) {}
 
-    record OrdenCompra(Long id, Long proveedorId, String estado, List<LineaOrden> lineas, String numero) {
+    record OrdenCompra(Long id, Long proveedorId, String estado, List<LineaOrden> lineas, String numero,
+                       Long bodegaDestinoId) {
         public OrdenCompra(Long id, Long proveedorId, String estado, List<LineaOrden> lineas) {
-            this(id, proveedorId, estado, lineas, null);
+            this(id, proveedorId, estado, lineas, null, null);
+        }
+
+        public OrdenCompra(Long id, Long proveedorId, String estado, List<LineaOrden> lineas, String numero) {
+            this(id, proveedorId, estado, lineas, numero, null);
         }
 
         public boolean admiteRecepciones() {

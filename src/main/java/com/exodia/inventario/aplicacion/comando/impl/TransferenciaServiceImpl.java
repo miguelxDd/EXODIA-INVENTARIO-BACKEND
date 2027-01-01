@@ -76,6 +76,7 @@ public class TransferenciaServiceImpl implements TransferenciaService {
     private static final FiltrosDocumento.Campos CAMPOS = new FiltrosDocumento.Campos(
             "numeroTransferencia", "creadoEn", r -> r.get("estadoTransferencia").get("codigo"), List.of("bodegaOrigen", "bodegaDestino"));
 
+    private final com.exodia.inventario.aplicacion.comando.consignacion.PoliticaPropiedad propiedad;
     private final com.exodia.inventario.aplicacion.acceso.AlcanceBodegas alcanceBodegas;
     private final BloqueoProducto bloqueoProducto;
     private final ProductoAdapter productoAdapter;
@@ -301,6 +302,7 @@ public class TransferenciaServiceImpl implements TransferenciaService {
                         .codigoBarras(nuevoBarcode)
                         .productoId(contenedorOrigen.getProductoId())
                         .proveedorId(contenedorOrigen.getProveedorId())
+                        .consignanteId(contenedorOrigen.getConsignanteId())
                         .unidad(contenedorOrigen.getUnidad())
                         .bodega(transferencia.getBodegaDestino())
                         .ubicacion(ubicacionDestino)
@@ -483,6 +485,7 @@ public class TransferenciaServiceImpl implements TransferenciaService {
                             "Contenedor", asignacion.contenedorId()));
 
             guardia.exigir(new Ingreso(contenedor, contenedor.getUbicacion(), null, transferencia.getComentarios()));
+            propiedad.exigir(contenedor, transferencia.getBodegaDestino());
 
             BigDecimal stockDisponible = stockQueryService.obtenerStockDisponible(
                     contenedor.getId());

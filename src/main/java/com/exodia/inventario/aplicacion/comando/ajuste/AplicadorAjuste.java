@@ -69,6 +69,10 @@ public class AplicadorAjuste {
 
         BigDecimal precioNuevo = linea.getPrecioNuevo();
         if (precioNuevo != null && precioNuevo.compareTo(precioActual) != 0) {
+            if (contenedor.getConsignanteId() != null) {
+                throw new com.exodia.inventario.exception.OperacionInvalidaException(
+                        "Lo consignado no tiene precio propio: se fija al liquidar");
+            }
             contenedor.setPrecioUnitario(precioNuevo);
             contenedorRepository.save(contenedor);
 

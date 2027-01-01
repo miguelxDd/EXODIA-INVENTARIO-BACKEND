@@ -32,17 +32,19 @@ public record ExistenciasAlcanceResponse(
     @Schema(description = "saldo, reservado, noDisponible y disponible suman las unidades de todos los productos")
     public record Totales(long productos, long lotes, long contenedores, BigDecimal saldo, BigDecimal reservado,
                           BigDecimal noDisponible, BigDecimal disponible, BigDecimal enTransito,
-                          Map<SemaforoVencimiento, Long> vencimientos) {
+                          Map<SemaforoVencimiento, Long> vencimientos,
+                          @Schema(description = "Parte del saldo que es de proveedores") BigDecimal consignado) {
     }
 
     public record Producto(Long productoId, Long unidadId, String unidad, BigDecimal saldo, BigDecimal reservado,
                            BigDecimal noDisponible, BigDecimal disponible, BigDecimal enTransito, long contenedores,
-                           LocalDate proximoVencimiento, SemaforoVencimiento semaforo, List<Lote> lotes) {
+                           LocalDate proximoVencimiento, SemaforoVencimiento semaforo, List<Lote> lotes,
+                           BigDecimal consignado) {
     }
 
     public record Lote(Long loteId, String numeroLote, String codigoBarras, LocalDate fechaVencimiento,
                        SemaforoVencimiento semaforo, BigDecimal saldo, BigDecimal reservado, BigDecimal noDisponible,
-                       BigDecimal disponible, BigDecimal enTransito, long contenedores) {
+                       BigDecimal disponible, BigDecimal enTransito, long contenedores, BigDecimal consignado) {
     }
 
     public record Hijo(TipoAlcance tipo, Long id, String codigo, String codigoBarras, String nombre,

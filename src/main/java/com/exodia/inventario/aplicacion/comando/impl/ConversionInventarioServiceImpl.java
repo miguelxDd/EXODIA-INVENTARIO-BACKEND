@@ -61,6 +61,9 @@ public class ConversionInventarioServiceImpl implements ConversionInventarioServ
             throw new OperacionInvalidaException("La unidad destino debe ser diferente a la unidad origen");
         }
 
+        if (contenedorOrigen.getConsignanteId() != null) {
+            throw new OperacionInvalidaException("La mercadería en consignación no se convierte de unidad");
+        }
         BigDecimal stockActual = stockQueryService.obtenerStockContenedor(contenedorOrigen.getId());
         if (stockActual.compareTo(BigDecimal.ZERO) <= 0) {
             throw new OperacionInvalidaException("El contenedor no tiene stock para convertir");

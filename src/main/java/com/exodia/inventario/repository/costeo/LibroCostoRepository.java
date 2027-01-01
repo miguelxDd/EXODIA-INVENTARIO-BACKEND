@@ -60,7 +60,7 @@ public class LibroCostoRepository {
     private static final String PRODUCTOS = """
             SELECT o.producto_id FROM inv_operaciones o
             LEFT JOIN inv_costos_operacion c ON c.operacion_id = o.id
-            WHERE o.empresa_id = :e AND o.activo AND (NOT :filtra OR o.bodega_id IN (:bs))
+            WHERE o.empresa_id = :e AND o.activo AND o.consignante_id IS NULL AND (NOT :filtra OR o.bodega_id IN (:bs))
               AND (CAST(:h AS TIMESTAMPTZ) IS NULL OR o.fecha_operacion <= :h)
             GROUP BY o.producto_id
             HAVING bool_or(CAST(:d AS TIMESTAMPTZ) IS NULL OR o.fecha_operacion >= :d)

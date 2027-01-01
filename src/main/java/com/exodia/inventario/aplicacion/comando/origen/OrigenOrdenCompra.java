@@ -4,6 +4,7 @@ import com.exodia.inventario.aplicacion.consulta.Rotulos;
 import com.exodia.inventario.domain.enums.TipoRecepcion;
 import com.exodia.inventario.exception.OperacionInvalidaException;
 import com.exodia.inventario.infraestructura.integracion.ComprasAdapter;
+import com.exodia.inventario.repository.catalogo.BodegaRepository;
 import com.exodia.inventario.interfaz.dto.request.CrearRecepcionRequest;
 import com.exodia.inventario.interfaz.dto.request.RecepcionLineaRequest;
 import lombok.RequiredArgsConstructor;
@@ -27,6 +28,7 @@ import java.util.stream.Collectors;
 public class OrigenOrdenCompra implements OrigenRecepcion {
     private final ComprasAdapter compras;
     private final Rotulos rotulos;
+    private final BodegaRepository bodegas;
 
     @Override
     public TipoRecepcion tipo() {
@@ -42,6 +44,12 @@ public class OrigenOrdenCompra implements OrigenRecepcion {
         if (!orden.admiteRecepciones()) {
             throw new OperacionInvalidaException(documento(orden) + " está en estado "
                     + orden.estado() + " y no admite recepciones");
+        }
+        if (orden.bodegaDestinoId() != null && bodegas.findById(orden.bodegaDestinoId())
+                .filter(b -> b.getEmpresa().getId().equals(empresaId))
+                .map(b -> Boolean.TRUE.equals(b.getEsConsignacion())).orElse(false)) {
+            throw new OperacionInvalidaException(documento(orden)
+                    + " liquida mercadería en consignación que ya está en bodega: no se recibe");
         }
         if (request.proveedorId() != null && !request.proveedorId().equals(orden.proveedorId())) {
             throw new OperacionInvalidaException("El proveedor no coincide con el de la orden de compra");

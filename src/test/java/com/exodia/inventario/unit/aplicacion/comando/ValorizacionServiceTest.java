@@ -75,6 +75,7 @@ class ValorizacionServiceTest {
         when(stock.getBodegaId()).thenReturn(1L);
         when(stock.getUnidadId()).thenReturn(1L);
         when(stock.getStockCantidad()).thenReturn(new BigDecimal("50"));
+        when(stock.getCantidadConsignada()).thenReturn(BigDecimal.ZERO);
 
         when(empresaRepository.findById(1L)).thenReturn(Optional.of(empresa));
         when(stockQueryService.obtenerStockPorProductoBodega(eq(1L), any(), any()))
@@ -97,6 +98,7 @@ class ValorizacionServiceTest {
     void deberiaOmitirStockCeroAlGenerarFoto() {
         ProductoBodegaStockProjection stockCero = mock(ProductoBodegaStockProjection.class);
         when(stockCero.getStockCantidad()).thenReturn(BigDecimal.ZERO);
+        when(stockCero.getCantidadConsignada()).thenReturn(BigDecimal.ZERO);
 
         when(empresaRepository.findById(1L)).thenReturn(Optional.of(empresa));
         when(stockQueryService.obtenerStockPorProductoBodega(eq(1L), any(), any()))
@@ -111,6 +113,7 @@ class ValorizacionServiceTest {
     void deberiaOmitirStockNegativoAlGenerarFoto() {
         ProductoBodegaStockProjection stockNeg = mock(ProductoBodegaStockProjection.class);
         when(stockNeg.getStockCantidad()).thenReturn(new BigDecimal("-5"));
+        when(stockNeg.getCantidadConsignada()).thenReturn(BigDecimal.ZERO);
 
         when(empresaRepository.findById(1L)).thenReturn(Optional.of(empresa));
         when(stockQueryService.obtenerStockPorProductoBodega(eq(1L), any(), any()))

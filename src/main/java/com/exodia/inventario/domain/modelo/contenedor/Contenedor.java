@@ -52,6 +52,10 @@ public class Contenedor extends EntidadAuditable {
     @Column(name = "proveedor_id")
     private Long proveedorId;
 
+    /** Proveedor dueño de la mercadería en consignación; nulo si es propia. */
+    @Column(name = "consignante_id")
+    private Long consignanteId;
+
     @Column(name = "producto_proveedor_id")
     private Long productoProveedorId;
 

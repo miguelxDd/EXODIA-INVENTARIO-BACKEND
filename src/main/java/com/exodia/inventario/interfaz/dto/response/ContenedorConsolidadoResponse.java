@@ -14,5 +14,6 @@ public record ContenedorConsolidadoResponse(
         @Schema(description = "SKU; vacio si Catalogo no responde") String productoSku,
         @Schema(description = "Nombre; vacio si Catalogo no responde") String productoNombre,
         @Schema(description = "SSCC; vacio si la empresa no tenia prefijo GS1 al crear el contenedor") String sscc,
-        SalidasContenedorResponse salidas
+        SalidasContenedorResponse salidas,
+        @Schema(description = "Proveedor dueño si es consignación; nulo si es propio") Long consignanteId
 ) {}

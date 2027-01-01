@@ -33,6 +33,7 @@ public class EventosValorizacion {
     private final RespaldoRepository respaldos;
     private final OrdenPickingRepository ordenesPicking;
     private final DocumentosDeReferencia documentos;
+    private final com.exodia.inventario.repository.contenedor.OperacionRepository operaciones;
 
     private record Clave(long empresaId, Long sucursalId, String naturaleza, boolean entrada,
                          TipoReferencia referencia, Long referenciaId) {}
@@ -147,6 +148,8 @@ public class EventosValorizacion {
             case SALDO_INICIAL -> "SALDO_INICIAL";
             case INGRESO_PRODUCCION -> "PRODUCCION";
             case DEVOLUCION_ANULADA -> "DEVOLUCION_PROVEEDOR_ANULADA";
+            case CONSIGNACION_COMPRA -> "COMPRA";
+            case CONSIGNACION_CONSUMO -> consumoLiquidado(operacion);
             case AJUSTE_POSITIVO, CONTEO_POSITIVO -> "SOBRANTE";
             case AJUSTE_NEGATIVO, CONTEO_NEGATIVO -> "FALTANTE";
             case AJUSTE_VENTA -> "VENTA";
@@ -156,6 +159,13 @@ public class EventosValorizacion {
             case AJUSTE_INFORMATIVO -> origen == OrigenCosto.AJUSTE_COSTO_COMPRA ? "COSTO_COMPRA" : "REVALUACION";
             default -> tipo.name();
         };
+    }
+
+    /** El consumo liquidado se contabiliza como lo que fue cuando salió. */
+    private String consumoLiquidado(Operacion operacion) {
+        var consumo = operaciones.findById(operacion.getReferenciaLineaId()).orElseThrow();
+        var tipo = TipoOperacionCodigo.valueOf(consumo.getTipoOperacion().getCodigo());
+        return naturaleza(consumo, tipo, null);
     }
 
     private boolean esDeVenta(Operacion operacion) {

@@ -27,6 +27,7 @@ public class ValidadorTraslado {
     private final StockQueryService stock;
     private final PoliticaDeduccionStock politicaDeduccion;
     private final GuardiaIngreso guardia;
+    private final com.exodia.inventario.aplicacion.comando.consignacion.PoliticaPropiedad propiedad;
 
     public void exigirContenedores(Transferencia transferencia) {
         if (transferencia.getTipoTransferencia() != TipoTransferencia.POR_CONTENEDOR) {
@@ -36,6 +37,7 @@ public class ValidadorTraslado {
         for (TransferenciaLinea linea : transferencia.getLineas()) {
             Contenedor contenedor = contenedor(transferencia, linea);
             guardia.exigir(new Ingreso(contenedor, contenedor.getUbicacion(), null, transferencia.getComentarios()));
+            propiedad.exigir(contenedor, transferencia.getBodegaDestino());
             BigDecimal total = pedido.merge(contenedor.getId(), linea.getCantidadSolicitada(), BigDecimal::add);
             BigDecimal disponible = stock.obtenerStockDisponible(contenedor.getId());
             if (!politicaDeduccion.evaluar(contenedor.getEstado().getCodigo(), disponible, total).valido()) {

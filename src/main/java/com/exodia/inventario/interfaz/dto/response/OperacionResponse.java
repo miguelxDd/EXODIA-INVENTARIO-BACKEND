@@ -30,22 +30,23 @@ public record OperacionResponse(
     @Schema(description = "Numero del documento que lo origino") String numeroDocumento,
     @Schema(description = "Usuario que lo registró; nulo si no hubo usuario") Long creadoPor,
     @Schema(description = "Ruta con nombres desde la bodega, aunque la ubicación esté inactiva")
-    List<ExistenciasAlcanceResponse.Tramo> ubicacionRuta
+    List<ExistenciasAlcanceResponse.Tramo> ubicacionRuta,
+    @Schema(description = "Proveedor dueño si el movimiento es de mercadería consignada") Long consignanteId
 ) {
     public OperacionResponse conCosto(BigDecimal unitario, BigDecimal importe) {
         return new OperacionResponse(id, contenedorId, codigoBarras, productoId, bodegaId, ubicacionId, unidadId,
                 tipoOperacionCodigo, cantidad, precioUnitario, numeroLote, fechaVencimiento, tipoReferencia,
-                referenciaId, comentarios, fechaOperacion, unitario, importe, numeroDocumento, creadoPor, ubicacionRuta);
+                referenciaId, comentarios, fechaOperacion, unitario, importe, numeroDocumento, creadoPor, ubicacionRuta, consignanteId);
     }
 
     public OperacionResponse conDocumento(String numero) {
         return new OperacionResponse(id, contenedorId, codigoBarras, productoId, bodegaId, ubicacionId, unidadId,
                 tipoOperacionCodigo, cantidad, precioUnitario, numeroLote, fechaVencimiento, tipoReferencia,
-                referenciaId, comentarios, fechaOperacion, costoUnitario, importeCosto, numero, creadoPor, ubicacionRuta);
+                referenciaId, comentarios, fechaOperacion, costoUnitario, importeCosto, numero, creadoPor, ubicacionRuta, consignanteId);
     }
 
     public OperacionResponse conRuta(List<ExistenciasAlcanceResponse.Tramo> ruta) {
         return new OperacionResponse(id, contenedorId, codigoBarras, productoId, bodegaId, ubicacionId, unidadId, tipoOperacionCodigo, cantidad, precioUnitario, numeroLote, fechaVencimiento, tipoReferencia, referenciaId, comentarios, fechaOperacion, costoUnitario, importeCosto, numeroDocumento, creadoPor,
-                ruta);
+                ruta, consignanteId);
     }
 }

@@ -43,6 +43,7 @@ import java.util.stream.Collectors;
 @Slf4j
 public class CambioUnidadServiceImpl implements CambioUnidadService {
 
+    private final com.exodia.inventario.repository.consignacion.ConsignacionRepository consignaciones;
     private final CambioUnidadRepository cambios;
     private final List<ReglaBloqueoCambio> reglas;
     private final PlanificadorCambioUnidad planificador;
@@ -188,6 +189,10 @@ public class CambioUnidadServiceImpl implements CambioUnidadService {
         var bloqueos = new ArrayList<BloqueoCambio>();
         reglas.forEach(r -> bloqueos.addAll(r.revisar(datos.empresaId(), datos.productoId())));
         bloqueos.addAll(plan.bloqueos());
+        if (consignaciones.pendiente(datos.empresaId(), datos.productoId())) {
+            bloqueos.add(new BloqueoCambio("CONSIGNACION_PENDIENTE", "Consignación",
+                    "Hay existencia en consignación o consumos sin liquidar del producto"));
+        }
         if (administracion.enCatalogo()) {
             cambios.reglasSinMigrar(datos.empresaId(), datos.productoId(), datos.unidadAnteriorId())
                     .forEach(par -> bloqueos.add(new BloqueoCambio("EQUIVALENCIAS_SIN_MIGRAR", par,

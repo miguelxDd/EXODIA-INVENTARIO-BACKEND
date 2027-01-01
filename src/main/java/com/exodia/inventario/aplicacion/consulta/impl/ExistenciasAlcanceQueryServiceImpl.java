@@ -89,6 +89,7 @@ public class ExistenciasAlcanceQueryServiceImpl implements ExistenciasAlcanceQue
         vencimientos.put(SemaforoVencimiento.VIGENTE, t.vigentes());
         vencimientos.put(SemaforoVencimiento.SIN_VENCIMIENTO, t.sinVencimiento());
         return new ExistenciasAlcanceResponse.Totales(t.productos(), t.lotes(), t.contenedores(), t.saldo(),
-                t.reservado(), t.noDisponible(), t.disponible(), t.enTransito(), vencimientos);
+                t.reservado(), t.noDisponible(), t.disponible(), t.enTransito(), vencimientos,
+                t.consignado());
     }
 }

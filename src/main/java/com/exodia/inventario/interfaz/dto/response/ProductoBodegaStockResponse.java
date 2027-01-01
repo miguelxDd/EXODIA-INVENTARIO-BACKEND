@@ -10,9 +10,10 @@ public record ProductoBodegaStockResponse(
     @Schema(description = "ID de la bodega") Long bodegaId,
     @Schema(description = "ID de la unidad") Long unidadId,
     @Schema(description = "Stock total") BigDecimal stockCantidad,
+    @Schema(description = "Parte del total que es de proveedores (consignacion)") BigDecimal cantidadConsignada,
     @CampoDeCosto @Schema(description = "Costo promedio por unidad base") BigDecimal costoPromedio
 ) {
     public ProductoBodegaStockResponse conCosto(BigDecimal costo) {
-        return new ProductoBodegaStockResponse(productoId, bodegaId, unidadId, stockCantidad, costo);
+        return new ProductoBodegaStockResponse(productoId, bodegaId, unidadId, stockCantidad, cantidadConsignada, costo);
     }
 }

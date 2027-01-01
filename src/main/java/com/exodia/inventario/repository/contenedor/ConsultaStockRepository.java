@@ -22,7 +22,7 @@ public class ConsultaStockRepository {
                    s.saldo AS stock_cantidad,
                    COALESCE((SELECT SUM(r.cantidad_reservada - r.cantidad_cumplida) FROM inv_reservas r
                              WHERE r.contenedor_id = c.id AND r.estado IN ('PENDIENTE','PARCIAL')), 0) AS cantidad_reservada,
-                   c.sscc
+                   c.sscc, c.consignante_id
             FROM inv_contenedores c
             JOIN inv_estados_contenedor ec ON ec.id = c.estado_id
             CROSS JOIN LATERAL (SELECT COALESCE(SUM(o.cantidad), 0) AS saldo FROM inv_operaciones o

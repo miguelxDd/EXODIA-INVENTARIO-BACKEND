@@ -223,6 +223,8 @@ Un endpoint nuevo declara su alcance con `@EnAlcance` o `@ExigeTodaLaEmpresa` y 
 | GET | `/interno/v1/valorizacion/costo-promedio` | No aplica | Token de servicio sin usuario: promedio del producto en toda la empresa, sin cantidades. |
 | POST | `/interno/v1/inspecciones/liberar` | No aplica | Token de servicio sin usuario: saca de cuarentena lo que el acta de Compras aceptó, dentro de la bodega donde entró. |
 | POST | `/interno/v1/ajustes-costo` | No aplica | Token de servicio sin usuario: revaloriza el costo del producto para Compras; no mueve cantidades. |
+| GET | `/interno/v1/consignaciones/consumos` | Exige | Exige: bodega (`bodegaId`). Solo Compras. |
+| POST | `/interno/v1/consignaciones/liquidaciones` | No aplica | Token de servicio sin usuario: cambia la propiedad de lo ya consumido; no mueve existencias. |
 | POST | `/interno/v1/devoluciones-proveedor/por-referencia/{referencia}/resolver` | No aplica | Token de servicio sin usuario: confirma o descarta una salida anotada en Compras. |
 | POST | `/interno/v1/devoluciones-proveedor/{id}/reintegrar` | No aplica | Token de servicio sin usuario: deshace la salida de una devolución anulada en Compras, que ya aplicó el alcance. |
 | POST | `/interno/v1/recepciones/por-referencia/{referencia}/resolver` | No aplica | Token de servicio sin usuario: Compras concilia sus recepciones; no lee ni mueve stock. |

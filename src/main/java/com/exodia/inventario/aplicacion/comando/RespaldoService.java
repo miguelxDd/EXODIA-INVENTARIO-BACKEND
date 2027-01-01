@@ -60,7 +60,7 @@ public class RespaldoService {
             case AJUSTE -> exigir(empresaId, RecursoBodega.AJUSTE, request.referenciaId());
             case MERMA -> exigir(empresaId, RecursoBodega.MERMA, request.referenciaId());
             case CONTEO_FISICO -> exigir(empresaId, RecursoBodega.CONTEO, request.referenciaId());
-            case CAMBIO_UNIDAD, AJUSTE_COSTO, DEVOLUCION_PROVEEDOR -> alcanceBodegas.exigirTodaLaEmpresa();
+            case CAMBIO_UNIDAD, AJUSTE_COSTO, DEVOLUCION_PROVEEDOR, CONSIGNACION -> alcanceBodegas.exigirTodaLaEmpresa();
         }
         registrar(empresaId, request.tipoReferencia(), request.referenciaId(),
                 request.documento(), request.terceroId());

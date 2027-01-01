@@ -42,6 +42,8 @@ public class CosteoService {
     @Transactional(propagation = Propagation.MANDATORY)
     public void valorizar(Operacion operacion, TipoOperacionCodigo tipo, BigDecimal cantidad,
                           DatosValoracion datos, java.time.LocalDate fecha) {
+        // Lo consignado no es de la empresa: ni entra al promedio ni genera hecho contable.
+        if (operacion.getConsignanteId() != null) return;
         long empresaId = operacion.getEmpresa().getId();
         long productoId = operacion.getProductoId();
         long unidadId = operacion.getUnidad().getId();
@@ -89,6 +91,12 @@ public class CosteoService {
                 saldo = v.saldo();
                 movida = BigDecimal.ZERO;
                 if (origen == null) origen = OrigenCosto.AJUSTE;
+            }
+            case SALIDA_A_IMPORTE -> {
+                movida = base.negate();
+                importe = datos.importe().negate();
+                saldo = saldo.con(saldo.cantidad().add(movida), saldo.importe().add(importe));
+                origen = null;
             }
             case CAMBIO_UNIDAD -> {
                 movida = tipo.getSigno() < 0 ? base.negate() : base;

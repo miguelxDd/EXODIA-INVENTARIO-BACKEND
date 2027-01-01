@@ -262,6 +262,9 @@ public class RecepcionServiceImpl implements RecepcionService {
                     lineaReq.numeroLote(), lineaReq.fechaVencimiento(), proveedorId);
         }
 
+        Long consignanteId = recepcion.getTipoRecepcion() == TipoRecepcion.CONSIGNACION
+                ? preparacion.proveedorId() : null;
+
         Contenedor contenedor;
         boolean barcodeGenerado;
         boolean barcodeReutilizado;
@@ -295,6 +298,10 @@ public class RecepcionServiceImpl implements RecepcionService {
             if (!contenedor.getUbicacion().getId().equals(ubicacion.getId())) {
                 throw new OperacionInvalidaException("El contenedor " + lineaReq.codigoBarras() + " está en la ubicación "
                         + contenedor.getUbicacion().getCodigo() + ", no en " + ubicacion.getCodigo());
+            }
+            if (!java.util.Objects.equals(contenedor.getConsignanteId(), consignanteId)) {
+                throw new OperacionInvalidaException("El contenedor " + lineaReq.codigoBarras()
+                        + " tiene otro propietario: lo propio y lo consignado no se mezclan");
             }
             if (proveedorId != null && contenedor.getProveedorId() != null
                     && !contenedor.getProveedorId().equals(proveedorId)) {
@@ -333,6 +340,7 @@ public class RecepcionServiceImpl implements RecepcionService {
                     .codigoBarras(barcode)
                     .productoId(lineaReq.productoId())
                     .proveedorId(proveedorId)
+                    .consignanteId(consignanteId)
                     .unidad(unidad)
                     .bodega(bodega)
                     .ubicacion(ubicacion)

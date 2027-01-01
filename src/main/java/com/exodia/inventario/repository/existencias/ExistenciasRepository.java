@@ -26,7 +26,8 @@ public class ExistenciasRepository {
     static final String CONTENEDORES = """
             cont AS (
                 SELECT c.id, c.codigo_barras, c.producto_id, c.unidad_id, c.bodega_id, c.ubicacion_id, c.lote_id,
-                       c.numero_lote, c.fecha_vencimiento, c.creado_en, c.precio_unitario, c.sscc, ec.codigo AS estado,
+                       c.numero_lote, c.fecha_vencimiento, c.creado_en, c.precio_unitario, c.sscc, c.consignante_id,
+                       ec.codigo AS estado,
                        (ec.permite_picking AND (u.tipo_zona IS NULL OR u.tipo_zona NOT IN (:zonasSinDespacho))
                         AND (l.id IS NULL OR l.estado = 'ACTIVO')
                         AND (c.fecha_vencimiento IS NULL OR c.fecha_vencimiento >= :hoy)) AS vendible,
@@ -48,6 +49,7 @@ public class ExistenciasRepository {
             existencia AS (
                 SELECT id AS contenedor_id, producto_id, unidad_id, lote_id, numero_lote, fecha_vencimiento,
                        saldo,
+                       CASE WHEN consignante_id IS NULL THEN 0 ELSE saldo END AS consignado,
                        CASE WHEN vendible THEN LEAST(reservado, saldo) ELSE 0 END AS reservado,
                        CASE WHEN vendible THEN 0 ELSE saldo END AS no_disponible,
                        CASE WHEN vendible THEN GREATEST(saldo - reservado, 0) ELSE 0 END AS disponible,
@@ -55,7 +57,7 @@ public class ExistenciasRepository {
                 FROM cont WHERE saldo <> 0
                 UNION ALL
                 SELECT NULL, c.producto_id, c.unidad_id, c.lote_id, c.numero_lote, c.fecha_vencimiento,
-                       0, 0, 0, 0, tc.cantidad - tc.cantidad_recibida
+                       0, 0, 0, 0, 0, tc.cantidad - tc.cantidad_recibida
                 FROM inv_transferencia_contenedores tc
                 JOIN inv_transferencias t ON t.id = tc.transferencia_id
                 JOIN inv_estados_transferencia et ON et.id = t.estado_id
@@ -67,7 +69,7 @@ public class ExistenciasRepository {
 
     private static final String SUMAS = """
             SUM(saldo) AS saldo, SUM(reservado) AS reservado, SUM(no_disponible) AS no_disponible,
-            SUM(disponible) AS disponible, SUM(en_transito) AS en_transito,
+            SUM(disponible) AS disponible, SUM(en_transito) AS en_transito, SUM(consignado) AS consignado,
             COUNT(DISTINCT contenedor_id) AS contenedores, MIN(fecha_vencimiento) AS vencimiento
             """;
 
@@ -97,6 +99,7 @@ public class ExistenciasRepository {
                        COALESCE(SUM(saldo), 0) AS saldo, COALESCE(SUM(reservado), 0) AS reservado,
                        COALESCE(SUM(no_disponible), 0) AS no_disponible, COALESCE(SUM(disponible), 0) AS disponible,
                        COALESCE(SUM(en_transito), 0) AS en_transito,
+                       COALESCE(SUM(consignado), 0) AS consignado,
                        COUNT(contenedor_id) FILTER (WHERE fecha_vencimiento < :hoy) AS vencidos,
                        COUNT(contenedor_id) FILTER (WHERE fecha_vencimiento >= :hoy AND fecha_vencimiento <= :critico) AS criticos,
                        COUNT(contenedor_id) FILTER (WHERE fecha_vencimiento > :critico AND fecha_vencimiento <= :alerta) AS proximos,
@@ -108,7 +111,7 @@ public class ExistenciasRepository {
                 rs.getLong("lotes"), rs.getLong("contenedores"), rs.getBigDecimal("saldo"),
                 rs.getBigDecimal("reservado"), rs.getBigDecimal("no_disponible"), rs.getBigDecimal("disponible"),
                 rs.getBigDecimal("en_transito"), rs.getLong("vencidos"), rs.getLong("criticos"),
-                rs.getLong("proximos"), rs.getLong("vigentes"), rs.getLong("sin_vencimiento")));
+                rs.getLong("proximos"), rs.getLong("vigentes"), rs.getLong("sin_vencimiento"), rs.getBigDecimal("consignado")));
     }
 
     public List<GrupoExistencia> productos(Long empresaId, FiltroExistencias filtro, int limite, long salto) {
@@ -146,7 +149,7 @@ public class ExistenciasRepository {
         return new GrupoExistencia(rs.getLong("producto_id"), rs.getLong("unidad_id"), rs.getString("abreviatura"),
                 entero(rs, "lote_id"), rs.getString("numero_lote"), fecha(rs, "vencimiento"),
                 rs.getBigDecimal("saldo"), rs.getBigDecimal("reservado"), rs.getBigDecimal("no_disponible"),
-                rs.getBigDecimal("disponible"), rs.getBigDecimal("en_transito"), rs.getLong("contenedores"), filas);
+                rs.getBigDecimal("disponible"), rs.getBigDecimal("en_transito"), rs.getLong("contenedores"), filas, rs.getBigDecimal("consignado"));
     }
 
     public List<ContenedorExistencia> contenedores(Long empresaId, FiltroExistencias filtro, boolean incluirVacios,
@@ -166,7 +169,8 @@ public class ExistenciasRepository {
                 rs.getString("numero_lote"), fecha(rs, "fecha_vencimiento"), rs.getString("estado"),
                 rs.getBoolean("vendible"), rs.getBigDecimal("saldo"), rs.getBigDecimal("reservado"),
                 rs.getLong("bodega_id"), rs.getLong("ubicacion_id"), rs.getString("ubicacion_codigo"),
-                rs.getString("nodo_codigo"), rs.getLong("filas"), rs.getString("sscc")));
+                rs.getString("nodo_codigo"), rs.getLong("filas"), rs.getString("sscc"),
+                rs.getObject("consignante_id", Long.class)));
     }
 
     public List<SaldoUbicacion> saldosPorUbicacion(Long empresaId, FiltroExistencias filtro) {

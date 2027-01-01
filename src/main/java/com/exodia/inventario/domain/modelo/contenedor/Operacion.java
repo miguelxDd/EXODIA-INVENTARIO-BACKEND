@@ -90,6 +90,9 @@ public class Operacion extends EntidadBase {
     @Column(name = "proveedor_id")
     private Long proveedorId;
 
+    @Column(name = "consignante_id")
+    private Long consignanteId;
+
     @Enumerated(EnumType.STRING)
     @Column(name = "tipo_referencia", length = 50)
     private TipoReferencia tipoReferencia;

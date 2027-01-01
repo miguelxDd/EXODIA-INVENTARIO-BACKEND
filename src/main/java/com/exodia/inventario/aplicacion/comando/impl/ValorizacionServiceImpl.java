@@ -53,8 +53,9 @@ public class ValorizacionServiceImpl implements ValorizacionService {
 
         int registros = 0;
         for (ProductoBodegaStockProjection stock : stocks) {
-            if (stock.getStockCantidad() == null
-                    || stock.getStockCantidad().compareTo(BigDecimal.ZERO) <= 0) {
+            BigDecimal propia = stock.getStockCantidad() == null ? BigDecimal.ZERO
+                    : stock.getStockCantidad().subtract(stock.getCantidadConsignada());
+            if (propia.signum() <= 0) {
                 continue;
             }
 
@@ -66,14 +67,14 @@ public class ValorizacionServiceImpl implements ValorizacionService {
             BigDecimal costoUnitario = stockQueryService.obtenerCostoPromedioPonderado(
                     empresaId, stock.getProductoId(), stock.getBodegaId());
             BigDecimal costoTotal = calculadorCosto.calcularValorTotal(
-                    stock.getStockCantidad(), costoUnitario);
+                    propia, costoUnitario);
 
             FotoCosto foto = FotoCosto.builder()
                     .empresa(empresa)
                     .productoId(stock.getProductoId())
                     .bodega(bodega)
                     .unidad(unidad)
-                    .cantidadStock(stock.getStockCantidad())
+                    .cantidadStock(propia)
                     .costoUnitario(costoUnitario)
                     .costoTotal(costoTotal)
                     .metodoCosto(MetodoCosto.PROMEDIO_PONDERADO)
