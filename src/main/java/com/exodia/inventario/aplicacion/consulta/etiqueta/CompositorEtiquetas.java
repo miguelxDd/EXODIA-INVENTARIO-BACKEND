@@ -1,5 +1,6 @@
 package com.exodia.inventario.aplicacion.consulta.etiqueta;
 
+import com.exodia.sesion.FechaNegocio;
 import com.exodia.codigos.NivelCorreccion;
 import com.exodia.codigos.SolicitudCodigo;
 import com.exodia.codigos.etiqueta.Etiqueta;
@@ -18,7 +19,6 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
 import java.math.BigDecimal;
-import java.time.Clock;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -90,7 +90,7 @@ public class CompositorEtiquetas {
 
         private Compuesta lote(ContenidoEtiqueta.Trazable datos, SimbologiaEtiqueta simbologia) {
             String gtin = gtinObligatorio(datos.productoId());
-            var etiqueta = new PlantillaLoteGs1(ANCHO_MM, 50, 203, simbologia.getBiblioteca(), Clock.systemDefaultZone())
+            var etiqueta = new PlantillaLoteGs1(ANCHO_MM, 50, 203, simbologia.getBiblioteca(), FechaNegocio.reloj())
                     .componer(new PlantillaLoteGs1.Datos(gtin, datos.lote(), datos.vencimiento(), datos.producto()));
             return new Compuesta(etiqueta, simbologia, cadena(gtin, datos).legible());
         }

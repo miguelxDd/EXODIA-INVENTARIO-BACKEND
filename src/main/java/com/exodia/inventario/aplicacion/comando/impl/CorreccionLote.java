@@ -1,5 +1,6 @@
 package com.exodia.inventario.aplicacion.comando.impl;
 
+import com.exodia.sesion.FechaNegocio;
 import com.exodia.inventario.domain.enums.EstadoLote;
 import com.exodia.inventario.domain.modelo.contenedor.Contenedor;
 import com.exodia.inventario.domain.modelo.contenedor.Lote;
@@ -45,7 +46,7 @@ class CorreccionLote {
         String antes = describir(lote);
         lote.setNumeroLote(numero);
         lote.setFechaVencimiento(vencimiento);
-        if (lote.getEstado() == EstadoLote.VENCIDO && vencimiento != null && !vencimiento.isBefore(LocalDate.now())) {
+        if (lote.getEstado() == EstadoLote.VENCIDO && vencimiento != null && !vencimiento.isBefore(FechaNegocio.hoy())) {
             lote.setEstado(EstadoLote.ACTIVO);
         }
         for (Contenedor contenedor : contenedores.bloquearPorLote(lote.getId())) {

@@ -1,5 +1,6 @@
 package com.exodia.inventario.unit.aplicacion.consulta;
 
+import com.exodia.sesion.FechaNegocio;
 import com.exodia.inventario.aplicacion.comando.ConfiguracionEmpresaService;
 import com.exodia.inventario.aplicacion.consulta.impl.StockQueryServiceImpl;
 import com.exodia.inventario.domain.modelo.extension.ConfiguracionEmpresa;
@@ -110,14 +111,14 @@ class StockQueryServiceTest {
                 .build();
 
         when(configuracionEmpresaService.obtenerEntidadOCrear(1L)).thenReturn(config);
-        when(operacionRepository.findContenedoresProximosAVencer(1L, 2L, 15))
+        when(operacionRepository.findContenedoresProximosAVencer(1L, 2L, FechaNegocio.hoy().plusDays(15)))
                 .thenReturn(List.of(mockProjection));
 
         List<ContenedorStockProjection> resultado = stockQueryService
                 .obtenerContenedoresProximosAVencer(1L, 2L);
 
         assertEquals(1, resultado.size());
-        verify(operacionRepository).findContenedoresProximosAVencer(1L, 2L, 15);
+        verify(operacionRepository).findContenedoresProximosAVencer(1L, 2L, FechaNegocio.hoy().plusDays(15));
     }
 
     @Test

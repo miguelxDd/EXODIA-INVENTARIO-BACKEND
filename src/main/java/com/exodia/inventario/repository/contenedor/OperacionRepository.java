@@ -175,7 +175,7 @@ public interface OperacionRepository extends JpaRepository<Operacion, Long>,
             LEFT JOIN inv_operaciones o ON o.contenedor_id = c.id AND o.activo = true
             WHERE c.empresa_id = :empresaId AND c.activo = true
               AND c.fecha_vencimiento IS NOT NULL
-              AND c.fecha_vencimiento <= CURRENT_DATE + CAST(:diasAlerta AS INTEGER)
+              AND c.fecha_vencimiento <= :hasta
               AND (:bodegaId IS NULL OR c.bodega_id = :bodegaId)
             GROUP BY c.id, c.codigo_barras, c.producto_id, c.proveedor_id, c.unidad_id,
                      c.bodega_id, c.ubicacion_id, c.precio_unitario, c.numero_lote,
@@ -186,7 +186,7 @@ public interface OperacionRepository extends JpaRepository<Operacion, Long>,
     List<ContenedorStockProjection> findContenedoresProximosAVencer(
             @Param("empresaId") Long empresaId,
             @Param("bodegaId") Long bodegaId,
-            @Param("diasAlerta") int diasAlerta);
+            @Param("hasta") java.time.LocalDate hasta);
 
     @Query(value = """
             SELECT

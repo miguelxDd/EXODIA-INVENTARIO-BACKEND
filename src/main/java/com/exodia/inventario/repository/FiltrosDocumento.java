@@ -1,5 +1,6 @@
 package com.exodia.inventario.repository;
 
+import com.exodia.sesion.FechaNegocio;
 import java.util.Set;
 import com.exodia.inventario.interfaz.dto.request.FiltroDocumentoRequest;
 import jakarta.persistence.criteria.CriteriaBuilder;
@@ -11,7 +12,6 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.jpa.domain.Specification;
 
-import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -67,7 +67,7 @@ public final class FiltrosDocumento {
 
     private static void fechas(FiltroDocumentoRequest f, Path<java.time.OffsetDateTime> fecha, CriteriaBuilder cb,
                                List<Predicate> p) {
-        var zona = ZoneId.systemDefault();
+        var zona = FechaNegocio.zona();
         if (f.desde() != null) {
             p.add(cb.greaterThanOrEqualTo(fecha, f.desde().atStartOfDay(zona).toOffsetDateTime()));
         }

@@ -1,5 +1,6 @@
 package com.exodia.inventario.repository.existencias;
 
+import com.exodia.sesion.FechaNegocio;
 import com.exodia.inventario.domain.politica.almacen.PoliticaZonas;
 import com.exodia.inventario.repository.projection.ContenedorExistencia;
 import com.exodia.inventario.repository.projection.GrupoExistencia;
@@ -76,7 +77,7 @@ public class ExistenciasRepository {
     private MapSqlParameterSource parametros(Long empresaId, FiltroExistencias filtro) {
         return new MapSqlParameterSource("empresaId", empresaId)
                 .addValue("alcanceId", filtro.alcanceId())
-                .addValue("hoy", LocalDate.now())
+                .addValue("hoy", FechaNegocio.hoy())
                 .addValue("zonasSinDespacho", zonas.sinDespacho().stream().map(Enum::name).toList());
     }
 
@@ -87,8 +88,8 @@ public class ExistenciasRepository {
 
     public TotalExistencias totales(Long empresaId, FiltroExistencias filtro, int diasCritico, int diasAlerta) {
         var p = parametros(empresaId, filtro);
-        p.addValue("critico", LocalDate.now().plusDays(diasCritico));
-        p.addValue("alerta", LocalDate.now().plusDays(diasAlerta));
+        p.addValue("critico", FechaNegocio.hoy().plusDays(diasCritico));
+        p.addValue("alerta", FechaNegocio.hoy().plusDays(diasAlerta));
         String sql = existencias(filtro) + """
                 SELECT COUNT(DISTINCT producto_id) AS productos,
                        COUNT(DISTINCT (producto_id, numero_lote)) FILTER (WHERE numero_lote IS NOT NULL) AS lotes,

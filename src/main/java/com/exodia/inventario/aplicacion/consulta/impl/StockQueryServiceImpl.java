@@ -1,5 +1,6 @@
 package com.exodia.inventario.aplicacion.consulta.impl;
 
+import com.exodia.sesion.FechaNegocio;
 import com.exodia.inventario.aplicacion.comando.salida.FiltroVendible;
 
 import com.exodia.inventario.aplicacion.consulta.SaldoEnUnidad;
@@ -115,7 +116,7 @@ public class StockQueryServiceImpl implements StockQueryService {
         ConfiguracionEmpresa config = configuracionEmpresaService.obtenerEntidadOCrear(empresaId);
         var visibles = alcanceBodegas.visibles(empresaId);
         return operacionRepository.findContenedoresProximosAVencer(
-                        empresaId, bodegaId, config.getDiasAlertaVencimiento()).stream()
+                        empresaId, bodegaId, FechaNegocio.hoy().plusDays(config.getDiasAlertaVencimiento())).stream()
                 .filter(c -> visibles.isEmpty() || visibles.contains(c.getBodegaId()))
                 .toList();
     }

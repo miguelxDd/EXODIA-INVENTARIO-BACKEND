@@ -1,5 +1,6 @@
 package com.exodia.inventario.aplicacion.consulta.impl;
 
+import com.exodia.sesion.FechaNegocio;
 import com.exodia.inventario.domain.modelo.contenedor.Contenedor;
 import java.util.Set;
 import com.exodia.inventario.domain.modelo.contenedor.Lote;
@@ -47,7 +48,7 @@ public class LoteQueryServiceImpl implements LoteQueryService {
 
     @Override
     public List<LoteResponse> listarPorVencer(Long empresaId, int dias) {
-        LocalDate fechaLimite = LocalDate.now().plusDays(dias);
+        LocalDate fechaLimite = FechaNegocio.hoy().plusDays(dias);
         List<EstadoLote> excluidos = List.of(EstadoLote.VENCIDO, EstadoLote.CONSUMIDO);
         var visibles = alcanceBodegas.visibles(empresaId);
         if (visibles.isEmpty()) {

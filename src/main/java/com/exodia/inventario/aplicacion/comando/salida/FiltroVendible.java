@@ -1,5 +1,6 @@
 package com.exodia.inventario.aplicacion.comando.salida;
 
+import com.exodia.sesion.FechaNegocio;
 import com.exodia.inventario.aplicacion.comando.ConfiguracionEmpresaService;
 import com.exodia.inventario.domain.modelo.contenedor.Contenedor;
 import com.exodia.inventario.domain.politica.PoliticaLoteVendible;
@@ -10,7 +11,6 @@ import com.exodia.inventario.repository.projection.ContenedorStockProjection;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
-import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
 import java.util.stream.Collectors;
@@ -32,7 +32,7 @@ public class FiltroVendible {
 
     public Optional<String> impedimento(Contenedor contenedor, boolean venderVencidos) {
         return ubicaciones.impedimento(contenedor)
-                .or(() -> politica.impedimento(contenedor, LocalDate.now(), venderVencidos));
+                .or(() -> politica.impedimento(contenedor, FechaNegocio.hoy(), venderVencidos));
     }
 
     public void exigir(Long empresaId, Contenedor contenedor) {

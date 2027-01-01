@@ -1,5 +1,6 @@
 package com.exodia.inventario.interfaz.rest.interno;
 
+import com.exodia.sesion.FechaNegocio;
 import com.exodia.inventario.aplicacion.consulta.CostoDeVentaQueryService;
 import com.exodia.inventario.aplicacion.consulta.FuentesReporteQueryService;
 import com.exodia.inventario.interfaz.dto.response.ApiResponse;
@@ -17,8 +18,6 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.math.BigDecimal;
-import java.time.ZoneId;
-import java.time.LocalDate;
 import java.util.List;
 
 @RestController
@@ -41,7 +40,7 @@ public class CostoVentaInternoController {
     @GetMapping("/costo-promedio")
     @Operation(summary = "Costo promedio de un producto en unidad base, a hoy")
     public ApiResponse<CostoPromedio> promedio(@EmpresaActual Long empresaId, @RequestParam @Positive Long productoId) {
-        var costo = fuentes.corte(empresaId, LocalDate.now(ZoneId.of("America/El_Salvador")), null, productoId, null, 0, 1, false)
+        var costo = fuentes.corte(empresaId, FechaNegocio.hoy(), null, productoId, null, 0, 1, false)
                 .contenido().stream().map(e -> e.costoUnitario()).findFirst().orElse(null);
         return ApiResponse.exitoso(new CostoPromedio(productoId, costo));
     }

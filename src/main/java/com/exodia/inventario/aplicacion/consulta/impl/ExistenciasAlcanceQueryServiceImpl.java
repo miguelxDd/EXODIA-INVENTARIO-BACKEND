@@ -1,5 +1,6 @@
 package com.exodia.inventario.aplicacion.consulta.impl;
 
+import com.exodia.sesion.FechaNegocio;
 import com.exodia.inventario.aplicacion.comando.ConfiguracionEmpresaService;
 import com.exodia.inventario.aplicacion.consulta.ExistenciasAlcanceQueryService;
 import com.exodia.inventario.aplicacion.consulta.alcance.Alcance;
@@ -18,7 +19,6 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.time.LocalDate;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -40,7 +40,7 @@ public class ExistenciasAlcanceQueryServiceImpl implements ExistenciasAlcanceQue
     public ExistenciasAlcanceResponse consultar(Long empresaId, String codigo, TipoAlcance tipo, Long id,
                                                 Pagina paginaContenedores, Pagina paginaProductos) {
         var ajustes = configuracion.obtenerEntidadOCrear(empresaId);
-        var vencimiento = new EvaluadorVencimiento(LocalDate.now(), ajustes.getDiasAlertaCritica(),
+        var vencimiento = new EvaluadorVencimiento(FechaNegocio.hoy(), ajustes.getDiasAlertaCritica(),
                 ajustes.getDiasAlertaVencimiento());
         Alcance alcance = selector.resolver(empresaId, codigo, tipo, id);
         var filtro = alcance.filtro();

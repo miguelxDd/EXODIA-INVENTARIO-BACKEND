@@ -1,12 +1,13 @@
 package com.exodia.inventario.aplicacion.comando.costeo;
 
+import com.exodia.sesion.FechaNegocio;
 import org.springframework.stereotype.Component;
 
 import java.time.LocalDate;
 import java.time.OffsetDateTime;
 import java.time.ZoneId;
 
-/** Las fechas contables son las de El Salvador, no las del servidor. */
+/** El día es el de la empresa; los cortes contables ya guardados se leen en hora de El Salvador. */
 @Component
 public class RelojInventario {
 
@@ -17,7 +18,7 @@ public class RelojInventario {
     }
 
     public LocalDate hoy() {
-        return fecha(ahora());
+        return ahora().atZoneSameInstant(FechaNegocio.zona()).toLocalDate();
     }
 
     public static LocalDate fecha(OffsetDateTime instante) {

@@ -1,5 +1,6 @@
 package com.exodia.inventario.aplicacion.consulta.impl;
 
+import com.exodia.sesion.FechaNegocio;
 import com.exodia.inventario.aplicacion.comando.ConfiguracionEmpresaService;
 import com.exodia.inventario.aplicacion.consulta.ExistenciasAlcanceQueryService.Pagina;
 import com.exodia.inventario.aplicacion.consulta.TrazabilidadLoteQueryService;
@@ -18,7 +19,6 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.time.LocalDate;
 
 @Service
 @RequiredArgsConstructor
@@ -37,7 +37,7 @@ public class TrazabilidadLoteQueryServiceImpl implements TrazabilidadLoteQuerySe
     @Transactional(isolation = Isolation.REPEATABLE_READ)
     public TrazabilidadLoteResponse consultar(Long empresaId, Long loteId, Pagina paginaMovimientos) {
         var ajustes = configuracion.obtenerEntidadOCrear(empresaId);
-        var vencimiento = new EvaluadorVencimiento(LocalDate.now(), ajustes.getDiasAlertaCritica(),
+        var vencimiento = new EvaluadorVencimiento(FechaNegocio.hoy(), ajustes.getDiasAlertaCritica(),
                 ajustes.getDiasAlertaVencimiento());
         Lote lote = lotes.findByIdAndEmpresaId(loteId, empresaId)
                 .orElseThrow(() -> new EntidadNoEncontradaException("Lote", loteId));

@@ -1,9 +1,9 @@
 package com.exodia.inventario.aplicacion.comando;
 
+import com.exodia.sesion.FechaNegocio;
 import com.exodia.inventario.aplicacion.acceso.AlcanceBodegas;
 import com.exodia.inventario.aplicacion.comando.costeo.CosteoService;
 import com.exodia.inventario.aplicacion.comando.costeo.DatosValoracion;
-import com.exodia.inventario.aplicacion.comando.costeo.RelojInventario;
 import com.exodia.inventario.aplicacion.consulta.StockQueryService;
 import com.exodia.inventario.domain.enums.OrigenCosto;
 import com.exodia.inventario.domain.enums.ReferenciaRespaldo;
@@ -28,7 +28,6 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
-import java.time.LocalDate;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
@@ -115,7 +114,7 @@ public class DevolucionProveedorService {
             }
         }
         respaldos.registrar(empresaId, ReferenciaRespaldo.DEVOLUCION_PROVEEDOR, id,
-                new DocumentoRequest("INTERNO", devolucion.numero(), LocalDate.now(RelojInventario.ZONA)),
+                new DocumentoRequest("INTERNO", devolucion.numero(), FechaNegocio.hoy()),
                 devolucion.proveedorId());
         costos.replaceAll((producto, costo) -> costo.setScale(2, RoundingMode.HALF_UP));
         // al final: si Compras no la acepta, nada de lo anterior queda
