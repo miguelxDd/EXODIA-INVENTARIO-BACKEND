@@ -13,6 +13,12 @@ public record ProductoBodegaStockResponse(
     @Schema(description = "Parte del total que es de proveedores (consignacion)") BigDecimal cantidadConsignada,
     @CampoDeCosto @Schema(description = "Costo promedio por unidad base") BigDecimal costoPromedio
 ) {
+    @com.fasterxml.jackson.annotation.JsonProperty
+    public BigDecimal cantidadPropia() {
+        return stockCantidad == null || cantidadConsignada == null ? stockCantidad
+                : stockCantidad.subtract(cantidadConsignada);
+    }
+
     public ProductoBodegaStockResponse conCosto(BigDecimal costo) {
         return new ProductoBodegaStockResponse(productoId, bodegaId, unidadId, stockCantidad, cantidadConsignada, costo);
     }

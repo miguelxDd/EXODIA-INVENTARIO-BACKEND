@@ -2,6 +2,7 @@ package com.exodia.inventario.aplicacion.comando.origen;
 
 import com.exodia.inventario.domain.enums.TipoOperacionCodigo;
 import com.exodia.inventario.domain.enums.TipoRecepcion;
+import com.exodia.inventario.domain.modelo.contenedor.Operacion;
 import com.exodia.inventario.interfaz.dto.request.CrearRecepcionRequest;
 
 import java.math.BigDecimal;
@@ -30,9 +31,18 @@ public interface OrigenRecepcion {
         return Map.of();
     }
 
+    /** Tras anotar cada línea en el kardex. */
+    default void alIngresar(Long empresaId, Operacion operacion, CrearRecepcionRequest request) {
+    }
+
     /** Con {@code costoObligatorio} el precio escrito en la línea no sustituye al costo del origen. */
     record Preparacion(Long proveedorId, Long clienteId, Map<Long, BigDecimal> costos, boolean costoObligatorio,
-                       Set<Long> enCuarentena) {
+                       Set<Long> enCuarentena, Map<Long, Long> consignantes) {
+        public Preparacion(Long proveedorId, Long clienteId, Map<Long, BigDecimal> costos, boolean costoObligatorio,
+                           Set<Long> enCuarentena) {
+            this(proveedorId, clienteId, costos, costoObligatorio, enCuarentena, Map.of());
+        }
+
         public Preparacion(Long proveedorId, Long clienteId, Map<Long, BigDecimal> costos, boolean costoObligatorio) {
             this(proveedorId, clienteId, costos, costoObligatorio, Set.of());
         }

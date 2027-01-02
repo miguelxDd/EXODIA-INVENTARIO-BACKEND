@@ -22,10 +22,20 @@ public record ExistenciasPorLoteResponse(
                        LocalDate fechaVencimiento, Long diasParaVencer, EstadoVencimientoLote estado,
                        @Schema(description = "Contenedores con saldo") long contenedores,
                        @Schema(description = "Parte del saldo que es de proveedores") BigDecimal consignado) {
+
+        @com.fasterxml.jackson.annotation.JsonProperty
+        public BigDecimal propio() {
+            return saldo == null || consignado == null ? null : saldo.subtract(consignado);
+        }
     }
 
     public record Total(Long unidadId, String unidadNombre, long filas, BigDecimal saldo, BigDecimal reservado,
                         BigDecimal disponible, @CampoDeCosto BigDecimal valor,
                         BigDecimal consignado) {
+
+        @com.fasterxml.jackson.annotation.JsonProperty
+        public BigDecimal propio() {
+            return saldo == null || consignado == null ? null : saldo.subtract(consignado);
+        }
     }
 }

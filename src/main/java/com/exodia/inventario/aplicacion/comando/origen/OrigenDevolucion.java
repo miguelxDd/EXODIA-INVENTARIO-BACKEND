@@ -2,6 +2,10 @@ package com.exodia.inventario.aplicacion.comando.origen;
 
 import com.exodia.inventario.aplicacion.consulta.Rotulos;
 import com.exodia.inventario.repository.catalogo.UnidadRepository;
+import com.exodia.inventario.repository.catalogo.BodegaRepository;
+import com.exodia.inventario.repository.consignacion.ConsignacionRepository;
+import com.exodia.inventario.repository.projection.ConsumoConsignado;
+import com.exodia.inventario.domain.modelo.contenedor.Operacion;
 import com.exodia.inventario.domain.enums.ReferenciaRespaldo;
 import com.exodia.inventario.domain.enums.TipoRecepcion;
 import com.exodia.inventario.domain.servicio.EquivalenciaHistorica;
@@ -41,6 +45,8 @@ public class OrigenDevolucion implements OrigenRecepcion {
     private final EquivalenciaHistorica equivalencias;
     private final UnidadRepository unidades;
     private final Rotulos rotulos;
+    private final BodegaRepository bodegas;
+    private final ConsignacionRepository consignaciones;
 
     @Override
     public TipoRecepcion tipo() {
@@ -113,6 +119,9 @@ public class OrigenDevolucion implements OrigenRecepcion {
         }
         Map<Long, List<RecepcionLineaRequest>> porProducto = request.lineas().stream()
                 .collect(Collectors.groupingBy(RecepcionLineaRequest::productoId, TreeMap::new, Collectors.toList()));
+        if (bodegas.findById(request.bodegaId()).map(b -> Boolean.TRUE.equals(b.getEsConsignacion())).orElse(false)) {
+            return revertirConsumo(empresaId, request, ventaId, porProducto);
+        }
         Map<Long, BigDecimal> precios = new LinkedHashMap<>();
         porProducto.forEach((producto, lineas) -> {
             Set<Long> unidades = lineas.stream().map(RecepcionLineaRequest::unidadId).collect(Collectors.toSet());
@@ -129,7 +138,8 @@ public class OrigenDevolucion implements OrigenRecepcion {
             var salida = costos.salidaDeVenta(empresaId, ventaId, producto);
             BigDecimal sacado = sumar(empresaId, producto, salida.salida(), base);
             if (sacado.signum() <= 0) {
-                throw new OperacionInvalidaException("La venta de origen no sacó " + nombre(empresaId, producto));
+                throw new OperacionInvalidaException("La venta de origen no sacó " + nombre(empresaId, producto)
+                        + " propio; lo consignado sin liquidar se devuelve a la bodega de consignación");
             }
             if (cantidad.compareTo(sacado.subtract(sumar(empresaId, producto, salida.devuelta(), base))) > 0) {
                 throw new OperacionInvalidaException("La devolución de " + nombre(empresaId, producto)
@@ -141,6 +151,53 @@ public class OrigenDevolucion implements OrigenRecepcion {
         Long cliente = respaldos.buscar(empresaId, ReferenciaRespaldo.VENTA, ventaId)
                 .map(RespaldoRepository.Respaldo::terceroId).orElse(null);
         return new Preparacion(request.proveedorId(), cliente, precios, true);
+    }
+
+    /** Antes de liquidar, lo devuelto vuelve a ser del proveedor y deja de estar por pagar. */
+    private Preparacion revertirConsumo(Long empresaId, CrearRecepcionRequest request, Long ventaId,
+                                        Map<Long, List<RecepcionLineaRequest>> porProducto) {
+        Map<Long, Long> consignantes = new LinkedHashMap<>();
+        porProducto.forEach((producto, lineas) -> {
+            if (lineas.stream().anyMatch(l -> l.cantidadMerma() != null
+                    || Boolean.TRUE.equals(l.aplicarMermaSugerida()))) {
+                throw new OperacionInvalidaException("Lo que vuelve a consignación no se recibe con merma");
+            }
+            costos.bloquear(empresaId, producto);
+            var duenos = lineas.stream().map(RecepcionLineaRequest::unidadId).distinct()
+                    .flatMap(u -> consignaciones.deVenta(empresaId, ventaId, producto, u).stream())
+                    .map(ConsumoConsignado::proveedorId)
+                    .filter(p -> request.proveedorId() == null || request.proveedorId().equals(p))
+                    .collect(Collectors.toSet());
+            if (duenos.isEmpty()) {
+                throw new OperacionInvalidaException("La venta de origen no tiene consumo en consignación por liquidar de "
+                        + nombre(empresaId, producto) + ": si ya se liquidó, devuélvalo a una bodega propia");
+            }
+            if (duenos.size() > 1) {
+                throw new OperacionInvalidaException("Indique el proveedor dueño de " + nombre(empresaId, producto));
+            }
+            consignantes.put(producto, duenos.iterator().next());
+        });
+        Long cliente = respaldos.buscar(empresaId, ReferenciaRespaldo.VENTA, ventaId)
+                .map(RespaldoRepository.Respaldo::terceroId).orElse(null);
+        return new Preparacion(request.proveedorId(), cliente, Map.of(), false, Set.of(), consignantes);
+    }
+
+    @Override
+    public void alIngresar(Long empresaId, Operacion operacion, CrearRecepcionRequest request) {
+        if (operacion.getConsignanteId() == null) {
+            return;
+        }
+        BigDecimal pendiente = operacion.getCantidad();
+        for (var consumo : consignaciones.deVenta(empresaId, request.referenciaOrigenId(), operacion.getProductoId(),
+                operacion.getUnidad().getId())) {
+            if (consumo.proveedorId() != operacion.getConsignanteId()) continue;
+            BigDecimal parte = pendiente.min(consumo.cantidad());
+            consignaciones.revertir(empresaId, consumo.movimientoId(), operacion.getId(), parte);
+            pendiente = pendiente.subtract(parte);
+            if (pendiente.signum() == 0) return;
+        }
+        throw new OperacionInvalidaException("La devolución de " + nombre(empresaId, operacion.getProductoId())
+                + " supera lo consumido en consignación que falta por liquidar");
     }
 
     private BigDecimal sumar(Long empresaId, Long producto, Map<Long, BigDecimal> porUnidad, long base) {

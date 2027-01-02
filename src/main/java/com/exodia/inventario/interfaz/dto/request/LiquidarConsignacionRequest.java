@@ -23,5 +23,11 @@ public record LiquidarConsignacionRequest(
     public record Linea(
             @NotNull @Positive Long movimientoId,
             @NotNull @Positive @Digits(integer = 12, fraction = 6)
-            @Schema(description = "Precio pactado por unidad base, sin IVA") BigDecimal precioUnitario) {}
+            @Schema(description = "Precio pactado por unidad base, sin IVA") BigDecimal precioUnitario,
+            @Schema(description = "Si se envia y una devolucion la cambio, se rechaza") BigDecimal cantidadBase) {
+
+        public Linea(Long movimientoId, BigDecimal precioUnitario) {
+            this(movimientoId, precioUnitario, null);
+        }
+    }
 }

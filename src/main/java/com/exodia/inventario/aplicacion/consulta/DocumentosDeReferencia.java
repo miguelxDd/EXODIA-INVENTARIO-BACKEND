@@ -25,6 +25,8 @@ public class DocumentosDeReferencia {
             TipoReferencia.AJUSTE, propia("inv_ajustes", "numero_ajuste"),
             TipoReferencia.PICKING, propia("inv_ordenes_picking", "numero_orden"),
             TipoReferencia.CONTEO_FISICO, propia("inv_conteos_fisicos", "numero_conteo"),
+            TipoReferencia.DEVOLUCION_CONSIGNACION,
+            propia("inv_devoluciones_consignacion", "'DC-' || lpad(id::text, 6, '0')"),
             // La venta es de otro servicio: se muestra la salida de Inventario que la atendió.
             TipoReferencia.VENTA, """
                     SELECT s.venta_id, COALESCE(p.numero_orden, a.numero_ajuste)

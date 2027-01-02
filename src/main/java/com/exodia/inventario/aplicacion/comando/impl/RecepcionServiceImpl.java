@@ -177,6 +177,7 @@ public class RecepcionServiceImpl implements RecepcionService {
                     recepcion, empresa, bodega, estadoDisponible, lineaReq, preparacion,
                     origen.tipoOperacion(), fichas,
                     request.documento() == null ? null : request.documento().tipo(), porValorizar);
+            origen.alIngresar(empresaId, linea.getOperacion(), request);
             recepcion.getLineas().add(linea);
             contenedorIds.add(linea.getContenedor().getId());
             productoIds.add(lineaReq.productoId());
@@ -256,14 +257,18 @@ public class RecepcionServiceImpl implements RecepcionService {
                     + lineaReq.cantidad().toPlainString() + " de " + nombreProducto(empresa.getId(), lineaReq.productoId()));
         }
 
+        Long consignanteId = recepcion.getTipoRecepcion() == TipoRecepcion.CONSIGNACION
+                ? preparacion.proveedorId() : preparacion.consignantes().get(lineaReq.productoId());
+        if (consignanteId != null) {
+            proveedorId = consignanteId;
+            precioUnitario = BigDecimal.ZERO;
+        }
+
         Lote lote = null;
         if (lineaReq.numeroLote() != null && !lineaReq.numeroLote().isBlank()) {
             lote = loteService.buscarOCrear(empresa.getId(), lineaReq.productoId(),
                     lineaReq.numeroLote(), lineaReq.fechaVencimiento(), proveedorId);
         }
-
-        Long consignanteId = recepcion.getTipoRecepcion() == TipoRecepcion.CONSIGNACION
-                ? preparacion.proveedorId() : null;
 
         Contenedor contenedor;
         boolean barcodeGenerado;

@@ -34,17 +34,32 @@ public record ExistenciasAlcanceResponse(
                           BigDecimal noDisponible, BigDecimal disponible, BigDecimal enTransito,
                           Map<SemaforoVencimiento, Long> vencimientos,
                           @Schema(description = "Parte del saldo que es de proveedores") BigDecimal consignado) {
+
+        @com.fasterxml.jackson.annotation.JsonProperty
+        public BigDecimal propio() {
+            return saldo == null || consignado == null ? null : saldo.subtract(consignado);
+        }
     }
 
     public record Producto(Long productoId, Long unidadId, String unidad, BigDecimal saldo, BigDecimal reservado,
                            BigDecimal noDisponible, BigDecimal disponible, BigDecimal enTransito, long contenedores,
                            LocalDate proximoVencimiento, SemaforoVencimiento semaforo, List<Lote> lotes,
                            BigDecimal consignado) {
+
+        @com.fasterxml.jackson.annotation.JsonProperty
+        public BigDecimal propio() {
+            return saldo == null || consignado == null ? null : saldo.subtract(consignado);
+        }
     }
 
     public record Lote(Long loteId, String numeroLote, String codigoBarras, LocalDate fechaVencimiento,
                        SemaforoVencimiento semaforo, BigDecimal saldo, BigDecimal reservado, BigDecimal noDisponible,
                        BigDecimal disponible, BigDecimal enTransito, long contenedores, BigDecimal consignado) {
+
+        @com.fasterxml.jackson.annotation.JsonProperty
+        public BigDecimal propio() {
+            return saldo == null || consignado == null ? null : saldo.subtract(consignado);
+        }
     }
 
     public record Hijo(TipoAlcance tipo, Long id, String codigo, String codigoBarras, String nombre,

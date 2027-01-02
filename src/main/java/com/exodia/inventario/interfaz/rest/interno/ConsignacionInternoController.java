@@ -7,6 +7,7 @@ import com.exodia.inventario.domain.enums.RecursoBodega;
 import com.exodia.inventario.interfaz.dto.request.LiquidarConsignacionRequest;
 import com.exodia.inventario.interfaz.dto.response.ApiResponse;
 import com.exodia.inventario.interfaz.dto.response.ConsumoConsignacionResponse;
+import com.exodia.inventario.interfaz.dto.response.DevueltoConsignacionResponse;
 import com.exodia.inventario.interfaz.dto.response.LiquidacionConsignacionResponse;
 import com.exodia.sesion.EmpresaActual;
 import com.exodia.sesion.autorizacion.RequiereAccion;
@@ -48,6 +49,20 @@ public class ConsignacionInternoController {
             @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate hasta,
             @RequestParam(required = false) Long proveedorId) {
         return ApiResponse.exitoso(consultas.pendientes(empresaId, bodegaId, desde, hasta, proveedorId));
+    }
+
+    @RequiereAccion("inventario.consignacion.consultar")
+    @GetMapping("/devoluciones")
+    @Operation(summary = "Mercadería consignada que se devolvió al proveedor", description = "No se liquida")
+    @ApiResponses({
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Devoluciones"),
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "404", description = "Bodega inexistente")})
+    public ApiResponse<List<DevueltoConsignacionResponse>> devoluciones(@EmpresaActual Long empresaId,
+            @RequestParam @EnAlcance(RecursoBodega.BODEGA) Long bodegaId,
+            @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate desde,
+            @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate hasta,
+            @RequestParam(required = false) Long proveedorId) {
+        return ApiResponse.exitoso(consultas.devueltos(empresaId, bodegaId, desde, hasta, proveedorId));
     }
 
     @RequiereAccion("inventario.consignacion.liquidar")

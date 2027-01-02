@@ -43,6 +43,10 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import java.util.Set;
+import java.util.Optional;
+import java.time.Instant;
+import com.exodia.sesion.prueba.SesionesDePrueba;
 
 @Tag("integration")
 @AutoConfigureMockMvc
@@ -210,6 +214,90 @@ class ConsignacionIntegrationTest extends EventosNotificacionesBase {
 
         assertThat(respuesta.estado()).as(respuesta.cuerpo()).isEqualTo(400);
         assertThat(respuesta.cuerpo()).contains("consignación");
+    }
+
+    @Test
+    void devolverAlProveedorNoEsConsumoNiSePaga() throws Exception {
+        var contenedor = consignado();
+        autenticarConDevolucion();
+        String cuerpo = """
+                {"bodegaId":%d,"proveedorId":55,"lineas":[{"contenedorId":%d,"cantidad":4}]}
+                """.formatted(consigna.getId(), contenedor.getId());
+
+        var primera = pedir(devolver(cuerpo, "dev-1"));
+        assertThat(primera.estado()).as(primera.cuerpo()).isEqualTo(201);
+        assertThat(datos(pedir(devolver(cuerpo, "dev-1")))).isEqualTo(datos(primera));
+
+        assertThat(saldo(contenedor)).isEqualByComparingTo("6");
+        assertThat(pedir(devolver(cuerpo.replace(":4}", ":7}"), "dev-2")).estado()).isEqualTo(422);
+        assertThat(pedir(devolver(cuerpo.replace("55", "56"), "dev-3")).estado()).isEqualTo(400);
+        assertThat(datos(pedir(consumos(consigna.getId(), servicio(empresa, "consultar"))))).isEmpty();
+        var devueltos = datos(pedir(get("/interno/v1/consignaciones/devoluciones")
+                .header("Authorization", "Bearer " + servicio(empresa, "consultar"))
+                .param("bodegaId", consigna.getId().toString()).param("desde", hoy.toString())
+                .param("hasta", hoy.toString())));
+        assertThat(devueltos).hasSize(1);
+        assertThat(devueltos.get(0).get("cantidadBase").decimalValue()).isEqualByComparingTo("4");
+        assertThat(devueltos.get(0).get("numero").asText()).startsWith("DC-");
+        autenticarAdministrador(empresa);
+        var agrupado = datos(pedir(get("/api/v1/inventario/stock/agrupado")
+                .header("Authorization", AUTORIZACION)));
+        assertThat(agrupado.toString()).contains("cantidadPropia");
+    }
+
+    @Test
+    void laDevolucionDelClienteAntesDeLiquidarReviertElConsumo() throws Exception {
+        var contenedor = consignado();
+        en(() -> operaciones.crearOperacion(contenedor, TipoOperacionCodigo.AJUSTE_VENTA, new BigDecimal("4"),
+                "venta", TipoReferencia.VENTA, 901L, null));
+        long movimiento = datos(pedir(consumos(consigna.getId(), servicio(empresa, "consultar")))).get(0)
+                .get("movimientoId").asLong();
+        autenticarEmpresa(empresa);
+
+        assertThat(devolucionDeCliente(e.bodega().getId(), e.ubicacion().getId(), 1).estado()).isEqualTo(400);
+        var vuelve = devolucionDeCliente(consigna.getId(), estante.getId(), 3);
+        assertThat(vuelve.estado()).as(vuelve.cuerpo()).isEqualTo(201);
+        assertThat(devolucionDeCliente(consigna.getId(), estante.getId(), 2).estado()).isEqualTo(400);
+
+        var pendientes = datos(pedir(consumos(consigna.getId(), servicio(empresa, "consultar"))));
+        assertThat(pendientes.get(0).get("cantidadBase").decimalValue()).isEqualByComparingTo("1");
+        assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM inv_costos_operacion WHERE empresa_id = ?", Long.class,
+                empresa)).isZero();
+
+        String vieja = "{\"referencia\":\"r-1\",\"movimientos\":[{\"movimientoId\":%d,\"precioUnitario\":2,\"cantidadBase\":4}]}"
+                .formatted(movimiento);
+        assertThat(pedir(liquidar(vieja, empresa)).estado()).isEqualTo(409);
+        var liquidada = pedir(liquidar(vieja.replace(",\"cantidadBase\":4", ""), empresa));
+        assertThat(datos(liquidada).get("total").decimalValue()).isEqualByComparingTo("2");
+
+        autenticarEmpresa(empresa);
+        assertThat(devolucionDeCliente(consigna.getId(), estante.getId(), 1).estado()).isEqualTo(400);
+        var propia = devolucionDeCliente(e.bodega().getId(), e.ubicacion().getId(), 1);
+        assertThat(propia.estado()).as(propia.cuerpo()).isEqualTo(201);
+        assertThat(cortes.valor(empresa, hoy).saldo()).isEqualByComparingTo("2");
+    }
+
+    private Respuesta devolucionDeCliente(Long bodega, Long ubicacion, int cantidad) throws Exception {
+        String cuerpo = """
+                {"bodegaId":%d,"tipoRecepcion":"DEVOLUCION","referenciaOrigenId":901,"lineas":[{"productoId":%d,
+                "unidadId":%d,"ubicacionId":%d,"cantidad":%d}]}
+                """.formatted(bodega, PRODUCTO, e.unidad().getId(), ubicacion, cantidad);
+        return pedir(post("/api/v1/recepciones").header("Authorization", AUTORIZACION)
+                .header("Idempotency-Key", UUID.randomUUID().toString())
+                .contentType(MediaType.APPLICATION_JSON).content(cuerpo));
+    }
+
+    private MockHttpServletRequestBuilder devolver(String cuerpo, String clave) {
+        return post("/api/v1/inventario/consignaciones/devoluciones").header("Authorization", AUTORIZACION)
+                .header("Idempotency-Key", clave).contentType(MediaType.APPLICATION_JSON).content(cuerpo);
+    }
+
+    private void autenticarConDevolucion() {
+        when(accesos.consultar(AUTORIZACION.substring(7))).thenReturn(Optional.of(SesionesDePrueba.conModulos(1L,
+                empresa, List.of("inventario"), Instant.now().plusSeconds(600),
+                jdbc.queryForObject("SELECT codigo FROM inv_empresas WHERE id = ?", String.class, empresa),
+                jdbc.queryForObject("SELECT nombre FROM inv_empresas WHERE id = ?", String.class, empresa), false,
+                Set.of("inventario.consignacion.devolver"), null, null, null, null)));
     }
 
     private Contenedor consignado() throws Exception {

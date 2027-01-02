@@ -12,6 +12,7 @@ import com.exodia.inventario.domain.enums.TipoRecepcion;
 import com.exodia.inventario.domain.enums.TipoReferencia;
 import com.exodia.inventario.domain.modelo.contenedor.Contenedor;
 import com.exodia.inventario.domain.modelo.contenedor.Operacion;
+import com.exodia.inventario.exception.ConsumoCambiadoException;
 import com.exodia.inventario.exception.ConsumoYaLiquidadoException;
 import com.exodia.inventario.exception.EntidadNoEncontradaException;
 import com.exodia.inventario.exception.OperacionInvalidaException;
@@ -60,7 +61,9 @@ public class LiquidacionConsignacionService {
 
     private LiquidacionConsignacionResponse aplicar(long empresaId, LiquidarConsignacionRequest datos) {
         var precios = new TreeMap<Long, BigDecimal>();
+        var esperadas = new HashMap<Long, BigDecimal>();
         for (var linea : datos.movimientos()) {
+            if (linea.cantidadBase() != null) esperadas.put(linea.movimientoId(), linea.cantidadBase());
             if (precios.put(linea.movimientoId(), linea.precioUnitario()) != null) {
                 throw new OperacionInvalidaException("El movimiento " + linea.movimientoId() + " viene repetido");
             }
@@ -80,6 +83,8 @@ public class LiquidacionConsignacionService {
         consumos.stream().map(ConsumoConsignado::contenedorId).sorted().distinct()
                 .forEach(id -> bloqueados.put(id, contenedores.findByIdForUpdate(empresaId, id).orElseThrow()));
         costeo.bloquear(empresaId, consumos.stream().map(ConsumoConsignado::productoId).toList());
+        // Ya bloqueado, una devolución de cliente no puede cambiar lo que queda por pagar.
+        consumos = consignaciones.consumos(empresaId, precios.keySet());
 
         long liquidacionId = consignaciones.crearLiquidacion(empresaId, proveedorId, datos.referencia());
         respaldos.registrar(empresaId, ReferenciaRespaldo.CONSIGNACION, liquidacionId, datos.documento(),
@@ -93,6 +98,11 @@ public class LiquidacionConsignacionService {
         BigDecimal total = BigDecimal.ZERO.setScale(2);
         for (var consumo : consumos) {
             BigDecimal precio = precios.get(consumo.movimientoId());
+            BigDecimal esperada = esperadas.get(consumo.movimientoId());
+            if (consumo.cantidad().signum() <= 0
+                    || esperada != null && esperada.compareTo(consumo.cantidad()) != 0) {
+                throw new ConsumoCambiadoException(consumo.movimientoId(), consumo.cantidad());
+            }
             BigDecimal importe = consumo.cantidad().multiply(precio).setScale(2, RoundingMode.HALF_UP);
             if (!consignaciones.marcarLiquidado(empresaId, liquidacionId, consumo.movimientoId(), consumo.cantidad(),
                     precio, importe)) {

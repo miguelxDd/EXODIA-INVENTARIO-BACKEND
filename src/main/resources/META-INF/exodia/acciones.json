@@ -1,7 +1,7 @@
 {
   "servicio": "inventario",
   "nombre": "Inventario",
-  "version": 23,
+  "version": 24,
   "recursos": [
     {
       "codigo": "salida_venta",
@@ -622,6 +622,17 @@
           "riesgo": "ALTO",
           "alcance": "NINGUNO",
           "usuarios": false
+        },
+        {
+          "codigo": "inventario.consignacion.devolver",
+          "nombre": "Devolver mercadería consignada al proveedor",
+          "tipo": "OPERACION",
+          "riesgo": "ALTO",
+          "alcance": "BODEGA",
+          "plantillas": [
+            "bodeguero",
+            "supervisor_bodega"
+          ]
         }
       ]
     },
